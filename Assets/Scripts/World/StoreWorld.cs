@@ -5,7 +5,8 @@ using UnityEngine.Rendering;
 
 // 3D 매장 연출: 손님 입장/퇴장, 조명, 그림자, 소리(차임·발소리), CCTV(점원 포함), 벽시계.
 // 손님 모델: Resources/Characters/{이벤트 ID 또는 NPC ID}.prefab 이 있으면 그 모델을 쓰고, 없으면 기본 도형으로 만든다.
-//   점원(CCTV 속 나)은 Characters/clerk. Animator 에 float 파라미터 Speed(m/s, 0 = 서 있기)가 있으면 걸을 때 넣어 준다.
+//   점원(CCTV 속 나)은 Characters/clerk (프리팹이 없으면 clerk.bytes 3D 모델). Animator 에 float 파라미터 Speed(m/s, 0 = 서 있기)가 있으면 걸을 때 넣어 준다.
+//   얼굴 단서(점·흉터·안경)와 신분증 사진은 모델에도 코드로 붙이고 찍는다 (StoreWorld.Faces.cs).
 // 발소리 종류는 appearance.steps: plain(운동화) / shoes(뚜벅뚜벅) / heels(또각또각) / boots(저벅저벅) / slippers(질질).
 // 소리: Resources/Sounds/{이름} 오디오 파일이 있으면 그것을, 없으면 합성음을 쓴다.
 //   chime(입장 차임) / ring(전화벨) / alarm(정전 경보) / step_{발소리 종류}_1, step_{발소리 종류}_2 (보폭마다 번갈아)
@@ -15,6 +16,7 @@ using UnityEngine.Rendering;
 //   no_door_chime  입장할 때 차임이 울리지 않음
 //   no_cctv        CCTV 에 비치지 않음
 //   no_footprints  걸어 들어와도 바닥에 발자국이 찍히지 않음 (제8조)
+//   reversed_footprints  들어올 때 발자국이 나가는 사람처럼 거꾸로 찍힘 (위장 단골만, 제5조)
 //   no_footsteps   걸어도 발소리가 나지 않음 (제8조)
 //   clock_stop     손님이 있는 동안 벽시계 초침이 12에서 멈춤 (제8조)
 //   light_sway     형광등이 흔들려 그림자가 흔들림
@@ -55,14 +57,22 @@ public partial class StoreWorld : MonoBehaviour
     readonly List<GameObject> spawned = new List<GameObject>();
     readonly List<GameObject> dayObjects = new List<GameObject>();
     readonly List<GameObject> leavers = new List<GameObject>();   // 계산을 마치고 매장 밖 길로 걸어 나가는 손님
+    readonly HashSet<Transform> runners = new HashSet<Transform>();   // 뛰어 들어오는 손님
     readonly Dictionary<Transform, float> paces = new Dictionary<Transform, float>();   // 손님마다 걷는 속도 (m/s)
     readonly Dictionary<Transform, Vector3> walkOffsets = new Dictionary<Transform, Vector3>();   // 다른 손님을 피해 길에서 비켜선 만큼 (구간이 바뀌어도 이어진다)
+    readonly Dictionary<Transform, float> walkPace = new Dictionary<Transform, float>();      // 지금 걷는 속도 (구간이 바뀌어도 이어진다)
+    struct Strike { public int count; public Vector3 at; public bool left; public float height; }
+    readonly Dictionary<Transform, Strike> strikes = new Dictionary<Transform, Strike>();   // 손님마다 마지막으로 바닥에 닿은 발
+    static readonly Dictionary<string, Material> footMats = new Dictionary<string, Material>();
+    static Mesh footLeft, footRight;
+    readonly HashSet<Transform> footSynced = new HashSet<Transform>();      // 발소리를 걷는 모습에 맞추는 손님
+    readonly Dictionary<Transform, int> lastWalkEnd = new Dictionary<Transform, int>();
     readonly List<GameObject> footprints = new List<GameObject>();
     float[] baseIntensity;
     Quaternion counterLightRot;
     bool flicker, sway, phoneRinging, blackout;
     AudioSource audioSource;
-    AudioClip chime, ring, alarm;
+    AudioClip chime, ring, alarm, beep, fridgeDoor;
     readonly Dictionary<string, AudioClip[]> stepClips = new Dictionary<string, AudioClip[]>();
     readonly Dictionary<Transform, string> walkerSteps = new Dictionary<Transform, string>(); // "none" = 발소리 없음
     readonly HashSet<Transform> modelWalkers = new HashSet<Transform>();   // 실제 모델(애니메이션)로 만든 손님
@@ -95,8 +105,13 @@ public partial class StoreWorld : MonoBehaviour
         chime = Sound("chime") ?? Tone("chime", new[] { 880f, 660f }, 0.35f, false);
         ring = Sound("ring") ?? Tone("ring", new[] { 440f, 480f, 440f, 480f }, 0.12f, false);
         alarm = Sound("alarm") ?? Tone("alarm", new[] { 950f, 700f, 950f, 700f, 950f, 700f }, 0.15f, true);
-        foreach (var kind in new[] { "plain", "shoes", "heels", "boots", "slippers" })
-            stepClips[kind] = new[] { Sound("step_" + kind + "_1") ?? Step(kind, 1), Sound("step_" + kind + "_2") ?? Step(kind, 2) };
+        LoadSteps();
+        beep = Sound("beep");
+        fridgeDoor = Sound("fridge_door");
+        // 매장에 늘 깔리는 소리: 냉장고 모터, 형광등, 환풍기
+        Hum("fridge_hum", new Vector3(StoreLayout.FridgeFrontX, 0.4f, StoreLayout.FridgeCenter.z), 0.55f, 9f);
+        Hum("neon_buzz", new Vector3(0, 2.8f, 4.5f), 0.10f, 7f);
+        Hum("vent", new Vector3(-2f, 2.8f, -1.5f), 0.16f, 10f);
         BuildClock();
         SetupWalkable();   // 순찰 (StoreWorld.Patrol.cs)
         SetupOutside();    // 바깥 순찰 (StoreWorld.Outside.cs)
@@ -130,10 +145,16 @@ public partial class StoreWorld : MonoBehaviour
         ClearFootprints();
         walkerSteps.Clear();
         paces.Clear();
+        runners.Clear();
         walkOffsets.Clear();
+        walkPace.Clear();
+        lastWalkEnd.Clear();
+        footSynced.Clear();
+        strikes.Clear();
         modelWalkers.Clear();
         clockStopped = false;
         flicker = sway = blackout = false;
+        foreach (var h in hums) if (h != null && !h.isPlaying) h.Play();
         RingPhone(false);
         SetLights(1f);
         if (windowMat != null) windowMat.color = windowNight;
@@ -152,6 +173,7 @@ public partial class StoreWorld : MonoBehaviour
     public void Blackout()
     {
         blackout = true;
+        foreach (var h in hums) if (h != null) h.Stop();   // 정전: 모터 소리까지 끊긴다
         StopAllCoroutines();
         SetLights(0f);
         PlayOnce(alarm);
@@ -177,8 +199,9 @@ public partial class StoreWorld : MonoBehaviour
 
         customer = BuildCustomer(e);
         paces[customer.transform] = PaceOf(e);
+        if (RunsIn(e)) runners.Add(customer.transform);
         walkerSteps[customer.transform] = HasFx(e, "no_footsteps") ? "none"
-            : (e.appearance != null && !string.IsNullOrEmpty(e.appearance.steps) && stepClips.ContainsKey(e.appearance.steps) ? e.appearance.steps : "plain");
+            : StepRole(e);
         if (HasFx(e, "clock_stop")) { SetClock(null); clockStopped = true; } // 지금 시각에서 멈춘다
         StartCoroutine(Enter(e));
     }
@@ -191,15 +214,16 @@ public partial class StoreWorld : MonoBehaviour
         flicker = false;
         if (!blackout) SetLights(1f);
         ClearItems();
+        if (choice == "sell" && beep != null) audioSource.PlayOneShot(beep, 0.35f);   // 바코드
         if (customer == null) return;
 
         bool mimic = e.truth == "mimic";
-        var prints = mimic ? null : StartCoroutine(LeaveFootprints(customer.transform));
+        var prints = mimic ? null : StartCoroutine(LeaveFootprints(customer.transform, false));
         if (choice == "alarm")
         {
             PlayOnce(alarm);
             if (mimic) StartCoroutine(Vanish());
-            else StartCoroutine(Leave(Mathf.Max(2.8f, Pace(customer.transform) * 1.6f), prints));   // 비상벨에 놀라 뛰어 나간다
+            else StartCoroutine(Leave(Mathf.Max(3.3f, Pace(customer.transform) * 1.9f), prints));   // 비상벨에 놀라 뛰어 나간다
         }
         else if (choice == "refuse" && mimic)
         {
@@ -231,12 +255,14 @@ public partial class StoreWorld : MonoBehaviour
         var root = new GameObject("Customer_" + e.id);
         root.transform.position = doorOutside.position;
 
-        // 실제 모델이 있으면 그것을 쓴다. 이벤트 ID 전용 모델이 먼저, 없으면 NPC 모델.
+        // 실제 모델이 있으면 그것을 쓴다. 이벤트 ID 전용 모델이 먼저, 없으면 NPC 모델, 그다음 신분증 사진으로 만든 3D 모델(얼굴 ID).
         // 위장 단골은 진짜와 같은 NPC 모델을 쓰므로 똑같이 보인다 (위장 이벤트 ID 로 따로 만들지 말 것).
-        var prefab = CharacterPrefab(e.id, e.npc);
+        var prefab = ModelFor(e);
         if (prefab != null)
         {
-            AttachModel(root.transform, prefab);
+            var model = AttachModel(root.transform, prefab);
+            Gait(e, model.GetComponentInChildren<ProceduralWalk>(), root.transform);
+            AddModelFace(model.transform, ModelBounds(model), e.appearance != null ? e.appearance.marks : null, IdCards.Glasses(e));   // StoreWorld.Faces.cs
         }
         else
         {
@@ -267,8 +293,8 @@ public partial class StoreWorld : MonoBehaviour
     {
         var ap = e.appearance;
         if (ap == null) return;
-        var mole = new Color(0.12f, 0.08f, 0.06f);
-        var scar = new Color(0.7f, 0.35f, 0.33f);
+        var mole = MoleColor;
+        var scar = ScarColor;
         if (ap.marks != null)
             foreach (var m in ap.marks)
             {
@@ -298,6 +324,11 @@ public partial class StoreWorld : MonoBehaviour
 
     // ------------------------------------------------------------ 실제 사람 모델
 
+    GameObject ModelFor(EventData e)
+    {
+        return CharacterPrefab(e.id, e.npc) ?? CharacterModels.Template(e.appearance != null ? e.appearance.face : null, customerMaterial);
+    }
+
     static GameObject CharacterPrefab(params string[] keys)
     {
         foreach (var k in keys)
@@ -314,36 +345,56 @@ public partial class StoreWorld : MonoBehaviour
         return null;
     }
 
-    // 모델을 루트 밑에 붙인다. 발이 원점, 앞이 +z 인 모델을 기준으로 한다.
-    // 단위가 잘못된 모델(cm 로 들어와 100배 등)은 키 1.7m 로 맞춘다.
-    void AttachModel(Transform root, GameObject prefab)
+    // 모델을 루트 밑에 붙여 걷게 한다.
+    GameObject AttachModel(Transform root, GameObject prefab)
     {
-        var model = Instantiate(prefab, root, false);
+        var model = SpawnModel(prefab, root);
+        modelWalkers.Add(root);
+        SetSpeed(root, 0f);
+        return model;
+    }
+
+    // 모델을 parent 밑에 세운다. 발이 원점, 앞이 +z 인 모델을 기준으로 한다.
+    // 단위가 잘못된 모델(cm 로 들어와 100배 등)은 키 1.7m 로 맞춘다.
+    static GameObject SpawnModel(GameObject prefab, Transform parent)
+    {
+        var model = Instantiate(prefab, parent, false);
+        model.SetActive(true);   // CharacterModels 의 본보기는 꺼 둔 채 보관한다
         model.transform.localPosition = Vector3.zero;
         model.transform.localRotation = Quaternion.identity;
 
-        var renderers = model.GetComponentsInChildren<Renderer>();
-        if (renderers.Length > 0)
-        {
-            var b = renderers[0].bounds;
-            foreach (var r in renderers) b.Encapsulate(r.bounds);
-            if (b.size.y > 3f || (b.size.y > 0.01f && b.size.y < 0.8f))
-                model.transform.localScale *= 1.7f / b.size.y;
-        }
+        float height = ModelBounds(model).size.y;
+        if (height > 3f || (height > 0.01f && height < 0.8f))
+            model.transform.localScale *= AdultHeight / height;
         foreach (var c in model.GetComponentsInChildren<Collider>()) c.enabled = false;
         foreach (var a in model.GetComponentsInChildren<Animator>())
         {
             a.applyRootMotion = false;                          // 위치는 Walk 가 움직인다
             a.cullingMode = AnimatorCullingMode.AlwaysAnimate; // CCTV 화면에서도 움직이게
         }
-        modelWalkers.Add(root);
-        SetSpeed(root, 0f);
+        return model;
+    }
+
+    // 모델 전체를 감싸는 상자 (렌더러가 없으면 발밑의 1.7m 상자)
+    static Bounds ModelBounds(GameObject model)
+    {
+        var renderers = model.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return new Bounds(model.transform.position + Vector3.up * AdultHeight / 2, new Vector3(0.5f, AdultHeight, 0.3f));
+        var b = renderers[0].bounds;
+        foreach (var r in renderers) b.Encapsulate(r.bounds);
+        return b;
     }
 
     // Animator 의 Speed 파라미터(m/s)를 맞춘다. 0 이면 서 있기.
     void SetSpeed(Transform t, float speed)
     {
         if (t == null || !modelWalkers.Contains(t)) return;
+        SetSpeedParam(t, speed);
+    }
+
+    static void SetSpeedParam(Transform t, float speed)
+    {
+        foreach (var w in t.GetComponentsInChildren<ProceduralWalk>()) w.speed = speed;
         foreach (var a in t.GetComponentsInChildren<Animator>())
         {
             if (a.runtimeAnimatorController == null) continue;
@@ -377,7 +428,9 @@ public partial class StoreWorld : MonoBehaviour
         var approach = ApproachRoute();
         c.transform.position = approach[0];
         float pace = Pace(c.transform);
-        float walkOutside = pace * Random.Range(1.0f, 1.1f);   // 바깥에서는 조금 더 서두른다
+        bool runs = runners.Contains(c.transform);
+        float walkOutside = runs ? Random.Range(3.1f, 3.7f) * (pace < 1.4f ? 0.9f : 1f)   // 뛰어온다
+            : pace * Random.Range(1.0f, 1.08f);                                             // 바깥에서는 조금 더 서두른다
         var door = approach[approach.Count - 1];
         for (int i = 1; i < approach.Count - 1; i++)
         {
@@ -389,29 +442,34 @@ public partial class StoreWorld : MonoBehaviour
         side = Mathf.Abs(side) > 0.2f ? Mathf.Sign(side) : (Random.value < 0.5f ? -1f : 1f);
         yield return Walk(c.transform, door + new Vector3(side * 0.95f, 0, 0.45f), walkOutside, false);
         if (c == null || c != customer) yield break;
-        Face(c.transform, counterSpot.position);
-        yield return new WaitForSeconds(Random.Range(0.2f, 1.0f));   // 문 앞에서 잠깐
+        yield return FaceSlow(c.transform, counterSpot.position);
+        yield return new WaitForSeconds(runs ? Random.Range(0.05f, 0.25f) : Random.Range(0.2f, 1.0f));   // 문 앞에서 잠깐 (뛰어온 사람은 곧장 들어온다)
         for (float waited = 0; waited < 8f && LeaverNear(door, 2.6f); waited += Time.deltaTime) yield return null;
         if (c == null || c != customer) yield break;
-        yield return Walk(c.transform, door, walkOutside, false);
+        yield return Walk(c.transform, door, runs ? 2.8f : walkOutside, false);
         if (c == null || c != customer) yield break;
         if (!HasFx(e, "no_door_chime")) PlayOnce(chime);
-        float speed = pace * Random.Range(0.93f, 1.03f);
-        var prints = HasFx(e, "no_footprints") ? null : StartCoroutine(LeaveFootprints(c.transform));
+        float speed = Mathf.Min(2.2f, pace * Random.Range(0.93f, 1.03f) * (runs ? 1.12f : 1f));   // 뛰어온 사람은 걸음이 빠르고 숨이 차다
+        var prints = HasFx(e, "no_footprints") ? null : StartCoroutine(LeaveFootprints(c.transform, HasFx(e, "reversed_footprints")));
+        float jog = runs ? Random.Range(2.6f, 3.0f) : 0f;   // 뛰어온 손님은 문을 지나서도 첫 구간은 뛴다 (계산대에서 보인다). 그 뒤로는 걷는다.
         foreach (var step in EntryRoute())
         {
-            yield return Walk(c.transform, step.point, speed, false);
+            yield return Walk(c.transform, step.point, jog > 0f ? jog : speed, false);
+            jog = jog > 0f && Random.value < 0.35f ? 2.5f : 0f;
             if (c == null || c != customer) break;
-            if (step.pause > 0)
+            if (step.pause > 0 && (!runs || Random.value < 0.4f))   // 급한 손님은 거의 둘러보지 않는다
             {
-                Face(c.transform, step.look);
+                yield return FaceSlow(c.transform, step.look);
+                if (step.point.x > 3f && step.look.x > step.point.x && fridgeDoor != null)
+                    AudioSource.PlayClipAtPoint(fridgeDoor, new Vector3(StoreLayout.FridgeFrontX, 1.2f, step.point.z), 0.5f);   // 냉장고를 열어 본다
                 yield return new WaitForSeconds(step.pause);
             }
         }
         if (c != null && c == customer) yield return Walk(c.transform, counterSpot.position, speed, false);
         if (prints != null) StopCoroutine(prints);
         if (c == null || c != customer) yield break;
-        Face(customer.transform, counterSpot.position + counterSpot.forward);
+        yield return FaceSlow(c.transform, counterSpot.position + counterSpot.forward);
+        if (c == null || c != customer) yield break;
         ShowItems(e.items);
         CustomerArrived = true;
     }
@@ -419,9 +477,9 @@ public partial class StoreWorld : MonoBehaviour
     // 다른 손님을 피해 가며 걷는다 (Avoid). 빨리 걷는 사람은 보폭도 넓다.
     IEnumerator Walk(Transform t, Vector3 target, float speed, bool destroyAtEnd)
     {
-        Face(t, target);
-        SetSpeed(t, speed);
         var start = t.position;
+        float pace;
+        if (!walkPace.TryGetValue(t, out pace)) pace = speed * 0.4f;
         Vector3 offset;
         walkOffsets.TryGetValue(t, out offset);
         start -= offset;   // 길 위의 점 (지금 비켜서 있는 만큼을 뺀다)
@@ -438,15 +496,17 @@ public partial class StoreWorld : MonoBehaviour
             float want, slow;
             Avoid(t, t.position, dir, right, out want, out slow);
             offset = Vector3.MoveTowards(offset, right * want, 1.6f * Time.deltaTime);
-            d = Mathf.Min(dist, d + speed * slow * Time.deltaTime);
+            // 막혀서 늦춰지면 걸음(애니메이션)도 같이 늦춘다: 제자리에서 발이 미끄러지지 않게. 속도는 부드럽게 바뀐다.
+            pace = Mathf.MoveTowards(pace, speed * slow, (pace > 2.3f ? 5.5f : 3.5f) * Time.deltaTime);
+            SetSpeed(t, pace);
+            Turn(t, dir);
+            d = Mathf.Min(dist, d + pace * Time.deltaTime);
             // 보폭마다 신발에 맞는 발소리 (no_footsteps 손님은 소리가 없다)
             int s = (int)(d / stride);
             if (s != stepIndex)
             {
                 stepIndex = s;
-                string kind;
-                if (!walkerSteps.TryGetValue(t, out kind)) kind = "plain";
-                if (kind != "none") AudioSource.PlayClipAtPoint(stepClips[kind][s % 2], t.position, StepVolume(kind));
+                if (!footSynced.Contains(t)) PlayStep(t, s % 2 == 0);   // 3D 손님은 발이 닿는 순간 소리가 난다 (Gait)
             }
             var p = Vector3.Lerp(start, target, d / dist) + offset;
             // 기본 도형은 위아래로 살짝 흔들어 걷는 느낌을 낸다 (모델은 애니메이션이 한다)
@@ -457,8 +517,57 @@ public partial class StoreWorld : MonoBehaviour
         if (t == null) yield break;
         t.position = target + offset;
         walkOffsets[t] = offset;
-        SetSpeed(t, 0f);
+        walkPace[t] = pace;
+        StartCoroutine(StopIfIdle(t, Time.frameCount));
         if (destroyAtEnd && t.gameObject == customer) ClearCustomer();
+    }
+
+    // 걸음새: 나이와 신발에 따라 보폭·굽은 등·팔 흔들기가 다르다. 위장한 괴물도 같은 규칙이라 판별 단서가 아니다.
+    void Gait(EventData e, ProceduralWalk w, Transform t)
+    {
+        if (w == null) return;
+        var ap = e.appearance;
+        int age = ap != null ? ap.age : 35;
+        string steps = ap != null ? ap.steps : null;
+        if (age >= 70) { w.strideScale = 0.68f; w.stoop = 11f; w.armScale = 0.5f; }
+        else if (age >= 55) { w.strideScale = 0.86f; w.stoop = 4f; w.armScale = 0.8f; }
+        if (steps == "slippers") w.strideScale *= 0.82f;
+        else if (steps == "heels") { w.strideScale *= 0.85f; w.armScale *= 0.8f; }
+        else if (steps == "boots") w.strideScale *= 1.04f;
+        footSynced.Add(t);
+        w.FootDown += left => { PlayStep(t, left); strikes[t] = new Strike { count = (strikes.ContainsKey(t) ? strikes[t].count : 0) + 1, at = w.StrikePoint(left), left = left, height = w.height }; };
+    }
+
+    void PlayStep(Transform t, bool left)
+    {
+        if (t == null) return;
+        string kind;
+        if (!walkerSteps.TryGetValue(t, out kind)) kind = "plain";
+        if (kind == "none") return;
+        bool cane = kind == "cane";
+        PlayFoot(cane ? "elder" : kind, t.position, 1f);
+        if (cane && left) PlayFoot("canetap", t.position + t.right * 0.25f, 0.8f);   // 지팡이는 두 걸음에 한 번
+    }
+
+    // 이어서 걷지 않으면(다음 프레임까지 새 걸음이 없으면) 멈춘다. 이어 걸을 때는 멈칫하지 않는다.
+    IEnumerator StopIfIdle(Transform t, int frame)
+    {
+        lastWalkEnd[t] = frame;
+        yield return null;
+        yield return null;
+        int f;
+        if (t == null || !lastWalkEnd.TryGetValue(t, out f) || f != frame) yield break;
+        Vector3 at = t.position;
+        yield return null;
+        if (t == null) yield break;
+        if (Vector3.Distance(t.position, at) < 0.0005f) { SetSpeed(t, 0f); walkPace.Remove(t); }
+    }
+
+    // 걷는 쪽으로 부드럽게 돈다 (한 프레임에 홱 돌지 않게)
+    static void Turn(Transform t, Vector3 dir)
+    {
+        if (dir.sqrMagnitude < 0.0001f) return;
+        t.rotation = Quaternion.RotateTowards(t.rotation, Quaternion.LookRotation(dir), 300f * Time.deltaTime);
     }
 
     // 걸음 속도 (m/s): 손님마다 다르고 같은 사람(NPC)은 늘 같다. 빠른 사람 20%, 보통 60%, 느린 사람 20%.
@@ -468,7 +577,7 @@ public partial class StoreWorld : MonoBehaviour
         var rng = new System.Random(((string.IsNullOrEmpty(e.npc) ? e.id : e.npc) + "/pace").GetHashCode());
         double roll = rng.NextDouble();
         float k = (float)rng.NextDouble();
-        float pace = roll < 0.2 ? Mathf.Lerp(2.3f, 2.9f, k) : roll < 0.8 ? Mathf.Lerp(1.4f, 1.9f, k) : Mathf.Lerp(1.0f, 1.3f, k);
+        float pace = roll < 0.2 ? Mathf.Lerp(1.8f, 2.05f, k) : roll < 0.8 ? Mathf.Lerp(1.35f, 1.7f, k) : Mathf.Lerp(1.0f, 1.25f, k);
         var ap = e.appearance;
         if (ap != null)
         {
@@ -477,7 +586,27 @@ public partial class StoreWorld : MonoBehaviour
             if (ap.steps == "slippers") pace *= 0.85f;
             else if (ap.steps == "heels") pace *= 0.95f;
         }
-        return Mathf.Clamp(pace, 0.9f, 3.0f);
+        return Mathf.Clamp(pace, 0.85f, 2.15f);   // 2.3 을 넘으면 뛰는 모습이 된다 (ProceduralWalk)
+    }
+
+    // 뛰어 들어오는 손님인지. 사람마다 뛸 만한 정도가 다르다: 배달 기사·학생·젊은 사람은 자주, 어르신·구두굽·슬리퍼·술 취한 사람은 뛰지 않는다.
+    // 들를 때마다 새로 정하고 사람과 괴물(위장 단골 포함)이 같은 규칙이라 판별 단서가 아니다.
+    static bool RunsIn(EventData e) { return Random.value < RunChance(e); }
+
+    static float RunChance(EventData e)
+    {
+        var ap = e.appearance;
+        if (ap == null || ap.age >= 55 || ap.prop == "umbrella_cane" || ap.steps == "heels" || ap.steps == "slippers") return 0f;
+        switch (e.npc)
+        {
+            case "drunk": case "gosi": return 0f;
+            case "rider": return 0.65f;
+            case "student": case "highschooler": case "collegian": return 0.45f;
+            case "parcel": case "park": return 0.35f;
+            case "yoon": return 0.3f;
+            case "choi": return 0.15f;
+        }
+        return ap.age < 30 ? 0.35f : 0.22f;
     }
 
     float Pace(Transform t)
@@ -602,7 +731,14 @@ public partial class StoreWorld : MonoBehaviour
     {
         var route = new List<RouteStep>();
         float front = StoreLayout.FrontZ, roll = Random.value;
-        if (roll < 0.5f) return route;
+        if (roll < 0.5f)
+        {
+            // 똑바로 오면 자기 몸이 발자국을 가린다 (R05·R08 단서). 사람·괴물 모두 통로 옆으로 살짝 휘어 온다.
+            // 오른쪽은 관찰 패널이 가리므로 주로 왼쪽으로.
+            float bow = Random.value < 0.7f ? -1f : 1f;
+            route.Add(new RouteStep { point = new Vector3(bow * Random.Range(1.15f, 1.35f), 0, Random.Range(3.6f, 5.0f)) });
+            return route;
+        }
         if (roll < 0.75f)
         {
             float side = Random.value < 0.5f ? -1f : 1f;
@@ -616,7 +752,8 @@ public partial class StoreWorld : MonoBehaviour
         var b = new Vector3(ax, 0, Random.Range(3.0f, 8.0f));
         float toShelf = (ax < 0 ? -1f : 1f) * (Random.value < 0.5f ? 1f : -1f);   // 벽 쪽 또는 가운데 진열대 쪽
         route.Add(new RouteStep { point = b, pause = Random.Range(1.0f, 2.5f), look = b + new Vector3(toShelf, 0, 0) });
-        route.Add(new RouteStep { point = new Vector3(ax, 0, 1.4f) });
+        route.Add(new RouteStep { point = new Vector3(ax, 0, 2.3f) });
+        route.Add(new RouteStep { point = new Vector3(-1.25f, 0, 3.4f) });   // 마지막 발자국이 계산대나 관찰 패널에 가리지 않게
         return route;
     }
 
@@ -657,13 +794,31 @@ public partial class StoreWorld : MonoBehaviour
     const float StepLength = 0.45f;
 
     // 손님이 걷는 동안 일정 간격으로 젖은 발자국을 찍는다. 다음 손님이 오면 지운다.
-    IEnumerator LeaveFootprints(Transform t)
+    // reversed: 걸어 들어왔는데 자국은 걸어 나간 것처럼 찍힌다 (발끝이 문 쪽, 왼발·오른발도 나가는 사람 기준)
+    IEnumerator LeaveFootprints(Transform t, bool reversed)
     {
         const float Stride = StepLength;
         var last = t.position;
         bool left = true;
+        string shoe = ShoePrint(t);
+        Strike s0;
+        int seen = strikes.TryGetValue(t, out s0) ? s0.count : 0;
         while (t != null)
         {
+            if (footSynced.Contains(t))
+            {
+                // 3D 손님: 발이 닿은 바로 그 자리에, 발끝을 조금 바깥으로
+                Strike s;
+                if (strikes.TryGetValue(t, out s) && s.count != seen)
+                {
+                    seen = s.count;
+                    bool leftPrint = s.left != reversed;
+                    var fwd = Quaternion.Euler(0, leftPrint ? -6f : 6f, 0) * (reversed ? -t.forward : t.forward);
+                    footprints.Add(Print(null, shoe, new Vector3(s.at.x, t.position.y + 0.005f, s.at.z), fwd, leftPrint, s.height / 1.7f));
+                }
+                yield return null;
+                continue;
+            }
             var p = t.position;
             var step = p - last;
             step.y = 0;
@@ -671,19 +826,59 @@ public partial class StoreWorld : MonoBehaviour
             {
                 var dir = step.normalized;
                 var side = Vector3.Cross(Vector3.up, dir) * (left ? -0.12f : 0.12f);
-                var fp = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                Destroy(fp.GetComponent<Collider>());
-                fp.transform.position = new Vector3(p.x, 0.005f, p.z) + side;
-                fp.transform.rotation = Quaternion.LookRotation(Vector3.down, dir);
-                fp.transform.localScale = new Vector3(0.12f, 0.26f, 1);
-                fp.GetComponent<Renderer>().sharedMaterial = footprintMaterial;
-                fp.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-                footprints.Add(fp);
+                footprints.Add(Print(null, shoe, new Vector3(p.x, 0.005f, p.z) + side, reversed ? -dir : dir, left != reversed, 1f));
                 last = p;
                 left = !left;
             }
             yield return null;
         }
+    }
+
+    // 손님의 신발에 맞는 밑창 무늬. 발소리 묶음(StepRole)에서 정한다 (위장한 괴물도 무늬는 진짜와 같고 방향만 거꾸로다: reversed_footprints).
+    string ShoePrint(Transform t)
+    {
+        string role;
+        if (!walkerSteps.TryGetValue(t, out role)) role = "casual";
+        switch (role)
+        {
+            case "office": case "drunk": case "elder": case "cane": return "shoe";
+            case "heels": case "heels2": return "heel";
+            case "hiker": case "labor": case "courier": case "rider": case "rubber": return "boot";
+            case "slipper": case "shuffle": return "slipper";
+            default: return "sneaker";
+        }
+    }
+
+    // 발자국 하나. forward 가 발끝 쪽, 왼발·오른발은 거울상.
+    GameObject Print(Transform parent, string kind, Vector3 at, Vector3 forward, bool left, float size)
+    {
+        if (footLeft == null) { footLeft = FootMesh(false); footRight = FootMesh(true); }
+        Material m;
+        if (!footMats.TryGetValue(kind, out m)) footMats[kind] = m = Resources.Load<Material>("Footprints/" + kind);
+        var go = new GameObject("Footprint");
+        if (parent != null) go.transform.SetParent(parent, false);
+        go.transform.position = at;
+        go.transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+        float w = kind == "heel" ? 0.172f : kind == "boot" ? 0.185f : kind == "slipper" ? 0.175f : 0.175f, l = kind == "heel" ? 0.370f : kind == "boot" ? 0.420f : 0.405f;   // 판은 무늬보다 1/0.8 크고, 계산대에서도 보이게 실제보다 조금 크다 (판별 단서)
+        go.transform.localScale = new Vector3(w, 1f, l) * size;
+        go.AddComponent<MeshFilter>().sharedMesh = left ? footLeft : footRight;
+        var r = go.AddComponent<MeshRenderer>();
+        r.sharedMaterial = m != null ? m : footprintMaterial;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        return go;
+    }
+
+    // 바닥에 누운 1×1 판. 무늬는 왼발(안쪽이 +x)이라 오른발은 좌우를 뒤집는다.
+    static Mesh FootMesh(bool mirror)
+    {
+        float a = mirror ? 1f : 0f, b = 1f - a;
+        var m = new Mesh { name = mirror ? "Foot_R" : "Foot_L", hideFlags = HideFlags.HideAndDontSave };
+        m.vertices = new[] { new Vector3(-0.5f, 0, -0.5f), new Vector3(0.5f, 0, -0.5f), new Vector3(0.5f, 0, 0.5f), new Vector3(-0.5f, 0, 0.5f) };
+        m.uv = new[] { new Vector2(a, 0), new Vector2(b, 0), new Vector2(b, 1), new Vector2(a, 1) };
+        m.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+        m.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+        m.RecalculateBounds();
+        return m;
     }
 
     void ClearFootprints()
@@ -715,6 +910,21 @@ public partial class StoreWorld : MonoBehaviour
         Face(c.transform, counterSpot.position);
     }
 
+    // 제자리에서 몸을 돌린다
+    IEnumerator FaceSlow(Transform t, Vector3 target)
+    {
+        for (float left = 1.2f; left > 0f && t != null; left -= Time.deltaTime)
+        {
+            var dir = target - t.position;
+            dir.y = 0;
+            if (dir.sqrMagnitude < 0.0001f) yield break;
+            var want = Quaternion.LookRotation(dir);
+            t.rotation = Quaternion.RotateTowards(t.rotation, want, 260f * Time.deltaTime);
+            if (Quaternion.Angle(t.rotation, want) < 1f) yield break;
+            yield return null;
+        }
+    }
+
     static void Face(Transform t, Vector3 target)
     {
         var dir = target - t.position;
@@ -738,14 +948,58 @@ public partial class StoreWorld : MonoBehaviour
         int n = 0;
         foreach (var it in items)
         {
+            var prefab = GoodsFor(it.id, it.name);
             var rng = new System.Random(it.id.GetHashCode());
-            var color = Color.HSVToRGB((float)rng.NextDouble(), 0.6f, 0.85f);
+            var color = Color.HSVToRGB((float)rng.NextDouble(), 0.25f, 0.8f);
             for (int q = 0; q < Mathf.Min(it.qty, 3); q++, n++)
             {
-                var box = Part(PrimitiveType.Cube, itemsAnchor, new Vector3((n % 4) * 0.16f, 0.06f, (n / 4) * 0.16f), new Vector3(0.11f, 0.12f, 0.08f), itemMaterial, color);
-                spawned.Add(box);
+                var at = new Vector3((n % 4) * 0.16f, 0.006f, (n / 4) * 0.16f);
+                if (prefab != null)
+                {
+                    var go = Instantiate(prefab, itemsAnchor, false);
+                    go.transform.localPosition = at;
+                    go.transform.localRotation = Quaternion.Euler(0, 180f + (n * 37 % 40 - 20), 0);   // 점원 쪽을 본다
+                    spawned.Add(go);
+                }
+                else spawned.Add(Part(PrimitiveType.Cube, itemsAnchor, at + Vector3.up * 0.05f, new Vector3(0.1f, 0.1f, 0.05f), itemMaterial, color));
             }
         }
+    }
+
+    // 손님이 고른 물건의 모델 (Resources/Goods, StoreGoods 가 만든다). 없는 물건은 민무늬 상자.
+    static GameObject GoodsFor(string id, string name)
+    {
+        string k = null;
+        switch (id)
+        {
+            case "water": k = "pt_wat"; break;
+            case "kimbap": k = name != null && name.StartsWith("삼각") ? "tr_kim" : "gb_rol"; break;
+            case "energy": case "bacchus": case "hangover": k = "cn_gra"; break;
+            case "cupramen": case "cupsoup": k = "cup_fire"; break;
+            case "beer": k = "cn_be1"; break;
+            case "soymilk": case "coffee": k = id == "coffee" ? "cn_cof" : "cn_lat"; break;
+            case "icecoffee": k = "cn_cof"; break;
+            case "gum": case "mint": k = "gm_min"; break;
+            case "soju": k = "bt_soj"; break;
+            case "snack": k = name == "오징어땅콩" ? "bg_squ" : "sn_shr"; break;
+            case "babysnack": k = "sn_corn"; break;
+            case "chocobar": k = "bx_cho"; break;
+            case "cola": k = "pt_col"; break;
+            case "hotbar": k = "bg_sau"; break;
+            case "tissue": case "wetwipe": k = "bx_tis"; break;
+            case "candy": k = "bg_can"; break;
+            case "jelly": k = "bg_jel"; break;
+            case "makgeolli": k = "bt_mak"; break;
+            case "milk": k = "ct_mil"; break;
+            case "bananamilk": case "yogurt": k = id == "yogurt" ? "ct_str" : "ct_ban"; break;
+            case "lunchbox": k = "lb_bul"; break;
+            case "tomatojuice": k = "cn_ora"; break;
+            case "isotonic": k = "pt_bar"; break;
+            case "seeds": k = "sn_pea"; break;
+            case "bread": k = "br_red"; break;
+            case "wine": k = "bt_soj"; break;
+        }
+        return k != null ? Resources.Load<GameObject>("Goods/" + k) : null;
     }
 
     void ClearItems()
@@ -914,6 +1168,114 @@ public partial class StoreWorld : MonoBehaviour
         return pivot;
     }
 
+    // ------------------------------------------------------------ 발소리 (실제 녹음, Resources/Sounds/CREDITS.md)
+
+    // 직업·차림마다 다른 발소리 묶음. 묶음 파일(step_{묶음}_1~6)이 없으면 신발 종류의 합성음.
+    static readonly Dictionary<string, string> StepFallback = new Dictionary<string, string>
+    {
+        { "office", "shoes" }, { "drunk", "shoes" }, { "elder", "shoes" }, { "nurse", "plain" }, { "driver", "plain" }, { "student", "plain" }, { "college", "plain" },
+        { "sport", "plain" }, { "heavy", "plain" }, { "heels", "heels" }, { "heels2", "heels" }, { "hiker", "boots" }, { "labor", "boots" }, { "courier", "boots" },
+        { "rider", "boots" }, { "rubber", "boots" }, { "slipper", "slippers" }, { "shuffle", "slippers" }, { "casual", "plain" }, { "mother", "plain" },
+    };
+    readonly Dictionary<string, int> lastStep = new Dictionary<string, int>();
+
+    void LoadSteps()
+    {
+        foreach (var kv in StepFallback)
+        {
+            var list = new List<AudioClip>();
+            for (int i = 1; i <= 8; i++) { var c = Sound("step_" + kv.Key + "_" + i); if (c != null) list.Add(c); }
+            if (list.Count == 0) { list.Add(Step(kv.Value, 1)); list.Add(Step(kv.Value, 2)); }
+            stepClips[kv.Key] = list.ToArray();
+        }
+        stepClips["plain"] = stepClips["casual"];
+        var cane = new List<AudioClip>();
+        for (int i = 1; i <= 3; i++) { var c = Sound("cane_" + i); if (c != null) cane.Add(c); }
+        if (cane.Count > 0) stepClips["canetap"] = cane.ToArray();
+    }
+
+    // 손님의 발소리 묶음. 신발(appearance.steps)이 먼저고, 같은 신발이면 직업(npc)·나이로 나눈다.
+    // 위장한 괴물도 같은 NPC 라 똑같은 소리가 난다 (판별 단서가 아니다). 소리가 없는 것은 no_footsteps 뿐이다.
+    static string StepRole(EventData e)
+    {
+        var ap = e.appearance;
+        if (ap == null) return "casual";
+        string npc = e.npc ?? "", face = ap.face ?? "";
+        int age = ap.age;
+        switch (ap.steps)
+        {
+            case "shoes":
+                if (ap.prop == "umbrella_cane") return "cane";
+                if (npc == "drunk") return "drunk";
+                return age >= 65 ? "elder" : "office";
+            case "heels": return age >= 33 ? "heels" : "heels2";
+            case "slippers": return age >= 60 ? "shuffle" : "slipper";
+            case "boots":
+                if (npc == "rider") return "rider";
+                if (npc == "hiker") return "hiker";
+                if (face == "f_42" || face == "f_33") return "courier";
+                return face == "f_44" ? "rubber" : "labor";
+        }
+        switch (npc)
+        {
+            case "yoon": return "nurse";
+            case "choi": return "driver";
+            case "student": case "highschooler": return "student";
+            case "collegian": case "halloween": return "college";
+            case "parcel": return "heavy";
+            case "rider": return "rider";
+        }
+        if (face == "f_40") return "sport";
+        if (face == "f_32" || face == "f_28" || face == "f_35") return "heavy";
+        if (face == "f_43" || face == "f_31") return "mother";
+        return "casual";
+    }
+
+    // 발소리 하나: 바로 앞과 다른 녹음을 골라 조금씩 다른 크기·높이로 (같은 소리가 되풀이되지 않게)
+    void PlayFoot(string kind, Vector3 at, float volume)
+    {
+        AudioClip[] clips;
+        if (!stepClips.TryGetValue(kind, out clips) || clips.Length == 0) return;
+        int last;
+        if (!lastStep.TryGetValue(kind, out last)) last = -1;
+        int i = Random.Range(0, clips.Length);
+        if (i == last) i = (i + 1) % clips.Length;
+        lastStep[kind] = i;
+        var go = new GameObject("Step");
+        go.transform.position = new Vector3(at.x, 0.1f, at.z);
+        var s = go.AddComponent<AudioSource>();
+        s.clip = clips[i];
+        s.spatialBlend = 0.9f;
+        s.minDistance = 1.6f;
+        s.maxDistance = 18f;
+        s.rolloffMode = AudioRolloffMode.Logarithmic;
+        s.pitch = Random.Range(0.96f, 1.04f);
+        s.volume = volume * Random.Range(0.82f, 1f);
+        s.Play();
+        Destroy(go, clips[i].length / 0.9f + 0.1f);
+    }
+
+    // 되풀이되는 배경 소리 (녹음 파일이 있을 때만)
+    readonly List<AudioSource> hums = new List<AudioSource>();
+
+    void Hum(string file, Vector3 at, float volume, float range)
+    {
+        var clip = Sound(file);
+        if (clip == null) return;
+        var s = new GameObject("Hum_" + file).AddComponent<AudioSource>();
+        s.transform.SetParent(transform, false);
+        s.transform.position = at;
+        s.clip = clip;
+        s.loop = true;
+        s.volume = volume;
+        s.spatialBlend = 1f;
+        s.minDistance = 1.2f;
+        s.maxDistance = range;
+        s.rolloffMode = AudioRolloffMode.Linear;
+        s.Play();
+        hums.Add(s);
+    }
+
     static AudioClip Sound(string name) { return Resources.Load<AudioClip>(SoundDir + name); }
 
     // 사운드 파일이 없을 때 쓰는 합성음
@@ -975,17 +1337,6 @@ public partial class StoreWorld : MonoBehaviour
         return clip;
     }
 
-    static float StepVolume(string kind)
-    {
-        switch (kind)
-        {
-            case "plain": return 0.5f;
-            case "slippers": return 0.55f;
-            case "boots": return 0.85f;
-            default: return 0.75f;
-        }
-    }
-
     // ------------------------------------------------------------ CCTV 속 점원
 
     // 계산대 뒤 내 자리에 점원을 세운다. CCTV 에만 비치고 메인 카메라에는 그리지 않는다.
@@ -1000,7 +1351,7 @@ public partial class StoreWorld : MonoBehaviour
         clerk.SetParent(transform, false);
         clerk.position = new Vector3(main.transform.position.x, 0, main.transform.position.z);
 
-        var model = CharacterPrefab("clerk");
+        var model = CharacterPrefab("clerk") ?? CharacterModels.Template("clerk", customerMaterial);   // 편의점 조끼를 입은 알바생
         if (model != null) AttachModel(clerk, model);
         else BuildClerkPrimitive();
 

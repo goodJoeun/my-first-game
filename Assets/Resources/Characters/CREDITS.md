@@ -1,0 +1,11 @@
+# 3D 손님 (신분증 사진으로 만든 모델)
+
+- 실제 인물이 아닌 AI 생성물이다. 사진: RealVisXL V5.0 (SG161222, CreativeML OpenRAIL++-M). 형상: TripoSR (Tripo AI · Stability AI, MIT).
+- **머리와 몸을 따로** 만들어 부호거리장에서 하나의 이어진 면으로 합친다. 머리와 목은 신분증 사진의 원본(896×1120)에서, 몸은 팔을 벌린 자세(A 자)의 전신 사진에서 만든다. 팔·다리는 중심선을 곧게 펴고 길이를 키에 맞추며(7등신 안팎, 어깨~손목 0.329H), 손은 사진 대신 만든 손을 단다.
+- 파일: `{얼굴ID}.bytes` (메시·뼈 17개(손목·발목 포함)·가중치·점/흉터 자리), `{얼굴ID}_tex.jpg` (왼쪽 절반 몸, 오른쪽 절반 머리).
+  `CharacterModels.cs` 가 실행 중에 만들고, `ProceduralWalk.cs` 가 발을 바닥에 고정하는 역운동학으로 걷게 한다.
+  `Resources/Characters/{이벤트ID|NPC ID}.prefab` 이 있으면 그것이 먼저다.
+- 점·흉터·안경은 텍스처에 없다. 게임이 이벤트의 단서를 붙인다 (StoreWorld.Faces.cs). 안경이 그려진 얼굴(f_20, f_34)은 안경테를 덧씌우지 않는다.
+- `clerk` 는 근무자(플레이어)다. 편의점 조끼·명찰을 단 알바생이며 CCTV 에만 비친다.
+- 다시 만들기 (D:\sdgen, 사본은 `Tools/portraits`): `gen_npc.py` → `cache_recon.py` (TripoSR 결과를 한 번만 만든다) → `body_eyes.py` (몸 사진의 턱 자리) → `build_npc.py <game>`. GPU 8GB 에서는 한 번에 하나만 돌린다.
+- 확인: `CharacterCheck.Run` → `Logs/characters.png`, `CharacterCheck.Gait` → `Logs/gait.png` (걷기·뛰기 한 주기, 발 미끄러짐).

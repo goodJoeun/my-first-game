@@ -232,7 +232,10 @@ public class RuleData
 {
     public string id;
     public int day;
-    public string text;
+    public string title;      // 수칙 노트에 보이는 짧은 제목
+    public string act;        // 무엇을 하는 수칙인지: alarm(비상벨) / refuse(벨 없이 거절) / nosale(판매 금지) / ignore(받지 않음) / patrol(순찰 기준) / note
+    public string[] points;   // 짧은 항목들 (<b> 로 핵심 낱말을 굵게)
+    public string text;       // 원문 (요약의 바탕, 화면에는 나오지 않는다)
     public bool hidden;
 }
 

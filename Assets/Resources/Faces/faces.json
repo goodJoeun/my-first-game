@@ -1,0 +1,448 @@
+{
+ "faces": [
+  {
+   "id": "f_02",
+   "right_eye": [
+    0.405,
+    0.4167
+   ],
+   "left_eye": [
+    0.595,
+    0.4167
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_11",
+   "right_eye": [
+    0.38,
+    0.3789
+   ],
+   "left_eye": [
+    0.6099,
+    0.3789
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_05",
+   "right_eye": [
+    0.405,
+    0.3371
+   ],
+   "left_eye": [
+    0.595,
+    0.3371
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_14",
+   "right_eye": [
+    0.3789,
+    0.4131
+   ],
+   "left_eye": [
+    0.6234,
+    0.4131
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_14_long",
+   "right_eye": [
+    0.405,
+    0.344
+   ],
+   "left_eye": [
+    0.595,
+    0.344
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_09",
+   "right_eye": [
+    0.405,
+    0.3793
+   ],
+   "left_eye": [
+    0.595,
+    0.3793
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_07",
+   "right_eye": [
+    0.405,
+    0.333
+   ],
+   "left_eye": [
+    0.595,
+    0.333
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_20",
+   "right_eye": [
+    0.405,
+    0.3429
+   ],
+   "left_eye": [
+    0.595,
+    0.3429
+   ],
+   "glasses": true
+  },
+  {
+   "id": "f_16",
+   "right_eye": [
+    0.405,
+    0.43
+   ],
+   "left_eye": [
+    0.595,
+    0.43
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_22",
+   "right_eye": [
+    0.405,
+    0.3948
+   ],
+   "left_eye": [
+    0.595,
+    0.3948
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_26",
+   "right_eye": [
+    0.405,
+    0.3471
+   ],
+   "left_eye": [
+    0.595,
+    0.3471
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_27",
+   "right_eye": [
+    0.405,
+    0.3881
+   ],
+   "left_eye": [
+    0.595,
+    0.3881
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_12",
+   "right_eye": [
+    0.405,
+    0.3762
+   ],
+   "left_eye": [
+    0.595,
+    0.3762
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_17",
+   "right_eye": [
+    0.3834,
+    0.3726
+   ],
+   "left_eye": [
+    0.5931,
+    0.3726
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_18",
+   "right_eye": [
+    0.3789,
+    0.3605
+   ],
+   "left_eye": [
+    0.5796,
+    0.3605
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_23",
+   "right_eye": [
+    0.405,
+    0.4138
+   ],
+   "left_eye": [
+    0.595,
+    0.4138
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_24",
+   "right_eye": [
+    0.4044,
+    0.3758
+   ],
+   "left_eye": [
+    0.6046,
+    0.3758
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_25",
+   "right_eye": [
+    0.4074,
+    0.3731
+   ],
+   "left_eye": [
+    0.6083,
+    0.3731
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_29",
+   "right_eye": [
+    0.3744,
+    0.3944
+   ],
+   "left_eye": [
+    0.6138,
+    0.3944
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_30",
+   "right_eye": [
+    0.442,
+    0.3799
+   ],
+   "left_eye": [
+    0.6993,
+    0.3799
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_32",
+   "right_eye": [
+    0.3728,
+    0.3785
+   ],
+   "left_eye": [
+    0.5746,
+    0.3785
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_33",
+   "right_eye": [
+    0.405,
+    0.3615
+   ],
+   "left_eye": [
+    0.595,
+    0.3615
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_45",
+   "right_eye": [
+    0.3971,
+    0.3821
+   ],
+   "left_eye": [
+    0.5928,
+    0.3821
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_28",
+   "right_eye": [
+    0.3839,
+    0.3177
+   ],
+   "left_eye": [
+    0.5763,
+    0.3177
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_31",
+   "right_eye": [
+    0.405,
+    0.3452
+   ],
+   "left_eye": [
+    0.595,
+    0.3452
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_35",
+   "right_eye": [
+    0.3638,
+    0.3933
+   ],
+   "left_eye": [
+    0.6284,
+    0.3933
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_36",
+   "right_eye": [
+    0.405,
+    0.3365
+   ],
+   "left_eye": [
+    0.595,
+    0.3365
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_41",
+   "right_eye": [
+    0.4533,
+    0.3858
+   ],
+   "left_eye": [
+    0.6846,
+    0.3858
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_42",
+   "right_eye": [
+    0.3839,
+    0.3596
+   ],
+   "left_eye": [
+    0.5847,
+    0.3596
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_34",
+   "right_eye": [
+    0.3624,
+    0.3789
+   ],
+   "left_eye": [
+    0.5753,
+    0.3789
+   ],
+   "glasses": true
+  },
+  {
+   "id": "f_37",
+   "right_eye": [
+    0.3879,
+    0.3222
+   ],
+   "left_eye": [
+    0.5891,
+    0.3222
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_38",
+   "right_eye": [
+    0.4322,
+    0.3501
+   ],
+   "left_eye": [
+    0.635,
+    0.3501
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_39",
+   "right_eye": [
+    0.405,
+    0.3689
+   ],
+   "left_eye": [
+    0.595,
+    0.3689
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_40",
+   "right_eye": [
+    0.3665,
+    0.3287
+   ],
+   "left_eye": [
+    0.5909,
+    0.3287
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_43",
+   "right_eye": [
+    0.405,
+    0.3479
+   ],
+   "left_eye": [
+    0.595,
+    0.3479
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_44",
+   "right_eye": [
+    0.4148,
+    0.3715
+   ],
+   "left_eye": [
+    0.6093,
+    0.3715
+   ],
+   "glasses": false
+  },
+  {
+   "id": "f_46",
+   "right_eye": [
+    0.3924,
+    0.3455
+   ],
+   "left_eye": [
+    0.588,
+    0.3455
+   ],
+   "glasses": false
+  }
+ ]
+}

@@ -1,16 +1,17 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-// 신분증 사진을 그린다 (그림 에셋 없이 픽셀로).
+// 신분증 사진. 실사 얼굴 사진(Resources/Faces)이 있으면 그것에 단서를 그려 넣고, 없으면 픽셀로 그린다.
 // 정면 사진이라 손님의 왼쪽은 사진의 오른쪽에 그려진다. 3D 매장에서 마주 본 손님 얼굴과 같은 방향이다.
 public static class IdPhoto
 {
     const int W = 96, H = 120;
+    public static readonly Color Background = new Color(0.78f, 0.84f, 0.9f);
 
     public static Texture2D Draw(IdCard card, bool glasses, string sex)
     {
         var px = new Color[W * H];
-        var bg = new Color(0.78f, 0.84f, 0.9f);
-        for (int i = 0; i < px.Length; i++) px[i] = bg;
+        for (int i = 0; i < px.Length; i++) px[i] = Background;
 
         var skin = new Color(0.93f, 0.8f, 0.68f);
         var hair = new Color(0.12f, 0.1f, 0.09f);
@@ -56,13 +57,7 @@ public static class IdPhoto
             Rect(px, 45, 50, 6, 1, dark);
         }
 
-        // 오래된 사진: 빛바랜 누런 색
-        if (card.old_photo)
-            for (int i = 0; i < px.Length; i++)
-            {
-                float g = px[i].grayscale;
-                px[i] = Color.Lerp(new Color(g * 1.05f, g * 0.95f, g * 0.75f), Color.white, 0.25f);
-            }
+        if (card.old_photo) Fade(px);
 
         var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
         // 위에서 아래로 그린 것을 텍스처 좌표(아래가 0)로 뒤집는다
@@ -72,6 +67,180 @@ public static class IdPhoto
         tex.SetPixels(flipped);
         tex.Apply();
         return tex;
+    }
+
+    // ------------------------------------------------------------ 실사 얼굴 사진
+
+    // Resources/Faces/{appearance.face}.png (신분증에 머리를 따로 적은 이벤트는 {face}_{card.hair} 먼저) 가 있으면
+    // 그 사진에 신분증의 점·흉터(card.marks)와 안경을 그려 넣는다. 사진이 없으면 null.
+    // 단서 자리는 Faces/faces.json 의 눈 좌표(0~1, 사진 왼쪽 위 기준)에서 눈 사이 거리로 어림한다.
+    // 사진 파일은 점·흉터 없이 만들어 둔다. 손님마다 이벤트마다 단서가 달라서다.
+    const int PW = 224, PH = 280;
+
+    // glasses: 사진에 이미 안경을 쓰고 있다 (덧그리지 않는다)
+    [System.Serializable] class FaceSpot { public string id; public float[] right_eye; public float[] left_eye; public bool glasses; }
+    [System.Serializable] class FaceSpotList { public FaceSpot[] faces; }
+    static Dictionary<string, FaceSpot> spots;
+
+    public static Texture2D FromPortrait(EventData e, IdCard card, bool glasses)
+    {
+        if (e == null || e.appearance == null || string.IsNullOrEmpty(e.appearance.face) || card == null) return null;
+        string face = e.appearance.face;
+        Texture2D src = null;
+        string used = face;
+        if (e.card != null && !string.IsNullOrEmpty(e.card.hair))
+        {
+            used = face + "_" + e.card.hair;
+            src = Resources.Load<Texture2D>("Faces/" + used);
+        }
+        if (src == null) { used = face; src = Resources.Load<Texture2D>("Faces/" + face); }
+        if (src == null || !src.isReadable) return null;
+
+        var px = new Color[PW * PH];   // 아래가 0 인 텍스처 좌표
+        for (int y = 0; y < PH; y++)
+            for (int x = 0; x < PW; x++)
+                px[y * PW + x] = src.GetPixelBilinear((x + 0.5f) / PW, (y + 0.5f) / PH);
+
+        FaceSpot s;
+        if (Spots().TryGetValue(used, out s) || Spots().TryGetValue(face, out s))
+        {
+            // 사진 좌표(왼쪽 위 0)를 픽셀(아래 0)로. 사진의 오른쪽에 손님의 왼쪽 눈이 있다.
+            var L = new Vector2(s.left_eye[0] * PW, (1 - s.left_eye[1]) * PH);
+            var R = new Vector2(s.right_eye[0] * PW, (1 - s.right_eye[1]) * PH);
+            float d = Vector2.Distance(L, R);
+            var down = new Vector2(0, -1);
+            if (card.marks != null)
+                foreach (var m in card.marks) DrawMark(px, m, L, R, d, down);
+            if (glasses && !s.glasses) DrawGlasses(px, L, R, d);
+        }
+        if (card.old_photo) Fade(px);
+
+        var tex = new Texture2D(PW, PH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        tex.SetPixels(px);
+        tex.Apply();
+        return tex;
+    }
+
+    public static bool HasPortrait(string face)
+    {
+        return !string.IsNullOrEmpty(face) && Resources.Load<Texture2D>("Faces/" + face) != null && Spots().ContainsKey(face);
+    }
+
+    // 사진 속 얼굴이 이미 안경을 쓰고 있나 (그 사진으로 만든 3D 손님도 안경이 그려져 있다)
+    public static bool PaintedGlasses(string face)
+    {
+        FaceSpot s;
+        return !string.IsNullOrEmpty(face) && Spots().TryGetValue(face, out s) && s.glasses;
+    }
+
+    static Dictionary<string, FaceSpot> Spots()
+    {
+        if (spots != null) return spots;
+        spots = new Dictionary<string, FaceSpot>();
+        var j = Resources.Load<TextAsset>("Faces/faces");
+        if (j != null)
+            foreach (var f in JsonUtility.FromJson<FaceSpotList>(j.text).faces)
+                if (f.left_eye != null && f.left_eye.Length == 2 && f.right_eye != null && f.right_eye.Length == 2) spots[f.id] = f;
+        return spots;
+    }
+
+    // 손님의 왼쪽(사진의 오른쪽)이면 eye = L, 바깥쪽 = +x
+    static void DrawMark(Color[] px, string m, Vector2 L, Vector2 R, float d, Vector2 down)
+    {
+        bool left = m.Contains("left");
+        var eye = left ? L : R;
+        var outward = new Vector2(left ? 1 : -1, 0);
+        var mole = new Color(0.16f, 0.1f, 0.08f);
+        switch (m)
+        {
+            case "mole_left_cheek": case "mole_right_cheek":
+                Dot(px, eye + outward * (0.12f * d) + down * (0.72f * d), 0.05f * d, mole); break;
+            case "mole_left_brow": case "mole_right_brow":
+                Dot(px, eye + outward * (0.05f * d) - down * (0.55f * d), 0.045f * d, mole); break;
+            case "mole_chin":
+                Dot(px, (L + R) / 2 + down * (1.5f * d), 0.05f * d, mole); break;
+            case "scar_left_brow": case "scar_right_brow":
+            {
+                // 눈썹을 끊고 지나가는 흉터: 이마 피부색으로 눈썹에 틈을 내고, 그 위에 분홍 선
+                var c = eye - down * (0.3f * d) + outward * (0.05f * d);
+                var a = c + (-outward * 0.12f + down * 0.2f) * d;
+                var b = c + (outward * 0.12f - down * 0.2f) * d;
+                var skin = Sample(px, eye - down * (0.62f * d));
+                Stroke(px, a, b, 0.09f * d, skin, 0.9f);
+                Stroke(px, a, b, 0.045f * d, Color.Lerp(skin, new Color(0.85f, 0.45f, 0.45f), 0.7f), 0.95f);
+                break;
+            }
+        }
+    }
+
+    static void DrawGlasses(Color[] px, Vector2 L, Vector2 R, float d)
+    {
+        var c = new Color(0.07f, 0.07f, 0.08f);
+        float w = 0.42f * d, h = 0.24f * d, t = 0.045f * d;
+        foreach (var e in new[] { L, R })
+        {
+            var a = e + new Vector2(-w, h); var b = e + new Vector2(w, h);
+            var p = e + new Vector2(w, -h); var q = e + new Vector2(-w, -h);
+            Stroke(px, a, b, t, c, 1); Stroke(px, b, p, t, c, 1); Stroke(px, p, q, t, c, 1); Stroke(px, q, a, t, c, 1);
+        }
+        var inner = Mathf.Sign(R.x - L.x);   // 사진의 L 에서 R 쪽
+        Stroke(px, L + new Vector2(inner * w, h * 0.4f), R - new Vector2(inner * w, -h * 0.4f), t, c, 1);   // 코걸이
+        Stroke(px, L - new Vector2(inner * w, -h * 0.6f), L - new Vector2(inner * (w + 0.25f * d), -h * 0.8f), t, c, 1);   // 다리
+        Stroke(px, R + new Vector2(inner * w, h * 0.6f), R + new Vector2(inner * (w + 0.25f * d), h * 0.8f), t, c, 1);
+    }
+
+    // 가장자리가 부드러운 점
+    static void Dot(Color[] px, Vector2 at, float r, Color c)
+    {
+        r = Mathf.Max(r, 1.2f);
+        for (int y = Mathf.FloorToInt(at.y - r - 1); y <= at.y + r + 1; y++)
+            for (int x = Mathf.FloorToInt(at.x - r - 1); x <= at.x + r + 1; x++)
+                Blend(px, x, y, c, Mathf.Clamp01(r + 0.5f - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), at)) * 0.9f);
+    }
+
+    // 두께 t 인 부드러운 선
+    static void Stroke(Color[] px, Vector2 a, Vector2 b, float t, Color c, float alpha)
+    {
+        t = Mathf.Max(t, 0.8f);
+        var ab = b - a;
+        float len2 = Mathf.Max(ab.sqrMagnitude, 1e-4f);
+        int x0 = Mathf.FloorToInt(Mathf.Min(a.x, b.x) - t - 1), x1 = Mathf.CeilToInt(Mathf.Max(a.x, b.x) + t + 1);
+        int y0 = Mathf.FloorToInt(Mathf.Min(a.y, b.y) - t - 1), y1 = Mathf.CeilToInt(Mathf.Max(a.y, b.y) + t + 1);
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                var p = new Vector2(x + 0.5f, y + 0.5f);
+                float k = Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2);
+                float dist = Vector2.Distance(p, a + ab * k);
+                Blend(px, x, y, c, Mathf.Clamp01(t / 2 + 0.5f - dist) * alpha);
+            }
+    }
+
+    // 둘레 3×3 평균 색
+    static Color Sample(Color[] px, Vector2 at)
+    {
+        var sum = Color.clear; int n = 0;
+        for (int y = (int)at.y - 1; y <= (int)at.y + 1; y++)
+            for (int x = (int)at.x - 1; x <= (int)at.x + 1; x++)
+                if (x >= 0 && y >= 0 && x < PW && y < PH) { sum += px[y * PW + x]; n++; }
+        return n > 0 ? sum / n : Color.gray;
+    }
+
+    static void Blend(Color[] px, int x, int y, Color c, float a)
+    {
+        if (a <= 0 || x < 0 || y < 0 || x >= PW || y >= PH) return;
+        int i = y * PW + x;
+        px[i] = Color.Lerp(px[i], c, a);
+    }
+
+    // 오래된 사진: 빛바랜 누런 색 (손님 모델로 찍은 사진에도 쓴다)
+    public static void Fade(Color[] px)
+    {
+        for (int i = 0; i < px.Length; i++)
+        {
+            float g = px[i].grayscale;
+            px[i] = Color.Lerp(new Color(g * 1.05f, g * 0.95f, g * 0.75f), Color.white, 0.25f);
+        }
     }
 
     static void Set(Color[] px, int x, int y, Color c)

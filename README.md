@@ -116,12 +116,12 @@ Docs/RULES.md            7일 회차 규칙 (합의한 규칙 전체)
   - `truth`: `human` / `mimic` / `none`. 정산 리플레이의 정답 판정에 쓰입니다.
   - `clues[].visibility`: 1(숨은 단서, 3초 응시 후 표시) ~ 3(아주 분명)
   - `outcomes.{sell,refuse,alarm,answer,ignore}`: 급여·위험도 증감, 플래그, 다음 날 후속 이벤트
-  - `appearance.fx`: 3D 연출 플래그 (`no_shadow`, `no_door_chime`, `no_cctv`, `no_footprints`, `no_footsteps`, `clock_stop`, `light_sway`, `phone_ring`)
+  - `appearance.fx`: 3D 연출 플래그 (`no_shadow`, `no_door_chime`, `no_cctv`, `no_footprints`, `reversed_footprints`(위장 단골만), `no_footsteps`, `clock_stop`, `light_sway`, `phone_ring`)
   - `appearance.steps`: 발소리 (`plain` 운동화, `shoes` 구두, `heels` 하이힐, `boots` 작업화·장화, `slippers` 슬리퍼)
   - `appearance.sex` / `age` / `marks` / `glasses`: 신분증 사진과 3D 얼굴. `marks`는 점·흉터(`mole_left_cheek`, `scar_right_brow` 등, 좌우는 손님 기준)
   - `card`: 신분증. 비우면 외형으로 정상 신분증을 만들고, 단서는 여기에 넣습니다(`birth`에 없는 날짜, `marks`에 다른 점 위치, `type: 학생증`). `no_id: true`면 신분증을 보여 주지 않습니다.
 - **날짜** (`Resources/Data/days/dayN.json`): 시간대별 슬롯을 정합니다. `fixed`는 특정 이벤트를 고정하고, `pool: "customer"` / `pool: "phone"`은 회차 배치에서 손님·전화를 꺼냅니다. 그 밖의 `pool`과 `tags`는 조건에 맞는 이벤트 중 하나를 무작위로 고릅니다. `difficulty`의 `mimics`/`mimics_max`, `traps`/`traps_max`는 범위, `clue_visibility`는 그 날 단서 표시의 상한입니다.
-- **수칙** (`Resources/Data/rules/*.json`): `day` 이후부터 수칙 노트에 표시되고, `hidden: true`인 수칙은 노트에 나오지 않습니다.
+- **수칙** (`Resources/Data/rules/*.json`): `day` 이후부터 수칙 노트에 표시됩니다. 노트에는 요약(`title` 짧은 제목, `act` 할 일 — alarm/refuse/nosale/ignore/patrol/note, `points` 짧은 항목들)이 할 일별로 묶여 나오고, `text`(원문)는 화면에 나오지 않습니다. `hidden: true`인 수칙은 노트에 나오지 않습니다.
 
 데이터를 추가한 뒤에는 **Tools > Check Data**로 스키마와 손님 수를 확인하세요. 회차 배치 2,000개를 만들어 규칙 위반과 엔딩 도달 가능성도 같이 검사합니다.
 
@@ -145,7 +145,7 @@ URP(Universal Render Pipeline)로 그립니다. 설정 파일은 `Assets/Art/Ren
 4. 프리팹을 `Assets/Resources/Characters/`에 넣습니다. 이름으로 누구의 모델인지 정합니다.
    - **이벤트 ID** (`D2_N31_yoon_blood.prefab`): 그 대사 변형에만 씁니다.
    - **NPC ID** (`park.prefab`): 그 NPC의 모든 변형에 씁니다. 이벤트 ID 모델이 없을 때 씁니다.
-   - **`clerk.prefab`**: CCTV에 비치는 점원(나)입니다.
+   - **`clerk.prefab`**: CCTV에 비치는 점원(나)입니다. 없으면 `clerk.bytes`(편의점 조끼를 입은 알바생 3D 모델)를 씁니다.
 
 | NPC ID | 넣는 방법 |
 | --- | --- |

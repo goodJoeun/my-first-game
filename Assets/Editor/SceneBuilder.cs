@@ -24,6 +24,7 @@ public static class SceneBuilder
     {
         mats.Clear();
         StoreProps.ClearCache();
+        StoreGoods.Load();
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         RenderSettings.ambientMode = AmbientMode.Flat;
@@ -82,13 +83,13 @@ public static class SceneBuilder
         counter.SetParent(store);
         Box(counter, "Counter_Body", new Vector3(0, 0.45f, 0.15f), new Vector3(3.2f, 0.9f, 0.7f), Mat("Counter", new Color(0.28f, 0.3f, 0.34f)));
         Box(counter, "Counter_Top", new Vector3(0, 0.93f, 0.15f), new Vector3(3.3f, 0.06f, 0.78f), Mat("Counter_Top", new Color(0.5f, 0.5f, 0.49f), 0.5f));
-        Box(counter, "Register", new Vector3(0.9f, 1.08f, 0.0f), new Vector3(0.4f, 0.25f, 0.35f), Mat("Register", new Color(0.15f, 0.15f, 0.17f)));
+        StoreGoods.Pos(counter);
         var phone = Box(counter, "Phone", new Vector3(1.35f, 1.0f, -0.05f), new Vector3(0.22f, 0.08f, 0.18f), Mat("Phone", new Color(0.75f, 0.73f, 0.68f)));
         var itemsAnchor = new GameObject("ItemsAnchor").transform;
         itemsAnchor.SetParent(counter);
         itemsAnchor.localPosition = new Vector3(-0.3f, 0.96f, 0.2f);
         // 담배 진열장 (플레이어 뒤)
-        Box(counter, "Cigarette_Rack", new Vector3(0, 1.5f, -1.85f), new Vector3(3f, 1.6f, 0.3f), Mat("Rack", new Color(0.3f, 0.25f, 0.2f)));
+        StoreGoods.Cigarettes(counter);
 
         // CCTV 모니터 (계산대 왼쪽)
         Box(counter, "Monitor_Body", new Vector3(-1.15f, 1.17f, -0.05f), new Vector3(0.5f, 0.38f, 0.1f), Mat("Monitor_Body", new Color(0.08f, 0.08f, 0.09f)));
@@ -106,76 +107,16 @@ public static class SceneBuilder
         foreach (var n in new[] { "Monitor_Body", "Monitor_Screen" })
             counter.Find(n).RotateAround(new Vector3(-1.15f, 1.17f, -0.05f), Vector3.up, -20f);
 
-        // --- 진열대: 왼쪽 벽 진열대(한 면) + 가운데 곤돌라 두 줄(양면). 층마다 상품 모양이 다르다
-        //     (상품 이름 Product_P 는 +x 면, Product_N 은 -x 면 — 순찰 이상현상이 면 단위로 쓴다)
-        var shelfMat = Mat("Shelf", new Color(0.82f, 0.83f, 0.84f), 0.45f);
-        var priceMat = Mat("Price_Strip", new Color(0.95f, 0.85f, 0.25f), 0.3f);
+        // --- 집기와 상품 (StoreGoods): 진열대 3, 계산대 앞 진열대, 조리대, 아이스크림 냉동고, 도시락 쇼케이스
+        var fridgeGlass = GlassMat("Fridge_Glass", new Color(0.85f, 0.93f, 1f, 0.07f));
+        StoreGoods.Shelves(store);
+        StoreGoods.CounterRack(store);
+        StoreGoods.Hotwater(store);
+        StoreGoods.Freezer(store, fridgeGlass);
+        StoreGoods.FreshCase(store);
+        StoreGoods.ExportCounterItems();
+        StoreGoods.Footprints();
         var rng = new System.Random(7);
-        for (int i = 0; i < StoreLayout.ShelfNames.Length; i++)
-        {
-            var c0 = StoreLayout.ShelfCenters[i];
-            float len = StoreLayout.ShelfLengths[i], hgt = StoreLayout.ShelfHeights[i], dep = StoreLayout.ShelfDepths[i];
-            var shelf = new GameObject(StoreLayout.ShelfNames[i]).transform;
-            shelf.SetParent(store);
-            Box(shelf, "Base", new Vector3(c0.x, hgt / 2f, c0.z), new Vector3(dep, hgt, len), shelfMat);
-            var faces = StoreLayout.ShelfDoubleSided[i] ? new[] { 1, -1 } : new[] { c0.x < 0 ? 1 : -1 };
-            int levels = hgt > 1.5f ? 4 : 3;
-            foreach (int f in faces)
-            {
-                string pname = f > 0 ? "Product_P" : "Product_N";
-                float faceX = c0.x + f * (dep / 2f + 0.06f);
-                for (int level = 0; level < levels; level++)
-                {
-                    float y = 0.22f + level * 0.4f;
-                    Box(shelf, "Shelf_Price", new Vector3(c0.x + f * (dep / 2f + 0.005f), y - 0.1f, c0.z), new Vector3(0.01f, 0.04f, len - 0.05f), priceMat)
-                        .GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-                    int kind = level % 4;   // 0 큰 상자, 1 컵라면, 2 과자 봉지, 3 병
-                    float step = kind == 0 ? 0.3f : kind == 1 ? 0.16f : kind == 2 ? 0.22f : 0.14f;
-                    for (float z = c0.z - len / 2f + step / 2f + 0.04f; z < c0.z + len / 2f - step / 2f; z += step)
-                    {
-                        var c = Color.HSVToRGB((float)rng.NextDouble(), 0.5f + (float)rng.NextDouble() * 0.3f, 0.8f);
-                        var m = Mat("Product_" + (int)(c.r * 9) + (int)(c.g * 9) + (int)(c.b * 9), c);
-                        if (rng.NextDouble() < 0.08) continue;   // 군데군데 빈자리 (팔린 칸)
-                        switch (kind)
-                        {
-                            case 0: Box(shelf, pname, new Vector3(faceX - f * 0.08f, y + 0.14f, z), new Vector3(0.18f, 0.28f, 0.24f), m); break;
-                            case 1: Prim(shelf, pname, PrimitiveType.Cylinder, new Vector3(faceX - f * 0.05f, y + 0.06f, z), new Vector3(0.12f, 0.06f, 0.12f), m); break;
-                            case 2: Box(shelf, pname, new Vector3(faceX - f * 0.02f, y + 0.12f, z), new Vector3(0.05f, 0.24f, 0.17f), m); break;
-                            default: Prim(shelf, pname, PrimitiveType.Cylinder, new Vector3(faceX - f * 0.06f, y + 0.12f, z), new Vector3(0.08f, 0.12f, 0.08f), m); break;
-                        }
-                    }
-                }
-            }
-        }
-
-        // --- 계산대 앞 껌·사탕 진열대 (손님 쪽)
-        var rack = new GameObject("Counter_Rack").transform;
-        rack.SetParent(store);
-        var cr = StoreLayout.CounterRack;
-        Box(rack, "Counter_Rack_Base", new Vector3(cr.x, 0.5f, cr.z), new Vector3(0.9f, 1.0f, 0.25f), Mat("Rack", new Color(0.3f, 0.25f, 0.2f)));
-        for (int tier = 0; tier < 3; tier++)
-            for (int k = 0; k < 7; k++)
-            {
-                var c = Color.HSVToRGB((float)rng.NextDouble(), 0.7f, 0.95f);
-                Box(rack, "Counter_Rack_Item", new Vector3(cr.x - 0.36f + k * 0.12f, 0.62f + tier * 0.17f, cr.z + 0.14f), new Vector3(0.09f, 0.12f, 0.04f),
-                    Mat("Product_" + (int)(c.r * 9) + (int)(c.g * 9) + (int)(c.b * 9), c));
-            }
-
-        // --- 계산대 오른쪽 온수기·전자레인지 (컵라면)
-        var hw = StoreLayout.HotwaterStation;
-        var station = new GameObject("Hotwater").transform;
-        station.SetParent(store);
-        Box(station, "Hotwater_Table", new Vector3(hw.x, 0.45f, hw.z), new Vector3(1.6f, 0.9f, 0.6f), Mat("Counter", Color.white));
-        Box(station, "Hotwater_Microwave", new Vector3(hw.x - 0.35f, 1.07f, hw.z), new Vector3(0.5f, 0.3f, 0.38f), Mat("Microwave", new Color(0.85f, 0.85f, 0.86f), 0.4f));
-        Box(station, "Hotwater_Dispenser", new Vector3(hw.x + 0.45f, 1.15f, hw.z), new Vector3(0.3f, 0.5f, 0.3f), Mat("Dispenser", new Color(0.92f, 0.92f, 0.9f), 0.4f));
-        Box(station, "Hotwater_Sign", new Vector3(hw.x, 1.6f, hw.z - 0.28f), new Vector3(1.0f, 0.22f, 0.02f), Mat("Storage_Sign", new Color(0.9f, 0.9f, 0.85f)));
-
-        // --- 아이스크림 냉동고 (출입문 쪽)
-        var fz0 = StoreLayout.Freezer;
-        var freezer = new GameObject("Freezer").transform;
-        freezer.SetParent(store);
-        Box(freezer, "Freezer_Body", new Vector3(fz0.x, 0.42f, fz0.z), new Vector3(1.2f, 0.84f, 0.8f), Mat("Fridge", Color.white));
-        Box(freezer, "Freezer_Lid", new Vector3(fz0.x, 0.86f, fz0.z), new Vector3(1.16f, 0.03f, 0.76f), Mat("Fridge_Glow", Color.white));
 
         // --- 신문·잡지 진열대 (왼쪽 유리창 앞)
         var mg = StoreLayout.MagazineRack;
@@ -189,34 +130,8 @@ public static class SceneBuilder
                 Mat("Product_" + (int)(c.r * 9) + (int)(c.g * 9) + (int)(c.b * 9), c));
         }
 
-        // --- 냉장고 (오른쪽 벽 전체): 투명한 유리문 안에 음료가 보인다
-        var fc = StoreLayout.FridgeCenter;
-        float fl = StoreLayout.FridgeLength, ff = StoreLayout.FridgeFrontX;
-        var fridge = new GameObject("Fridge").transform;
-        fridge.SetParent(store);
-        var fridgeMat = Mat("Fridge", new Color(0.85f, 0.86f, 0.88f));
-        var fridgeGlow = Mat("Fridge_Glow", new Color(0.75f, 0.88f, 1f), 0.8f, new Color(0.45f, 0.6f, 0.75f));
-        Box(fridge, "Fridge_Back", new Vector3(fc.x + 0.33f, 1.05f, fc.z), new Vector3(0.04f, 2.1f, fl), fridgeGlow);
-        Box(fridge, "Fridge_Top", new Vector3(fc.x, 2.08f, fc.z), new Vector3(0.7f, 0.06f, fl), fridgeMat);
-        Box(fridge, "Fridge_Bottom", new Vector3(fc.x, 0.1f, fc.z), new Vector3(0.7f, 0.2f, fl), fridgeMat);
-        Box(fridge, "Fridge_End_A", new Vector3(fc.x, 1.05f, fc.z - fl / 2f), new Vector3(0.7f, 2.1f, 0.05f), fridgeMat);
-        Box(fridge, "Fridge_End_B", new Vector3(fc.x, 1.05f, fc.z + fl / 2f), new Vector3(0.7f, 2.1f, 0.05f), fridgeMat);
-        for (int level = 0; level < 4; level++)
-        {
-            float y = 0.3f + level * 0.43f;
-            Box(fridge, "Fridge_Shelf", new Vector3(fc.x, y - 0.02f, fc.z), new Vector3(0.6f, 0.02f, fl - 0.1f), fridgeMat);
-            for (float z = fc.z - fl / 2f + 0.12f; z < fc.z + fl / 2f - 0.08f; z += 0.13f)
-            {
-                var c = Color.HSVToRGB((float)rng.NextDouble(), 0.6f, 0.85f);
-                Prim(fridge, "Fridge_Bottle", PrimitiveType.Cylinder, new Vector3(ff + 0.18f, y + 0.13f, z), new Vector3(0.08f, 0.13f, 0.08f),
-                    Mat("Product_" + (int)(c.r * 9) + (int)(c.g * 9) + (int)(c.b * 9), c));
-            }
-        }
-        var glass = Box(fridge, "Fridge_Front", new Vector3(ff, 1.1f, fc.z), new Vector3(0.02f, 1.8f, fl - 0.2f), GlassMat("Fridge_Glass", new Color(0.8f, 0.9f, 1f, 0.18f)));
-        glass.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-        for (float z = fc.z - fl / 2f + 1.1f; z < fc.z + fl / 2f - 0.1f; z += 1.1f)
-            Box(fridge, "Fridge_Mullion", new Vector3(ff - 0.02f, 1.1f, z), new Vector3(0.03f, 1.8f, 0.05f), fridgeMat);
-        NewLight(store, "FridgeLight", LightType.Point, new Vector3(ff - 0.5f, 1.3f, fc.z), new Color(0.7f, 0.85f, 1f), 0.6f, 4f, LightShadows.None);
+        // --- 냉장고 (오른쪽 벽 전체): 유리문 6짝, 문마다 구역
+        StoreGoods.Fridge(store, fridgeGlass);
 
         // --- 형광등: 천장 매입등(흰 갓 + 빛나는 확산판). 계산대 앞 등은 그림자를 드리운다 (판별 단서).
         //     직접광은 실시간(깜빡임·정전 연출), 간접광은 라이트맵에 굽는다 (StoreLighting).
@@ -233,7 +148,7 @@ public static class SceneBuilder
         {
             var lp = StoreLayout.StoreLights[i];
             // 매장 등은 실시간 그림자를 끈다 (그림자 맵이 많으면 계산대 등 그림자 해상도가 떨어진다). 진열대 그늘은 구운 AO 와 SSAO 가 맡는다.
-            var l = NewLight(store, "StoreLight_" + i, LightType.Point, lp, new Color(0.93f, 0.97f, 1f), 0.22f, 5.5f, LightShadows.None);
+            var l = NewLight(store, "StoreLight_" + i, LightType.Point, lp, new Color(0.95f, 0.98f, 1f), lp.z > 6f ? 0.40f : lp.z > 4f ? 0.24f : 0.16f, lp.z > 6f ? 5.0f : 5.2f, LightShadows.None);
             l.bounceIntensity = 0.3f;   // 흰 매장에서 튀는 빛이 너무 많으면 계산대 등 그림자가 묻힌다
             lightList.Add(l);
             tubeList.Add(Fixture(store, "Store_" + i, lp, fixtureMat, tubeMat));
@@ -349,7 +264,7 @@ public static class SceneBuilder
     }
 
     // 반투명 유리 (URP Lit 투명). 알파는 color.a
-    static Material GlassMat(string name, Color color)
+    internal static Material GlassMat(string name, Color color)
     {
         Material m;
         if (mats.TryGetValue(name, out m)) return m;

@@ -56,6 +56,13 @@ public static class DataCheck
     static int CheckContent(DataRepository repo)
     {
         int bad = 0;
+        // 수칙 노트는 요약(title·act·points)으로 그린다
+        foreach (var rule in repo.Rules)
+        {
+            if (rule.hidden) continue;
+            if (string.IsNullOrEmpty(rule.title) || rule.points == null || rule.points.Length == 0) bad += Fail(rule.id + ": 수칙 요약(title·points)이 없음");
+            if (System.Array.IndexOf(new[] { "alarm", "refuse", "nosale", "ignore", "patrol", "note" }, rule.act) < 0) bad += Fail(rule.id + ": 모르는 수칙 종류 '" + rule.act + "'");
+        }
         var src = repo.PlannerSource();
         var variants = new Dictionary<string, List<EventData>>();
         foreach (var e in repo.Events.Values)
@@ -71,6 +78,10 @@ public static class DataCheck
             if (e.minor && !RunRules.HasRestricted(e)) bad += Fail(e.id + ": 미성년자인데 술·담배가 없음");
             if (RunRules.IsDisguise(e) && (e.dialogue == null || string.IsNullOrEmpty(e.dialogue.ask_last)))
                 bad += Fail(e.id + ": 위장 단골에 '지난번' 오답(ask_last)이 없음");
+            // 거꾸로 찍히는 발자국은 위장 단골의 단서(R05)다. 위장 단골은 모두, 그 밖의 손님은 하나도 없어야 한다.
+            bool reversed = e.appearance != null && e.appearance.fx != null && System.Array.IndexOf(e.appearance.fx, "reversed_footprints") >= 0;
+            if (reversed != RunRules.IsDisguise(e)) bad += Fail(e.id + (reversed ? ": 위장 단골이 아닌데 발자국이 거꾸로 찍힘" : ": 위장 단골인데 발자국이 거꾸로 찍히지 않음 (fx reversed_footprints)"));
+            if (reversed && System.Array.IndexOf(e.appearance.fx, "no_footprints") >= 0) bad += Fail(e.id + ": 거꾸로 찍힐 발자국이 없음 (no_footprints)");
             if (RunRules.IsRealRegular(e) && e.dialogue != null && !string.IsNullOrEmpty(e.dialogue.ask_last))
                 bad += Fail(e.id + ": 진짜 단골은 ask_last 를 비워 실제 지난 구매로 대답해야 함");
             if (e.npc == "yoon" && (e.kindness == null || string.IsNullOrEmpty(e.kindness.label)))

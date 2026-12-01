@@ -13,7 +13,7 @@
     "sex": "m",
     "age": 33,
     "marks": ["mole_left_brow"],
-    "fx": []
+    "fx": ["reversed_footprints"]
   },
   "look": ["소매를 걷은 와이셔츠, 목에 사원증을 건 회사원.", "피곤해 보이지만 매일 오는 얼굴이다."],
   "items": [ { "id": "milk", "name": "흰 우유", "qty": 6 } ],
@@ -31,7 +31,8 @@
   },
   "clues": [
     { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },
-    { "kind": "dialogue", "target": "dialogue", "rule": "R05", "visibility": 2, "text": "" }
+    { "kind": "dialogue", "target": "dialogue", "rule": "R05", "visibility": 2, "text": "" },
+    { "kind": "appearance", "target": "footprints", "rule": "R05", "visibility": 2, "text": "바닥: 걸어 들어왔는데 발자국은 나가는 사람처럼 거꾸로 찍혀 있다." }
   ],
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
@@ -41,7 +42,7 @@
   },
   "replay": {
     "focus": "dialogue",
-    "text": "박 대리는 1일차에 '내일 승진 발표'라고 했고, 늘 삼각김밥과 에너지드링크를 삽니다. 승진 얘기를 모르고 우유만 사는 그는 박 대리가 아니었습니다. 수칙대로 조용히 내보내야 했습니다."
+    "text": "박 대리는 1일차에 '내일 승진 발표'라고 했고, 늘 삼각김밥과 에너지드링크를 삽니다. 승진 얘기를 모르고 우유만 사는 그는 박 대리가 아니었습니다. 수칙대로 조용히 내보내야 했습니다. 들어온 발자국도 나가는 사람처럼 거꾸로 찍혀 있었습니다."
   },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

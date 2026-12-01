@@ -33,6 +33,7 @@ public partial class StoreWorld
     readonly Dictionary<string, List<Renderer>> shelfFaces = new Dictionary<string, List<Renderer>>();  // "Shelf_L2/P" → 상품
     Transform storeRoot, storageDoor;
     CharacterController walker;
+    float clerkPace;
     bool patrolling, patrolInput, clockReverse;
     int offLight = -1;                                                            // 꺼진 형광등 번호 (lights / lightTubes)
     readonly Dictionary<string, string> where = new Dictionary<string, string>(); // 이상현상 → 위치 설명 (정산용)
@@ -127,6 +128,7 @@ public partial class StoreWorld
             if (look != null) look.enabled = true;
         }
         if (clerk != null) clerk.position = new Vector3(counterPos.x, 0, counterPos.z);
+        SetSpeed(clerk, 0f);
         return missed;
     }
 
@@ -189,6 +191,7 @@ public partial class StoreWorld
             if (n.StartsWith("Counter_Rack")) return "껌·사탕 진열대";
             if (n.StartsWith("Hotwater")) return "온수기·전자레인지";
             if (n.StartsWith("Freezer")) return "아이스크림 냉동고";
+            if (n.StartsWith("Fresh")) return "도시락 냉장고";
             if (n.StartsWith("Magazine")) return "신문 진열대";
             if (n.StartsWith("Shelf") || n.StartsWith("Product")) return "진열대";
             if (n.StartsWith("Counter") || n == "Register") return "계산대";
@@ -238,11 +241,16 @@ public partial class StoreWorld
         {
             walked = 0;
             playerStep ^= 1;
-            AudioSource.PlayClipAtPoint(stepClips["shoes"][playerStep], new Vector3(t.position.x, 0.1f, t.position.z), 0.4f);
+            PlayFoot("casual", t.position, run ? 0.6f : 0.42f);   // 점원의 운동화
         }
         if (outsideMode) UpdateOutside();
-        // CCTV 속 점원도 나를 따라 걷는다.
-        if (clerk != null) clerk.position = new Vector3(t.position.x, 0, t.position.z);
+        // CCTV 속 점원도 나를 따라 걷고 뛴다.
+        if (clerk != null)
+        {
+            clerk.position = new Vector3(t.position.x, 0, t.position.z);
+            clerkPace = Mathf.MoveTowards(clerkPace, Time.deltaTime > 0f ? d.magnitude / Time.deltaTime : 0f, 9f * Time.deltaTime);
+            SetSpeed(clerk, clerkPace < 0.1f ? 0f : clerkPace);
+        }
         aimLabel = Aim().label;
     }
 
@@ -341,6 +349,7 @@ public partial class StoreWorld
                 var back = new MaterialPropertyBlock();
                 back.SetColor("_BaseColor", new Color(0.72f, 0.7f, 0.66f));
                 back.SetColor("_Color", new Color(0.72f, 0.7f, 0.66f));
+                back.SetTexture("_BaseMap", Texture2D.whiteTexture);   // 포장 그림이 사라지고 민무늬 뒷면만 보인다
                 foreach (var r in items) r.SetPropertyBlock(back);
                 a.undo = () => { var clear = new MaterialPropertyBlock(); foreach (var r in items) r.SetPropertyBlock(clear); };
                 FaceTarget(kind, a, root, face);
@@ -358,13 +367,7 @@ public partial class StoreWorld
                 for (int i = 0; i < n; i++)
                 {
                     var p = Vector3.Lerp(from, to, i / (float)(n - 1)) + Vector3.Cross(Vector3.up, dir) * (i % 2 == 0 ? -0.12f : 0.12f);
-                    var fp = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                    Destroy(fp.GetComponent<Collider>());
-                    fp.transform.SetParent(root, false);
-                    fp.transform.position = new Vector3(p.x, 0.005f, p.z);
-                    fp.transform.rotation = Quaternion.LookRotation(Vector3.down, dir);
-                    fp.transform.localScale = new Vector3(0.12f, 0.26f, 1);
-                    fp.GetComponent<Renderer>().sharedMaterial = footprintMaterial;
+                    Print(root, "bare", new Vector3(p.x, 0.005f, p.z), Quaternion.Euler(0, i % 2 == 0 ? -7f : 7f, 0) * dir, i % 2 == 0, 1f);   // 젖은 맨발 자국
                 }
                 var mid = (from + to) / 2f;
                 var tgt = Target(kind, a, root, new Vector3(mid.x, 0.1f, mid.z), new Vector3(0.6f, 0.3f, Vector3.Distance(from, to) + 0.6f), "바닥");

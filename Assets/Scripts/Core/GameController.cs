@@ -83,6 +83,7 @@ public class GameController : MonoBehaviour
 
     IdCard card;            // 지금 손님이 보여 줄 신분증 (없으면 null)
     Texture2D cardPhoto;
+    bool cardPhotoPending;  // 손님 모델로 신분증 사진을 찍어야 함 (카메라를 돌리므로 OnGUI 가 아니라 Update 에서)
     bool cardOpen;
     readonly List<string> log = new List<string>();
     string reaction;
@@ -268,6 +269,7 @@ public class GameController : MonoBehaviour
         billsOpen = false;
         if (cardPhoto != null) Destroy(cardPhoto);
         cardPhoto = null;
+        cardPhotoPending = card != null;
         log.Clear();
         dialogLines = -1;
         dialogScroll = Vector2.zero;
@@ -504,6 +506,20 @@ public class GameController : MonoBehaviour
         }
         if (phase != Phase.Event || current == null) return;
 
+        // 실제 모델이 있는 손님은 그 얼굴로 신분증 사진을 찍고, 없으면 실사 얼굴 사진(Resources/Faces)을 쓴다.
+        // 둘 다 없으면 DrawIdCard 가 그림 사진을 그린다.
+        if (cardPhotoPending)
+        {
+            cardPhotoPending = false;
+            // 실사 신분증 사진이 먼저 (3D 손님도 이 사진으로 만들었다). 없으면 손님 모델을 찍는다.
+            var shot = IdPhoto.FromPortrait(current, card, IdCards.Glasses(current)) ?? (world != null ? world.TakeIdPhoto(current, card) : null);
+            if (shot != null)
+            {
+                if (cardPhoto != null) Destroy(cardPhoto);
+                cardPhoto = shot;
+            }
+        }
+
         // 손님이 계산대 앞에 도착한 뒤부터 대사와 타이머를 시작한다.
         if (!arrived)
         {
@@ -622,11 +638,13 @@ public class GameController : MonoBehaviour
             }
         }
 
+        GUI.enabled = true;
         if (notesPhase)
         {
             if (GUI.Button(new Rect(W - 180, 12, 160, 40), "수칙 노트", button))
             {
                 notesOpen = !notesOpen;
+                if (notesOpen) { notesPatrol = phase == Phase.Patrol; notesScroll = Vector2.zero; }
                 if (!notesOpen) notesRead = true;
             }
             if (notesOpen) DrawNotes(W, H);
@@ -1065,25 +1083,129 @@ public class GameController : MonoBehaviour
         if (GUI.Button(new Rect(W / 2 - 150, 470, 300, 56), "처음으로", button)) phase = Phase.Title;
     }
 
+    // ------------------------------------------------------------ 수칙 노트
+    // 할 일(비상벨·거절·판매 금지·순찰)로 묶어 짧은 항목으로 보여 준다. 오늘 처음 생긴 수칙에는 '새로' 표시.
+
+    static readonly Color Ink = new Color(0.13f, 0.11f, 0.09f);
+    bool notesPatrol;   // 노트의 순찰 쪽
+
+    GUIStyle noteHead, noteTitle, notePoint, noteTag, noteTab, noteClose;
+
+    void NoteStyles()
+    {
+        if (noteHead != null) return;
+        noteHead = new GUIStyle(label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+        noteHead.normal.textColor = Color.white; FixedColor(noteHead);
+        noteTitle = new GUIStyle(label) { fontSize = 17, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft, wordWrap = true, padding = new RectOffset(0, 0, 0, 0) };
+        noteTitle.normal.textColor = Ink; FixedColor(noteTitle);
+        notePoint = new GUIStyle(label) { fontSize = 17, alignment = TextAnchor.UpperLeft, padding = new RectOffset(0, 0, 0, 0) };
+        notePoint.normal.textColor = new Color(0.22f, 0.19f, 0.15f); FixedColor(notePoint);
+        noteTag = new GUIStyle(label) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(0, 0, 0, 0) };
+        noteTag.normal.textColor = Color.white; FixedColor(noteTag);
+        noteTab = new GUIStyle(label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        noteTab.normal.textColor = Ink; FixedColor(noteTab);
+        noteClose = new GUIStyle(noteHead) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
+    }
+
     void DrawNotes(float W, float H)
     {
+        NoteStyles();
         Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
-        var r = new Rect(W / 2 - 380, 70, 760, H - 110);
-        Fill(r, new Color(0.9f, 0.86f, 0.7f));
-        var dark = new GUIStyle(label) { fontSize = 18 };
-        dark.normal.textColor = new Color(0.15f, 0.12f, 0.08f);
-        FixedColor(dark);
-        var sb = new StringBuilder("<b>야간 근무 수칙</b>\n\n");
-        foreach (var rule in repo.Rules)
-            if (!rule.hidden && rule.day <= state.day) sb.AppendLine("· " + rule.text).AppendLine();
+        float pw = Mathf.Min(1120f, W - 60f);
+        var r = new Rect((W - pw) / 2, 66, pw, H - 84);
+        Fill(r, new Color(0.93f, 0.90f, 0.79f));
 
-        // 날이 갈수록 수칙이 늘어나 스크롤한다.
-        float w = r.width - 80;
-        var content = new Rect(0, 0, w, dark.CalcHeight(new GUIContent(sb.ToString()), w));
-        notesScroll = GUI.BeginScrollView(new Rect(r.x + 30, r.y + 20, r.width - 50, r.height - 96), notesScroll, content);
-        GUI.Label(content, sb.ToString(), dark);
+        // 쪽: 손님 수칙 / 순찰 기준 (순찰 중에 열면 순찰 쪽이 먼저)
+        bool hasPatrol = false;
+        foreach (var rule in repo.Rules) if (!rule.hidden && rule.day <= state.day && rule.act == "patrol") hasPatrol = true;
+        if (!hasPatrol) notesPatrol = false;
+        if (NoteTab(new Rect(r.x + 24, r.y + 14, 170, 42), "손님", !notesPatrol)) { notesPatrol = false; notesScroll = Vector2.zero; }
+        if (hasPatrol && NoteTab(new Rect(r.x + 202, r.y + 14, 170, 42), "순찰", notesPatrol)) { notesPatrol = true; notesScroll = Vector2.zero; }
+        var close = new Rect(r.xMax - 134, r.y + 14, 110, 42);
+        Fill(close, new Color(0.24f, 0.21f, 0.17f));
+        if (GUI.Button(close, "닫기", noteClose)) { notesOpen = false; notesRead = true; }
+
+        var view = new Rect(r.x + 24, r.y + 68, r.width - 48, r.height - 82);
+        float gap = 22f, col = (view.width - 16f - gap) / 2;
+        // 높이를 먼저 잰 뒤 그린다
+        float h = Mathf.Max(NoteColumn(0, 0, col, true, false), NoteColumn(0, 0, col, false, false));
+        notesScroll = GUI.BeginScrollView(view, notesScroll, new Rect(0, 0, view.width - 16f, h));
+        NoteColumn(0, 0, col, true, true);
+        NoteColumn(col + gap, 0, col, false, true);
         GUI.EndScrollView();
-        if (GUI.Button(new Rect(r.xMax - 180, r.yMax - 64, 150, 46), "닫기", button)) { notesOpen = false; notesRead = true; }
+    }
+
+    bool NoteTab(Rect r, string text, bool on)
+    {
+        Fill(r, on ? new Color(0.80f, 0.72f, 0.48f) : new Color(0.86f, 0.82f, 0.69f));
+        if (on) Fill(new Rect(r.x, r.yMax - 4, r.width, 4), new Color(0.45f, 0.33f, 0.12f));
+        return GUI.Button(r, text, noteTab);
+    }
+
+    // 한 단을 그리고 높이를 돌려준다 (draw 가 false 면 재기만 한다)
+    float NoteColumn(float x, float y, float w, bool left, bool draw)
+    {
+        if (notesPatrol)
+        {
+            var green = new Color(0.16f, 0.40f, 0.30f);
+            if (left) y = NoteGroup(x, y, w, "patrol", "R10", "평소 매장 — 다르면 신고", green, draw);
+            else y = NoteGroup(x, y, w, "patrol", "R11", "평소 바깥 — 다르면 신고", green, draw);
+            return y;
+        }
+        if (left) return NoteGroup(x, y, w, "alarm", null, "비상벨 — 팔지 말고 벨을 누른다", new Color(0.66f, 0.15f, 0.13f), draw);
+        y = NoteGroup(x, y, w, "refuse", null, "조용히 거절 — 벨은 누르지 않는다", new Color(0.20f, 0.30f, 0.52f), draw);
+        y = NoteGroup(x, y, w, "nosale", null, "판매 금지 — 거절하고 내보낸다", new Color(0.62f, 0.38f, 0.08f), draw);
+        y = NoteGroup(x, y, w, "ignore", null, "무시", new Color(0.34f, 0.34f, 0.37f), draw);
+        return NoteGroup(x, y, w, "note", null, "기억할 것", new Color(0.30f, 0.22f, 0.36f), draw);
+    }
+
+    float NoteGroup(float x, float y, float w, string act, string only, string head, Color color, bool draw)
+    {
+        const float NameW = 104f;
+        bool any = false;
+        foreach (var rule in repo.Rules)
+        {
+            if (rule.hidden || rule.day > state.day || rule.act != act || rule.points == null || (only != null && rule.id != only)) continue;
+            if (!any)
+            {
+                any = true;
+                if (draw)
+                {
+                    Fill(new Rect(x, y, w, 34), color);
+                    GUI.Label(new Rect(x + 12, y, w - 20, 34), head, noteHead);
+                }
+                y += 40;
+            }
+            bool names = act != "patrol", fresh = rule.day == state.day;
+            float tx = names ? x + 12 + NameW : x + 12, tw = x + w - tx - 26, top = y;
+            y += 5;
+            float nameH = noteTitle.CalcHeight(new GUIContent(rule.title), NameW) + (fresh ? 22 : 0);
+            foreach (var pt in rule.points)
+            {
+                float ph = notePoint.CalcHeight(new GUIContent(pt), tw);
+                if (draw)
+                {
+                    Fill(new Rect(tx, y + 9, 5, 5), color);
+                    GUI.Label(new Rect(tx + 14, y, tw, ph), pt, notePoint);
+                }
+                y += ph + (names ? 3 : 9);
+            }
+            if (names) y = Mathf.Max(y, top + 5 + nameH);
+            y += 5;
+            if (draw && names)
+            {
+                GUI.Label(new Rect(x + 12, top + 5, NameW, 46), rule.title, noteTitle);
+                if (fresh)
+                {
+                    var tag = new Rect(x + 12, top + 30, 40, 18);
+                    Fill(tag, color);
+                    GUI.Label(tag, "새로", noteTag);
+                }
+            }
+            if (draw) Fill(new Rect(x, y, w, 1), new Color(0, 0, 0, 0.14f));
+            y += 1;
+        }
+        return any ? y + 14 : y;
     }
 
     void DrawEnding(float W, float H)

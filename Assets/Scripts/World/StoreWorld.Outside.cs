@@ -249,14 +249,11 @@ public partial class StoreWorld
                 var to = new Vector3(x + Random.Range(-1.5f, 1.5f), 0, Random.Range(15.2f, 18.2f));
                 int n = Mathf.Max(6, Mathf.RoundToInt(Vector3.Distance(from, to) / 0.42f));
                 var dir = (to - from).normalized;
-                var pale = new Color(0.78f, 0.75f, 0.7f);
                 for (int i = 0; i < n; i++)
                 {
                     var p = Vector3.Lerp(from, to, i / (float)(n - 1)) + Vector3.Cross(Vector3.up, dir) * (i % 2 == 0 ? -0.11f : 0.11f);
                     float y = p.z > OutsideLayout.RoadFar ? 0.006f : OutsideLayout.RoadY + 0.006f;
-                    var fp = Part(PrimitiveType.Quad, root, new Vector3(p.x, y, p.z), new Vector3(0.11f, 0.24f, 1f), itemMaterial, pale);
-                    fp.transform.rotation = Quaternion.LookRotation(Vector3.down, dir);
-                    fp.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    Print(root, "bare_pale", new Vector3(p.x, y, p.z), Quaternion.Euler(0, i % 2 == 0 ? -7f : 7f, 0) * dir, i % 2 == 0, 0.95f);
                 }
                 var mid = (from + to) / 2f;
                 var tgt = Target(kind, a, root, new Vector3(mid.x, OutsideLayout.RoadY + 0.12f, mid.z), new Vector3(0.7f, 0.35f, Vector3.Distance(from, to) + 0.6f), "도로");
