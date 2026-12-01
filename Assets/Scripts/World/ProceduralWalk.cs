@@ -6,7 +6,7 @@ using UnityEngine;
 // 걸음: 뒤꿈치로 딛고 → 발바닥 → 발끝으로 민다. 디딘 발은 몸이 나아가는 만큼만 뒤로 가므로 미끄러지지 않는다 (역운동학).
 // 2.3m/s 를 넘으면 뛴다: 두 발이 다 뜨는 구간이 있고, 팔꿈치를 굽히고, 몸을 앞으로 기울인다.
 // 뼈는 모두 돌지 않은 채 모델 공간에 있다: x 축으로 +각도면 아래로 뻗은 다리·팔이 뒤로 간다 (발은 발끝이 내려간다).
-public class ProceduralWalk : MonoBehaviour
+public partial class ProceduralWalk : MonoBehaviour
 {
     public float speed;
     public float height = 1.7f;
@@ -59,6 +59,7 @@ public class ProceduralWalk : MonoBehaviour
         ball = 0.075f * height;
         seed = UnityEngine.Random.value * 100f;
         cycle = UnityEngine.Random.value;
+        InitHands();
     }
 
     Limb Make(string up, string low, string end, float side)
@@ -107,6 +108,9 @@ public class ProceduralWalk : MonoBehaviour
         zL *= a; zR *= a; pL *= a; pR *= a;
         yL = Mathf.Lerp(ankleH, yL, a); yR = Mathf.Lerp(ankleH, yR, a);
 
+        PrepareReach(dt);
+        Look(dt, time);
+
         // 골반: 위아래(걸을 때는 두 발을 디딘 순간 가장 낮고, 뛸 때는 한 발로 버틸 때 가장 낮다), 좌우(디딘 발 쪽으로), 돌기, 기울기
         float w = cycle * Mathf.PI * 2f, lag = duty * Mathf.PI;   // lag: 디디기 시작 ~ 몸이 발 위를 지나는 순간
         float twice = Mathf.Cos(2f * (w - lag));                  // 발 위를 지날 때 +1
@@ -120,12 +124,17 @@ public class ProceduralWalk : MonoBehaviour
         hip = Mathf.Min(hipNow, hip + 0.006f);
 
         float sway = Mathf.Sin(t * 0.41f);
+        sway = sway * (1.5f - 0.5f * sway * sway) * 1.9f;   // 무게를 한 다리에 싣고 머물다가 옮긴다
         float hipYaw = (4.5f + 2.5f * r) * lead * a * Mathf.Min(strideScale, 1f);     // 왼발이 앞이면 골반의 왼쪽이 앞으로
         float hipRoll = (2.6f + 1.2f * r) * over * a;                                  // 든 발 쪽 골반이 내려간다
         float hipTilt = Mathf.Lerp(0f, 4f, r) * a;
         var hipRot = Quaternion.Euler(hipTilt, hipYaw, -hipRoll + sway * 0.6f * idle);
         hips.localRotation = hipRot;
-        var hipPos = new Vector3(hipsBase.x - over * Mathf.Lerp(0.017f, 0.010f, r) * k * a + sway * 0.010f * idle, hip - legL.up.localPosition.y, hipsBase.z);
+        // 쪼그려 앉기: 골반이 내려가며 뒤로 빠지고 무릎이 굽는다
+        crouchNow = Mathf.MoveTowards(crouchNow, crouch * idle, dt * 2.6f);
+        float squat = crouchNow * crouchNow * (3f - 2f * crouchNow);
+        hip -= squat * 0.40f * k;
+        var hipPos = new Vector3(hipsBase.x - over * Mathf.Lerp(0.017f, 0.010f, r) * k * a + sway * 0.010f * idle, hip - legL.up.localPosition.y, hipsBase.z - squat * 0.13f * k);
         hips.localPosition = hipPos;
 
         // 걸을 때는 두 발이 가운데 줄에 가까워진다
@@ -135,10 +144,10 @@ public class ProceduralWalk : MonoBehaviour
         // 몸통: 골반과 반대로 돌고, 빠를수록 앞으로 기운다. 어깨의 높이도 조금 바뀐다.
         breathPhase += dt * Mathf.Lerp(1.5f, 6.2f, Mathf.InverseLerp(1f, 3.2f, breath));
         float inhale = Mathf.Sin(breathPhase) * breath;
-        float lean = stoop + a * Mathf.Lerp(Mathf.Lerp(0.5f, 3f, Mathf.InverseLerp(1f, 2.2f, v)), 10f, r) + (breath - 1f) * 1.6f * idle;
+        float lean = stoop + a * Mathf.Lerp(Mathf.Lerp(0.5f, 3f, Mathf.InverseLerp(1f, 2.2f, v)), 10f, r) + (breath - 1f) * 1.6f * idle + reachLean + squat * 24f;
         float turn = (9.5f + 5f * r) * lead * a * Mathf.Lerp(0.6f, 1f, armScale);
-        Rot(spine, lean * 0.5f - hipTilt * 0.5f, -hipYaw * 0.6f - turn * 0.25f, hipRoll * 0.7f - sway * 0.5f * idle);
-        Rot(chest, lean * 0.5f - inhale * 0.45f, -hipYaw * 0.4f - turn * 0.45f, hipRoll * 0.6f);
+        Rot(spine, lean * 0.5f - hipTilt * 0.5f, -hipYaw * 0.6f - turn * 0.25f + reachTwist * 0.5f, hipRoll * 0.7f - sway * 0.5f * idle);
+        Rot(chest, lean * 0.5f - inhale * 0.45f, -hipYaw * 0.4f - turn * 0.45f + reachTwist * 0.5f, hipRoll * 0.6f - sway * 0.35f * idle);
 
         // 팔: 다리와 반대로. 앞으로 나올 때 팔꿈치가 더 굽고, 뒤로 갈 때 펴진다. 손은 조금 늦게 따라온다.
         float amp = Mathf.Lerp(Mathf.Lerp(10f, 21f, Mathf.InverseLerp(0.8f, 1.9f, v)), 34f, r) * a * armScale;
@@ -148,8 +157,11 @@ public class ProceduralWalk : MonoBehaviour
 
         // 고개는 앞을 본다: 몸통의 돌기와 기울기를 되돌린다. 서 있을 때는 천천히 둘러본다.
         float back = turn * 0.70f, nod = twice * Mathf.Lerp(0.5f, 1.4f, r) * a;
-        Rot(neck, -lean * 0.45f + inhale * 0.18f, back * 0.5f + Mathf.Sin(t * 0.23f) * 4f * idle, -hipRoll * 0.5f);
-        Rot(head, -lean * 0.45f + nod + Mathf.Sin(t * 0.31f) * 1.2f * idle, back * 0.5f + Mathf.Sin(t * 0.17f + 1f) * 3.5f * idle, -hipRoll * 0.3f + Mathf.Sin(t * 0.13f) * 1.2f * idle);
+        float wander = idle * (lookAt.HasValue ? 0.25f : 1f), level = lookAt.HasValue ? 0.5f : 0.45f;
+        Rot(neck, -lean * level + inhale * 0.18f + lookPitch * 0.4f, back * 0.5f + Mathf.Sin(t * 0.23f) * 4f * wander + lookYaw * 0.4f - reachTwist * 0.5f, -hipRoll * 0.5f);
+        Rot(head, -lean * level + nod + Mathf.Sin(t * 0.31f) * 1.2f * idle + lookPitch * 0.6f, back * 0.5f + Mathf.Sin(t * 0.17f + 1f) * 3.5f * wander + lookYaw * 0.6f - reachTwist * 0.5f, -hipRoll * 0.3f + Mathf.Sin(t * 0.13f) * 1.2f * idle);
+        Hands(dt);
+        Blink(time);
 
         // 발이 바닥에 닿는 순간 (주기의 시작 = 왼발, 절반 = 오른발)
         if (a > 0.3f && FootDown != null)

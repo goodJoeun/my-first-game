@@ -287,8 +287,8 @@ public partial class StoreWorld
                 float fx = StoreLayout.FridgeFrontX;
                 int k = Random.Range(0, 6);
                 float hz = StoreLayout.FridgeCenter.z - StoreLayout.FridgeLength / 2f + 0.1f + 1.1f * k;   // 경첩
-                var door = Part(PrimitiveType.Cube, root, new Vector3(fx - 0.47f, 1.1f, hz + 0.17f), new Vector3(0.04f, 1.8f, 1.0f), itemMaterial, new Color(0.75f, 0.88f, 1f));
-                door.transform.rotation = Quaternion.Euler(0, -70f, 0);
+                SetFridgeDoor(k, Random.Range(58f, 78f));
+                a.undo = () => SetFridgeDoor(k, 0f);
                 var cold = new GameObject("ColdLight").AddComponent<Light>();
                 cold.transform.SetParent(root, false);
                 cold.transform.position = new Vector3(fx - 0.4f, 0.8f, hz + 0.4f);
@@ -303,27 +303,41 @@ public partial class StoreWorld
 
             case "counter_object":  // 계산대 위에 낯선 물건 (우산 / 검은 장갑 / 낡은 인형 / 젖은 모자)
             {
-                var pos = new Vector3(Random.Range(-1.1f, 0.5f), 0.98f, Random.Range(0.05f, 0.35f));
+                var pos = new Vector3(Random.value < 0.35f ? Random.Range(-0.95f, -0.80f) : Random.Range(-0.28f, 0.42f), 0.98f, Random.Range(0.05f, 0.35f));
                 float yaw = Random.Range(0f, 180f);
                 string thing;
                 switch (Random.Range(0, 4))
                 {
                     case 0:
                         thing = "검은 우산";
-                        Part(PrimitiveType.Cube, root, pos, new Vector3(0.6f, 0.04f, 0.045f), itemMaterial, new Color(0.06f, 0.06f, 0.07f)).transform.rotation = Quaternion.Euler(0, yaw, 0);
+                        Thing(root, pos, Quaternion.Euler(0, yaw, 90f), new Color(0.06f, 0.06f, 0.07f), 0.004f, -0.30f, 0.004f, -0.24f, 0.012f, -0.22f, 0.020f, -0.05f, 0.026f, 0.12f, 0.020f, 0.24f, 0.007f, 0.27f, 0.005f, 0.31f, 0.0f, 0.315f);   // 접은 천
+                        Thing(root, pos + Quaternion.Euler(0, yaw, 0) * new Vector3(0.28f, 0.0f, 0.0f), Quaternion.Euler(0, yaw, 90f), new Color(0.24f, 0.13f, 0.07f), 0f, -0.055f, 0.013f, -0.05f, 0.014f, 0.0f, 0.011f, 0.05f, 0f, 0.052f);                          // 손잡이
                         break;
                     case 1:
                         thing = "검은 장갑 한 짝";
-                        Part(PrimitiveType.Cube, root, pos, new Vector3(0.1f, 0.03f, 0.2f), itemMaterial, new Color(0.05f, 0.05f, 0.05f)).transform.rotation = Quaternion.Euler(0, yaw, 0);
+                        var glove = new Color(0.05f, 0.05f, 0.05f);
+                        var gr = Quaternion.Euler(0, yaw, 0);
+                        Thing(root, pos + gr * new Vector3(0, 0, -0.09f), gr * Quaternion.Euler(90f, 0, 0), glove, 0f, 0f, 0.030f, 0.004f, 0.034f, 0.03f, 0.038f, 0.08f, 0.041f, 0.12f, 0.034f, 0.15f, 0f, 0.16f).localScale = new Vector3(1f, 1f, 0.42f);
+                        for (int f = 0; f < 4; f++)
+                            Thing(root, pos + gr * new Vector3(-0.030f + f * 0.020f, -0.002f, 0.045f - Mathf.Abs(f - 1.4f) * 0.006f), gr * Quaternion.Euler(86f, (f - 1.5f) * 7f, 0), glove, 0f, 0f, 0.0095f, 0.003f, 0.0098f, 0.03f, 0.0088f, 0.058f, 0.005f, 0.068f, 0f, 0.070f);
+                        Thing(root, pos + gr * new Vector3(0.036f, -0.002f, -0.005f), gr * Quaternion.Euler(86f, 48f, 0), glove, 0f, 0f, 0.011f, 0.004f, 0.0112f, 0.03f, 0.0095f, 0.052f, 0f, 0.060f);
                         break;
                     case 2:
                         thing = "낡은 인형";
-                        Part(PrimitiveType.Sphere, root, pos + new Vector3(0, 0.06f, 0), new Vector3(0.1f, 0.12f, 0.08f), itemMaterial, new Color(0.6f, 0.15f, 0.12f));
-                        Part(PrimitiveType.Sphere, root, pos + new Vector3(0, 0.15f, 0), new Vector3(0.07f, 0.07f, 0.07f), itemMaterial, new Color(0.85f, 0.78f, 0.7f));
+                        var dr = Quaternion.Euler(0, yaw, 0);
+                        var cloth = new Color(0.46f, 0.13f, 0.11f); var skin = new Color(0.74f, 0.66f, 0.56f);
+                        Thing(root, pos - Vector3.up * 0.02f, dr, cloth, 0f, 0f, 0.052f, 0.002f, 0.056f, 0.010f, 0.046f, 0.045f, 0.034f, 0.085f, 0.024f, 0.108f, 0.016f, 0.116f, 0f, 0.118f);                                   // 치마·몸
+                        Thing(root, pos + Vector3.up * 0.090f, dr * Quaternion.Euler(0, 0, 7f), skin, 0f, 0f, 0.016f, 0.004f, 0.030f, 0.020f, 0.036f, 0.042f, 0.034f, 0.062f, 0.022f, 0.080f, 0f, 0.086f);                          // 머리 (기울었다)
+                        Thing(root, pos + Vector3.up * 0.118f + dr * Vector3.back * 0.004f, dr * Quaternion.Euler(-10f, 0, 7f), new Color(0.10f, 0.07f, 0.05f), 0.034f, 0.0f, 0.040f, 0.018f, 0.039f, 0.036f, 0.028f, 0.056f, 0f, 0.064f);   // 머리카락
+                        foreach (float sd in new[] { -1f, 1f })
+                        {
+                            Thing(root, pos + Vector3.up * 0.078f + dr * new Vector3(sd * 0.026f, 0, 0), dr * Quaternion.Euler(0, 0, sd * -138f), cloth, 0f, 0f, 0.010f, 0.003f, 0.011f, 0.03f, 0.009f, 0.058f, 0f, 0.064f);
+                            Thing(root, pos + Vector3.up * 0.133f + dr * new Vector3(sd * 0.012f, 0, 0.0335f), dr, Color.black, 0f, -0.004f, 0.0035f, -0.002f, 0.0035f, 0.002f, 0f, 0.004f);
+                        }
                         break;
                     default:
                         thing = "젖은 모자";
-                        Part(PrimitiveType.Cylinder, root, pos + new Vector3(0, 0.03f, 0), new Vector3(0.22f, 0.03f, 0.22f), itemMaterial, new Color(0.15f, 0.17f, 0.2f));
+                        Thing(root, pos - Vector3.up * 0.018f, Quaternion.Euler(1.5f, yaw, 2f), new Color(0.10f, 0.12f, 0.145f), 0f, 0.008f, 0.084f, 0.004f, 0.150f, 0.0f, 0.153f, 0.004f, 0.150f, 0.008f, 0.092f, 0.013f, 0.086f, 0.03f, 0.084f, 0.075f, 0.074f, 0.100f, 0.040f, 0.108f, 0f, 0.104f);
                         break;
                 }
                 Target(kind, a, root, pos + new Vector3(0, 0.05f, 0), new Vector3(0.8f, 0.3f, 0.6f), "계산대");
@@ -379,11 +393,8 @@ public partial class StoreWorld
             case "phone_off_hook":  // 전화 수화기가 내려가 있음
                 if (phone != null)
                 {
-                    var pos = phone.localPosition;
-                    var rot = phone.localRotation;
-                    phone.localPosition = pos + new Vector3(Random.Range(0.06f, 0.16f), 0.02f, Random.Range(0.02f, 0.1f));
-                    phone.localRotation = Quaternion.Euler(0, Random.Range(10f, 60f), Random.value < 0.5f ? 80f : -80f);
-                    a.undo = () => { phone.localPosition = pos; phone.localRotation = rot; };
+                    HandsetOff(true);   // StoreWorld.Phone.cs
+                    a.undo = () => HandsetOff(false);
                     Target(kind, a, root, phone.position, new Vector3(0.6f, 0.4f, 0.5f), "전화기");
                     where[kind] = "계산대 전화기";
                 }
@@ -558,15 +569,72 @@ public partial class StoreWorld
     }
 
     // 기본 도형 사람 (가만히 서 있다)
+    static readonly string[] FigureFaces = { "f_29", "f_37", "f_26", "f_23", "f_18" };
+
+    // 회전체 하나 (둥근 물건): 옆선의 (반지름, 높이) 쌍
+    Transform Thing(Transform parent, Vector3 pos, Quaternion rot, Color color, params float[] prof)
+    {
+        const int sides = 20;
+        int rows = prof.Length / 2;
+        var v = new Vector3[rows * (sides + 1)];
+        var t = new List<int>();
+        for (int i = 0; i < rows; i++)
+            for (int k = 0; k <= sides; k++)
+            {
+                float a = k * Mathf.PI * 2f / sides;
+                v[i * (sides + 1) + k] = new Vector3(Mathf.Cos(a) * prof[i * 2], prof[i * 2 + 1], Mathf.Sin(a) * prof[i * 2]);
+            }
+        for (int i = 0; i + 1 < rows; i++)
+            for (int k = 0; k < sides; k++)
+            {
+                int q = i * (sides + 1) + k;
+                t.AddRange(new[] { q, q + sides + 1, q + sides + 2, q, q + sides + 2, q + 1 });
+            }
+        var m = new Mesh { vertices = v, triangles = t.ToArray() };
+        m.RecalculateNormals();
+        m.RecalculateBounds();
+        var go = new GameObject("Thing");
+        go.transform.SetParent(parent, false);
+        go.transform.position = pos;
+        go.transform.rotation = rot;
+        go.AddComponent<MeshFilter>().sharedMesh = m;
+        var r = go.AddComponent<MeshRenderer>();
+        r.sharedMaterial = customerMaterial;
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_BaseColor", color);
+        block.SetColor("_Color", color);
+        r.SetPropertyBlock(block);
+        return go.transform;
+    }
+
     void Figure(Transform parent, Vector3 pos, float yaw, Color clothes, int layer)
     {
         var f = new GameObject("Figure").transform;
         f.SetParent(parent, false);
         f.position = pos;
         f.rotation = Quaternion.Euler(0, yaw, 0);
-        Part(PrimitiveType.Capsule, f, new Vector3(0, 0.82f, 0), new Vector3(0.5f, 0.62f, 0.32f), customerMaterial, clothes);
-        Part(PrimitiveType.Cube, f, new Vector3(0, 0.4f, 0), new Vector3(0.36f, 0.8f, 0.24f), customerMaterial, clothes * 0.6f);
-        Part(PrimitiveType.Sphere, f, new Vector3(0, 1.6f, 0), new Vector3(0.26f, 0.3f, 0.26f), skinMaterial, new Color(0.85f, 0.82f, 0.8f));
+        // 손님 모델 하나를 어둡게 세운다. 숨도 쉬지 않고 눈도 깜빡이지 않는다.
+        var model = CharacterModels.Template(FigureFaces[Random.Range(0, FigureFaces.Length)], customerMaterial);
+        if (model != null)
+        {
+            var m = SpawnModel(model, f);
+            var walk = m.GetComponentInChildren<ProceduralWalk>();
+            if (walk != null) { walk.Step(0.02f, 0f); walk.enabled = false; }
+            var tint = new MaterialPropertyBlock();
+            foreach (var r in m.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                r.GetPropertyBlock(tint);
+                tint.SetColor("_BaseColor", clothes * 1.6f);
+                tint.SetColor("_HairColor", Color.black);
+                r.SetPropertyBlock(tint);
+            }
+        }
+        else
+        {
+            Part(PrimitiveType.Capsule, f, new Vector3(0, 0.82f, 0), new Vector3(0.5f, 0.62f, 0.32f), customerMaterial, clothes);
+            Part(PrimitiveType.Cube, f, new Vector3(0, 0.4f, 0), new Vector3(0.36f, 0.8f, 0.24f), customerMaterial, clothes * 0.6f);
+            Part(PrimitiveType.Sphere, f, new Vector3(0, 1.6f, 0), new Vector3(0.26f, 0.3f, 0.26f), skinMaterial, new Color(0.85f, 0.82f, 0.8f));
+        }
         foreach (var r in f.GetComponentsInChildren<Renderer>())
         {
             r.gameObject.layer = layer;

@@ -848,6 +848,7 @@ public class GameController : MonoBehaviour
         if (rackOrder[slot] == cigWant)
         {
             cigFetched = true;
+            if (world != null) world.ShowCigarettes(cigQty);
             rackOpen = false;
             log.Add("(" + BrandName(repo.Cigarettes[cigWant]) + " " + cigQty + "갑을 꺼내 건넸다.)");
             return;

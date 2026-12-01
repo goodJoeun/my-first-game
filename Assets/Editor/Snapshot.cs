@@ -16,8 +16,8 @@ public static class Snapshot
         QualitySettings.shadowDistance = 20f;
 
         var mat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Customer.mat");
-        Dummy(new Vector3(0f, 0, 1.9f), mat, true);
-        Dummy(new Vector3(1.3f, 0, 1.9f), mat, false);
+        Dummy(StoreLayout.CounterSpot, mat, true);
+        Dummy(StoreLayout.CounterSpot + new Vector3(1.0f, 0, 0), mat, false);
 
         var cam = Camera.main;
         var rt = new RenderTexture(1280, 720, 24);

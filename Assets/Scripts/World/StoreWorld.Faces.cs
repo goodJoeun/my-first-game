@@ -51,7 +51,7 @@ public partial class StoreWorld
                 part.transform.localRotation = scar ? Quaternion.Euler(0, 0, m.Contains("left") ? -30f : 30f) : Quaternion.identity;
                 part.transform.localPosition = at;
                 // 계산대(약 2m)에서도 알아보게 실제보다 조금 크게
-                SetWorldScale(part.transform, (scar ? new Vector3(0.0055f, 0.030f, 0.004f) : new Vector3(0.0105f, 0.0105f, 0.005f)) * k);
+                SetWorldScale(part.transform, (scar ? new Vector3(0.0045f, 0.028f, 0.0022f) : new Vector3(0.0085f, 0.0085f, 0.0026f)) * k);
             }
 
         var own = FindDeep(model, "Glasses");

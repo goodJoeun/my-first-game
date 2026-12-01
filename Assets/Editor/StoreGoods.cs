@@ -268,7 +268,7 @@ public static class StoreGoods
                     {
                         float jit = (float)(rng.NextDouble() - 0.5);
                         var m = Matrix4x4.TRS(new Vector3(at + it.w / 2f + jit * 0.003f, s * it.h, -(it.d / 2f + 0.006f) - q * (it.d + 0.004f) + jit * 0.006f),
-                            Quaternion.Euler(it.shape == "bag" ? -5f - 3f * Mathf.Abs(jit) : 0, jit * (it.shape == "pet" || it.shape == "can" || it.shape == "cup" ? 34f : 5f), it.shape == "bag" ? jit * 4f : 0), Vector3.one);
+                            Quaternion.Euler(it.shape == "bag" ? -5f - 3f * Mathf.Abs(jit) : 0, jit * (it.shape == "pet" || it.shape == "can" || it.shape == "cup" ? 34f : 9f), it.shape == "bag" ? jit * 4f : 0), Vector3.one);
                         if (q > first && s < high - 1 && q < deep - 1) continue;   // 앞줄과 윗단에 가려 안 보이는 것은 뺀다
                         g.Add(geo, place * m);
                     }
@@ -509,12 +509,19 @@ public static class StoreGoods
             float a = z0 + 0.1f + 1.1f * k, b = a + 1.1f, mid = (a + b) / 2;
             Sign(fridge, "Fridge_Sign", new Vector3(ff - 0.024f, 2.20f, mid), right, Vector3.up, 1.04f, 0.20f, doorSign[k] * 80, doorSign[k] * 80 + 80, 0.1f, 0.9f);
             // 문틀, 손잡이, 안쪽 세로 LED
-            foreach (float z in new[] { a + 0.022f, b - 0.022f }) SceneBuilder.Box(fridge, "Fridge_DoorFrame", new Vector3(ff, 1.08f, z), new Vector3(0.045f, 1.84f, 0.044f), black);
-            foreach (float y in new[] { 0.185f, 1.975f }) SceneBuilder.Box(fridge, "Fridge_DoorFrame", new Vector3(ff, y, mid), new Vector3(0.045f, 0.05f, 1.06f), black);
-            SceneBuilder.Box(fridge, "Fridge_Handle", new Vector3(ff - 0.05f, 1.1f, b - 0.07f), new Vector3(0.022f, 0.46f, 0.022f), steel);
-            foreach (float y in new[] { 0.90f, 1.30f }) SceneBuilder.Box(fridge, "Fridge_Handle", new Vector3(ff - 0.03f, y, b - 0.07f), new Vector3(0.05f, 0.022f, 0.02f), steel);
+            // 문짝은 a 쪽 경첩으로 여닫는다 (StoreWorld.Shopping 이 Fridge_Door_{k} 를 돌린다). 이름이 Fridge_Front·Fridge_Handle 이면 굽지 않는다 (StoreLighting).
+            var leaf = new GameObject("Fridge_Door_" + k).transform;
+            leaf.SetParent(fridge, false);
+            leaf.position = new Vector3(ff, 0, a);
+            foreach (float z in new[] { a + 0.030f, b - 0.030f }) SceneBuilder.Box(leaf, "Fridge_FrontRail", new Vector3(0, 0, 0), new Vector3(0.045f, 1.84f, 0.044f), black).transform.position = new Vector3(ff, 1.08f, z);
+            foreach (float y in new[] { 0.185f, 1.975f }) SceneBuilder.Box(leaf, "Fridge_FrontRail", new Vector3(0, 0, 0), new Vector3(0.044f, 0.05f, 1.05f), black).transform.position = new Vector3(ff, y, mid);
+            SceneBuilder.Box(leaf, "Fridge_Handle", new Vector3(0, 0, 0), new Vector3(0.022f, 0.46f, 0.022f), steel).transform.position = new Vector3(ff - 0.05f, 1.1f, b - 0.07f);
+            foreach (float y in new[] { 0.90f, 1.30f }) SceneBuilder.Box(leaf, "Fridge_Handle", new Vector3(0, 0, 0), new Vector3(0.05f, 0.022f, 0.02f), steel).transform.position = new Vector3(ff - 0.03f, y, b - 0.07f);
+            // 문 사이 기둥 (문을 열어도 남는다)
+            SceneBuilder.Box(fridge, "Fridge_Mullion", new Vector3(ff + 0.035f, 1.08f, a), new Vector3(0.03f, 1.80f, 0.05f), dark);
             SceneBuilder.Box(fridge, "Fridge_Led", new Vector3(ff + 0.045f, 1.08f, a + 0.018f), new Vector3(0.02f, 1.7f, 0.02f), glow).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            var pane = SceneBuilder.Box(fridge, "Fridge_Front", new Vector3(ff, 1.08f, mid), new Vector3(0.008f, 1.74f, 1.01f), glassMat);
+            var pane = SceneBuilder.Box(leaf, "Fridge_Front", Vector3.zero, new Vector3(0.008f, 1.74f, 1.01f), glassMat);
+            pane.transform.position = new Vector3(ff, 1.08f, mid);
             pane.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             var kinds = Ids(stock[k]);
             const int levels = 6;
@@ -534,7 +541,7 @@ public static class StoreGoods
             }
         }
         for (int k = 0; k < 2; k++)
-            SceneBuilder.NewLight(store, "FridgeLight", LightType.Point, new Vector3(ff - 0.45f, 1.3f, fc.z + (k == 0 ? -1.7f : 1.7f)), new Color(0.82f, 0.92f, 1f), 0.5f, 3.6f, LightShadows.None);
+            SceneBuilder.NewLight(store, "FridgeLight", LightType.Point, new Vector3(ff - 0.75f, 2.62f, fc.z + (k == 0 ? -1.7f : 1.7f)), new Color(0.82f, 0.92f, 1f), 0.42f, 4.2f, LightShadows.None);
     }
 
     // ------------------------------------------------------------ 계산대 둘레
@@ -569,19 +576,42 @@ public static class StoreGoods
         Sign(counter, "Cigarette_Sign", new Vector3(0, 2.36f, -1.865f), Vector3.left, Vector3.up, 1.2f, 0.13f, 14 * 80, 15 * 80, 0, 1);
     }
 
-    // 포스기: 화면, 받침, 바코드 스캐너, 카드 단말기. Register 이름은 조준 이름표가 쓴다.
-    public static void Pos(Transform counter)
+    // 포스기·스캐너·카드 단말기·매트 (StoreDevices)
+    public static void Pos(Transform counter) { StoreDevices.Pos(counter, signs); }
+
+    public static void SignOn(Transform parent, string name, Vector3 center, Vector3 right, Vector3 up, float w, float h, float px0, float px1, float u0, float u1) { Sign(parent, name, center, right, up, w, h, px0, px1, u0, u1); parent.Find(name).rotation = Quaternion.identity; }   // 꼭짓점이 이미 돌아간 자리에 있다
+
+    // 곤돌라 끝의 행사 매대 (계산대를 마주 본다). 자주 찾는 것을 모아 둬서 손님이 멀리 돌지 않는다 (StoreWorld.Shopping 이 같은 배치를 쓴다).
+    public static void EndCaps(Transform store)
     {
-        SceneBuilder.Box(counter, "Register", new Vector3(0.9f, 0.985f, 0.02f), new Vector3(0.34f, 0.05f, 0.3f), black);
-        SceneBuilder.Box(counter, "Register_Stand", new Vector3(0.9f, 1.06f, 0.08f), new Vector3(0.05f, 0.14f, 0.05f), dark);
-        var body = SceneBuilder.Box(counter, "Register_Screen", new Vector3(0.9f, 1.17f, 0.05f), new Vector3(0.36f, 0.25f, 0.03f), black);
-        body.transform.rotation = Quaternion.Euler(-14f, 0, 0);
-        var up = body.transform.up;
-        Sign(counter, "Register_Display", body.transform.position - body.transform.forward * 0.017f, Vector3.right, up, 0.33f, 0.22f, 1792, 2048, 0, 0.249f);
-        SceneBuilder.Box(counter, "Counter_Scanner", new Vector3(0.52f, 1.02f, 0.12f), new Vector3(0.07f, 0.12f, 0.06f), black);
-        SceneBuilder.Box(counter, "Counter_ScannerBase", new Vector3(0.52f, 0.968f, 0.12f), new Vector3(0.11f, 0.016f, 0.11f), dark);
-        SceneBuilder.Box(counter, "Counter_CardReader", new Vector3(0.22f, 0.975f, 0.40f), new Vector3(0.09f, 0.03f, 0.15f), dark);
-        SceneBuilder.Box(counter, "Counter_Mat", new Vector3(-0.06f, 0.963f, 0.28f), new Vector3(0.42f, 0.004f, 0.24f), SceneBuilder.Mat("Counter_Mat", new Color(0.16f, 0.2f, 0.24f), 0.15f));
+        for (int side = 0; side < 2; side++)
+        {
+            var at = StoreLayout.EndCaps[side];
+            var t = new GameObject("Shelf_EndCap_" + side).transform;
+            t.SetParent(store);
+            float w = StoreLayout.EndCapWidth, d = StoreLayout.EndCapDepth, front = at.z - d, h = 1.40f;
+            SceneBuilder.Box(t, "Shelf_End_Back", new Vector3(at.x, h / 2, at.z - 0.012f), new Vector3(w, h, 0.022f), white);
+            SceneBuilder.Box(t, "Shelf_End_Kick", new Vector3(at.x, 0.05f, at.z - d / 2), new Vector3(w, 0.10f, d - 0.02f), dark);
+            foreach (float e in new[] { -1f, 1f })
+            {
+                SceneBuilder.Box(t, "Shelf_End_Post", new Vector3(at.x + e * (w / 2 - 0.012f), h / 2, at.z - 0.02f), new Vector3(0.024f, h + 0.02f, 0.034f), steel);
+                SceneBuilder.Box(t, "Shelf_End_Arm", new Vector3(at.x + e * (w / 2 - 0.008f), 0.06f, at.z - d / 2), new Vector3(0.014f, 0.10f, d), steel);
+            }
+            for (int lv = 0; lv < StoreLayout.EndCapTiers.Length; lv++)
+            {
+                float y = StoreLayout.EndCapTiers[lv], dd = d - 0.03f - lv * 0.022f;
+                if (lv > 0)
+                {
+                    var plate = SceneBuilder.Box(t, "Shelf_End_Plate", new Vector3(at.x, y - 0.012f, at.z - 0.02f - dd / 2), new Vector3(w - 0.05f, 0.018f, dd), white);
+                    plate.transform.rotation = Quaternion.Euler(lv == 2 ? 0.7f : -0.5f, 0, (lv * 7 % 5 - 2) * 0.22f);   // 조금 처진 선반
+                }
+                Rail(t, "Shelf_End_Price", new Vector3(at.x, y - 0.016f, at.z - 0.024f - dd), Vector3.right, w - 0.06f, lv + side * 2);
+                var space = Matrix4x4.TRS(new Vector3(at.x + (w - 0.06f) / 2, y, at.z - 0.02f - dd), Quaternion.LookRotation(Vector3.back), Vector3.one);
+                float clear = lv + 1 < StoreLayout.EndCapTiers.Length ? StoreLayout.EndCapTiers[lv + 1] - y - 0.03f : 0.33f;
+                Fill(t, "Shelf_End_Item", w - 0.06f, dd, clear, space, Ids(StoreLayout.EndCapStock[side][lv]), 0, 0.10f);
+            }
+            SceneBuilder.Box(t, "Shelf_End_Header", new Vector3(at.x, h + 0.065f, at.z - 0.03f), new Vector3(w - 0.02f, 0.14f, 0.012f), white).transform.rotation = Quaternion.Euler(0, 0, side == 0 ? 0.6f : -0.8f);
+        }
     }
 
     // 계산대 앞 껌·사탕 진열대
@@ -625,11 +655,8 @@ public static class StoreGoods
         Sign(s, "Hotwater_Warn", d + new Vector3(0, 0.15f, 0.162f), Vector3.left, Vector3.up, 0.26f, 0.065f, 1920, 2048, 0.5f, 1f);
         SceneBuilder.Box(s, "Hotwater_SignBoard", new Vector3(hw.x, 1.86f, hw.z - 0.2f), new Vector3(1.5f, 0.2f, 0.03f), white);
         Sign(s, "Hotwater_Sign", new Vector3(hw.x, 1.86f, hw.z - 0.183f), Vector3.left, Vector3.up, 1.4f, 0.17f, 13 * 80, 14 * 80, 0, 1);
-        for (int k = 0; k < 2; k++)
-        {
-            SceneBuilder.Box(s, "Hotwater_Bin", new Vector3(hw.x - 1.12f, 0.36f, hw.z - 0.12f + k * 0.38f), new Vector3(0.34f, 0.72f, 0.34f), k == 0 ? steel : dark);
-            SceneBuilder.Box(s, "Hotwater_BinHole", new Vector3(hw.x - 1.12f, 0.722f, hw.z - 0.12f + k * 0.38f), new Vector3(0.2f, 0.006f, 0.2f), black);
-        }
+        StoreDevices.Bin(s, new Vector3(hw.x - 1.12f, 0, hw.z - 0.12f), 3f, steel, 6);
+        StoreDevices.Bin(s, new Vector3(hw.x - 1.14f, 0, hw.z + 0.27f), -5f, dark, 15);
     }
 
     // 아이스크림 냉동고: 유리 미닫이 뚜껑 아래 상품
@@ -651,7 +678,7 @@ public static class StoreGoods
                 for (int k = 0; k < 2; k++)
                 {
                     var it = byId[kinds[(i / 3 + j) % 4]];
-                    g.Add(Shape(it), Matrix4x4.TRS(new Vector3(f.x - 0.5f + i * 0.1f, 0.735f + k * 0.03f, f.z - 0.26f + j * 0.17f), Quaternion.Euler(-90f + (float)rng.NextDouble() * 14f, (float)rng.NextDouble() * 50f - 25f, 0) , Vector3.one * 0.95f));
+                    g.Add(Shape(it), Matrix4x4.TRS(new Vector3(f.x - 0.5f + i * 0.1f, 0.735f + k * 0.03f, f.z - 0.165f + j * 0.160f), Quaternion.Euler(-90f + (float)rng.NextDouble() * 10f, (float)rng.NextDouble() * 34f - 17f, 0) , Vector3.one * 0.95f));
                 }
         Emit(t, "Freezer_Item", g);
         Sign(t, "Freezer_Sign", new Vector3(f.x, 0.5f, f.z - 0.402f), Vector3.right, Vector3.up, 1.0f, 0.16f, 12 * 80, 13 * 80, 0, 1);
@@ -681,7 +708,7 @@ public static class StoreGoods
             var dir = Matrix4x4.Rotate(q).MultiplyVector(Vector3.right);
             Fill(t, "Fresh_Item", len - 0.08f, d - 0.02f, 0.26f, Matrix4x4.TRS(start - dir * (len - 0.08f) / 2, q, Vector3.one), Ids(stock[lv]), 0, 0.08f);
         }
-        SceneBuilder.NewLight(t, "FreshLight", LightType.Point, new Vector3(x + 0.35f, 1.2f, z), new Color(0.95f, 0.98f, 1f), 0.25f, 1.6f, LightShadows.None);
+        SceneBuilder.NewLight(t, "FreshLight", LightType.Point, new Vector3(x + 0.12f, 1.52f, z), new Color(0.95f, 0.98f, 1f), 0.09f, 1.6f, LightShadows.None);
     }
 
     // 계산대에 올릴 상품 (StoreWorld.ShowItems 가 이름으로 꺼낸다)

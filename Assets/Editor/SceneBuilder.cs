@@ -15,6 +15,9 @@ public static class SceneBuilder
 
     static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
+    // 계산대 앞 등. 손님 뒤로 비껴 비춰서 그림자가 계산대에 가리지 않는 바닥(z 2.6 너머)에 떨어진다 (그림자가 판별 단서).
+    static readonly Vector3 CounterLightAt = new Vector3(1.0f, 2.9f, -1.15f);
+
     // URP 조명 세기 보정 (계산대 시점 캡처를 보며 맞춘 값)
     const float UrpSpotScale = 2f;
     const float UrpPointScale = 4f;
@@ -25,6 +28,7 @@ public static class SceneBuilder
         mats.Clear();
         StoreProps.ClearCache();
         StoreGoods.Load();
+        StoreShapes.Begin();
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         RenderSettings.ambientMode = AmbientMode.Flat;
@@ -84,7 +88,7 @@ public static class SceneBuilder
         Box(counter, "Counter_Body", new Vector3(0, 0.45f, 0.15f), new Vector3(3.2f, 0.9f, 0.7f), Mat("Counter", new Color(0.28f, 0.3f, 0.34f)));
         Box(counter, "Counter_Top", new Vector3(0, 0.93f, 0.15f), new Vector3(3.3f, 0.06f, 0.78f), Mat("Counter_Top", new Color(0.5f, 0.5f, 0.49f), 0.5f));
         StoreGoods.Pos(counter);
-        var phone = Box(counter, "Phone", new Vector3(1.35f, 1.0f, -0.05f), new Vector3(0.22f, 0.08f, 0.18f), Mat("Phone", new Color(0.75f, 0.73f, 0.68f)));
+        var phone = StorePhone.Build(counter, new Vector3(-0.54f, 0.96f, 0.10f), -23f);   // 모니터와 손님 물건 사이 (의자에 앉아서도 보인다)
         var itemsAnchor = new GameObject("ItemsAnchor").transform;
         itemsAnchor.SetParent(counter);
         itemsAnchor.localPosition = new Vector3(-0.3f, 0.96f, 0.2f);
@@ -92,24 +96,21 @@ public static class SceneBuilder
         StoreGoods.Cigarettes(counter);
 
         // CCTV 모니터 (계산대 왼쪽)
-        Box(counter, "Monitor_Body", new Vector3(-1.15f, 1.17f, -0.05f), new Vector3(0.5f, 0.38f, 0.1f), Mat("Monitor_Body", new Color(0.08f, 0.08f, 0.09f)));
+        var monitor = StoreDevices.Monitor(counter);
         var screen = GameObject.CreatePrimitive(PrimitiveType.Quad);
         screen.name = "Monitor_Screen";
         Object.DestroyImmediate(screen.GetComponent<Collider>());
-        screen.transform.SetParent(counter);
-        screen.transform.localPosition = new Vector3(-1.15f, 1.17f, -0.105f);
-        screen.transform.localScale = new Vector3(0.44f, 0.32f, 1);
+        screen.transform.SetParent(monitor, false);
+        screen.transform.localPosition = new Vector3(0, 0, -0.0462f);   // 테두리보다 조금 들어간 화면
+        screen.transform.localScale = new Vector3(0.448f, 0.328f, 1);
         var unlit = Shader.Find("Universal Render Pipeline/Unlit");
         var screenMat = SaveMat("Monitor_Screen", new Material(unlit != null ? unlit : Shader.Find("Unlit/Texture")));
         screen.GetComponent<Renderer>().sharedMaterial = screenMat;
         screen.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-        // 모니터가 플레이어 쪽을 향하도록 계산대 위에서 살짝 돌린다
-        foreach (var n in new[] { "Monitor_Body", "Monitor_Screen" })
-            counter.Find(n).RotateAround(new Vector3(-1.15f, 1.17f, -0.05f), Vector3.up, -20f);
-
         // --- 집기와 상품 (StoreGoods): 진열대 3, 계산대 앞 진열대, 조리대, 아이스크림 냉동고, 도시락 쇼케이스
         var fridgeGlass = GlassMat("Fridge_Glass", new Color(0.85f, 0.93f, 1f, 0.07f));
         StoreGoods.Shelves(store);
+        StoreGoods.EndCaps(store);
         StoreGoods.CounterRack(store);
         StoreGoods.Hotwater(store);
         StoreGoods.Freezer(store, fridgeGlass);
@@ -123,11 +124,21 @@ public static class SceneBuilder
         var mag = new GameObject("Magazine").transform;
         mag.SetParent(store);
         Box(mag, "Magazine_Rack", new Vector3(mg.x, 0.55f, mg.z), new Vector3(0.9f, 1.1f, 0.3f), Mat("Rack", Color.white));
-        for (int k = 0; k < 4; k++)
+        for (int tier = 0; tier < 3; tier++)
         {
-            var c = Color.HSVToRGB((float)rng.NextDouble(), 0.3f, 0.9f);
-            Box(mag, "Magazine_Item", new Vector3(mg.x - 0.32f + k * 0.21f, 0.85f, mg.z - 0.17f), new Vector3(0.18f, 0.26f, 0.02f),
-                Mat("Product_" + (int)(c.r * 9) + (int)(c.g * 9) + (int)(c.b * 9), c));
+            Box(mag, "Magazine_Ledge", new Vector3(mg.x, 0.42f + tier * 0.30f, mg.z - 0.165f), new Vector3(0.84f, 0.02f, 0.06f), Mat("Frame", Color.black));
+            for (int k = 0; k < 5; k++)
+            {
+                if (rng.NextDouble() < 0.12) continue;
+                int copies = 1 + rng.Next(0, 3);
+                var c = Color.HSVToRGB((float)rng.NextDouble(), 0.25f + 0.3f * (float)rng.NextDouble(), 0.55f + 0.35f * (float)rng.NextDouble());
+                var mm = Mat("Product_" + (int)(c.r * 9) + (int)(c.g * 9) + (int)(c.b * 9), c, 0.35f);
+                for (int q = 0; q < copies; q++)
+                {
+                    var it = Box(mag, "Magazine_Item", new Vector3(mg.x - 0.33f + k * 0.165f + q * 0.006f, 0.555f + tier * 0.30f, mg.z - 0.172f - q * 0.007f), new Vector3(0.152f, 0.235f, 0.006f), mm);
+                    it.transform.rotation = Quaternion.Euler(-9f + 2f * (float)rng.NextDouble(), 0, 5f * ((float)rng.NextDouble() - 0.5f));
+                }
+            }
         }
 
         // --- 냉장고 (오른쪽 벽 전체): 유리문 6짝, 문마다 구역
@@ -137,13 +148,13 @@ public static class SceneBuilder
         //     직접광은 실시간(깜빡임·정전 연출), 간접광은 라이트맵에 굽는다 (StoreLighting).
         var tubeMat = Mat("Tube", Color.white, 0.2f, Color.white * 1.4f);
         var fixtureMat = Mat("Fixture", new Color(0.92f, 0.92f, 0.9f), 0.5f);
-        var counterLight = NewLight(store, "CounterLight", LightType.Spot, new Vector3(1.0f, 2.9f, 0.5f), new Color(0.93f, 0.97f, 1f), 7f, 7f, LightShadows.Soft);
-        counterLight.transform.rotation = Quaternion.Euler(90, 0, 0);
+        var counterLight = NewLight(store, "CounterLight", LightType.Spot, CounterLightAt, new Color(0.93f, 0.97f, 1f), 8.2f, 8.5f, LightShadows.Soft);
+        counterLight.transform.rotation = Quaternion.LookRotation(new Vector3(0, 0.6f, 1.9f) - CounterLightAt);
         counterLight.spotAngle = 140f;
         counterLight.shadowStrength = 1f;
         counterLight.bounceIntensity = 0.3f;   // 튀는 빛이 손님 그림자를 메우지 않게 (그림자가 판별 단서)
         var lightList = new List<Light> { counterLight };
-        var tubeList = new List<Renderer> { Fixture(store, "Counter", new Vector3(1.0f, 0, 0.5f), fixtureMat, tubeMat) };
+        var tubeList = new List<Renderer> { Fixture(store, "Counter", new Vector3(CounterLightAt.x, 0, CounterLightAt.z), fixtureMat, tubeMat) };
         for (int i = 0; i < StoreLayout.StoreLights.Length; i++)
         {
             var lp = StoreLayout.StoreLights[i];
@@ -155,8 +166,15 @@ public static class SceneBuilder
         }
         lightList.Add(NewLight(store, "BackLight", LightType.Point, new Vector3(0, 2.6f, -1.3f), new Color(1f, 0.95f, 0.85f), 0.5f, 3.5f, LightShadows.None));
 
+        // 손님 얼굴에 닿는 약한 빛 (계산대에 튄 빛). 바닥에는 닿지 않아 그림자 단서에는 영향이 없다.
+        var faceLight = NewLight(store, "FaceLight", LightType.Point, new Vector3(-0.35f, 1.45f, -0.55f), new Color(1f, 0.97f, 0.93f), 0.07f, 2.6f, LightShadows.None);
+        faceLight.bounceIntensity = 0f;
+        lightList.Add(faceLight);
+
         // --- 생활감: 바닥 때, 신발 자국, 벽·진열대 밑 때, 커피 얼룩
         StoreSurfaces.AddDecals(store);
+        // --- 벽·기기에 붙은 종이 (StoreDevices)
+        StoreDevices.Notes(store);
         // --- 실사 소품: 소화기, 미끄럼 주의 표지판, 우유·골판지 상자, 점원 의자 (StoreProps)
         StoreProps.Add(store);
         // --- 매장 바깥: 바깥 순찰 무대 (OutsideBuilder, 좌표는 OutsideLayout)
@@ -204,7 +222,7 @@ public static class SceneBuilder
         world.lights = lightList.ToArray();        // [0] 계산대 등, [1..] 매장 등 (StoreLayout.StoreLights), 마지막 뒤쪽 등
         world.lightTubes = tubeList.ToArray();     // [0] 계산대 등, [1..] 매장 등 확산판
         world.windowGlass = glassL.GetComponent<Renderer>();
-        world.phone = phone.transform;
+        world.phone = phone;
         world.cctvCamera = cctv;
         world.cctvMonitor = screen.GetComponent<Renderer>();
         world.customerMaterial = Mat("Customer", Color.white, 0.15f);
@@ -319,10 +337,15 @@ public static class SceneBuilder
         if (mats.TryGetValue(name, out m)) return m;
         // URP 가 켜져 있으면 URP Lit, 아니면 기본 Standard
         var lit = Shader.Find("Universal Render Pipeline/Lit");
-        m = new Material(lit != null ? lit : Shader.Find("Standard")) { color = color };
+        Worn worn;
+        var wornShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Art/Rendering/NightWorn.shader");
+        bool aged = WornLooks.TryGetValue(name, out worn) && wornShader != null && lit != null;
+        m = new Material(aged ? wornShader : lit != null ? lit : Shader.Find("Standard")) { color = color };
         if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
         if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smoothness);
-        if (emission.HasValue)
+        if (aged) worn.Apply(m);
+        if (aged && emission.HasValue) m.SetColor("_EmissionColor", emission.Value);
+        if (!aged && emission.HasValue)
         {
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", emission.Value);
@@ -331,6 +354,72 @@ public static class SceneBuilder
         m = SaveMat(name, m);
         mats[name] = m;
         return m;
+    }
+
+    // 오래 쓴 사물의 재질 (NightWorn.shader): 속 재질의 색, 모서리 닳음, 때, 먼지, 긁힘, 손때, 빛바램, 판의 굽음
+    struct Worn
+    {
+        public Color under;
+        public float wear, dirt, dust, scratch, smudge, fade, bow, tile, underSmooth, metallic;
+
+        public void Apply(Material m)
+        {
+            m.SetColor("_UnderColor", under);
+            m.SetFloat("_Wear", wear); m.SetFloat("_Dirt", dirt); m.SetFloat("_Dust", dust); m.SetFloat("_Scratch", scratch);
+            m.SetFloat("_Smudge", smudge); m.SetFloat("_Fade", fade); m.SetFloat("_Bow", bow); m.SetFloat("_Tile", tile);
+            m.SetFloat("_UnderSmooth", underSmooth); m.SetFloat("_Metallic", metallic);
+            m.SetTexture("_WornMask", WornTexture("worn_mask"));
+            m.SetTexture("_WornNormal", WornTexture("worn_normal"));
+        }
+    }
+
+    static Worn W(float ur, float ug, float ub, float wear, float dirt, float dust, float scratch, float smudge, float fade, float bow, float tile = 0.7f, float underSmooth = 0.35f, float metallic = 0f)
+    {
+        return new Worn { under = new Color(ur, ug, ub), wear = wear, dirt = dirt, dust = dust, scratch = scratch, smudge = smudge, fade = fade, bow = bow, tile = tile, underSmooth = underSmooth, metallic = metallic };
+    }
+
+    static readonly Dictionary<string, Worn> WornLooks = new Dictionary<string, Worn>
+    {
+        //                        속 재질            닳음   때     먼지   긁힘   손때   바램   굽음
+        { "Fixture_White", W(0.50f, 0.49f, 0.47f, 0.52f, 0.55f, 0.30f, 0.45f, 0.45f, 0.55f, 0.50f) },        // 진열대·냉동고: 칠이 벗겨지면 철판
+        { "Fixture_Dark", W(0.34f, 0.33f, 0.32f, 0.48f, 0.42f, 0.18f, 0.45f, 0.60f, 0.40f, 0.22f, 0.6f) },
+        { "Fixture_Black", W(0.22f, 0.22f, 0.22f, 0.42f, 0.30f, 0.14f, 0.40f, 0.75f, 0.30f, 0.16f, 0.5f) },
+        { "Fixture_Steel", W(0.80f, 0.80f, 0.80f, 0.30f, 0.35f, 0.20f, 0.85f, 0.75f, 0.35f, 0.40f, 0.5f, 0.6f, 0.55f) },
+        { "Counter", W(0.46f, 0.38f, 0.29f, 0.55f, 0.75f, 0.20f, 0.55f, 0.45f, 0.45f, 0.35f) },               // 계산대 앞판: 시트지 아래 합판
+        { "Counter_Top", W(0.36f, 0.28f, 0.20f, 0.46f, 0.36f, 0.04f, 0.60f, 0.80f, 0.50f, 0.22f, 0.8f) },
+        { "Counter_Mat", W(0.20f, 0.21f, 0.22f, 0.45f, 0.40f, 0.12f, 0.45f, 0.50f, 0.50f, 0.20f, 0.4f) },
+        { "Frame", W(0.40f, 0.40f, 0.40f, 0.45f, 0.50f, 0.15f, 0.30f, 0.30f, 0.40f, 0.08f) },
+        { "Rack", W(0.45f, 0.43f, 0.40f, 0.60f, 0.55f, 0.35f, 0.50f, 0.40f, 0.60f, 0.45f) },
+        { "Fixture", W(0.60f, 0.59f, 0.56f, 0.30f, 0.30f, 0.05f, 0.15f, 0.25f, 0.55f, 0.35f) },              // 형광등 갓
+        { "Monitor_Body", W(0.20f, 0.20f, 0.20f, 0.40f, 0.25f, 0.22f, 0.30f, 0.70f, 0.30f, 0.12f, 0.45f) },
+        { "Storage_Door", W(0.50f, 0.47f, 0.43f, 0.55f, 0.75f, 0.15f, 0.60f, 0.65f, 0.60f, 0.45f, 0.9f) },
+        { "Storage_Sign", W(0.5f, 0.48f, 0.42f, 0.40f, 0.40f, 0.10f, 0.35f, 0.30f, 0.60f, 0.25f, 0.4f) },
+        { "Device_Key", W(0.34f, 0.34f, 0.34f, 0.30f, 0.40f, 0.10f, 0.25f, 0.90f, 0.40f, 0.10f, 0.16f) },
+        { "Device_KeyBlue", W(0.3f, 0.32f, 0.36f, 0.30f, 0.40f, 0.30f, 0.30f, 0.90f, 0.50f, 0.15f, 0.16f) },
+        { "Device_Tray", W(0.42f, 0.31f, 0.21f, 0.55f, 0.35f, 0.25f, 0.60f, 0.65f, 0.50f, 0.30f, 0.3f) },
+        { "Device_Coin", W(0.5f, 0.46f, 0.38f, 0.0f, 0.55f, 0.10f, 0.60f, 0.70f, 0.60f, 0.50f, 0.08f, 0.4f, 0.8f) },
+        { "Phone", W(0.21f, 0.21f, 0.21f, 0.30f, 0.22f, 0.10f, 0.35f, 0.80f, 0.30f, 0.10f, 0.35f) },
+        { "Phone_Key", W(0.40f, 0.40f, 0.40f, 0.25f, 0.40f, 0.25f, 0.25f, 0.90f, 0.45f, 0.10f, 0.14f) },
+        { "Phone_Soft", W(0.14f, 0.14f, 0.14f, 0.25f, 0.20f, 0.10f, 0.25f, 0.60f, 0.30f, 0.10f, 0.3f) },
+        { "Curb", W(0.45f, 0.44f, 0.42f, 0.65f, 0.60f, 0.20f, 0.40f, 0.30f, 0.60f, 0.90f, 1.4f) },
+        { "Pole_Metal", W(0.36f, 0.22f, 0.13f, 0.60f, 0.65f, 0.20f, 0.50f, 0.40f, 0.60f, 0.60f, 0.8f, 0.15f) },   // 녹
+        { "Back_Door", W(0.34f, 0.20f, 0.12f, 0.65f, 0.75f, 0.15f, 0.65f, 0.50f, 0.65f, 0.70f, 1.0f, 0.15f) },
+        { "Sign_Body", W(0.40f, 0.36f, 0.32f, 0.50f, 0.50f, 0.40f, 0.40f, 0.30f, 0.50f, 0.45f, 0.9f) },
+    };
+
+    static Texture2D WornTexture(string name)
+    {
+        string path = "Assets/Art/Textures/Worn/" + name + ".png";
+        var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (imp != null && (imp.sRGBTexture || imp.anisoLevel != 4 || imp.textureCompression != TextureImporterCompression.CompressedHQ))
+        {
+            imp.sRGBTexture = false;                      // 색이 아니라 값이다
+            imp.anisoLevel = 4;
+            imp.wrapMode = TextureWrapMode.Repeat;
+            imp.textureCompression = TextureImporterCompression.CompressedHQ;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
     static Material SaveMat(string name, Material m)

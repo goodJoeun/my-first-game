@@ -5,7 +5,7 @@ using UnityEditor;
 // 3D 손님 텍스처(Assets/Resources/Characters/*_tex.jpg)는 계산대에서 얼굴이 작게 보이므로 고품질 압축과 비등방 필터를 쓴다.
 public class FaceImport : AssetPostprocessor
 {
-    public override uint GetVersion() { return 4; }   // 설정을 바꾸면 올린다 (텍스처를 다시 들여온다)
+    public override uint GetVersion() { return 5; }   // 설정을 바꾸면 올린다 (텍스처를 다시 들여온다)
 
     void OnPreprocessTexture()
     {
@@ -13,7 +13,8 @@ public class FaceImport : AssetPostprocessor
         if (assetPath.StartsWith("Assets/Resources/Characters/"))
         {
             t.textureType = TextureImporterType.Default;
-            t.sRGBTexture = true;
+            // 질감 지도(maps.py 의 _nrm, _msk)는 색이 아니라 값이다
+            t.sRGBTexture = !(assetPath.EndsWith("_nrm.jpg") || assetPath.EndsWith("_msk.jpg"));
             t.alphaSource = TextureImporterAlphaSource.None;
             t.textureCompression = TextureImporterCompression.CompressedHQ;
             t.anisoLevel = 8;

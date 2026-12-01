@@ -14,7 +14,7 @@ public static class StoreLighting
     // 런타임에 숨기거나 움직이는 것(이상현상), 얇거나 투명한 것은 굽지 않고 프로브로 밝힌다.
     static readonly string[] DynamicPrefixes =
     {
-        "Product", "Fridge_Bottle", "Counter_Rack_Item", "Fridge_Price", "Fridge_Sign", "Fridge_Led", "Fridge_Vent", "Fridge_Shelf", "Fridge_Handle", "Shelf_Sign", "Shelf_Post", "Shelf_Header", "Counter_Rack_Price", "Counter_Rack_Plate", "Cigarette_", "Register", "Counter_Scanner", "Counter_Card", "Counter_Mat", "Hotwater_Tap", "Hotwater_Sign", "Hotwater_Warn", "Hotwater_Microwave", "Hotwater_BinHole", "Freezer_", "Fresh_", "Magazine_Item", "Storage_Door", "Storage_Handle",
+        "Product", "Fridge_Bottle", "Counter_Rack_Item", "Fridge_Price", "Fridge_Sign", "Fridge_Led", "Fridge_Vent", "Fridge_Shelf", "Fridge_Handle", "Shelf_Sign", "Shelf_Post", "Shelf_Header", "Counter_Rack_Price", "Counter_Rack_Plate", "Cigarette_", "Register", "Counter_Scanner", "Counter_Card", "Counter_Mat", "Counter_Tray", "Counter_Coin", "Counter_Note", "Hotwater_Bin", "Hotwater_Tap", "Hotwater_Sign", "Hotwater_Warn", "Hotwater_Microwave", "Hotwater_BinHole", "Freezer_", "Fresh_", "Magazine_", "Shelf_End_", "Store_Note", "Wall_Note", "Monitor_", "Storage_Door", "Storage_Handle",
         "Phone", "Tube_", "Shelf_Price", "Monitor_Screen", "Glass_", "Fridge_Front",
         "Lamp", "Road_Paint", "Window_Frame",
     };
@@ -69,41 +69,57 @@ public static class StoreLighting
         var props = store.Find("Props");   // 실사 소품은 프로브로 밝힌다 (StoreProps)
         var outside = store.Find("Outside");
 
+        int beveled = 0, tris = 0;
         foreach (var mf in store.GetComponentsInChildren<MeshFilter>())
         {
             var r = mf.GetComponent<MeshRenderer>();
-            if (r == null || IsDynamic(mf.name) || mf.sharedMesh == null) continue;
+            if (r == null || mf.sharedMesh == null) continue;
             if (props != null && mf.transform.IsChildOf(props)) continue;
+            bool dynamic = IsDynamic(mf.name);
 
-            if (mf.sharedMesh.name == "Cube")
+            if (mf.sharedMesh.name == "Cube" && !KeepCube(mf.name))
             {
-                var s = mf.transform.localScale;
-                string key = s.x.ToString("0.###") + "x" + s.y.ToString("0.###") + "x" + s.z.ToString("0.###");
+                var s = mf.transform.lossyScale;
+                bool structure = IsStructure(mf.name) || (outside != null && mf.transform.IsChildOf(outside) && Mathf.Min(s.x, Mathf.Min(s.y, s.z)) > 0.6f);
+                float radius = structure ? 0f : Radius(mf.name, s);
+                string key = s.x.ToString("0.###") + "x" + s.y.ToString("0.###") + "x" + s.z.ToString("0.###") + "r" + radius.ToString("0.####");
                 Mesh mesh;
                 if (!cache.TryGetValue(key, out mesh))
                 {
-                    mesh = Object.Instantiate(mf.sharedMesh);
+                    if (radius > 0f)
+                    {
+                        float min = Mathf.Min(s.x, Mathf.Min(s.y, s.z));
+                        mesh = StoreShapes.Bevel(s, radius, radius > min * 0.4f ? 4 : radius > 0.008f ? 3 : 2, min > 0.05f ? Mathf.Min(0.028f, min * 0.22f) : 0f);
+                    }
+                    else
+                    {
+                        mesh = Object.Instantiate(mf.sharedMesh);
+                        var v = mesh.vertices;
+                        for (int i = 0; i < v.Length; i++) v[i] = Vector3.Scale(v[i], s);
+                        mesh.vertices = v;
+                        var n = mesh.normals;
+                        var uv = new Vector2[v.Length];
+                        for (int i = 0; i < v.Length; i++)
+                            uv[i] = Mathf.Abs(n[i].y) > 0.5f ? new Vector2(v[i].x, v[i].z)
+                                  : Mathf.Abs(n[i].x) > 0.5f ? new Vector2(v[i].z, v[i].y)
+                                  : new Vector2(v[i].x, v[i].y);
+                        mesh.uv = uv;
+                        mesh.RecalculateBounds();
+                        mesh.RecalculateTangents();
+                        Unwrapping.GenerateSecondaryUVSet(mesh);
+                    }
                     mesh.name = "Box_" + key;
-                    var v = mesh.vertices;
-                    for (int i = 0; i < v.Length; i++) v[i] = Vector3.Scale(v[i], s);
-                    mesh.vertices = v;
-                    var n = mesh.normals;
-                    var uv = new Vector2[v.Length];
-                    for (int i = 0; i < v.Length; i++)
-                        uv[i] = Mathf.Abs(n[i].y) > 0.5f ? new Vector2(v[i].x, v[i].z)
-                              : Mathf.Abs(n[i].x) > 0.5f ? new Vector2(v[i].z, v[i].y)
-                              : new Vector2(v[i].x, v[i].y);
-                    mesh.uv = uv;
-                    mesh.RecalculateBounds();
-                    mesh.RecalculateTangents();
-                    Unwrapping.GenerateSecondaryUVSet(mesh);
                     if (container == null) { AssetDatabase.CreateAsset(mesh, MeshPath); container = mesh; }
                     else AssetDatabase.AddObjectToAsset(mesh, container);
                     cache[key] = mesh;
                 }
                 mf.sharedMesh = mesh;
                 mf.transform.localScale = Vector3.one;
+                beveled++;
+                tris += mesh.triangles.Length / 3;
             }
+            // 굽지 않는 것, 라이트맵 자리(uv2)가 없는 모델은 프로브로 밝힌다
+            if (dynamic || mf.sharedMesh.uv2.Length == 0 || mf.sharedMesh.name == "Cube") continue;
 
             GameObjectUtility.SetStaticEditorFlags(mf.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic);
             r.receiveGI = ReceiveGI.Lightmaps;
@@ -111,6 +127,29 @@ public static class StoreLighting
             if (outside != null && mf.transform.IsChildOf(outside)) r.scaleInLightmap = mf.name.StartsWith("Building") ? 0.12f : 0.3f;
         }
         AssetDatabase.SaveAssets();
+        Debug.Log("STORELIGHTING boxes=" + beveled + " tris=" + tris + " meshes=" + cache.Count);
+    }
+
+    // 크기를 나중에 바꾸거나 투명한 것: 그대로 둔다
+    static bool KeepCube(string n) { return n.StartsWith("Tube_") || n.StartsWith("Glass") || n == "Fridge_Front" || n == "Freezer_Lid" || n.StartsWith("Window") || n.StartsWith("Lamp") || n.StartsWith("Road_Paint") || n.StartsWith("Monitor_Screen"); }
+
+    // 벽·바닥·건물: 모서리를 둥글리지 않는다
+    static bool IsStructure(string n) { return n == "Floor" || n == "Ceiling" || n.StartsWith("Wall_") || n.StartsWith("Building") || n.StartsWith("Sidewalk") || n == "Road" || n.StartsWith("Alley") || n.StartsWith("Backlot") || n.StartsWith("Front_"); }
+
+    // 모서리를 둥글릴 반지름 (m). 손잡이·봉은 관처럼, 큰 집기는 손에 잡힐 만큼, 얇은 판은 빛이 걸릴 만큼.
+    static float Radius(string n, Vector3 s)
+    {
+        float min = Mathf.Min(s.x, Mathf.Min(s.y, s.z));
+        if (n.Contains("Handle") || n.Contains("Tap") || n.Contains("LidBar") || n.Contains("_Vent")) return min * 0.49f;
+        if (n.StartsWith("Freezer_Body")) return 0.045f;
+        if (n.StartsWith("Hotwater_Dispenser")) return 0.030f;
+        if (n == "Hotwater_Microwave") return 0.016f;
+        if (n.StartsWith("Counter_Top")) return 0.016f;
+        if (n.StartsWith("Counter_Body")) return 0.010f;
+        if (n.StartsWith("Fridge_Canopy") || n.StartsWith("Fresh_Top")) return 0.018f;
+        if (n.StartsWith("Fixture_")) return 0.009f;
+        if (n.StartsWith("Curb")) return 0.030f;
+        return Mathf.Clamp(min * 0.22f, 0.0009f, 0.009f);
     }
 
     static bool IsDynamic(string name)

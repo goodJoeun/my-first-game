@@ -70,6 +70,27 @@ public static class CharacterModels
             string name = Encoding.UTF8.GetString(r.ReadBytes(r.ReadByte()));
             spots[name] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
         }
+        // 머리카락 (heads.py): 정점마다 머리카락인 정도, 긴 머리의 가닥 카드
+        byte[] hairy = null;
+        var hairColor = new Color(0.06f, 0.05f, 0.05f);
+        HairCards cards = null;
+        if (r.BaseStream.Length - r.BaseStream.Position >= 16 + nv && Encoding.ASCII.GetString(r.ReadBytes(4)) == "HAIR")
+        {
+            hairColor = new Color(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            hairy = r.ReadBytes(nv);
+            if (r.BaseStream.Length - r.BaseStream.Position >= 12 && Encoding.ASCII.GetString(r.ReadBytes(4)) == "LOCK") cards = HairCards.Read(r);
+        }
+
+        // 가슴·배의 앞면 (물건을 안거나 들 때 손이 옷에 파묻히지 않게)
+        float front = 0.1f, top = 0f;
+        foreach (var p in pos) top = Mathf.Max(top, p.y);
+        for (int i = 0; i < nv; i++)
+        {
+            string n = bones[weights[i].boneIndex0].name;
+            if ((n == "Spine" || n == "Chest") && pos[i].y > 0.56f * top && pos[i].y < 0.72f * top && Mathf.Abs(pos[i].x) < 0.16f) front = Mathf.Max(front, pos[i].z);
+        }
+        AddFingers(ref bones, ref at, pos, weights, top);
+        nb = bones.Length;
 
         var mesh = new Mesh { name = face };
         if (nv > 65535) mesh.indexFormat = IndexFormat.UInt32;
@@ -78,6 +99,7 @@ public static class CharacterModels
         var bind = new Matrix4x4[nb];
         for (int i = 0; i < nb; i++) bind[i] = Matrix4x4.Translate(-at[i]);   // 뼈는 돌지 않은 채 모델 공간에 있다
         mesh.bindposes = bind;
+        mesh.RecalculateTangents();   // 노멀맵용 (maps.py 도 같은 식으로 계산한다)
         mesh.RecalculateBounds();
 
         var skin = new GameObject("Body").AddComponent<SkinnedMeshRenderer>();
@@ -89,11 +111,8 @@ public static class CharacterModels
         b.center -= at[0];
         b.Expand(new Vector3(0.6f, 0.4f, 1.2f));   // 걸을 때 팔다리가 나가는 만큼
         skin.localBounds = b;
-        var mat = new Material(baseMaterial) { name = "Character_" + face, color = Color.white, mainTexture = tex };
-        if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
-        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
-        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.12f);
-        skin.sharedMaterial = mat;
+        skin.sharedMaterial = SkinMaterial(face, tex, baseMaterial);
+        AddHair(root, skin, face, tex, hairColor, hairy, cards, pos, nrm, uv, tris, weights, bones, bind);
 
         // 팔을 내렸을 때 손이 허벅지·옷에 파묻히지 않게 벌릴 각도: 손 높이에서 몸통이 얼마나 나왔는지로 정한다
         float spread = 6f;
@@ -105,7 +124,7 @@ public static class CharacterModels
                 for (int i = 0; i < nv; i++)
                 {
                     string n = bones[weights[i].boneIndex0].name;
-                    if (n.Contains("Arm") || n.StartsWith("Hand") || pos[i].y < lowY || pos[i].y > highY) continue;
+                    if (n.Contains("Arm") || n.StartsWith("Hand") || n.StartsWith("Fingers") || n.StartsWith("Tips") || pos[i].y < lowY || pos[i].y > highY) continue;
                     float depth = at[up].y - pos[i].y;
                     wide = Mathf.Max(wide, Mathf.Atan2(Mathf.Abs(pos[i].x) + 0.030f - at[up].x, depth) * Mathf.Rad2Deg);
                 }
@@ -143,6 +162,182 @@ public static class CharacterModels
         var walk = root.AddComponent<ProceduralWalk>();
         walk.height = height;
         walk.armSpread = spread;
+        walk.front = front;
+        walk.skin = skin;
         return root;
+    }
+
+    // ------------------------------------------------------------ 재질
+
+    [System.Serializable] class Lid { public string id; public float[] rgb; }
+    [System.Serializable] class Lids { public Lid[] lids; }
+    static Dictionary<string, Color> lidColors;
+
+    // 피부·옷·머리카락이 다르게 빛을 받는 재질 (NightCharacter.shader, 지도는 Tools/portraits/maps.py).
+    // 셰이더가 없으면 예전처럼 baseMaterial 에 텍스처만 입힌다.
+    static Material SkinMaterial(string face, Texture2D tex, Material baseMaterial)
+    {
+        var shader = Resources.Load<Shader>(Dir + "NightCharacter");
+        Texture2D normal = Resources.Load<Texture2D>(Dir + face + "_nrm"), mask = Resources.Load<Texture2D>(Dir + face + "_msk");
+        bool night = shader != null && shader.isSupported;
+        var mat = night ? new Material(shader) : new Material(baseMaterial);
+        mat.name = "Character_" + face;
+        if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+        if (!night)
+        {
+            mat.mainTexture = tex;
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.12f);
+            return mat;
+        }
+        if (normal != null && mask != null)
+        {
+            mat.SetTexture("_NormalMap", normal);
+            mat.SetTexture("_MaskMap", mask);
+            mat.SetFloat("_HasMaps", 1f);
+        }
+        if (lidColors == null)
+        {
+            lidColors = new Dictionary<string, Color>();
+            var json = Resources.Load<TextAsset>(Dir + "lids");
+            var data = json != null ? JsonUtility.FromJson<Lids>(json.text) : null;
+            if (data != null && data.lids != null)
+                foreach (var l in data.lids) if (l.rgb != null && l.rgb.Length == 3) lidColors[l.id] = new Color(l.rgb[0], l.rgb[1], l.rgb[2]);
+        }
+        Color lid;
+        if (lidColors.TryGetValue(face, out lid)) mat.SetColor("_LidColor", lid);
+        return mat;
+    }
+
+    // ------------------------------------------------------------ 머리카락
+
+    class HairCards
+    {
+        public Vector3[] pos, nrm;
+        public Vector2[] uv;
+        public int[] tris;
+        public BoneWeight[] weights;
+
+        public static HairCards Read(BinaryReader r)
+        {
+            int n = r.ReadInt32(), t = r.ReadInt32();
+            var c = new HairCards { pos = new Vector3[n], nrm = new Vector3[n], uv = new Vector2[n], tris = new int[t * 3], weights = new BoneWeight[n] };
+            for (int i = 0; i < n; i++) c.pos[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            for (int i = 0; i < n; i++) c.nrm[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            for (int i = 0; i < n; i++) c.uv[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
+            for (int i = 0; i < t * 3; i++) c.tris[i] = r.ReadInt32();
+            var bi = r.ReadBytes(n * 4);
+            for (int i = 0; i < n; i++)
+                c.weights[i] = new BoneWeight { boneIndex0 = bi[i * 4], boneIndex1 = bi[i * 4 + 1], boneIndex2 = bi[i * 4 + 2], weight0 = r.ReadSingle(), weight1 = r.ReadSingle(), weight2 = r.ReadSingle(), weight3 = r.ReadSingle() };
+            return c;
+        }
+    }
+
+    const int Shells = 9;
+    const float ShellLength = 0.0085f;
+
+    // 머리 면을 조금씩 부풀린 잔머리 층과 긴 머리의 가닥 카드 (NightHair.shader). 매끈한 덩어리처럼 보이지 않게 한다.
+    static void AddHair(GameObject root, SkinnedMeshRenderer body, string face, Texture2D tex, Color color, byte[] hairy, HairCards cards,
+        Vector3[] pos, Vector3[] nrm, Vector2[] uv, int[] tris, BoneWeight[] weights, Transform[] bones, Matrix4x4[] bind)
+    {
+        var shader = Resources.Load<Shader>(Dir + "NightHair");
+        if (hairy == null || shader == null || !shader.isSupported) return;
+        var v = new List<Vector3>(); var n = new List<Vector3>(); var u = new List<Vector2>(); var layer = new List<Vector2>(); var rest = new List<Vector3>(); var w = new List<BoneWeight>(); var t = new List<int>();
+
+        // 머리카락 삼각형만 모은다
+        var map = new Dictionary<int, int>();
+        var used = new List<int>();
+        var hairTris = new List<int>();
+        for (int i = 0; i < tris.Length; i += 3)
+        {
+            if (Mathf.Min(hairy[tris[i]], Mathf.Min(hairy[tris[i + 1]], hairy[tris[i + 2]])) == 0) continue;
+            for (int k = 0; k < 3; k++)
+            {
+                int id;
+                if (!map.TryGetValue(tris[i + k], out id)) { id = used.Count; map[tris[i + k]] = id; used.Add(tris[i + k]); }
+                hairTris.Add(id);
+            }
+        }
+        for (int s = 1; s <= Shells; s++)
+        {
+            float h = s / (float)Shells;
+            int b = v.Count;
+            foreach (int i in used)
+            {
+                // 아래로 빗은 방향: 위쪽은 면을 따라 눕고 끝이 처진다
+                var down = Vector3.down + nrm[i] * nrm[i].y;
+                float len = ShellLength * (0.35f + 0.65f * hairy[i] / 255f);
+                v.Add(pos[i] + (nrm[i] * h * 0.75f + down * (h * h * 0.8f)) * len);
+                n.Add(nrm[i]); u.Add(uv[i]); layer.Add(new Vector2(h + (1f - hairy[i] / 255f) * 0.5f, 0f)); rest.Add(pos[i]); w.Add(weights[i]);
+            }
+            foreach (int i in hairTris) t.Add(b + i);
+        }
+        if (cards != null)
+        {
+            int b = v.Count;
+            for (int i = 0; i < cards.pos.Length; i++) { v.Add(cards.pos[i]); n.Add(cards.nrm[i]); u.Add(cards.uv[i]); layer.Add(new Vector2(0f, 1f)); rest.Add(cards.pos[i]); w.Add(cards.weights[i]); }
+            foreach (int i in cards.tris) t.Add(b + i);
+        }
+        if (t.Count == 0) return;
+
+        var mesh = new Mesh { name = face + "_hair" };
+        if (v.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
+        mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, u); mesh.SetUVs(1, layer); mesh.SetUVs(2, rest); mesh.SetTriangles(t, 0);
+        mesh.boneWeights = w.ToArray();
+        mesh.bindposes = bind;
+        mesh.RecalculateBounds();
+        var mat = new Material(shader) { name = "Hair_" + face };
+        mat.SetTexture("_BaseMap", tex);
+        mat.SetColor("_HairColor", color);
+        var r = new GameObject("Hair").AddComponent<SkinnedMeshRenderer>();
+        r.transform.SetParent(root.transform, false);
+        r.sharedMesh = mesh;
+        r.bones = bones;
+        r.rootBone = bones[0];
+        r.localBounds = body.localBounds;
+        r.sharedMaterial = mat;
+    }
+
+    // ------------------------------------------------------------ 손가락
+
+    // 손 하나에 마디 두 개(손가락, 끝마디)를 더한다. 네 손가락이 함께 굽는다: 물건을 쥐고, 힘을 뺀 손은 조금 말린다.
+    // 손(make_hand): 손목이 원점, 손끝이 팔 방향, 엄지가 +z. 손가락 뿌리는 키의 4.7%, 가운데 마디는 6.5%.
+    static void AddFingers(ref Transform[] bones, ref Vector3[] at, Vector3[] pos, BoneWeight[] weights, float top)
+    {
+        var names = new List<Transform>(bones);
+        var places = new List<Vector3>(at);
+        foreach (var side in new[] { "L", "R" })
+        {
+            int hand = names.FindIndex(t => t.name == "Hand_" + side), low = names.FindIndex(t => t.name == "LowerArm_" + side);
+            if (hand < 0 || low < 0) continue;
+            Vector3 o = places[hand], dir = (places[hand] - places[low]).normalized;
+            // 손의 앞뒤 가운데: 엄지가 없는 손끝 쪽에서 잰다
+            float z = 0f; int n = 0;
+            for (int i = 0; i < pos.Length; i++)
+                if (weights[i].boneIndex0 == hand && Vector3.Dot(pos[i] - o, dir) > 0.070f * top) { z += pos[i].z; n++; }
+            if (n < 10) continue;
+            z /= n;
+            int f1 = names.Count, f2 = names.Count + 1;
+            for (int j = 0; j < 2; j++)
+            {
+                var b = new GameObject((j == 0 ? "Fingers_" : "Tips_") + side).transform;
+                var p = o + dir * ((j == 0 ? 0.046f : 0.064f) * top);
+                p.z = z;
+                b.SetParent(j == 0 ? names[hand] : names[f1], false);
+                b.localPosition = p - (j == 0 ? o : places[f1]);
+                names.Add(b);
+                places.Add(p);
+            }
+            for (int i = 0; i < pos.Length; i++)
+            {
+                if (weights[i].boneIndex0 != hand) continue;
+                float d = Vector3.Dot(pos[i] - o, dir) / top;
+                if (d < 0.038f || (pos[i].z - z) / top > 0.0275f) continue;   // 손바닥, 엄지
+                float a = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.039f, 0.053f, d)), b = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.058f, 0.070f, d));
+                weights[i] = new BoneWeight { boneIndex0 = hand, weight0 = 1 - a, boneIndex1 = f1, weight1 = a * (1 - b), boneIndex2 = f2, weight2 = a * b };
+            }
+        }
+        bones = names.ToArray();
+        at = places.ToArray();
     }
 }

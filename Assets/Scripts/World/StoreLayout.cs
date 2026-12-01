@@ -2,7 +2,7 @@ using UnityEngine;
 
 // 매장 배치 (미터). SceneBuilder 가 이 값으로 매장을 짓고, 순찰 이상현상도 같은 값을 쓴다.
 // 플레이어는 계산대 뒤 z=-0.9 에서 +z(출입문) 쪽을 본다.
-//   뒷벽 z -2    계산대 z -0.2 ~ 0.5 (앞에 껌·사탕 진열대)    손님 자리 z 1.9    진열대 z 2.5 ~ 8.5    유리벽·출입문 z 10
+//   뒷벽 z -2    계산대 z -0.2 ~ 0.5 (앞에 껌·사탕 진열대)    손님 자리 z 0.98    진열대 z 2.5 ~ 8.5    유리벽·출입문 z 10
 //   왼쪽 벽 진열대 | 왼쪽 통로 | 곤돌라 | 가운데 통로 | 곤돌라 | 오른쪽 통로 | 냉장고(유리문, 음료)
 public static class StoreLayout
 {
@@ -14,7 +14,7 @@ public static class StoreLayout
     public const float Depth = FrontZ - BackZ;
 
     public static readonly Vector3 DoorOutside = new Vector3(0, 0, FrontZ + 1.3f);
-    public static readonly Vector3 CounterSpot = new Vector3(0, 0, 1.9f);
+    public static readonly Vector3 CounterSpot = new Vector3(0, 0, 0.98f);   // 계산대에 물건을 내려놓을 수 있는 거리 (플레이어와 1.9m)
     public static readonly Vector3 WindowSpot = new Vector3(-3.3f, 0, FrontZ + 0.7f);
     public static readonly Vector3 Clock = new Vector3(0, 2.62f, FrontZ - 0.07f);          // 출입문 위
     // CCTV: 계산대 뒤 왼쪽 위 구석에서 출입문 쪽을 내려다본다 (들어오는 손님, 가운데 통로, 계산대, 점원이 한 화면에)
@@ -28,6 +28,16 @@ public static class StoreLayout
     public static readonly float[] ShelfHeights = { 1.6f, 1.4f, 1.4f };
     public static readonly float[] ShelfDepths = { 0.5f, 0.6f, 0.6f };
     public static readonly bool[] ShelfDoubleSided = { false, true, true };
+
+    // 곤돌라 끝(계산대 쪽)의 행사 매대. x, 뒷면 z. 단마다 놓인 상품 (Resources/Goods 이름)
+    public const float EndCapWidth = 0.64f, EndCapDepth = 0.30f;
+    public static readonly Vector3[] EndCaps = { new Vector3(-2.4f, 0, 3.0f), new Vector3(2.4f, 0, 3.0f) };
+    public static readonly float[] EndCapTiers = { 0.115f, 0.43f, 0.76f, 1.06f };
+    public static readonly string[][][] EndCapStock =
+    {
+        new[] { new[] { "pt_wat", "pt_bar" }, new[] { "sn_shr", "sn_corn" }, new[] { "cup_fire", "cup_sea" }, new[] { "cn_cof", "cn_gra", "cn_lat" } },
+        new[] { new[] { "bx_tis" }, new[] { "bt_soj", "bt_mak" }, new[] { "pt_wat", "pt_col" }, new[] { "cn_be1", "bx_cho" } },
+    };
 
     public const float LeftAisleX = -4.1f, RightAisleX = 4.0f;
 
