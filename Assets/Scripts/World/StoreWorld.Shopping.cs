@@ -343,15 +343,17 @@ public partial class StoreWorld
                 {
                     // 가운데 통로를 비스듬히 내려온다. 자기 몸이 발자국을 가리지 않게 옆으로 휘어서 (R05·R08 단서)
                     float bow = Random.value < 0.75f ? -1f : 1f;
-                    yield return Walk(t, new Vector3(bow * Random.Range(1.10f, 1.32f), 0, Random.Range(3.5f, 4.4f)), pace, false);
+                    bool over = (spot.zone == 5 && bow < 0f) || (spot.zone == 4 && bow > 0f);   // 반대쪽 매대면 가운데로 건너간다
+                    yield return Walk(t, new Vector3(bow * Random.Range(1.10f, 1.32f), 0, Random.Range(3.5f, 4.4f)), pace, false, over ? new Vector3(0f, 0, 2.5f) : spot.stand);
                     if (Gone(c)) yield break;
-                    if ((spot.zone == 5 && bow < 0f) || (spot.zone == 4 && bow > 0f)) { yield return Walk(t, new Vector3(0f, 0, 2.5f), speed, false); if (Gone(c)) yield break; }
+                    if (over) { yield return Walk(t, new Vector3(0f, 0, 2.5f), speed, false, spot.stand); if (Gone(c)) yield break; }
                 }
                 else
                 {
-                    yield return Walk(t, new Vector3(first * 0.5f, 0, front - 0.6f), pace, false);
+                    var turn = new Vector3(first * 3.9f, 0, front - 0.95f);
+                    yield return Walk(t, new Vector3(first * 0.5f, 0, front - 0.6f), pace, false, turn);
                     if (Gone(c)) yield break;
-                    yield return Walk(t, new Vector3(first * 3.9f, 0, front - 0.95f), pace, false);
+                    yield return Walk(t, turn, pace, false, spot.stand);
                 }
             }
             else if (spot.zone != zoneNow && !(InCross(zoneNow) && cross))
@@ -359,8 +361,9 @@ public partial class StoreWorld
                 // 다른 통로로: 진열대와 계산대 사이 길로 돌아간다
                 float fromX = zoneNow == 0 ? Mathf.Clamp(t.position.x, -1.3f, 1.3f) : zoneNow * 3.7f;
                 float toX = spot.zone == 0 ? Mathf.Clamp(spot.stand.x, -1.2f, 1.2f) : spot.zone * 3.5f;
-                if (!InCross(zoneNow)) { yield return Walk(t, new Vector3(fromX, 0, CrossZ), speed, false); if (Gone(c)) yield break; }
-                if (!cross) yield return Walk(t, new Vector3(toX, 0, CrossZ), speed, false);
+                var to = new Vector3(toX, 0, CrossZ);
+                if (!InCross(zoneNow)) { yield return Walk(t, new Vector3(fromX, 0, CrossZ), speed, false, cross ? spot.stand : to); if (Gone(c)) yield break; }
+                if (!cross) yield return Walk(t, to, speed, false, spot.stand);
             }
             if (Gone(c)) yield break;
             zoneNow = spot.zone;
@@ -372,21 +375,24 @@ public partial class StoreWorld
             taken += order[i].Count;
         }
         w.crouch = 0f;
+        var at = counterSpot.position;   // 이어서 계산대로 간다 (Enter)
         // 계산대로: 옆 통로에서는 마지막 발자국이 계산대나 관찰 패널에 가리지 않게 가운데로 나와서 온다
         if (zoneNow == 1 || zoneNow == -1)
         {
-            yield return Walk(t, new Vector3(zoneNow * 3.5f, 0, CrossZ + 0.1f), speed, false);
+            var mid = zoneNow < 0 ? new Vector3(-1.15f, 0, 2.9f) : new Vector3(0.6f, 0, 2.7f);
+            yield return Walk(t, new Vector3(zoneNow * 3.5f, 0, CrossZ + 0.1f), speed, false, mid);
             if (Gone(c)) yield break;
-            if (zoneNow < 0) yield return Walk(t, new Vector3(-1.15f, 0, 2.9f), speed, false);
+            if (zoneNow < 0) yield return Walk(t, mid, speed, false, at);
             else
             {
-                yield return Walk(t, new Vector3(0.6f, 0, 2.7f), speed, false);
+                var last = new Vector3(-0.6f, 0, 2.95f);
+                yield return Walk(t, mid, speed, false, last);
                 if (Gone(c)) yield break;
-                yield return Walk(t, new Vector3(-0.6f, 0, 2.95f), speed, false);
+                yield return Walk(t, last, speed, false, at);
             }
         }
         else if (zoneNow == 0 && order.Count > 0)
-            yield return Walk(t, new Vector3(-1.10f, 0, 2.9f), speed, false);
+            yield return Walk(t, new Vector3(-1.10f, 0, 2.9f), speed, false, at);
     }
 
     static bool InCross(int zone) { return zone >= 4 || zone == 2; }

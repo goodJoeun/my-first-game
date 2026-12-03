@@ -23,5 +23,6 @@
     { "time": "04:50", "pool": "outside" },
     { "time": "05:20", "pool": "customer" }
   ],
+  "finale": ["D7_F1_manager", "D7_F2_manager_fake"],
   "settle": "D7_99_settle"
 }

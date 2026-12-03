@@ -179,8 +179,10 @@ public partial class StoreWorld : MonoBehaviour
         blackout = true;
         foreach (var h in hums) if (h != null) h.Stop();   // 정전: 모터 소리까지 끊긴다
         StopAllCoroutines();
+        flicker = false;
         SetLights(0f);
         PlayOnce(alarm);
+        StartCoroutine(BadEndScene());   // StoreWorld.Aftermath.cs
     }
 
     // ------------------------------------------------------------ 이벤트
@@ -196,6 +198,7 @@ public partial class StoreWorld : MonoBehaviour
         bool isCustomer = e.truth == "human" || e.truth == "mimic";
         if (!isCustomer)
         {
+            Remove(ref lurker);
             if (HasFx(e, "phone_ring")) RingPhone(true);
             CustomerArrived = true;
             return;
@@ -209,6 +212,7 @@ public partial class StoreWorld : MonoBehaviour
             : StepRole(e);
         if (HasFx(e, "clock_stop")) { SetClock(null); clockStopped = true; } // 지금 시각에서 멈춘다
         StartCoroutine(Enter(e));
+        BeginLurk();   // 어제 계산해 준 괴물이 있으면 (StoreWorld.Aftermath.cs)
     }
 
     public void Resolve(EventData e, string choice)
@@ -235,6 +239,10 @@ public partial class StoreWorld : MonoBehaviour
         else if (choice == "refuse" && mimic)
         {
             StartCoroutine(LeaveAndWatch());
+        }
+        else if (choice == "sell" && mimic)
+        {
+            StartCoroutine(LeaveLookingBack(Pace(customer.transform) * 0.9f, takes));   // 나가다 돌아본다 (StoreWorld.Aftermath.cs)
         }
         else
         {
@@ -441,21 +449,22 @@ public partial class StoreWorld : MonoBehaviour
         float walkOutside = runs ? Random.Range(3.1f, 3.7f) * (pace < 1.4f ? 0.9f : 1f)   // 뛰어온다
             : pace * Random.Range(1.0f, 1.08f);                                             // 바깥에서는 조금 더 서두른다
         var door = approach[approach.Count - 1];
+        // 문 바로 앞이 아니라 문 옆(걸어온 쪽)에서 잠깐 멈춘다. 나가는 사람이 있으면 먼저 지나가게 기다린다.
+        float side = approach[approach.Count - 2].x - door.x;
+        side = Mathf.Abs(side) > 0.2f ? Mathf.Sign(side) : (Random.value < 0.5f ? -1f : 1f);
+        var beside = door + new Vector3(side * 0.95f, 0, 0.45f);
         for (int i = 1; i < approach.Count - 1; i++)
         {
-            yield return Walk(c.transform, approach[i], walkOutside, false);
+            yield return Walk(c.transform, approach[i], walkOutside, false, i < approach.Count - 2 ? approach[i + 1] : beside);
             if (c == null || c != customer) yield break;
         }
-        // 문 바로 앞이 아니라 문 옆(걸어온 쪽)에서 잠깐 멈춘다. 나가는 사람이 있으면 먼저 지나가게 기다린다.
-        float side = c.transform.position.x - door.x;
-        side = Mathf.Abs(side) > 0.2f ? Mathf.Sign(side) : (Random.value < 0.5f ? -1f : 1f);
-        yield return Walk(c.transform, door + new Vector3(side * 0.95f, 0, 0.45f), walkOutside, false);
+        yield return Walk(c.transform, beside, walkOutside, false);
         if (c == null || c != customer) yield break;
         yield return FaceSlow(c.transform, counterSpot.position);
         yield return new WaitForSeconds(runs ? Random.Range(0.05f, 0.25f) : Random.Range(0.2f, 1.0f));   // 문 앞에서 잠깐 (뛰어온 사람은 곧장 들어온다)
         for (float waited = 0; waited < 8f && LeaverNear(door, 2.6f); waited += Time.deltaTime) yield return null;
         if (c == null || c != customer) yield break;
-        yield return Walk(c.transform, door, runs ? 2.8f : walkOutside, false);
+        yield return Walk(c.transform, door, runs ? 2.8f : walkOutside, false, door + Vector3.back * 2f);   // 문으로 돌아 들어간다
         if (c == null || c != customer) yield break;
         if (!HasFx(e, "no_door_chime")) PlayOnce(chime);
         float speed = Mathf.Min(2.2f, pace * Random.Range(0.93f, 1.03f) * (runs ? 1.12f : 1f));   // 뛰어온 사람은 걸음이 빠르고 숨이 차다
@@ -467,12 +476,16 @@ public partial class StoreWorld : MonoBehaviour
         bool shops = goods.Exists(g => g.spot.zone != 3);
         if (shops) yield return Shop(c, goods, speed, jog);
         if (c == null || c != customer) yield break;
-        if (!shops) foreach (var step in EntryRoute())
+        var steps = shops ? new List<RouteStep>() : EntryRoute();
+        for (int i = 0; i < steps.Count; i++)
         {
-            yield return Walk(c.transform, step.point, jog > 0f ? jog : speed, false);
+            var step = steps[i];
+            bool looks = step.pause > 0 && (!runs || Random.value < 0.4f);   // 급한 손님은 거의 둘러보지 않는다
+            // 멈춰 서지 않는 곳은 모퉁이를 둥글게 돌아 지나간다
+            yield return Walk(c.transform, step.point, jog > 0f ? jog : speed, false, looks ? (Vector3?)null : (i + 1 < steps.Count ? steps[i + 1].point : counterSpot.position));
             jog = jog > 0f && Random.value < 0.35f ? 2.5f : 0f;
             if (c == null || c != customer) break;
-            if (step.pause > 0 && (!runs || Random.value < 0.4f))   // 급한 손님은 거의 둘러보지 않는다
+            if (looks)
             {
                 yield return FaceSlow(c.transform, step.look);
                 if (step.point.x > 3f && step.look.x > step.point.x && fridgeDoor != null)
@@ -495,8 +508,13 @@ public partial class StoreWorld : MonoBehaviour
 
     List<Goods> carryIn;
 
+    const float CornerRadius = 0.75f;   // 모퉁이를 이만큼 앞에서부터 둥글게 돈다 (구간이 짧으면 그 45%까지)
+    const float SwayWidth = 0.09f;      // 걷는 줄이 자를 댄 듯 곧지 않게 좌우로 흔들리는 폭 (m)
+
     // 다른 손님을 피해 가며 걷는다 (Avoid). 빨리 걷는 사람은 보폭도 넓다.
-    IEnumerator Walk(Transform t, Vector3 target, float speed, bool destroyAtEnd)
+    // next: 이어서 갈 곳. 주면 target 에서 멈춰 직각으로 꺾지 않고 모퉁이를 둥글게 돌아 다음 구간 위에서 끝낸다
+    // (target 에서 서거나 무언가를 할 때는 주지 않는다). 사람·괴물이 같은 규칙이라 판별 단서가 아니다.
+    IEnumerator Walk(Transform t, Vector3 target, float speed, bool destroyAtEnd, Vector3? next = null)
     {
         var start = t.position;
         float pace;
@@ -504,23 +522,29 @@ public partial class StoreWorld : MonoBehaviour
         Vector3 offset;
         walkOffsets.TryGetValue(t, out offset);
         start -= offset;   // 길 위의 점 (지금 비켜서 있는 만큼을 뺀다)
-        float dist = Vector3.Distance(start, target), d = 0;
-        var dir = target - start;
+        float cornerFrom, cornerSlow;
+        var path = WalkPath(start, target, next, out cornerFrom, out cornerSlow);
+        int n = path.Count, seg = 0;
+        var along = new float[n];
+        for (int i = 1; i < n; i++) along[i] = along[i - 1] + Vector3.Distance(path[i - 1], path[i]);
+        float dist = along[n - 1], d = 0;
+        var dir = path[1] - path[0];
         dir.y = 0;
         dir = dir.sqrMagnitude > 0.000001f ? dir.normalized : t.forward;
-        var right = Vector3.Cross(Vector3.up, dir);
         float stride = Mathf.Clamp(0.3f + speed * 0.15f, 0.4f, 0.8f);
+        float swaySeed = Random.value * 100f;
         int stepIndex = 0;
         while (d < dist)
         {
             if (t == null) yield break;
             float want, slow;
+            var right = Vector3.Cross(Vector3.up, dir);
             Avoid(t, t.position, dir, right, out want, out slow);
             offset = Vector3.MoveTowards(offset, right * want, 1.6f * Time.deltaTime);
+            if (d >= cornerFrom) slow *= cornerSlow;   // 모퉁이에서는 조금 늦춘다
             // 막혀서 늦춰지면 걸음(애니메이션)도 같이 늦춘다: 제자리에서 발이 미끄러지지 않게. 속도는 부드럽게 바뀐다.
             pace = Mathf.MoveTowards(pace, speed * slow, (pace > 2.3f ? 5.5f : 3.5f) * Time.deltaTime);
             SetSpeed(t, pace);
-            Turn(t, dir);
             d = Mathf.Min(dist, d + pace * Time.deltaTime);
             // 보폭마다 신발에 맞는 발소리 (no_footsteps 손님은 소리가 없다)
             int s = (int)(d / stride);
@@ -529,18 +553,61 @@ public partial class StoreWorld : MonoBehaviour
                 stepIndex = s;
                 if (!footSynced.Contains(t)) PlayStep(t, s % 2 == 0);   // 3D 손님은 발이 닿는 순간 소리가 난다 (Gait)
             }
-            var p = Vector3.Lerp(start, target, d / dist) + offset;
+            while (seg < n - 2 && along[seg + 1] < d) seg++;
+            float span = along[seg + 1] - along[seg];
+            var p = span > 0.00001f ? Vector3.Lerp(path[seg], path[seg + 1], (d - along[seg]) / span) : path[seg + 1];
+            var step = path[seg + 1] - path[seg];
+            step.y = 0;
+            if (step.sqrMagnitude > 0.000001f) dir = step.normalized;
+            Turn(t, dir);
+            // 좌우 흔들림: 구간 처음과 끝에서는 0 이라 서는 자리는 그대로다
+            float sway = (Mathf.PerlinNoise(swaySeed, d * 0.45f) - 0.5f) * 2f * SwayWidth * Mathf.Clamp01(Mathf.Min(d, dist - d) / 0.9f);
+            p += Vector3.Cross(Vector3.up, dir) * sway + offset;
             // 기본 도형은 위아래로 살짝 흔들어 걷는 느낌을 낸다 (모델은 애니메이션이 한다)
-            p.y = start.y + (modelWalkers.Contains(t) ? 0f : Mathf.Abs(Mathf.Sin(d * 5f)) * 0.04f);
+            if (!modelWalkers.Contains(t)) p.y += Mathf.Abs(Mathf.Sin(d * 5f)) * 0.04f;
             t.position = p;
             yield return null;
         }
         if (t == null) yield break;
-        t.position = target + offset;
+        t.position = path[n - 1] + offset;
         walkOffsets[t] = offset;
         walkPace[t] = pace;
         StartCoroutine(StopIfIdle(t, Time.frameCount));
         if (destroyAtEnd && t.gameObject == customer) ClearCustomer();
+    }
+
+    // 걷는 길: start → target 직선. next 가 있고 꺾이는 곳이면 target 앞뒤를 곡선(2차 베지어)으로 이어
+    // 다음 구간 위의 점에서 끝난다. cornerFrom: 곡선에 들어서기 조금 전의 거리, cornerSlow: 거기서부터의 속도 비율.
+    static List<Vector3> WalkPath(Vector3 start, Vector3 target, Vector3? next, out float cornerFrom, out float cornerSlow)
+    {
+        var path = new List<Vector3> { start };
+        cornerFrom = float.MaxValue;
+        cornerSlow = 1f;
+        if (next.HasValue)
+        {
+            Vector3 a = target - start, b = next.Value - target;
+            a.y = 0;
+            b.y = 0;
+            float la = a.magnitude, lb = b.magnitude;
+            float angle = la > 0.3f && lb > 0.3f ? Vector3.Angle(a, b) : 0f;
+            if (angle > 12f && angle < 150f)   // 거의 곧은 길과 되돌아가는 길은 그대로
+            {
+                float r = Mathf.Min(CornerRadius, la * 0.45f, lb * 0.45f);
+                var from = Vector3.Lerp(target, start, r / la);
+                var to = Vector3.Lerp(target, next.Value, r / lb);
+                cornerFrom = Vector3.Distance(start, from) - 0.3f;
+                cornerSlow = Mathf.Lerp(1f, 0.8f, Mathf.InverseLerp(30f, 110f, angle));
+                const int Cuts = 12;
+                for (int k = 0; k <= Cuts; k++)
+                {
+                    float u = k / (float)Cuts;
+                    path.Add(Vector3.Lerp(Vector3.Lerp(from, target, u), Vector3.Lerp(target, to, u), u));
+                }
+                return path;
+            }
+        }
+        path.Add(target);
+        return path;
     }
 
     // 걸음새: 나이와 신발에 따라 보폭·굽은 등·팔 흔들기가 다르다. 위장한 괴물도 같은 규칙이라 판별 단서가 아니다.
@@ -725,12 +792,13 @@ public partial class StoreWorld : MonoBehaviour
         if (c == null) yield break;
         yield return FaceSlow(c.transform, doorOutside.position);   // 돌아선 다음 걷는다
         if (c == null) yield break;
-        yield return Walk(c.transform, doorOutside.position, speed, false);
+        var exit = ExitRoute();
+        yield return Walk(c.transform, doorOutside.position, speed, false, exit.Count > 0 ? exit[0] : (Vector3?)null);
         if (prints != null) StopCoroutine(prints);   // 젖은 발자국은 매장 안에만
-        foreach (var p in ExitRoute())
+        for (int i = 0; i < exit.Count; i++)
         {
             if (c == null) yield break;
-            yield return Walk(c.transform, p, speed, false);
+            yield return Walk(c.transform, exit[i], speed, false, i + 1 < exit.Count ? exit[i + 1] : (Vector3?)null);
         }
         leavers.Remove(c);
         if (c != null) Destroy(c);
@@ -774,10 +842,10 @@ public partial class StoreWorld : MonoBehaviour
         float ax = roll < 0.875f ? StoreLayout.LeftAisleX : StoreLayout.RightAisleX;
         route.Add(new RouteStep { point = new Vector3(0, 0, front - 0.6f) });
         route.Add(new RouteStep { point = new Vector3(ax, 0, front - 0.8f) });
-        var b = new Vector3(ax, 0, Random.Range(3.0f, 8.0f));
+        var b = new Vector3(ax + Random.Range(-0.25f, 0.25f), 0, Random.Range(3.0f, 8.0f));   // 통로 한가운데만 걷지 않는다
         float toShelf = (ax < 0 ? -1f : 1f) * (Random.value < 0.5f ? 1f : -1f);   // 벽 쪽 또는 가운데 진열대 쪽
         route.Add(new RouteStep { point = b, pause = Random.Range(1.0f, 2.5f), look = b + new Vector3(toShelf, 0, 0) });
-        route.Add(new RouteStep { point = new Vector3(ax, 0, 2.1f) });
+        route.Add(new RouteStep { point = new Vector3(ax + Random.Range(-0.2f, 0.2f), 0, 2.1f) });
         if (ax > 0f) route.Add(new RouteStep { point = new Vector3(0.6f, 0, 2.5f) });
         route.Add(new RouteStep { point = new Vector3(-1.20f, 0, 2.9f) });   // 마지막 발자국이 계산대나 관찰 패널에 가리지 않게
         return route;
@@ -921,8 +989,6 @@ public partial class StoreWorld : MonoBehaviour
         float pace = Pace(c.transform) * 0.85f;   // 천천히
         yield return FaceSlow(c.transform, doorOutside.position);
         if (c == null) yield break;
-        yield return Walk(c.transform, doorOutside.position, pace, false);
-        if (c == null) yield break;
         // 창밖에 서는 자리도 매번 다르다 (왼쪽·오른쪽 유리창 앞). 먼저 서 있는 것과 1m 넘게 떨어진 자리.
         var spot = Vector3.zero;
         for (int tries = 0; tries < 12; tries++)
@@ -933,6 +999,8 @@ public partial class StoreWorld : MonoBehaviour
             foreach (var o in dayObjects) if (o != null && o != c && Vector3.Distance(o.transform.position, spot) < 1.0f) free = false;
             if (free) break;
         }
+        yield return Walk(c.transform, doorOutside.position, pace, false, spot);
+        if (c == null) yield break;
         yield return Walk(c.transform, spot, pace, false);
         if (c == null) yield break;
         Face(c.transform, counterSpot.position);

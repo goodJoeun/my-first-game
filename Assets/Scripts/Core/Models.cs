@@ -168,6 +168,8 @@ public class EventData
     public Replay replay;
     public Direction direction;
     public string cctv;
+    public string answer_label;     // 전화가 아닌 이벤트의 선택지 글 (비우면 "전화 받기" / "무시하기")
+    public string ignore_label;
 
     // briefing
     public string narration;
@@ -224,6 +226,7 @@ public class DayData
     public string[] new_rules;
     public Difficulty difficulty;
     public Slot[] slots;
+    public string[] finale;    // 모든 슬롯 뒤에 오는 마지막 손님 후보 (회차마다 그중 하나). 회차 배치(RunPlanner)에는 들어가지 않는다
     public string settle;
 }
 

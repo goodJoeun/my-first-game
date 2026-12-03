@@ -65,6 +65,16 @@ public partial class GameController : MonoBehaviour
     string patrolMessage;
     readonly HashSet<string> usedIds = new HashSet<string>();
 
+    // 오판의 결과 (다음 날): 벨 없이 돌려보낸 괴물은 문밖에 다시 오고, 계산해 준 괴물은 매장 안에 서 있다.
+    // state.followups 에 "return:이벤트ID@날" / "lurk:이벤트ID@날" 로 남긴다.
+    const string ReturnEventId = "FU_return";
+    const string FinaleTime = "05:40";
+    static readonly string[] FinaleFaces = { "f_28", "f_35", "f_37", "f_32", "f_26" };   // 이번 회차에 안 나온 얼굴을 점장에게 준다
+    readonly List<EventData> returnsToday = new List<EventData>();
+    int returnAt;
+    bool finaleDone;
+    string dayNote;   // 브리핑 나레이션에 덧붙는 글
+
     EventData briefing, settle, current;
     string currentTime = "00:00";
     float eventStart;
@@ -128,6 +138,7 @@ public partial class GameController : MonoBehaviour
     void StartDay()
     {
         day = repo.Days[state.day];
+        state.followups.RemoveAll(f => FollowupDay(f) < state.day);
         startSnapshot = JsonUtility.ToJson(state);
         SaveFile.Save(state);
         dayPay = 0;
@@ -150,6 +161,7 @@ public partial class GameController : MonoBehaviour
         notesRead = false;
         notesOpen = false;
         if (world != null) { world.ResetDay(); world.SetClock(currentTime); }
+        PrepareAftermath();
         phase = Phase.Briefing;
     }
 
@@ -160,8 +172,25 @@ public partial class GameController : MonoBehaviour
         while (true)
         {
             slotIndex++;
-            if (day.slots == null || slotIndex >= day.slots.Length) { EnterSettlement(); return; }
+            if (day.slots == null || slotIndex >= day.slots.Length)
+            {
+                var last = finaleDone ? null : PickFinale();
+                finaleDone = true;
+                if (last != null) BeginEvent(last, FinaleTime); else EnterSettlement();
+                return;
+            }
             var slot = day.slots[slotIndex];
+            // 어제 돌려보낸 것이 문밖에 온다 (손님 사이에 끼어든다. 슬롯은 그대로 남는다)
+            if (returnsToday.Count > 0 && slotIndex >= returnAt && repo.Get(ReturnEventId) != null)
+            {
+                var src = returnsToday[0];
+                returnsToday.RemoveAt(0);
+                returnAt = slotIndex + 1;
+                slotIndex--;
+                BeginEvent(repo.Get(ReturnEventId), MinutesBefore(slot.time, 10));
+                if (world != null) world.ShowDoorFigure(src);
+                return;
+            }
             // 회차 배치에 하루 순서가 있으면 그 순서로 채운다 (시간대는 슬롯 시간 그대로).
             string seq = SequenceAt(slotIndex);
             bool outdoor = seq == RunRules.OutsideToken || (seq == null && slot.pool == "outside");
@@ -285,7 +314,7 @@ public partial class GameController : MonoBehaviour
         state.risk = Mathf.Clamp(state.risk + o.risk, 0, RiskLimit);
         // 여러 날에 나올 수 있는 이벤트는 플래그에 {day} 를 써서 그 날의 플래그로 남긴다.
         if (o.flags != null) foreach (var f in o.flags) state.Add(f.Replace("{day}", state.day.ToString()));
-        if (!string.IsNullOrEmpty(o.followup) && !state.followups.Contains(o.followup)) state.followups.Add(o.followup);
+        AddFollowup(current, choice);
         records.Add(new Record { ev = current, choice = choice, outcome = o, time = currentTime });
         RunTracker.Apply(state, current, choice, o);
 
@@ -299,8 +328,79 @@ public partial class GameController : MonoBehaviour
             case "ignore": reaction = d != null ? d.on_ignore : null; break;
         }
         if (string.IsNullOrEmpty(reaction)) reaction = "…";
-        if (world != null) world.Resolve(current, choice);
+        if (world != null)
+        {
+            world.Resolve(current, choice);
+            if (current.id == ReturnEventId) world.ResolveDoorFigure(choice == "answer");
+        }
         phase = Phase.Reaction;
+    }
+
+    // ---------------------------------------------------------------- 오판의 결과·마지막 손님
+
+    static int FollowupDay(string f)
+    {
+        int at = f.LastIndexOf('@'), d;
+        return at > 0 && int.TryParse(f.Substring(at + 1), out d) ? d : 0;   // 예전 저장 파일의 값은 0 (버린다)
+    }
+
+    // 괴물(마지막 손님 제외)에게 계산해 줬으면 내일 매장 안에 서 있고, 미믹을 벨 없이 돌려보냈으면 내일 문밖에 온다.
+    // 위장 단골은 거절이 정답이라 돌아오지 않는다.
+    void AddFollowup(EventData e, string choice)
+    {
+        if (!RunRules.IsMonster(e) || e.type == "finale" || !repo.HasDay(state.day + 1)) return;
+        string kind = choice == "sell" ? "lurk" : (choice == "refuse" && !RunRules.IsDisguise(e) ? "return" : null);
+        if (kind == null) return;
+        string f = kind + ":" + e.id + "@" + (state.day + 1);
+        if (!state.followups.Contains(f)) state.followups.Add(f);
+    }
+
+    void PrepareAftermath()
+    {
+        returnsToday.Clear();
+        finaleDone = false;
+        var lurk = new List<EventData>();
+        foreach (var f in state.followups)
+        {
+            if (FollowupDay(f) != state.day) continue;
+            int colon = f.IndexOf(':'), at = f.LastIndexOf('@');
+            var src = colon > 0 ? repo.Get(f.Substring(colon + 1, at - colon - 1)) : null;
+            if (src == null) continue;
+            if (f.StartsWith("return:")) returnsToday.Add(src); else lurk.Add(src);
+        }
+        returnAt = day.slots != null ? Mathf.Max(1, day.slots.Length / 2) : 0;
+        dayNote = "";
+        if (lurk.Count > 0) dayNote += "\n어제 계산해 준 손님의 젖은 발자국이 매장 안쪽으로 이어져 있다. 나간 자국은 없다.";
+        if (returnsToday.Count > 0) dayNote += "\n길 건너편에 어제 돌려보낸 손님이 서 있었다. 벨을 누르지 않은 것은, 다시 온다.";
+        if (world != null) world.SetLurkers(lurk);
+    }
+
+    // 마지막 손님 (7일차 점장): 후보 가운데 하나를 회차마다 정해 둔다 (그 날을 다시 해도 같다).
+    // 얼굴은 이번 회차에 손님으로 나오지 않은 것을 준다.
+    EventData PickFinale()
+    {
+        if (day.finale == null || day.finale.Length == 0) return null;
+        var ev = repo.Get(day.finale[(state.rackSeed & 0x7fffffff) % day.finale.Length]);
+        if (ev == null || ev.appearance == null) return ev;
+        var seen = new HashSet<string>();
+        foreach (var p in state.plan)
+            if (p.customers != null)
+                foreach (var id in p.customers)
+                {
+                    var c = repo.Get(id);
+                    if (c != null && c.appearance != null) seen.Add(c.appearance.face);
+                }
+        foreach (var face in FinaleFaces) if (!seen.Contains(face)) { ev.appearance.face = face; break; }
+        return ev;
+    }
+
+    static string MinutesBefore(string time, int minutes)
+    {
+        var p = (time ?? "").Split(':');
+        int h, m;
+        if (p.Length != 2 || !int.TryParse(p[0], out h) || !int.TryParse(p[1], out m)) return time;
+        int t = Mathf.Max(0, h * 60 + m - minutes);
+        return (t / 60).ToString("00") + ":" + (t % 60).ToString("00");
     }
 
     // ---------------------------------------------------------------- 순찰
@@ -427,7 +527,7 @@ public partial class GameController : MonoBehaviour
         if (wrong.Count == 0) sb.AppendLine("놓친 판단이 없습니다.");
         foreach (var r in wrong)
         {
-            sb.AppendLine("[" + Who(r) + "]  선택: " + Label(r.choice));
+            sb.AppendLine("[" + Who(r) + "]  선택: " + Label(r.ev, r.choice));
             if (r.ev.replay != null && !string.IsNullOrEmpty(r.ev.replay.text))
                 sb.AppendLine("  \"" + r.ev.replay.text + "\"");
         }
@@ -558,6 +658,14 @@ public partial class GameController : MonoBehaviour
         string s = Mathf.Abs(v).ToString("N0") + "원";
         if (!signed) return v < 0 ? "-" + s : s;
         return (v >= 0 ? "+" : "-") + s;
+    }
+
+    // 전화가 아닌 이벤트(문밖에 온 것)는 선택지 글을 따로 쓴다
+    static string Label(EventData e, string choice)
+    {
+        if (e != null && choice == "answer" && !string.IsNullOrEmpty(e.answer_label)) return e.answer_label;
+        if (e != null && choice == "ignore" && !string.IsNullOrEmpty(e.ignore_label)) return e.ignore_label;
+        return Label(choice);
     }
 
     static string Label(string choice)

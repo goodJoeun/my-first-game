@@ -36,7 +36,7 @@ public static class IdCards
         if (e == null || e.no_id || !RunRules.IsCustomer(e)) return null;
         var ap = e.appearance ?? new Appearance();
         // 단골은 NPC 로 만든다 → 위장한 것도 진짜와 똑같은 신분증
-        string key = RunRules.IsRegular(e.npc) ? e.npc : e.id;
+        string key = RunRules.IsRegular(e.npc) ? e.npc : e.type == "finale" ? "finale" : e.id;   // 마지막 손님(점장)은 변형이 달라도 같은 신분증
         var rng = new System.Random(StableHash(key));
         bool female = ap.sex == "f";
         int age = ap.age > 0 ? ap.age : 35;

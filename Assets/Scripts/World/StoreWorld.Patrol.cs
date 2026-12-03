@@ -83,6 +83,7 @@ public partial class StoreWorld
         ClearCustomer();
         ClearLeavers();
         ClearFootprints();
+        Remove(ref lurker);   // 순찰의 '통로에 선 사람'과 헷갈리지 않게
         var main = Camera.main;
         if (main == null) return;
         counterPos = main.transform.position;

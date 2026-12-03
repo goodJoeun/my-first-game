@@ -40,6 +40,8 @@
 
 **위험도**가 10에 닿으면 근무 중 배드 엔딩(게임 오버)이 나오고, 그날을 처음부터 다시 시작할 수 있습니다.
 
+틀린 판단은 화면으로 돌아옵니다. 괴물에게 계산해 주면 나가다 멈춰 돌아보고 다음 날 매장 통로에 서 있으며, 벨 없이 돌려보낸 괴물은 다음 날 유리문 밖에 와서 문을 열어 달라고 합니다. 7일차 마지막에는 점장이 직접 오는데, 진짜인지는 수칙으로 가려야 합니다.
+
 7일차 정산을 마치면 우선순위대로 엔딩 하나가 정해집니다: 영업 정지 → 괴물 점령 → 해고 → 수화기 너머 → 숨겨진 로맨스 → 점장 → 단골 → 해피 → 평범한 알바. 자세한 조건과 회차 규칙은 [`Docs/RULES.md`](Docs/RULES.md)에 있습니다.
 
 ### 1일차 구성
@@ -97,6 +99,7 @@ Docs/RULES.md            7일 회차 규칙 (합의한 규칙 전체)
    │  └─ RunRules.cs        회차 규칙 값, 엔딩 판정, 누적값 갱신(RunTracker)
    └─ World/
       ├─ StoreWorld.cs      3D 연출 (입장/퇴장, 조명, 그림자, 소리, CCTV)
+      ├─ StoreWorld.Aftermath.cs  오판의 결과 연출 (돌아보는 괴물, 문밖·통로에 선 것, 배드 엔딩 장면)
       ├─ StoreWorld.Patrol.cs  순찰: 매장 걷기, 이상현상 연출, 조준 보조, 신고 판정
       ├─ StoreLayout.cs     매장 배치 (가로 12m × 깊이 12m: 벽 진열대, 곤돌라 두 줄, 냉장고, 껌·사탕 진열대, 온수기, 냉동고, 창고 문, CCTV)
       └─ CounterCamera.cs   계산대 시점 카메라
@@ -107,7 +110,7 @@ Docs/RULES.md            7일 회차 규칙 (합의한 규칙 전체)
 새 날짜나 손님은 **JSON 파일을 추가하는 것만으로** 늘릴 수 있습니다. 코드를 고칠 필요는 없습니다.
 
 - **이벤트** (`Resources/Data/events/*.json`): ID 규칙은 `D{날}_{순번}_{이름}`입니다.
-  - `type`: `normal` / `regular` / `trap` / `mimic` / `disguise` / `event` / `briefing` / `settle`
+  - `type`: `normal` / `regular` / `trap` / `mimic` / `disguise` / `event` / `briefing` / `settle` / `finale`(그 날 모든 슬롯 뒤의 마지막 손님, 날짜 JSON의 `finale` 후보 중 하나)
   - `npc`: 이 대사 변형의 주인 NPC (`Data/npcs`). 2~7일차 무작위 배치는 이 값으로 NPC를 묶습니다. NPC마다 변형이 3개 이상 있어야 합니다.
   - `trap` / `minor` / `suspicious`: 함정 손님 / 미성년자 / 받으면 안 되는 전화. `items[].restricted`는 술·담배입니다.
   - `kindness`: 친절 행동 버튼 (윤 간호사). `dialogue.ask_last`: 위장 단골이 `지난번에 뭐 사셨죠?`에 하는 오답 (진짜 단골은 비워 두면 실제 지난 구매로 대답합니다).

@@ -280,8 +280,11 @@ public partial class GameController
         if (Ui.Button(new Rect(W / 2 - 160, hasNext ? y + 66 : y, 320, 48), "처음으로", Ui.Look.Secondary)) phase = Phase.Title;
     }
 
+    const float BadSceneSeconds = 3.6f;   // 정전 뒤 매장에서 벌어지는 일을 먼저 보여 준다 (StoreWorld.BadEndScene)
+
     void DrawBadEnding(float W, float H)
     {
+        if (world != null && Time.unscaledTime - phaseAt < BadSceneSeconds) return;
         Backdrop(W, H, new Color(0.35f, 0.02f, 0.02f, 0.55f + 0.3f * Ui.Pulse(1.3f)));
         float t = Time.unscaledTime;
         var ts = Ui.St(60, true, TextAnchor.MiddleCenter, true, false);
@@ -330,7 +333,7 @@ public partial class GameController
     void DrawBriefing(float W, float H)
     {
         if (briefing == null) return;
-        float y = Narration(86, briefing.narration, W);
+        float y = Narration(86, briefing.narration + dayNote, W);
         y = Memo(new Rect(54, y + 16, 500, 0), briefing.memo);
         Radio(new Rect(54, y + 22, 500, 0), briefing.radio);
 
@@ -507,7 +510,7 @@ public partial class GameController
             {
                 bool needCig = NeedCigarette(choices[i]);
                 GUI.enabled = !needCig;
-                string caption = needCig ? "계산 (담배 먼저)" : Label(choices[i]);
+                string caption = needCig ? "계산 (담배 먼저)" : Label(current, choices[i]);
                 var look = choices[i] == "alarm" ? Ui.Look.ChoiceDanger : Ui.Look.Choice;
                 if (Ui.Button(new Rect(cx, cy + (bh + gap) * i, ChoiceW, bh), caption, look, (i + 1).ToString()))
                 {
