@@ -3,13 +3,12 @@ using System.Text;
 using UnityEngine;
 
 // 하루의 흐름: 브리핑 → 슬롯(손님/이벤트) → 정산. 마지막 날 정산 뒤 엔딩 판정.
-// 프로토타입이라 UI 는 IMGUI(OnGUI)로 그린다. 아트가 들어오면 이 부분만 교체하면 된다.
-public class GameController : MonoBehaviour
+// 화면은 IMGUI(OnGUI)로 그린다: UI/GameController.Screens.cs (화면), UI/NightUi.cs (테마·그리기 도구).
+public partial class GameController : MonoBehaviour
 {
     enum Phase { Title, Briefing, Event, Reaction, Patrol, Settlement, DayEnd, BadEnding, Ending }
 
     const int RiskLimit = 10;
-    const float VirtualHeight = 720f;
 
     class Record
     {
@@ -91,15 +90,10 @@ public class GameController : MonoBehaviour
     int dialogLines;     // 대화창이 마지막으로 그린 줄 수 (새 줄이 오면 맨 아래로 내린다)
     string settlementText;
 
-    Font font;
-    GUIStyle label, small, obs, title, button, box;
-    Texture2D white;
-
     void Awake()
     {
         repo = new DataRepository();
         repo.Load();
-        white = Texture2D.whiteTexture;
     }
 
     // ---------------------------------------------------------------- 흐름
@@ -415,8 +409,7 @@ public class GameController : MonoBehaviour
         var sb = new StringBuilder();
         int basePay = settle != null ? settle.base_pay : 0;
         int total = Mathf.Max(0, basePay + dayPay);
-
-        if (settle != null && !string.IsNullOrEmpty(settle.narration)) sb.AppendLine(settle.narration).AppendLine();
+        // 정산 나레이션(settle.narration)은 화면 위쪽에 따로 띄운다. 이 글은 영수증에 찍힌다.
 
         sb.AppendLine("<b>오늘 급여</b>");
         sb.AppendLine("기본 급여  " + Won(basePay));
@@ -525,6 +518,7 @@ public class GameController : MonoBehaviour
         {
             if (world != null && !world.CustomerArrived) return;
             arrived = true;
+            arrivedAt = Time.unscaledTime;
             eventStart = Time.time;
             if (current.dialogue != null && !string.IsNullOrEmpty(current.dialogue.enter)) log.Add(current.dialogue.enter);
             if (cigRequest != null) log.Add(cigRequest);
@@ -556,7 +550,8 @@ public class GameController : MonoBehaviour
         }
     }
 
-    // ---------------------------------------------------------------- UI
+    // ---------------------------------------------------------------- 화면용 글 도우미
+    // 화면 그리기는 Assets/Scripts/UI/GameController.Screens.cs
 
     static string Won(int v, bool signed = false)
     {
@@ -569,247 +564,6 @@ public class GameController : MonoBehaviour
     {
         string s;
         return ChoiceLabels.TryGetValue(choice, out s) ? s : choice;
-    }
-
-    void InitStyles()
-    {
-        if (label != null) return;
-        font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Arial" }, 22);
-        label = new GUIStyle(GUI.skin.label) { font = font, fontSize = 20, wordWrap = true, richText = true };
-        label.normal.textColor = new Color(0.92f, 0.92f, 0.92f);
-        FixedColor(label);
-        small = new GUIStyle(label) { fontSize = 16 };
-        small.normal.textColor = new Color(0.65f, 0.65f, 0.7f);
-        FixedColor(small);
-        obs = new GUIStyle(label) { fontSize = 18 };
-        title = new GUIStyle(label) { fontSize = 40, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-        button = new GUIStyle(GUI.skin.button) { font = font, fontSize = 20, wordWrap = true };
-        box = new GUIStyle(GUI.skin.box) { font = font };
-    }
-
-    // 글자는 마우스를 올리거나 눌러도 색이 바뀌지 않게 한다 (기본 스킨의 hover 색은 가독성이 나쁘다).
-    static void FixedColor(GUIStyle s)
-    {
-        var c = s.normal.textColor;
-        s.hover.textColor = s.active.textColor = s.focused.textColor = c;
-        s.onNormal.textColor = s.onHover.textColor = s.onActive.textColor = s.onFocused.textColor = c;
-    }
-
-    void Fill(Rect r, Color c)
-    {
-        var old = GUI.color;
-        GUI.color = c;
-        GUI.DrawTexture(r, white);
-        GUI.color = old;
-    }
-
-    static readonly Color Panel = new Color(0.05f, 0.05f, 0.07f, 0.82f);
-
-    void OnGUI()
-    {
-        InitStyles();
-        float s = Screen.height / VirtualHeight;
-        GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
-        float W = Screen.width / s, H = VirtualHeight;
-
-        // 3D 매장이 있으면 화면 대부분은 비워 두고 패널만 반투명으로 얹는다.
-        if (world == null) Fill(new Rect(0, 0, W, H), new Color(0.05f, 0.05f, 0.07f));
-        else if (phase == Phase.Title || phase == Phase.DayEnd || phase == Phase.BadEnding || phase == Phase.Ending)
-            Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.78f));
-
-        // 수칙 노트가 열려 있으면 그 밑의 화면은 그리기만 하고 클릭·스크롤은 받지 않는다.
-        // (IMGUI 는 먼저 그린 버튼이 입력을 먼저 가져가서, 노트 위를 눌러도 밑의 버튼이 눌린다.)
-        bool notesPhase = phase != Phase.Title && phase != Phase.DayEnd && phase != Phase.BadEnding && phase != Phase.Ending;
-        var evType = Event.current.type;
-        bool inputEvent = evType != EventType.Repaint && evType != EventType.Layout;
-        if (!(notesPhase && notesOpen && inputEvent))
-        {
-            switch (phase)
-            {
-                case Phase.Title: DrawTitle(W, H); break;
-                case Phase.Briefing: DrawHud(W); DrawBriefing(W, H); break;
-                case Phase.Event: DrawHud(W); DrawEvent(W, H); break;
-                case Phase.Reaction: DrawHud(W); DrawReaction(W, H); break;
-                case Phase.Patrol: DrawHud(W); DrawPatrol(W, H); break;
-                case Phase.Settlement: DrawHud(W); DrawSettlement(W, H); break;
-                case Phase.DayEnd: DrawDayEnd(W, H); break;
-                case Phase.BadEnding: DrawBadEnding(W, H); break;
-                case Phase.Ending: DrawEnding(W, H); break;
-            }
-        }
-
-        GUI.enabled = true;
-        if (notesPhase)
-        {
-            if (GUI.Button(new Rect(W - 180, 12, 160, 40), "수칙 노트", button))
-            {
-                notesOpen = !notesOpen;
-                if (notesOpen) { notesPatrol = phase == Phase.Patrol; notesScroll = Vector2.zero; }
-                if (!notesOpen) notesRead = true;
-            }
-            if (notesOpen) DrawNotes(W, H);
-        }
-    }
-
-    void DrawTitle(float W, float H)
-    {
-        GUI.Label(new Rect(0, 160, W, 70), "새벽 3시 편의점", title);
-        GUI.Label(new Rect(0, 230, W, 30), "야간 알바 7일 — 사람이 아닌 것을 가려내세요", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
-        if (GUI.Button(new Rect(W / 2 - 150, 320, 300, 56), "새로 시작", button)) NewGame();
-        GUI.enabled = SaveFile.Exists();
-        if (GUI.Button(new Rect(W / 2 - 150, 390, 300, 56), "이어하기", button)) Continue();
-        GUI.enabled = true;
-    }
-
-    void DrawHud(float W)
-    {
-        Fill(new Rect(0, 0, W, 60), new Color(0.1f, 0.1f, 0.13f));
-        GUI.Label(new Rect(20, 14, 400, 36), day.day + "일차   " + currentTime, label);
-        GUI.Label(new Rect(300, 14, 400, 36), "급여 " + Won(Mathf.Max(0, (settle != null ? settle.base_pay : 0) + dayPay)), label);
-
-        var bar = new Rect(560, 20, 220, 20);
-        Fill(bar, new Color(0.2f, 0.2f, 0.25f));
-        Fill(new Rect(bar.x, bar.y, bar.width * state.risk / RiskLimit, bar.height), Color.Lerp(new Color(0.8f, 0.7f, 0.2f), new Color(0.85f, 0.15f, 0.15f), state.risk / (float)RiskLimit));
-        GUI.Label(new Rect(bar.xMax + 10, 14, 120, 36), "위험도 " + state.risk, label);
-    }
-
-    void DrawBriefing(float W, float H)
-    {
-        if (briefing == null) return;
-        Fill(new Rect(40, 75, W - 80, 70), Panel);
-        GUI.Label(new Rect(60, 82, W - 120, 60), briefing.narration, label);
-        Fill(new Rect(40, 160, 520, 150), new Color(0.35f, 0.32f, 0.12f, 0.88f));
-        GUI.Label(new Rect(60, 170, 480, 130), "<b>점장 메모</b>\n" + briefing.memo, label);
-        Fill(new Rect(40, 325, 520, 90), new Color(0.12f, 0.16f, 0.2f, 0.88f));
-        GUI.Label(new Rect(60, 332, 480, 80), "<b>라디오</b>\n" + briefing.radio, label);
-
-        Fill(new Rect(40, H - 90, 600, 40), Panel);
-        GUI.Label(new Rect(56, H - 84, 580, 34), notesRead ? "수칙을 확인했다." : "먼저 오른쪽 위의 [수칙 노트]를 열어 읽어 보세요.", small);
-        GUI.enabled = notesRead && !notesOpen;
-        if (GUI.Button(new Rect(W - 300, H - 90, 240, 56), "근무 시작", button)) StartWork();
-        GUI.enabled = true;
-    }
-
-    void DrawEvent(float W, float H)
-    {
-        bool customer = current.truth == "human" || current.truth == "mimic";
-
-        // 손님 정보(관찰)는 손님이 들어와 계산대 앞에 선 뒤에 보여 준다.
-        if (customer && arrived) DrawObservation(W);
-        else if (customer)
-        {
-            float pw = 400, px = world == null ? 40 : W - pw - 40;
-            Fill(new Rect(px, 75, world == null ? W - 80 : pw, 44), Panel);
-            GUI.Label(new Rect(px + 14, 83, pw - 28, 30), "손님이 오고 있다…", obs);
-        }
-        else if (!string.IsNullOrEmpty(current.narration))
-        {
-            Fill(new Rect(40, 75, W - 80, 70), Panel);
-            GUI.Label(new Rect(60, 82, W - 120, 60), current.narration, label);
-        }
-
-        if (rackOpen) DrawRack();
-        else if (cardOpen && card != null) DrawIdCard();
-        else if (billsOpen && bills != null) DrawBills();
-        else if (world != null)
-            GUI.Label(new Rect(44, 386, 600, 28), "마우스 오른쪽 드래그: 둘러보기   Space: 정면", small);
-
-        // 대화창: 이 손님이 한 말을 모두 남기고 스크롤한다. 새 줄이 오면 맨 아래로 내린다.
-        // 손님 이름(박 대리 등)이 미리 드러나지 않게, 손님이 계산대 앞에 선 뒤에 뜬다.
-        if (arrived)
-        {
-            var box = new Rect(40, 420, W - 80, 166);
-            Fill(box, Panel);
-            var sb = new StringBuilder();
-            if (customer || current.type == "event") sb.AppendLine("<b>" + current.label + "</b>");
-            foreach (var line in log) sb.AppendLine(line);
-            string text = sb.ToString().TrimEnd();
-            float textW = box.width - 48;
-            var content = new Rect(0, 0, textW, label.CalcHeight(new GUIContent(text), textW));
-            if (log.Count != dialogLines) { dialogLines = log.Count; dialogScroll.y = content.height; }
-            dialogScroll = GUI.BeginScrollView(new Rect(box.x + 16, box.y + 6, box.width - 24, box.height - 12), dialogScroll, content);
-            GUI.Label(content, text, label);
-            GUI.EndScrollView();
-        }
-
-        // 행동
-        float x = 40, y = 600;
-        GUI.enabled = arrived;
-        if (customer)
-        {
-            // 신분증은 카드 화면으로 직접 확인한다. 처음 누르면 손님이 건네고, 그 뒤로는 열고 닫는다.
-            GUI.enabled = arrived && (!askedId || card != null);
-            string idLabel = !askedId ? "신분증 요청" : (cardOpen ? "신분증 닫기" : "신분증 보기");
-            if (GUI.Button(new Rect(x, y, 200, 50), idLabel, button))
-            {
-                if (!askedId)
-                {
-                    askedId = true;
-                    string line = current.dialogue != null ? current.dialogue.ask_id : null;
-                    log.Add(string.IsNullOrEmpty(line) ? "(신분증을 보여준다.)" : line);
-                    cardOpen = card != null;
-                    rackOpen = billsOpen = false;
-                }
-                else { cardOpen = !cardOpen; if (cardOpen) rackOpen = billsOpen = false; }
-            }
-            float bx = x + (cigWant >= 0 ? 420 : 210);
-            if (bills != null)
-            {
-                // 지폐는 손님이 돈을 내민 뒤에 받아서 펼쳐 볼 수 있다.
-                GUI.enabled = arrived && (paid || current.dialogue == null);
-                if (GUI.Button(new Rect(bx, y, 200, 50), billsOpen ? "지폐 닫기" : "지폐 확인", button))
-                {
-                    billsOpen = !billsOpen;
-                    if (billsOpen) cardOpen = rackOpen = false;
-                }
-                GUI.enabled = arrived;
-            }
-            if (cigWant >= 0)
-            {
-                GUI.enabled = arrived && !cigFetched;
-                if (GUI.Button(new Rect(x + 210, y, 200, 50), cigFetched ? "담배 건넴" : rackOpen ? "진열장 닫기" : "담배 꺼내기", button))
-                {
-                    rackOpen = !rackOpen;
-                    if (rackOpen) cardOpen = billsOpen = false;
-                }
-            }
-            GUI.enabled = arrived;
-
-            // 단골 확인 질문과 친절 행동은 아래 줄에 둔다 (최종 선택이 아니다).
-            float y2 = y + 56, x2 = x;
-            if (CanAskLast())
-            {
-                GUI.enabled = arrived && !askedLast;
-                if (GUI.Button(new Rect(x2, y2, 260, 44), "지난번에 뭐 사셨죠?", button)) { askedLast = true; log.Add(AskLastLine()); }
-                x2 += 270;
-            }
-            if (current.kindness != null && !string.IsNullOrEmpty(current.kindness.label))
-            {
-                GUI.enabled = arrived && !kindDone;
-                if (GUI.Button(new Rect(x2, y2, 260, 44), current.kindness.label, button))
-                {
-                    kindDone = true;
-                    RunTracker.Kindness(state, current);
-                    log.Add(string.IsNullOrEmpty(current.kindness.text) ? "…" : current.kindness.text);
-                }
-            }
-            GUI.enabled = arrived;
-        }
-
-        var choices = current.choices;
-        if (choices != null)
-        {
-            float bw = 230, gap = 10;
-            float cx = W - 40 - (bw + gap) * choices.Length + gap;
-            for (int i = 0; i < choices.Length; i++)
-            {
-                bool needCig = choices[i] == "sell" && cigWant >= 0 && !cigFetched;   // 담배를 먼저 건네야 한다
-                GUI.enabled = arrived && !needCig;
-                string caption = needCig ? "계산 (담배 먼저)" : Label(choices[i]);
-                if (GUI.Button(new Rect(cx + (bw + gap) * i, y, bw, 50), caption, button)) { GUI.enabled = true; Choose(choices[i]); return; }
-            }
-        }
-        GUI.enabled = true;
     }
 
     // ---------------------------------------------------------------- 담배 진열장
@@ -858,122 +612,6 @@ public class GameController : MonoBehaviour
         log.Add("아뇨, 그거 말고요. " + cigRequest);
     }
 
-    void DrawRack()
-    {
-        const int Cols = 8;
-        var r = new Rect(40, 70, 740, 340);
-        Fill(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), new Color(0.12f, 0.1f, 0.08f));
-        Fill(r, new Color(0.3f, 0.24f, 0.18f));
-        var head = new GUIStyle(label) { fontSize = 18 };
-        FixedColor(head);
-        GUI.Label(new Rect(r.x + 16, r.y + 8, 520, 28), "<b>담배 진열장</b>   손님이 찾는 담배를 눌러 꺼내세요", head);
-        if (GUI.Button(new Rect(r.xMax - 84, r.y + 6, 70, 30), "닫기", button)) rackOpen = false;
-
-        var numStyle = new GUIStyle(label) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft };
-        var nameStyle = new GUIStyle(label) { fontSize = 12, alignment = TextAnchor.LowerLeft, wordWrap = true };
-        float cw = 88, ch = 56, ox = r.x + 16, oy = r.y + 44;
-        for (int slot = 0; slot < rackOrder.Length; slot++)
-        {
-            var b = repo.Cigarettes[rackOrder[slot]];
-            var cell = new Rect(ox + (slot % Cols) * (cw + 2), oy + (slot / Cols) * (ch + 2), cw, ch);
-            var c = new Color(b.r, b.g, b.b);
-            Fill(cell, c);
-            // 밝은 갑에는 검은 글씨, 어두운 갑에는 흰 글씨
-            var ink = c.grayscale > 0.55f ? new Color(0.08f, 0.08f, 0.1f) : Color.white;
-            numStyle.normal.textColor = ink; FixedColor(numStyle);
-            nameStyle.normal.textColor = ink; FixedColor(nameStyle);
-            GUI.Label(new Rect(cell.x + 4, cell.y + 2, cw - 8, 20), (slot + 1).ToString(), numStyle);
-            GUI.Label(new Rect(cell.x + 4, cell.y + 18, cw - 8, ch - 20), BrandName(b), nameStyle);
-            if (GUI.Button(cell, GUIContent.none, GUIStyle.none)) PickCigarette(slot);
-        }
-    }
-
-    // 신분증 카드. 정답을 글로 알려 주지 않는다: 생년월일·사진은 플레이어가 직접 읽고 손님과 비교한다.
-    void DrawIdCard()
-    {
-        if (cardPhoto == null) cardPhoto = IdPhoto.Draw(card, IdCards.Glasses(current), current.appearance != null ? current.appearance.sex : null);
-        var r = new Rect(40, 75, 500, 288);
-        Fill(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), new Color(0.3f, 0.32f, 0.36f));
-        Fill(r, new Color(0.92f, 0.94f, 0.96f));
-        Fill(new Rect(r.x, r.y, r.width, 8), new Color(0.55f, 0.68f, 0.85f));
-
-        var ink = new GUIStyle(label) { fontSize = 18 };
-        ink.normal.textColor = new Color(0.12f, 0.13f, 0.16f);
-        FixedColor(ink);
-        var big = new GUIStyle(ink) { fontSize = 24, fontStyle = FontStyle.Bold };
-        var smallInk = new GUIStyle(ink) { fontSize = 15 };
-
-        bool student = card.type == "학생증";
-        string sex = current.appearance != null ? current.appearance.sex : null;
-        GUI.Label(new Rect(r.x + 22, r.y + 16, 300, 34), card.type, big);
-        GUI.Label(new Rect(r.x + 22, r.y + 60, 320, 34), card.name, new GUIStyle(big) { fontSize = 26, fontStyle = FontStyle.Normal });
-        if (student)
-        {
-            GUI.Label(new Rect(r.x + 22, r.y + 102, 320, 28), "생년월일  " + card.birth, ink);
-            GUI.Label(new Rect(r.x + 22, r.y + 136, 320, 50), card.school, ink);
-            GUI.Label(new Rect(r.x + 22, r.y + 244, 320, 26), (card.school ?? "").Split(' ')[0] + "장", smallInk);
-        }
-        else
-        {
-            GUI.Label(new Rect(r.x + 22, r.y + 102, 320, 28), IdCards.Number(card, sex), new GUIStyle(ink) { fontSize = 22 });
-            GUI.Label(new Rect(r.x + 22, r.y + 140, 320, 56), card.address, ink);
-            GUI.Label(new Rect(r.x + 22, r.y + 210, 320, 26), card.issued.Replace(".", ". ") + ".", smallInk);
-            GUI.Label(new Rect(r.x + 22, r.y + 240, 260, 26), "서울특별시 중랑구청장", smallInk);
-            Fill(new Rect(r.x + 200, r.y + 236, 28, 28), new Color(0.8f, 0.15f, 0.12f, 0.75f));
-        }
-
-        var photo = new Rect(r.x + 360, r.y + 40, 112, 140);
-        Fill(new Rect(photo.x - 2, photo.y - 2, photo.width + 4, photo.height + 4), new Color(0.6f, 0.62f, 0.66f));
-        GUI.DrawTexture(photo, cardPhoto);
-
-        // 계산대에 붙은 판매 기준 스티커
-        var sticker = new Rect(r.x, r.yMax + 6, r.width, 30);
-        Fill(sticker, new Color(0.98f, 0.84f, 0.22f));
-        GUI.Label(new Rect(sticker.x + 12, sticker.y + 4, sticker.width - 24, 24),
-            "술·담배 판매: " + IdCards.AdultBornBy + "년 12월 31일 이전 출생자만 (" + IdCards.Year + "년 기준)", smallInk);
-
-        if (GUI.Button(new Rect(r.xMax - 84, r.y + 14, 70, 32), "닫기", button)) cardOpen = false;
-    }
-
-    // 지폐 확인: 받은 지폐를 겹쳐 펼친다. 장마다 왼쪽 위에 일련번호가 있어 서로 대조할 수 있다 (수칙 R04).
-    // 이상한지 아닌지는 알려 주지 않는다.
-    void DrawBills()
-    {
-        int n = bills.Count;
-        const float bw = 500, bh = 120, step = 46;
-        var area = new Rect(40, 75, bw, bh + step * (n - 1));
-        var ink = new GUIStyle(label) { fontSize = 17 };
-        ink.normal.textColor = new Color(0.1f, 0.1f, 0.12f);
-        FixedColor(ink);
-        var serialInk = new GUIStyle(ink) { fontSize = 20, fontStyle = FontStyle.Bold };
-        serialInk.normal.textColor = new Color(0.55f, 0.08f, 0.06f);
-        FixedColor(serialInk);
-        var big = new GUIStyle(ink) { fontSize = 30, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight };
-        for (int i = 0; i < n; i++)
-        {
-            var b = bills[i];
-            var r = new Rect(area.x, area.y + step * i, bw, bh);
-            Color baseColor = b.old ? new Color(0.72f, 0.62f, 0.5f)
-                : b.value == 50000 ? new Color(0.93f, 0.82f, 0.55f)
-                : b.value == 10000 ? new Color(0.7f, 0.82f, 0.66f)
-                : b.value == 5000 ? new Color(0.92f, 0.72f, 0.55f)
-                : new Color(0.66f, 0.76f, 0.9f);
-            if (b.crumpled) baseColor *= 0.9f;
-            Fill(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), new Color(0.25f, 0.25f, 0.27f));
-            Fill(r, baseColor);
-            Fill(new Rect(r.x + 8, r.y + 8, r.width - 16, r.height - 16), new Color(1f, 1f, 1f, 0.12f));
-            Fill(new Rect(r.x + r.width * 0.56f, r.y + 14, 90, r.height - 28), new Color(1f, 1f, 1f, 0.22f));   // 초상 자리
-            if (b.crumpled)
-                for (int k = 0; k < 4; k++) Fill(new Rect(r.x + 60 + k * 110, r.y, 2, r.height), new Color(0, 0, 0, 0.12f));
-            GUI.Label(new Rect(r.x + 16, r.y + 8, 300, 30), b.serial, serialInk);
-            GUI.Label(new Rect(r.x + 16, r.y + 40, 300, 26), b.old ? "한국은행권" : "한국은행", ink);
-            GUI.Label(new Rect(r.x + r.width - 220, r.y + 36, 200, 44), Banknotes.ValueText(b.value), big);
-            if (i == n - 1) GUI.Label(new Rect(r.x + r.width - 220, r.y + r.height - 34, 200, 28), b.serial, new GUIStyle(serialInk) { alignment = TextAnchor.MiddleRight });
-        }
-        GUI.Label(new Rect(area.x, area.yMax + 6, bw, 26), "받은 지폐 " + n + "장", small);
-        if (GUI.Button(new Rect(area.xMax - 84, area.y + 8, 70, 32), "닫기", button)) billsOpen = false;
-    }
-
     // 전에 온 적 있는 단골에게만 물을 수 있다. 위장한 것도 같은 얼굴이라 똑같이 물을 수 있다.
     bool CanAskLast()
     {
@@ -988,236 +626,5 @@ public class GameController : MonoBehaviour
         string template = npc == null ? null : (m.sold ? npc.recall : npc.recall_refused);
         if (string.IsNullOrEmpty(template)) template = "지난번엔 {items} 샀죠.";
         return template.Replace("{items}", m.items);
-    }
-
-    void DrawObservation(float W)
-    {
-        float pw = 400, px = W - pw - 40, py = 75, ph = 340;
-        if (world == null) { px = 40; pw = W - 80; }
-        Fill(new Rect(px, py, pw, ph), Panel);
-
-        var sb = new StringBuilder("<b>관찰</b>\n");
-        if (current.look != null) foreach (var l in current.look) sb.AppendLine(l);
-        var face = current.appearance != null ? IdCards.MarksText(current.appearance.marks) : null;
-        if (face != null) sb.AppendLine("얼굴: " + face + ".");
-        sb.AppendLine();
-        if (current.items != null)
-        {
-            sb.Append("구매 품목: ");
-            for (int i = 0; i < current.items.Length; i++)
-                sb.Append(i > 0 ? ", " : "").Append(current.items[i].name).Append(" x").Append(current.items[i].qty);
-            sb.AppendLine();
-        }
-        if (!string.IsNullOrEmpty(current.payment)) sb.AppendLine("결제: " + PaymentText(current.payment));
-        if (!string.IsNullOrEmpty(current.cctv)) sb.AppendLine("CCTV: " + current.cctv);
-        sb.AppendLine();
-        // 그 날의 clue_visibility 가 단서가 드러나는 정도의 상한이다. 1 이면 3초 응시해야 보인다.
-        int cap = day.difficulty != null && day.difficulty.clue_visibility > 0 ? day.difficulty.clue_visibility : 3;
-        if (current.clues != null)
-            foreach (var c in current.clues)
-            {
-                if (string.IsNullOrEmpty(c.text)) continue;
-                if (c.kind == "id") continue;                            // 신분증은 카드 화면에서 직접 확인
-                if (c.target == "payment" && bills != null) continue;    // 지폐는 지폐 확인 화면에서 직접 확인
-                if (world != null && world.Renders(c.target)) continue; // 3D 로 직접 확인
-                if (Mathf.Min(c.visibility, cap) >= 2 || stareShown) sb.AppendLine(c.text);
-            }
-        GUI.Label(new Rect(px + 14, py + 8, pw - 28, ph - 16), sb.ToString(), obs);
-    }
-
-    void DrawPatrol(float W, float H)
-    {
-        // 조준점 + 조준 보조: 겨눈 물체 이름을 보여 준다 (이상한지 아닌지는 알려 주지 않는다)
-        string aimed = world != null ? world.AimLabel : null;
-        var cross = aimed != null ? new Color(1f, 0.85f, 0.3f, 0.95f) : new Color(1, 1, 1, 0.6f);
-        Fill(new Rect(W / 2 - 1, H / 2 - 9, 2, 18), cross);
-        Fill(new Rect(W / 2 - 9, H / 2 - 1, 18, 2), cross);
-        if (aimed != null)
-        {
-            var tag = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 17 };
-            tag.normal.textColor = cross;
-            FixedColor(tag);
-            Fill(new Rect(W / 2 - 80, H / 2 + 16, 160, 26), new Color(0, 0, 0, 0.45f));
-            GUI.Label(new Rect(W / 2 - 80, H / 2 + 16, 160, 26), aimed, tag);
-        }
-
-        Fill(new Rect(40, 486, W - 80, 100), Panel);
-        GUI.Label(new Rect(56, 492, W - 112, 30), (patrolOutside ? "<b>바깥 순찰</b>" : "<b>새벽 순찰</b>") + "   W/A/S/D: 걷기   Shift: 빨리 걷기   마우스 오른쪽 드래그: 둘러보기   E: 바라보는 곳 신고" + (patrolOutside ? "   F: 손전등" : ""), small);
-        GUI.Label(new Rect(56, 522, W - 112, 60), patrolMessage, label);
-        if (GUI.Button(new Rect(40, 600, 260, 50), "이상 신고 (E)", button)) ReportAnomaly();
-        if (GUI.Button(new Rect(W - 340, 600, 300, 50), patrolOutside ? "매장으로 돌아가기" : "계산대로 돌아가기", button)) EndPatrol();
-    }
-
-    void DrawReaction(float W, float H)
-    {
-        Fill(new Rect(40, 468, W - 80, 118), Panel);
-        GUI.Label(new Rect(56, 474, W - 112, 108), "<b>" + current.label + "</b>\n" + reaction, label);
-        if (GUI.Button(new Rect(W - 280, 600, 240, 50), "다음", button)) AfterReaction();
-    }
-
-    void DrawSettlement(float W, float H)
-    {
-        Fill(new Rect(40, 75, W - 80, H - 175), Panel);
-        var content = new Rect(0, 0, W - 130, label.CalcHeight(new GUIContent(settlementText), W - 130));
-        scroll = GUI.BeginScrollView(new Rect(50, 85, W - 100, H - 195), scroll, content);
-        GUI.Label(content, settlementText, label);
-        GUI.EndScrollView();
-        if (GUI.Button(new Rect(W - 340, H - 85, 300, 56), "퇴근하기 (자동 저장)", button)) FinishDay();
-    }
-
-    void DrawDayEnd(float W, float H)
-    {
-        bool hasNext = repo.HasDay(state.day) && !state.Has("D" + state.day + "_cleared");
-        GUI.Label(new Rect(0, 180, W, 60), hasNext ? "하루가 끝났습니다" : "여기까지 플레이 가능합니다", title);
-        GUI.Label(new Rect(0, 260, W, 40), "누적 급여 " + Won(state.money) + "   위험도 " + state.risk, new GUIStyle(label) { alignment = TextAnchor.MiddleCenter });
-        if (!hasNext)
-            GUI.Label(new Rect(0, 300, W, 40), "다음 날은 아직 준비 중입니다.", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
-        if (hasNext && GUI.Button(new Rect(W / 2 - 150, 380, 300, 56), "다음 날 출근", button)) StartDay();
-        if (GUI.Button(new Rect(W / 2 - 150, hasNext ? 450 : 380, 300, 56), "처음으로", button)) phase = Phase.Title;
-    }
-
-    void DrawBadEnding(float W, float H)
-    {
-        GUI.Label(new Rect(0, 160, W, 60), "배드 엔딩", title);
-        GUI.Label(new Rect(100, 250, W - 200, 120), "위험도가 한계에 닿았다. 형광등이 모두 꺼지고, 카운터 앞에 서 있는 것이 누구인지 이제야 알 것 같다.", new GUIStyle(label) { alignment = TextAnchor.MiddleCenter });
-        if (GUI.Button(new Rect(W / 2 - 150, 400, 300, 56), "이 날 다시 시작", button)) RetryDay();
-        if (GUI.Button(new Rect(W / 2 - 150, 470, 300, 56), "처음으로", button)) phase = Phase.Title;
-    }
-
-    // ------------------------------------------------------------ 수칙 노트
-    // 할 일(비상벨·거절·판매 금지·순찰)로 묶어 짧은 항목으로 보여 준다. 오늘 처음 생긴 수칙에는 '새로' 표시.
-
-    static readonly Color Ink = new Color(0.13f, 0.11f, 0.09f);
-    bool notesPatrol;   // 노트의 순찰 쪽
-
-    GUIStyle noteHead, noteTitle, notePoint, noteTag, noteTab, noteClose;
-
-    void NoteStyles()
-    {
-        if (noteHead != null) return;
-        noteHead = new GUIStyle(label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false };
-        noteHead.normal.textColor = Color.white; FixedColor(noteHead);
-        noteTitle = new GUIStyle(label) { fontSize = 17, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft, wordWrap = true, padding = new RectOffset(0, 0, 0, 0) };
-        noteTitle.normal.textColor = Ink; FixedColor(noteTitle);
-        notePoint = new GUIStyle(label) { fontSize = 17, alignment = TextAnchor.UpperLeft, padding = new RectOffset(0, 0, 0, 0) };
-        notePoint.normal.textColor = new Color(0.22f, 0.19f, 0.15f); FixedColor(notePoint);
-        noteTag = new GUIStyle(label) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(0, 0, 0, 0) };
-        noteTag.normal.textColor = Color.white; FixedColor(noteTag);
-        noteTab = new GUIStyle(label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-        noteTab.normal.textColor = Ink; FixedColor(noteTab);
-        noteClose = new GUIStyle(noteHead) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
-    }
-
-    void DrawNotes(float W, float H)
-    {
-        NoteStyles();
-        Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
-        float pw = Mathf.Min(1120f, W - 60f);
-        var r = new Rect((W - pw) / 2, 66, pw, H - 84);
-        Fill(r, new Color(0.93f, 0.90f, 0.79f));
-
-        // 쪽: 손님 수칙 / 순찰 기준 (순찰 중에 열면 순찰 쪽이 먼저)
-        bool hasPatrol = false;
-        foreach (var rule in repo.Rules) if (!rule.hidden && rule.day <= state.day && rule.act == "patrol") hasPatrol = true;
-        if (!hasPatrol) notesPatrol = false;
-        if (NoteTab(new Rect(r.x + 24, r.y + 14, 170, 42), "손님", !notesPatrol)) { notesPatrol = false; notesScroll = Vector2.zero; }
-        if (hasPatrol && NoteTab(new Rect(r.x + 202, r.y + 14, 170, 42), "순찰", notesPatrol)) { notesPatrol = true; notesScroll = Vector2.zero; }
-        var close = new Rect(r.xMax - 134, r.y + 14, 110, 42);
-        Fill(close, new Color(0.24f, 0.21f, 0.17f));
-        if (GUI.Button(close, "닫기", noteClose)) { notesOpen = false; notesRead = true; }
-
-        var view = new Rect(r.x + 24, r.y + 68, r.width - 48, r.height - 82);
-        float gap = 22f, col = (view.width - 16f - gap) / 2;
-        // 높이를 먼저 잰 뒤 그린다
-        float h = Mathf.Max(NoteColumn(0, 0, col, true, false), NoteColumn(0, 0, col, false, false));
-        notesScroll = GUI.BeginScrollView(view, notesScroll, new Rect(0, 0, view.width - 16f, h));
-        NoteColumn(0, 0, col, true, true);
-        NoteColumn(col + gap, 0, col, false, true);
-        GUI.EndScrollView();
-    }
-
-    bool NoteTab(Rect r, string text, bool on)
-    {
-        Fill(r, on ? new Color(0.80f, 0.72f, 0.48f) : new Color(0.86f, 0.82f, 0.69f));
-        if (on) Fill(new Rect(r.x, r.yMax - 4, r.width, 4), new Color(0.45f, 0.33f, 0.12f));
-        return GUI.Button(r, text, noteTab);
-    }
-
-    // 한 단을 그리고 높이를 돌려준다 (draw 가 false 면 재기만 한다)
-    float NoteColumn(float x, float y, float w, bool left, bool draw)
-    {
-        if (notesPatrol)
-        {
-            var green = new Color(0.16f, 0.40f, 0.30f);
-            if (left) y = NoteGroup(x, y, w, "patrol", "R10", "평소 매장 — 다르면 신고", green, draw);
-            else y = NoteGroup(x, y, w, "patrol", "R11", "평소 바깥 — 다르면 신고", green, draw);
-            return y;
-        }
-        if (left) return NoteGroup(x, y, w, "alarm", null, "비상벨 — 팔지 말고 벨을 누른다", new Color(0.66f, 0.15f, 0.13f), draw);
-        y = NoteGroup(x, y, w, "refuse", null, "조용히 거절 — 벨은 누르지 않는다", new Color(0.20f, 0.30f, 0.52f), draw);
-        y = NoteGroup(x, y, w, "nosale", null, "판매 금지 — 거절하고 내보낸다", new Color(0.62f, 0.38f, 0.08f), draw);
-        y = NoteGroup(x, y, w, "ignore", null, "무시", new Color(0.34f, 0.34f, 0.37f), draw);
-        return NoteGroup(x, y, w, "note", null, "기억할 것", new Color(0.30f, 0.22f, 0.36f), draw);
-    }
-
-    float NoteGroup(float x, float y, float w, string act, string only, string head, Color color, bool draw)
-    {
-        const float NameW = 104f;
-        bool any = false;
-        foreach (var rule in repo.Rules)
-        {
-            if (rule.hidden || rule.day > state.day || rule.act != act || rule.points == null || (only != null && rule.id != only)) continue;
-            if (!any)
-            {
-                any = true;
-                if (draw)
-                {
-                    Fill(new Rect(x, y, w, 34), color);
-                    GUI.Label(new Rect(x + 12, y, w - 20, 34), head, noteHead);
-                }
-                y += 40;
-            }
-            bool names = act != "patrol", fresh = rule.day == state.day;
-            float tx = names ? x + 12 + NameW : x + 12, tw = x + w - tx - 26, top = y;
-            y += 5;
-            float nameH = noteTitle.CalcHeight(new GUIContent(rule.title), NameW) + (fresh ? 22 : 0);
-            foreach (var pt in rule.points)
-            {
-                float ph = notePoint.CalcHeight(new GUIContent(pt), tw);
-                if (draw)
-                {
-                    Fill(new Rect(tx, y + 9, 5, 5), color);
-                    GUI.Label(new Rect(tx + 14, y, tw, ph), pt, notePoint);
-                }
-                y += ph + (names ? 3 : 9);
-            }
-            if (names) y = Mathf.Max(y, top + 5 + nameH);
-            y += 5;
-            if (draw && names)
-            {
-                GUI.Label(new Rect(x + 12, top + 5, NameW, 46), rule.title, noteTitle);
-                if (fresh)
-                {
-                    var tag = new Rect(x + 12, top + 30, 40, 18);
-                    Fill(tag, color);
-                    GUI.Label(tag, "새로", noteTag);
-                }
-            }
-            if (draw) Fill(new Rect(x, y, w, 1), new Color(0, 0, 0, 0.14f));
-            y += 1;
-        }
-        return any ? y + 14 : y;
-    }
-
-    void DrawEnding(float W, float H)
-    {
-        EndingData e;
-        repo.Endings.TryGetValue(state.ending ?? "", out e);
-        int n = System.Array.IndexOf(RunRules.EndingOrder, state.ending) + 1;
-        GUI.Label(new Rect(0, 110, W, 30), "엔딩 " + n + " / " + RunRules.EndingOrder.Length, new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
-        GUI.Label(new Rect(0, 140, W, 60), e != null ? e.title : state.ending, title);
-        GUI.Label(new Rect(120, 230, W - 240, 220), e != null ? e.text : "", new GUIStyle(label) { alignment = TextAnchor.UpperCenter });
-        GUI.Label(new Rect(0, 470, W, 30), "7일 누적 급여 " + Won(state.money), new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
-        if (GUI.Button(new Rect(W / 2 - 150, 530, 300, 56), "처음으로", button)) phase = Phase.Title;
     }
 }

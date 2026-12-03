@@ -1,0 +1,1140 @@
+using System.Collections.Generic;
+using System.Text;
+using System.Text.RegularExpressions;
+using UnityEngine;
+
+// 화면 그리기 (IMGUI). 좌표는 가상 해상도(높이 720) 단위이고, 그리기 도구는 Ui (NightUi.cs) 에 있다.
+// 3D 매장이 보이도록 화면 대부분은 비워 두고 패널만 반투명으로 얹는다.
+public partial class GameController
+{
+    const float ChoiceW = 290f;                      // 오른쪽 최종 판단 버튼 너비
+    const float DialogY = 446f, DialogH = 168f;      // 대화창
+    const float ToolY = 630f, HintY = 688f;          // 도구 버튼 줄, 맨 아래 조작 안내 줄
+
+    Phase shownPhase = (Phase)(-1);
+    float phaseAt;            // 지금 화면이 뜬 시각 (나타나기 효과)
+    bool notesShown;
+    float notesAt;
+    int typedCount;           // 대화창이 본 줄 수
+    float typedAt;            // 마지막 줄이 나오기 시작한 시각 (타자 효과)
+    float arrivedAt;          // 손님이 계산대 앞에 선 시각
+    float reactionAt;
+    string shownPatrolMessage;
+    float patrolMessageAt;
+    bool notesPatrol;         // 노트의 순찰 쪽
+    Vector2 obsScroll, reactionScroll;
+    readonly List<string> reactionLines = new List<string>();
+
+    static readonly Regex tags = new Regex("<[^>]+>");
+    static string Strip(string s) { return tags.Replace(s ?? "", ""); }
+
+    void OnGUI()
+    {
+        Ui.Begin(gameObject);
+        float W = Ui.W, H = Ui.H, now = Time.unscaledTime;
+        if (phase != shownPhase)
+        {
+            shownPhase = phase;
+            phaseAt = now;
+            if (phase == Phase.Reaction) { reactionAt = now; reactionScroll = Vector2.zero; }
+        }
+        if (notesOpen != notesShown) { notesShown = notesOpen; notesAt = now; Ui.PaperSound(); }
+        if (log.Count != typedCount) { typedAt = now; typedCount = log.Count; }
+
+        bool notesPhase = phase != Phase.Title && phase != Phase.DayEnd && phase != Phase.BadEnding && phase != Phase.Ending;
+        HandleKeys(notesPhase);
+
+        if (world == null) Ui.Box(new Rect(0, 0, W, H), new Color(0.03f, 0.03f, 0.04f));
+
+        // 수칙 노트가 열려 있으면 그 밑의 화면은 그리기만 하고 클릭·스크롤은 받지 않는다.
+        // (IMGUI 는 먼저 그린 버튼이 입력을 먼저 가져가서, 노트 위를 눌러도 밑의 버튼이 눌린다.)
+        var evType = Event.current.type;
+        bool inputEvent = evType != EventType.Repaint && evType != EventType.Layout;
+        bool covered = notesPhase && notesOpen;
+        if (!(covered && inputEvent))
+        {
+            Ui.Interactive = !covered;
+            if (notesPhase)
+            {
+                DrawHud(W);
+                // 맨 아래 조작 안내가 밝은 계산대 위에서도 읽히게 (손님 쪽 단서는 가리지 않도록 낮게)
+                Ui.FadeUp(new Rect(0, H - 110, W, 110), new Color(0f, 0f, 0f, 0.8f));
+            }
+            GUI.color = new Color(1f, 1f, 1f, Ui.Appear(now - phaseAt, 0.35f));
+            switch (phase)
+            {
+                case Phase.Title: DrawTitle(W, H); break;
+                case Phase.Briefing: DrawBriefing(W, H); break;
+                case Phase.Event: DrawEvent(W, H); break;
+                case Phase.Reaction: DrawReaction(W, H); break;
+                case Phase.Patrol: DrawPatrol(W, H); break;
+                case Phase.Settlement: DrawSettlement(W, H); break;
+                case Phase.DayEnd: DrawDayEnd(W, H); break;
+                case Phase.BadEnding: DrawBadEnding(W, H); break;
+                case Phase.Ending: DrawEnding(W, H); break;
+            }
+            GUI.color = Color.white;
+            Ui.Interactive = true;
+        }
+
+        GUI.enabled = true;
+        if (notesPhase)
+        {
+            if (notesOpen) DrawNotes(W, H);
+            else DrawNotesButton(W);
+        }
+        Ui.End();
+    }
+
+    // ---------------------------------------------------------------- 키보드
+
+    void HandleKeys(bool notesPhase)
+    {
+        var e = Event.current;
+        if (e.type != EventType.KeyDown || e.keyCode == KeyCode.None) return;
+        var k = e.keyCode;
+        if (notesPhase && k == KeyCode.Tab) { Ui.Click(); ToggleNotes(); e.Use(); return; }
+        if (k == KeyCode.Escape)
+        {
+            if (notesPhase && notesOpen) { ToggleNotes(); e.Use(); }
+            else if (phase == Phase.Event && (rackOpen || cardOpen || billsOpen)) { rackOpen = cardOpen = billsOpen = false; Ui.Click(); e.Use(); }
+            return;
+        }
+        if (notesPhase && notesOpen) return;
+
+        bool enter = k == KeyCode.Return || k == KeyCode.KeypadEnter;
+        switch (phase)
+        {
+            case Phase.Briefing:
+                if (enter && notesRead) { Ui.Click(); e.Use(); StartWork(); }
+                break;
+            case Phase.Reaction:
+                if (!enter) break;
+                e.Use();
+                if (!Ui.TypedDone(reaction, Time.unscaledTime - reactionAt)) reactionAt = -999f;
+                else { Ui.Click(); AfterReaction(); }
+                break;
+            case Phase.Settlement:
+                if (enter) { Ui.Click(); e.Use(); FinishDay(); }
+                break;
+            case Phase.DayEnd:
+                if (enter && repo.HasDay(state.day) && !state.Has("D" + state.day + "_cleared")) { Ui.Click(); e.Use(); StartDay(); }
+                break;
+            case Phase.Event:
+                int i = -1;
+                if (k >= KeyCode.Alpha1 && k <= KeyCode.Alpha9) i = k - KeyCode.Alpha1;
+                else if (k >= KeyCode.Keypad1 && k <= KeyCode.Keypad9) i = k - KeyCode.Keypad1;
+                if (i >= 0 && arrived && current.choices != null && i < current.choices.Length && !NeedCigarette(current.choices[i]))
+                {
+                    Ui.Click();
+                    e.Use();
+                    Choose(current.choices[i]);
+                }
+                else if (enter) { typedAt = -999f; e.Use(); }
+                break;
+        }
+    }
+
+    bool NeedCigarette(string choice) { return choice == "sell" && cigWant >= 0 && !cigFetched; }   // 담배를 먼저 건네야 한다
+
+    void ToggleNotes()
+    {
+        notesOpen = !notesOpen;
+        if (notesOpen) { notesPatrol = phase == Phase.Patrol; notesScroll = Vector2.zero; }
+        else notesRead = true;
+    }
+
+    // ---------------------------------------------------------------- 위쪽 정보 (날짜·시각·급여·위험도)
+
+    void DrawHud(float W)
+    {
+        Ui.FadeDown(new Rect(0, 0, W, 130), new Color(0f, 0f, 0f, 0.72f));
+        const float y = 16f;
+        var cap = Ui.St(13, true, TextAnchor.UpperLeft, false, false);
+
+        Ui.LabelShadow(new Rect(30, y, 120, 18), day.day + "일차", cap, Ui.Accent);
+        Ui.LabelShadow(new Rect(28, y + 13, 140, 40), currentTime, Ui.St(32, true, TextAnchor.UpperLeft, false, false), Ui.Text);
+        Ui.VLine(142, y + 4, 44, new Color(1f, 1f, 1f, 0.16f));
+
+        int pay = Mathf.Max(0, (settle != null ? settle.base_pay : 0) + dayPay);
+        Ui.LabelShadow(new Rect(162, y, 160, 18), "오늘 급여", cap, Ui.Mute);
+        Ui.LabelShadow(new Rect(162, y + 20, 200, 30), Won(pay), Ui.St(22, true, TextAnchor.UpperLeft, false, false), Ui.Text);
+        Ui.VLine(318, y + 4, 44, new Color(1f, 1f, 1f, 0.16f));
+
+        Ui.LabelShadow(new Rect(338, y, 160, 18), "위험도", cap, Ui.Mute);
+        RiskMeter(338, y + 27, state.risk);
+    }
+
+    void RiskMeter(float x, float y, int risk)
+    {
+        const float cw = 16f, ch = 12f, gap = 3f;
+        bool high = risk >= RiskLimit * 0.7f;
+        float pulse = high ? 0.6f + 0.4f * Ui.Pulse(6f) : 1f;
+        for (int i = 0; i < RiskLimit; i++)
+        {
+            var c = new Rect(x + i * (cw + gap), y, cw, ch);
+            if (i < risk)
+            {
+                var col = Color.Lerp(Ui.Accent, Ui.Danger, i / (float)(RiskLimit - 1));
+                Ui.Shadow(c, 5f, Ui.A(col, 0.35f * pulse));
+                Ui.Box(c, Ui.A(col, pulse), 2f);
+            }
+            else
+            {
+                Ui.Box(c, new Color(0f, 0f, 0f, 0.45f), 2f);
+                Ui.Outline(c, new Color(1f, 1f, 1f, 0.14f), 1f, 2f);
+            }
+        }
+        Ui.LabelShadow(new Rect(x + RiskLimit * (cw + gap) + 6f, y - 5f, 80f, 22f), risk + " / " + RiskLimit,
+            Ui.St(15, true, TextAnchor.MiddleLeft, false, false), high ? Ui.Danger : Ui.Dim);
+    }
+
+    void DrawNotesButton(float W)
+    {
+        var r = new Rect(W - 214, 16, 190, 42);
+        bool nudge = phase == Phase.Briefing && !notesRead;
+        if (nudge) Ui.Shadow(r, 16f, Ui.A(Ui.Accent, 0.2f + 0.35f * Ui.Pulse(4f)));
+        if (Ui.Button(r, "수칙 노트", nudge ? Ui.Look.Primary : Ui.Look.Secondary, "Tab")) ToggleNotes();
+        if (nudge)
+            Ui.LabelShadow(new Rect(r.x - 520, r.y, 500, r.height), "근무를 시작하기 전에 수칙부터 읽으세요  ▶",
+                Ui.St(15, true, TextAnchor.MiddleRight, false, false), Ui.A(Ui.Accent, 0.6f + 0.4f * Ui.Pulse(4f)));
+    }
+
+    // ---------------------------------------------------------------- 제목·하루 끝·엔딩
+
+    void DrawTitle(float W, float H)
+    {
+        var full = new Rect(0, 0, W, H);
+        Ui.Box(full, new Color(0f, 0f, 0f, world == null ? 1f : 0.4f));
+        Ui.FadeRight(new Rect(0, 0, W * 0.72f, H), new Color(0f, 0f, 0f, 0.88f));
+        Ui.Vignette(full, new Color(0f, 0f, 0f, 0.95f));
+
+        const float x = 96f;
+        float t = Time.unscaledTime;
+        // 형광등처럼 가끔 떨리는 제목
+        float flick = 1f;
+        if (Mathf.PerlinNoise(t * 1.7f, 0.3f) > 0.74f) flick = Mathf.PerlinNoise(t * 37f, 0.9f) > 0.5f ? 0.45f : 0.9f;
+        var titleSt = Ui.St(70, true, TextAnchor.MiddleLeft, true, false);
+        const string name = "새벽 3시 편의점";
+        Ui.Shadow(new Rect(x, 236, Ui.Width(name, titleSt), 36), 50f, Ui.A(Ui.Accent, 0.11f * flick));
+        Ui.LabelShadow(new Rect(x + 2, 180, 600, 22), "야간 아르바이트  ·  7일", Ui.St(15, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
+        Ui.LabelShadow(new Rect(x - 2, 206, 1000, 96), name, titleSt, Ui.A(Ui.Text, flick));
+        Ui.LabelShadow(new Rect(x + 2, 304, 700, 26), "사람이 아닌 것을 가려내세요.", Ui.St(18, false, TextAnchor.UpperLeft, false, false), Ui.Dim);
+        Ui.HLine(x + 2, 346, 240, Ui.A(Ui.Accent, 0.5f));
+
+        float y = 374;
+        if (Ui.Button(new Rect(x - 16, y, 340, 50), "새로 시작", Ui.Look.Menu)) { NewGame(); return; }
+        y += 52;
+        GUI.enabled = SaveFile.Exists();
+        if (Ui.Button(new Rect(x - 16, y, 340, 50), "이어하기", Ui.Look.Menu)) { GUI.enabled = true; Continue(); return; }
+        GUI.enabled = true;
+        y += 52;
+        if (Ui.Button(new Rect(x - 16, y, 340, 50), "종료", Ui.Look.Menu)) Quit();
+
+        Ui.Label(new Rect(40, H - 38, 400, 20), "v" + Application.version + "  ·  개발 중 빌드", Ui.St(13, false, TextAnchor.UpperLeft, false, false), Ui.Mute);
+        Ui.Label(new Rect(W - 440, H - 38, 400, 20), "헤드폰을 쓰고 플레이하길 권합니다", Ui.St(13, false, TextAnchor.UpperRight, false, false), Ui.Mute);
+    }
+
+    static void Quit()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    void Backdrop(float W, float H, Color edge)
+    {
+        var full = new Rect(0, 0, W, H);
+        Ui.Box(full, new Color(0f, 0f, 0f, world == null ? 1f : 0.8f));
+        Ui.Vignette(full, edge);
+    }
+
+    void StatCard(Rect r, string head, string value, Color c)
+    {
+        Ui.Panel(r);
+        Ui.Label(new Rect(r.x, r.y + 14, r.width, 18), head, Ui.St(13, true, TextAnchor.MiddleCenter, false, false), Ui.Mute);
+        Ui.Label(new Rect(r.x, r.y + 34, r.width, 32), value, Ui.St(24, true, TextAnchor.MiddleCenter, false, false), c);
+    }
+
+    void DrawDayEnd(float W, float H)
+    {
+        bool hasNext = repo.HasDay(state.day) && !state.Has("D" + state.day + "_cleared");
+        Backdrop(W, H, new Color(0f, 0f, 0f, 0.9f));
+        Ui.Label(new Rect(0, 150, W, 22), hasNext ? (state.day - 1) + "일차 근무 종료" : "근무 종료", Ui.St(15, true, TextAnchor.MiddleCenter, false, false), Ui.Accent);
+        Ui.LabelShadow(new Rect(0, 176, W, 64), hasNext ? "하루가 끝났습니다" : "여기까지 플레이 가능합니다", Ui.St(44, true, TextAnchor.MiddleCenter, true, false), Ui.Text);
+
+        const float cw = 220f, gap = 16f;
+        float cx = W / 2 - cw - gap / 2;
+        StatCard(new Rect(cx, 268, cw, 80), "누적 급여", Won(state.money), Ui.Text);
+        StatCard(new Rect(cx + cw + gap, 268, cw, 80), "위험도", state.risk + " / " + RiskLimit, state.risk >= RiskLimit * 0.7f ? Ui.Danger : Ui.Text);
+
+        float y = 384;
+        if (!hasNext)
+        {
+            Ui.Label(new Rect(0, 366, W, 22), "다음 날은 아직 준비 중입니다.", Ui.St(16, false, TextAnchor.MiddleCenter, false, false), Ui.Dim);
+            y = 404;
+        }
+        if (hasNext && Ui.Button(new Rect(W / 2 - 160, y, 320, 54), "다음 날 출근", Ui.Look.Primary, "Enter")) { StartDay(); return; }
+        if (Ui.Button(new Rect(W / 2 - 160, hasNext ? y + 66 : y, 320, 48), "처음으로", Ui.Look.Secondary)) phase = Phase.Title;
+    }
+
+    void DrawBadEnding(float W, float H)
+    {
+        Backdrop(W, H, new Color(0.35f, 0.02f, 0.02f, 0.55f + 0.3f * Ui.Pulse(1.3f)));
+        float t = Time.unscaledTime;
+        var ts = Ui.St(60, true, TextAnchor.MiddleCenter, true, false);
+        var tr = new Rect(0, 150, W, 80);
+        if (Mathf.PerlinNoise(t * 2.1f, 0.2f) > 0.7f)   // 가끔 화면이 어긋난다
+        {
+            Ui.Label(new Rect(tr.x - 4, tr.y, tr.width, tr.height), "배드 엔딩", ts, new Color(0.2f, 0.9f, 1f, 0.35f));
+            Ui.Label(new Rect(tr.x + 4, tr.y + 1, tr.width, tr.height), "배드 엔딩", ts, new Color(1f, 0.1f, 0.1f, 0.5f));
+        }
+        Ui.LabelShadow(tr, "배드 엔딩", ts, Ui.Danger);
+        Ui.Label(new Rect(W / 2 - 380, 256, 760, 120), "위험도가 한계에 닿았다. 형광등이 모두 꺼지고, 카운터 앞에 서 있는 것이 누구인지 이제야 알 것 같다.",
+            Ui.St(19, false, TextAnchor.UpperCenter), Ui.Text);
+        if (Ui.Button(new Rect(W / 2 - 160, 400, 320, 54), "이 날 다시 시작", Ui.Look.Primary)) { RetryDay(); return; }
+        if (Ui.Button(new Rect(W / 2 - 160, 466, 320, 48), "처음으로", Ui.Look.Secondary)) phase = Phase.Title;
+    }
+
+    void DrawEnding(float W, float H)
+    {
+        EndingData e;
+        repo.Endings.TryGetValue(state.ending ?? "", out e);
+        int n = System.Array.IndexOf(RunRules.EndingOrder, state.ending) + 1;
+        Backdrop(W, H, new Color(0f, 0f, 0f, 0.9f));
+        Ui.Label(new Rect(0, 112, W, 22), "엔딩 " + n + " / " + RunRules.EndingOrder.Length, Ui.St(15, true, TextAnchor.MiddleCenter, false, false), Ui.Accent);
+        Ui.LabelShadow(new Rect(0, 138, W, 70), e != null ? e.title : state.ending, Ui.St(48, true, TextAnchor.MiddleCenter, true, false), Ui.Text);
+        Ui.HLine(W / 2 - 60, 222, 120, Ui.A(Ui.Accent, 0.6f));
+        Ui.Label(new Rect(W / 2 - 400, 246, 800, 210), e != null ? e.text : "", Ui.St(19, false, TextAnchor.UpperCenter), Ui.Text);
+        Ui.Label(new Rect(0, 470, W, 22), "7일 누적 급여  " + Won(state.money), Ui.St(16, false, TextAnchor.MiddleCenter, false, false), Ui.Dim);
+        if (Ui.Button(new Rect(W / 2 - 160, 528, 320, 50), "처음으로", Ui.Look.Secondary)) phase = Phase.Title;
+    }
+
+    // ---------------------------------------------------------------- 출근 (브리핑)
+
+    // 화면 위쪽의 상황 설명. 다음에 그릴 y 를 돌려준다.
+    float Narration(float y, string text, float W)
+    {
+        if (string.IsNullOrEmpty(text)) return y;
+        var st = Ui.St(19);
+        float w = W - 80, th = Ui.Height(text, st, w - 54);
+        var r = new Rect(40, y, w, th + 30);
+        Ui.Panel(r);
+        Ui.Box(new Rect(r.x + 16, r.y + 15, 3, r.height - 30), Ui.Accent, 1.5f);
+        Ui.Label(new Rect(r.x + 34, r.y + 15, w - 54, th), text, st, Ui.Text);
+        return r.yMax + 14;
+    }
+
+    void DrawBriefing(float W, float H)
+    {
+        if (briefing == null) return;
+        float y = Narration(86, briefing.narration, W);
+        y = Memo(new Rect(54, y + 16, 500, 0), briefing.memo);
+        Radio(new Rect(54, y + 22, 500, 0), briefing.radio);
+
+        var st = Ui.St(16, false, TextAnchor.MiddleLeft, false, false);
+        if (notesRead)
+        {
+            Ui.Circle(new Vector2(46, H - 56), 4f, Ui.Calm);
+            Ui.LabelShadow(new Rect(58, H - 68, 500, 24), "수칙을 확인했다.", st, Ui.Calm);
+        }
+        else Ui.LabelShadow(new Rect(40, H - 68, 600, 24), "수칙 노트를 먼저 읽어야 근무를 시작할 수 있다.", st, Ui.Text);
+        GUI.enabled = notesRead && !notesOpen;
+        if (Ui.Button(new Rect(W - 40 - 260, H - 40 - 56, 260, 56), "근무 시작", Ui.Look.Primary, "Enter")) StartWork();
+        GUI.enabled = true;
+    }
+
+    // 계산대에 붙은 노란 메모지. 아래 끝 y 를 돌려준다.
+    float Memo(Rect r, string text)
+    {
+        var st = Ui.St(18, false, TextAnchor.UpperLeft, true);
+        float th = Ui.Height(text, st, r.width - 48);
+        r.height = th + 74;
+        Ui.Shadow(r, 14f, new Color(0f, 0f, 0f, 0.55f), 7f);
+        Ui.Box(r, new Color(0.97f, 0.88f, 0.52f));
+        Ui.Grain(r, new Color(0.55f, 0.42f, 0.10f, 0.18f));
+        Ui.FadeUp(new Rect(r.x, r.yMax - 40, r.width, 40), new Color(0.55f, 0.42f, 0.10f, 0.16f));
+        Ui.Tape(new Rect(r.center.x - 55, r.y - 13, 110, 26), -3f);
+        Ui.Label(new Rect(r.x + 24, r.y + 22, 300, 20), "점장 메모", Ui.St(14, true, TextAnchor.UpperLeft, false, false), Ui.A(Ui.Ink, 0.65f));
+        Ui.HLine(r.x + 24, r.y + 46, r.width - 48, Ui.A(Ui.Ink, 0.22f));
+        Ui.Label(new Rect(r.x + 24, r.y + 56, r.width - 48, th), text, st, Ui.Ink);
+        return r.yMax;
+    }
+
+    // 계산대 밑의 작은 라디오
+    void Radio(Rect r, string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        var st = Ui.St(17);
+        float th = Ui.Height(text, st, r.width - 48);
+        r.height = th + 66;
+        var lcd = new Color(0.55f, 0.92f, 0.62f);
+        Ui.Shadow(r, 14f, new Color(0f, 0f, 0f, 0.5f), 6f);
+        Ui.Box(r, new Color(0.085f, 0.09f, 0.10f, 0.95f), 10f);
+        Ui.FadeDown(new Rect(r.x, r.y, r.width, 40), new Color(1f, 1f, 1f, 0.04f));
+        Ui.Outline(r, new Color(1f, 1f, 1f, 0.09f), 1f, 10f);
+        float y = r.y + 16;
+        Ui.Circle(new Vector2(r.x + 27, y + 9), 4f, Ui.A(Ui.Danger, 0.5f + 0.5f * Ui.Pulse(3f)));
+        Ui.Label(new Rect(r.x + 40, y, 100, 18), "라디오", Ui.St(14, true, TextAnchor.MiddleLeft, false, false), Ui.Dim);
+        Ui.Label(new Rect(r.x + 96, y, 120, 18), "FM 89.1", Ui.St(14, true, TextAnchor.MiddleLeft, false, false), lcd);
+        for (int i = 0; i < 7; i++)
+        {
+            float lv = Mathf.PerlinNoise(Time.unscaledTime * 6f + i * 1.7f, i * 0.37f);
+            float bh = 3f + lv * 14f;
+            Ui.Box(new Rect(r.xMax - 70 + i * 6, y + 17 - bh, 4, bh), Ui.A(lcd, 0.8f), 1f);
+        }
+        Ui.HLine(r.x + 24, r.y + 46, r.width - 48, new Color(1f, 1f, 1f, 0.07f));
+        Ui.Label(new Rect(r.x + 24, r.y + 54, r.width - 48, th), text, st, Ui.Text);
+    }
+
+    // ---------------------------------------------------------------- 손님 응대
+
+    void DrawEvent(float W, float H)
+    {
+        bool customer = current.truth == "human" || current.truth == "mimic";
+        var baseColor = GUI.color;
+        float show = arrived ? Ui.Appear(Time.unscaledTime - arrivedAt, 0.4f) : 0f;
+
+        // 손님 정보(관찰)는 손님이 들어와 계산대 앞에 선 뒤에 보여 준다.
+        if (customer && arrived)
+        {
+            GUI.color = new Color(1f, 1f, 1f, baseColor.a * show);
+            DrawObservation(W);
+            GUI.color = baseColor;
+        }
+        else if (customer) Arriving(W);
+        else Narration(86, current.narration, W);
+
+        if (rackOpen) DrawRack();
+        else if (cardOpen && card != null) DrawIdCard();
+        else if (billsOpen && bills != null) DrawBills();
+
+        // 조작 안내
+        var choices = current.choices;
+        if (world != null)
+        {
+            float hx = 40;
+            hx = Ui.Hint(hx, HintY, "우클릭 드래그", "둘러보기");
+            hx = Ui.Hint(hx, HintY, "Space", "정면");
+            if (arrived && choices != null && choices.Length > 0) hx = Ui.Hint(hx, HintY, choices.Length > 1 ? "1~" + choices.Length : "1", "판단");
+            if (rackOpen || cardOpen || billsOpen) Ui.Hint(hx, HintY, "Esc", "닫기");
+        }
+        if (!arrived) return;
+
+        // 대화창: 이 손님이 한 말을 모두 남기고 스크롤한다. 새 줄이 오면 맨 아래로 내린다.
+        // 손님 이름(박 대리 등)이 미리 드러나지 않게, 손님이 계산대 앞에 선 뒤에 뜬다.
+        GUI.color = new Color(1f, 1f, 1f, baseColor.a * show);
+        float slide = (1f - show) * 14f;
+        var dbox = new Rect(40, DialogY + slide, W - 80 - ChoiceW - 16, DialogH);
+        bool toBottom = log.Count != dialogLines;
+        dialogLines = log.Count;
+        string speaker = customer || current.type == "event" ? current.label : null;
+        if (DialogueBox(dbox, speaker, log, typedAt, ref dialogScroll, toBottom, false)) typedAt = -999f;
+
+        // 도구: 확인하기(신분증·담배·지폐)와 말 걸기(단골 질문·친절)
+        if (customer)
+        {
+            float x = 40;
+            // 신분증은 카드 화면으로 직접 확인한다. 처음 누르면 손님이 건네고, 그 뒤로는 열고 닫는다.
+            GUI.enabled = !askedId || card != null;
+            if (Tool(ref x, !askedId ? "신분증 요청" : (cardOpen ? "신분증 닫기" : "신분증 보기")))
+            {
+                if (!askedId)
+                {
+                    askedId = true;
+                    string line = current.dialogue != null ? current.dialogue.ask_id : null;
+                    log.Add(string.IsNullOrEmpty(line) ? "(신분증을 보여준다.)" : line);
+                    cardOpen = card != null;
+                    rackOpen = billsOpen = false;
+                }
+                else { cardOpen = !cardOpen; if (cardOpen) rackOpen = billsOpen = false; }
+            }
+            if (cigWant >= 0)
+            {
+                GUI.enabled = !cigFetched;
+                if (Tool(ref x, cigFetched ? "담배 건넴" : rackOpen ? "진열장 닫기" : "담배 꺼내기"))
+                {
+                    rackOpen = !rackOpen;
+                    if (rackOpen) cardOpen = billsOpen = false;
+                }
+            }
+            if (bills != null)
+            {
+                // 지폐는 손님이 돈을 내민 뒤에 받아서 펼쳐 볼 수 있다.
+                GUI.enabled = paid || current.dialogue == null;
+                if (Tool(ref x, billsOpen ? "지폐 닫기" : "지폐 확인"))
+                {
+                    billsOpen = !billsOpen;
+                    if (billsOpen) cardOpen = rackOpen = false;
+                }
+            }
+            bool ask = CanAskLast(), kind = current.kindness != null && !string.IsNullOrEmpty(current.kindness.label);
+            if (ask || kind)
+            {
+                GUI.enabled = true;
+                Ui.VLine(x + 4, ToolY + 8, 26, new Color(1f, 1f, 1f, 0.16f));
+                x += 18;
+            }
+            // 단골 확인 질문과 친절 행동은 최종 판단이 아니다.
+            if (ask)
+            {
+                GUI.enabled = !askedLast;
+                if (Tool(ref x, "지난번에 뭐 사셨죠?")) { askedLast = true; log.Add(AskLastLine()); }
+            }
+            if (kind)
+            {
+                GUI.enabled = !kindDone;
+                if (Tool(ref x, current.kindness.label))
+                {
+                    kindDone = true;
+                    RunTracker.Kindness(state, current);
+                    log.Add(string.IsNullOrEmpty(current.kindness.text) ? "…" : current.kindness.text);
+                }
+            }
+            GUI.enabled = true;
+        }
+
+        // 최종 판단: 대화창 오른쪽에 세로로 (숫자 키로도 고른다)
+        if (choices != null && choices.Length > 0)
+        {
+            int n = choices.Length;
+            const float gap = 8f;
+            float bh = Mathf.Min(52f, (DialogH - gap * (n - 1)) / n);
+            float cx = W - 40 - ChoiceW, cy = dbox.y + (DialogH - (bh * n + gap * (n - 1))) / 2f;
+            for (int i = 0; i < n; i++)
+            {
+                bool needCig = NeedCigarette(choices[i]);
+                GUI.enabled = !needCig;
+                string caption = needCig ? "계산 (담배 먼저)" : Label(choices[i]);
+                var look = choices[i] == "alarm" ? Ui.Look.ChoiceDanger : Ui.Look.Choice;
+                if (Ui.Button(new Rect(cx, cy + (bh + gap) * i, ChoiceW, bh), caption, look, (i + 1).ToString()))
+                {
+                    GUI.enabled = true;
+                    GUI.color = baseColor;
+                    Choose(choices[i]);
+                    return;
+                }
+            }
+            GUI.enabled = true;
+        }
+        GUI.color = baseColor;
+    }
+
+    bool Tool(ref float x, string text)
+    {
+        float w = Ui.Width(text, Ui.St(17, true, TextAnchor.MiddleCenter, false, false)) + 44f;
+        bool hit = Ui.Button(new Rect(x, ToolY, w, 42), text, Ui.Look.Secondary);
+        x += w + 10f;
+        return hit;
+    }
+
+    // 이름표가 붙은 대화창. 마지막 줄은 타자 치듯 나온다. 눌러서 남은 글을 바로 보면 true.
+    bool DialogueBox(Rect box, string speaker, List<string> lines, float typeFrom, ref Vector2 scrollPx, bool toBottom, bool nextMark)
+    {
+        Ui.Panel(box, 10f);
+        if (!string.IsNullOrEmpty(speaker))
+        {
+            var ns = Ui.St(16, true, TextAnchor.MiddleLeft, false, false);
+            var tag = new Rect(box.x + 22, box.y - 16, Ui.Width(speaker, ns) + 38, 32);
+            Ui.Shadow(tag, 8f, new Color(0f, 0f, 0f, 0.5f), 3f);
+            Ui.Box(tag, new Color(0.07f, 0.075f, 0.09f, 0.98f), 5f);
+            Ui.Outline(tag, Ui.A(Ui.Accent, 0.55f), 1f, 5f);
+            Ui.Circle(new Vector2(tag.x + 13, tag.center.y), 3f, Ui.Accent);
+            Ui.Label(new Rect(tag.x + 23, tag.y, tag.width - 23, tag.height), speaker, ns, Ui.Accent);
+        }
+
+        var st = Ui.St(19);
+        var view = new Rect(box.x + 26, box.y + 26, box.width - 40, box.height - 38);
+        float tw = view.width - 18f, total = 0f;
+        var hs = new float[lines.Count];
+        for (int i = 0; i < lines.Count; i++) { hs[i] = Ui.Height(lines[i], st, tw); total += hs[i] + (i > 0 ? 8f : 0f); }
+        if (toBottom) scrollPx.y = Ui.ScrollBottom(view, total);
+        scrollPx = Ui.BeginScroll(view, scrollPx, new Rect(0, 0, tw, total));
+        float y = 0f, since = Time.unscaledTime - typeFrom;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            bool last = i == lines.Count - 1;
+            string s = lines[i];
+            bool aside = s.StartsWith("(");   // (행동 묘사)
+            var c = last ? (aside ? Ui.Dim : Ui.Text) : (aside ? new Color(0.56f, 0.57f, 0.61f) : Ui.A(Ui.Dim, 0.9f));
+            Ui.Label(new Rect(0, y, tw, hs[i]), last ? Ui.Typed(s, since) : s, st, c);
+            y += hs[i] + 8f;
+        }
+        Ui.EndScroll();
+
+        bool done = lines.Count == 0 || Ui.TypedDone(lines[lines.Count - 1], since);
+        if (done && nextMark)
+            Ui.Label(new Rect(box.xMax - 30, box.yMax - 26, 16, 16), "▼", Ui.St(11, false, TextAnchor.MiddleCenter, false, false), Ui.A(Ui.Accent, 0.3f + 0.7f * Ui.Pulse(5f)));
+        // 스크롤바보다 나중에 둬서 스크롤바를 먼저 잡게 한다
+        return !done && Ui.Interactive && GUI.Button(Ui.P(box), GUIContent.none, GUIStyle.none);
+    }
+
+    void Arriving(float W)
+    {
+        var st = Ui.St(16, false, TextAnchor.MiddleLeft, false, false);
+        const string t = "손님이 오고 있다…";
+        float w = Ui.Width(t, st) + 56;
+        var r = new Rect(W - 40 - w, 86, w, 42);
+        Ui.Panel(r, 21f);
+        Ui.Circle(new Vector2(r.x + 22, r.center.y), 4.5f, Ui.A(Ui.Accent, 0.3f + 0.7f * Ui.Pulse(5f)));
+        Ui.Label(new Rect(r.x + 38, r.y, w - 40, r.height), t, st, Ui.Dim);
+    }
+
+    void DrawObservation(float W)
+    {
+        float pw = 440, px = W - pw - 40, py = 86, maxH = DialogY - 34 - py;
+        if (world == null) { px = 40; pw = W - 80; }
+
+        var looks = new List<string>();
+        if (current.look != null) looks.AddRange(current.look);
+        var face = current.appearance != null ? IdCards.MarksText(current.appearance.marks) : null;
+        if (face != null) looks.Add("얼굴: " + face + ".");
+        var facts = new List<KeyValuePair<string, string>>();
+        if (current.items != null)
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < current.items.Length; i++)
+                sb.Append(i > 0 ? ", " : "").Append(current.items[i].name).Append(" x").Append(current.items[i].qty);
+            facts.Add(new KeyValuePair<string, string>("구매", sb.ToString()));
+        }
+        if (!string.IsNullOrEmpty(current.payment)) facts.Add(new KeyValuePair<string, string>("결제", PaymentText(current.payment)));
+        if (!string.IsNullOrEmpty(current.cctv)) facts.Add(new KeyValuePair<string, string>("CCTV", current.cctv));
+        var seen = new List<string>();
+        // 그 날의 clue_visibility 가 단서가 드러나는 정도의 상한이다. 1 이면 3초 응시해야 보인다.
+        int cap = day.difficulty != null && day.difficulty.clue_visibility > 0 ? day.difficulty.clue_visibility : 3;
+        if (current.clues != null)
+            foreach (var c in current.clues)
+            {
+                if (string.IsNullOrEmpty(c.text)) continue;
+                if (c.kind == "id") continue;                            // 신분증은 카드 화면에서 직접 확인
+                if (c.target == "payment" && bills != null) continue;    // 지폐는 지폐 확인 화면에서 직접 확인
+                if (world != null && world.Renders(c.target)) continue; // 3D 로 직접 확인
+                if (Mathf.Min(c.visibility, cap) >= 2 || stareShown) seen.Add(c.text);
+            }
+
+        float iw = pw - 52;
+        var body = Ui.St(16);
+        var key = Ui.St(13, true, TextAnchor.UpperLeft, false, false);
+        var rule = new Color(1f, 1f, 1f, 0.08f);
+        float Bullets(List<string> list, float y, bool draw)
+        {
+            foreach (var l in list)
+            {
+                float lh = Ui.Height(l, body, iw - 16);
+                if (draw)
+                {
+                    Ui.Box(new Rect(2, y + 8, 5, 5), Ui.Dim, 1f);
+                    Ui.Label(new Rect(16, y, iw - 16, lh), l, body, Ui.Text);
+                }
+                y += lh + 6;
+            }
+            return y;
+        }
+        float Content(bool draw)
+        {
+            float y = Bullets(looks, 0f, draw);
+            if (facts.Count > 0)
+            {
+                y += 4; if (draw) Ui.HLine(0, y, iw, rule); y += 12;
+                foreach (var f in facts)
+                {
+                    float lh = Ui.Height(f.Value, body, iw - 58);
+                    if (draw)
+                    {
+                        Ui.Label(new Rect(0, y + 2, 56, 18), f.Key, key, Ui.Mute);
+                        Ui.Label(new Rect(58, y, iw - 58, lh), f.Value, body, Ui.Text);
+                    }
+                    y += lh + 6;
+                }
+            }
+            if (seen.Count > 0)
+            {
+                y += 4; if (draw) Ui.HLine(0, y, iw, rule); y += 12;
+                y = Bullets(seen, y, draw);
+            }
+            return y;
+        }
+
+        float ch = Content(false);
+        float ph = Mathf.Min(maxH, ch + 66);
+        var r = new Rect(px, py, pw, ph);
+        Ui.Panel(r);
+        Ui.Label(new Rect(px + 24, py + 16, 200, 18), "관찰", Ui.St(14, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
+        Ui.HLine(px + 24, py + 42, pw - 48, rule);
+        var view = new Rect(px + 24, py + 52, pw - 34, ph - 62);
+        obsScroll = Ui.BeginScroll(view, obsScroll, new Rect(0, 0, iw, ch));
+        Content(true);
+        Ui.EndScroll();
+    }
+
+    // ---------------------------------------------------------------- 담배 진열장
+
+    void DrawRack()
+    {
+        const int Cols = 8;
+        var r = new Rect(40, 86, 740, 340);
+        Ui.Shadow(r, 20f, new Color(0f, 0f, 0f, 0.6f), 8f);
+        Ui.Box(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), new Color(0.10f, 0.08f, 0.06f), 9f);
+        Ui.Box(r, new Color(0.30f, 0.24f, 0.18f), 6f);
+        Ui.Grain(r, new Color(0.08f, 0.05f, 0.02f, 0.3f), 0.7f);
+        Ui.FadeDown(new Rect(r.x, r.y, r.width, 44), new Color(0f, 0f, 0f, 0.25f));
+        Ui.Label(new Rect(r.x + 18, r.y + 8, 560, 28), "<b>담배 진열장</b>   손님이 찾는 담배를 눌러 꺼내세요", Ui.St(17, false, TextAnchor.MiddleLeft, false, false), Ui.Text);
+        if (Ui.Button(new Rect(r.xMax - 114, r.y + 6, 102, 32), "닫기", Ui.Look.Secondary, "Esc")) rackOpen = false;
+
+        var numStyle = Ui.St(15, true, TextAnchor.UpperLeft, false, false);
+        var nameStyle = Ui.St(12, false, TextAnchor.LowerLeft);
+        const float cw = 88, ch = 56;
+        float ox = r.x + 16, oy = r.y + 46;
+        for (int slot = 0; slot < rackOrder.Length; slot++)
+        {
+            var b = repo.Cigarettes[rackOrder[slot]];
+            var cell = new Rect(ox + (slot % Cols) * (cw + 2), oy + (slot / Cols) * (ch + 2), cw, ch);
+            var c = new Color(b.r, b.g, b.b);
+            bool over = Ui.Over(cell);
+            Ui.Box(cell, c, 2f);
+            Ui.FadeDown(new Rect(cell.x, cell.y, cell.width, cell.height * 0.5f), new Color(1f, 1f, 1f, 0.12f));   // 갑 윗면 광택
+            // 밝은 갑에는 검은 글씨, 어두운 갑에는 흰 글씨
+            var ink = c.grayscale > 0.55f ? new Color(0.08f, 0.08f, 0.1f) : Color.white;
+            Ui.Label(new Rect(cell.x + 5, cell.y + 3, cw - 10, 20), (slot + 1).ToString(), numStyle, ink);
+            Ui.Label(new Rect(cell.x + 5, cell.y + 18, cw - 10, ch - 21), BrandName(b), nameStyle, ink);
+            if (over)
+            {
+                Ui.Box(cell, new Color(1f, 1f, 1f, 0.14f), 2f);
+                Ui.Outline(cell, Ui.Accent, 2f, 2f);
+            }
+            if (Ui.Interactive && GUI.Button(Ui.P(cell), GUIContent.none, GUIStyle.none)) { Ui.Click(); PickCigarette(slot); }
+        }
+    }
+
+    // ---------------------------------------------------------------- 신분증·지폐
+
+    // 신분증 카드. 정답을 글로 알려 주지 않는다: 생년월일·사진은 플레이어가 직접 읽고 손님과 비교한다.
+    void DrawIdCard()
+    {
+        if (cardPhoto == null) cardPhoto = IdPhoto.Draw(card, IdCards.Glasses(current), current.appearance != null ? current.appearance.sex : null);
+        var r = new Rect(40, 86, 500, 288);
+        Ui.Shadow(r, 20f, new Color(0f, 0f, 0f, 0.6f), 9f);
+        Ui.Box(r, new Color(0.92f, 0.94f, 0.96f), 12f);
+        Ui.Box(new Rect(r.x, r.y, r.width, 12), new Color(0.55f, 0.68f, 0.85f), new Vector4(12f, 12f, 0f, 0f));
+        // 비치는 둥근 무늬와 광택
+        Ui.Circle(new Vector2(r.x + 250, r.y + 152), 74f, new Color(0.35f, 0.5f, 0.75f, 0.08f), 5f);
+        Ui.Circle(new Vector2(r.x + 250, r.y + 152), 54f, new Color(0.35f, 0.5f, 0.75f, 0.06f), 2f);
+        Ui.FadeDown(new Rect(r.x, r.y + 12, r.width, 110), new Color(1f, 1f, 1f, 0.3f));
+        Ui.Outline(r, new Color(0f, 0f, 0f, 0.22f), 1f, 12f);
+
+        var ink = new Color(0.12f, 0.13f, 0.16f);
+        var t18 = Ui.St(18);
+        var t15 = Ui.St(15);
+        bool student = card.type == "학생증";
+        string sex = current.appearance != null ? current.appearance.sex : null;
+        Ui.Label(new Rect(r.x + 22, r.y + 20, 300, 34), card.type, Ui.St(24, true), ink);
+        Ui.Label(new Rect(r.x + 22, r.y + 60, 320, 34), card.name, Ui.St(26), ink);
+        if (student)
+        {
+            Ui.Label(new Rect(r.x + 22, r.y + 102, 320, 28), "생년월일  " + card.birth, t18, ink);
+            Ui.Label(new Rect(r.x + 22, r.y + 136, 320, 50), card.school, t18, ink);
+            Ui.Label(new Rect(r.x + 22, r.y + 244, 320, 26), (card.school ?? "").Split(' ')[0] + "장", t15, ink);
+        }
+        else
+        {
+            Ui.Label(new Rect(r.x + 22, r.y + 102, 320, 28), IdCards.Number(card, sex), Ui.St(22), ink);
+            Ui.Label(new Rect(r.x + 22, r.y + 140, 320, 56), card.address, t18, ink);
+            Ui.Label(new Rect(r.x + 22, r.y + 210, 320, 26), card.issued.Replace(".", ". ") + ".", t15, ink);
+            Ui.Label(new Rect(r.x + 22, r.y + 240, 260, 26), "서울특별시 중랑구청장", t15, ink);
+            Ui.Box(new Rect(r.x + 200, r.y + 236, 28, 28), new Color(0.8f, 0.15f, 0.12f, 0.75f), 3f);
+        }
+
+        var photo = new Rect(r.x + 360, r.y + 40, 112, 140);
+        Ui.Box(new Rect(photo.x - 2, photo.y - 2, photo.width + 4, photo.height + 4), new Color(0.6f, 0.62f, 0.66f));
+        if (Event.current.type == EventType.Repaint) GUI.DrawTexture(Ui.P(photo), cardPhoto);
+
+        // 계산대에 붙은 판매 기준 스티커
+        var sticker = new Rect(r.x, r.yMax + 8, r.width, 30);
+        Ui.Shadow(sticker, 6f, new Color(0f, 0f, 0f, 0.4f), 2f);
+        Ui.Box(sticker, new Color(0.98f, 0.84f, 0.22f), 3f);
+        Ui.Label(new Rect(sticker.x + 12, sticker.y, sticker.width - 24, sticker.height),
+            "술·담배 판매: " + IdCards.AdultBornBy + "년 12월 31일 이전 출생자만 (" + IdCards.Year + "년 기준)", Ui.St(15, false, TextAnchor.MiddleLeft, false, false), ink);
+
+        if (Ui.Button(new Rect(r.xMax + 12, r.y, 104, 36), "닫기", Ui.Look.Secondary, "Esc")) cardOpen = false;
+    }
+
+    // 지폐 확인: 받은 지폐를 겹쳐 펼친다. 장마다 왼쪽 위에 일련번호가 있어 서로 대조할 수 있다 (수칙 R04).
+    // 이상한지 아닌지는 알려 주지 않는다.
+    void DrawBills()
+    {
+        int n = bills.Count;
+        const float bw = 500, bh = 120, step = 46;
+        var area = new Rect(40, 86, bw, bh + step * (n - 1));
+        var ink = new Color(0.1f, 0.1f, 0.12f);
+        var serialInk = new Color(0.55f, 0.08f, 0.06f);
+        var serialSt = Ui.St(20, true, TextAnchor.UpperLeft, false, false);
+        var bigSt = Ui.St(30, true, TextAnchor.MiddleRight, false, false);
+        var t17 = Ui.St(17, false, TextAnchor.UpperLeft, false, false);
+        for (int i = 0; i < n; i++)
+        {
+            var b = bills[i];
+            var r = new Rect(area.x, area.y + step * i, bw, bh);
+            Color baseColor = b.old ? new Color(0.72f, 0.62f, 0.5f)
+                : b.value == 50000 ? new Color(0.93f, 0.82f, 0.55f)
+                : b.value == 10000 ? new Color(0.7f, 0.82f, 0.66f)
+                : b.value == 5000 ? new Color(0.92f, 0.72f, 0.55f)
+                : new Color(0.66f, 0.76f, 0.9f);
+            if (b.crumpled) baseColor = new Color(baseColor.r * 0.9f, baseColor.g * 0.9f, baseColor.b * 0.9f);   // 알파는 그대로 (비쳐 보이지 않게)
+            Ui.Shadow(r, 10f, new Color(0f, 0f, 0f, 0.45f), 4f);
+            Ui.Box(r, baseColor, 3f);
+            Ui.Box(new Rect(r.x + 8, r.y + 8, r.width - 16, r.height - 16), new Color(1f, 1f, 1f, 0.12f), 2f);
+            Ui.Outline(new Rect(r.x + 8, r.y + 8, r.width - 16, r.height - 16), new Color(1f, 1f, 1f, 0.3f), 1f, 2f);
+            Ui.Box(new Rect(r.x + r.width * 0.56f, r.y + 14, 90, r.height - 28), new Color(1f, 1f, 1f, 0.22f), 45f);   // 초상 자리
+            if (b.crumpled)
+                for (int k = 0; k < 4; k++) Ui.Box(new Rect(r.x + 60 + k * 110, r.y, 2, r.height), new Color(0f, 0f, 0f, 0.12f));
+            Ui.Outline(r, new Color(0f, 0f, 0f, 0.25f), 1f, 3f);
+            Ui.Label(new Rect(r.x + 16, r.y + 10, 300, 30), b.serial, serialSt, serialInk);
+            Ui.Label(new Rect(r.x + 16, r.y + 42, 300, 26), b.old ? "한국은행권" : "한국은행", t17, ink);
+            Ui.Label(new Rect(r.x + r.width - 220, r.y + 36, 200, 44), Banknotes.ValueText(b.value), bigSt, ink);
+            if (i == n - 1) Ui.Label(new Rect(r.x + r.width - 220, r.y + r.height - 34, 200, 28), b.serial, Ui.St(20, true, TextAnchor.MiddleRight, false, false), serialInk);
+        }
+        Ui.LabelShadow(new Rect(area.x, area.yMax + 10, bw, 22), "받은 지폐 " + n + "장", Ui.St(15, false, TextAnchor.UpperLeft, false, false), Ui.Dim);
+        if (Ui.Button(new Rect(area.xMax + 12, area.y, 104, 36), "닫기", Ui.Look.Secondary, "Esc")) billsOpen = false;
+    }
+
+    // ---------------------------------------------------------------- 순찰·반응
+
+    void DrawPatrol(float W, float H)
+    {
+        // 조준점 + 조준 보조: 겨눈 물체 이름을 보여 준다 (이상한지 아닌지는 알려 주지 않는다)
+        string aimed = world != null ? world.AimLabel : null;
+        var cc = aimed != null ? Ui.Accent : new Color(1f, 1f, 1f, 0.8f);
+        var c = new Vector2(W / 2, H / 2);
+        float g = aimed != null ? 5f : 7f;
+        const float len = 7f;
+        void Tick(Rect t)
+        {
+            Ui.Box(new Rect(t.x - 1, t.y - 1, t.width + 2, t.height + 2), new Color(0f, 0f, 0f, 0.45f), 1f);
+            Ui.Box(t, cc);
+        }
+        Tick(new Rect(c.x - 1, c.y - g - len, 2, len));
+        Tick(new Rect(c.x - 1, c.y + g, 2, len));
+        Tick(new Rect(c.x - g - len, c.y - 1, len, 2));
+        Tick(new Rect(c.x + g, c.y - 1, len, 2));
+        Ui.Circle(c, 1.5f, cc);
+        if (aimed != null)
+        {
+            var st = Ui.St(15, true, TextAnchor.MiddleCenter, false, false);
+            float w = Ui.Width(aimed, st) + 30;
+            var tag = new Rect(c.x - w / 2, c.y + 22, w, 26);
+            Ui.Box(tag, new Color(0f, 0f, 0f, 0.6f), 13f);
+            Ui.Outline(tag, Ui.A(Ui.Accent, 0.5f), 1f, 13f);
+            Ui.Label(tag, aimed, st, Ui.Accent);
+        }
+
+        // 신고 결과가 바뀌면 잠깐 테두리가 빛난다
+        float now = Time.unscaledTime;
+        if (patrolMessage != shownPatrolMessage) { shownPatrolMessage = patrolMessage; patrolMessageAt = now; }
+        var ms = Ui.St(18);
+        float th = Ui.Height(patrolMessage, ms, W - 124);
+        var panel = new Rect(40, 600 - th - 54, W - 80, th + 54);
+        Ui.Panel(panel);
+        Ui.Outline(panel, Ui.A(Ui.Accent, Mathf.Clamp01(1.2f - (now - patrolMessageAt)) * 0.8f), 1.5f, 8f);
+        Ui.Label(new Rect(panel.x + 22, panel.y + 15, 300, 18), patrolOutside ? "바깥 순찰" : "새벽 순찰", Ui.St(14, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
+        Ui.Label(new Rect(panel.x + 22, panel.y + 38, W - 124, th), Ui.Typed(patrolMessage, now - patrolMessageAt), ms, Ui.Text);
+
+        if (Ui.Button(new Rect(40, 614, 250, 50), "이상 신고", Ui.Look.Danger, "E")) ReportAnomaly();
+        if (Ui.Button(new Rect(W - 40 - 300, 614, 300, 50), patrolOutside ? "매장으로 돌아가기" : "계산대로 돌아가기", Ui.Look.Secondary)) EndPatrol();
+
+        float hx = 40;
+        hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, "걷기");
+        hx = Ui.Hint(hx, HintY, "Shift", "빨리 걷기");
+        hx = Ui.Hint(hx, HintY, "우클릭 드래그", "둘러보기");
+        hx = Ui.Hint(hx, HintY, "E", "바라보는 곳 신고");
+        if (patrolOutside) Ui.Hint(hx, HintY, "F", "손전등");
+    }
+
+    void DrawReaction(float W, float H)
+    {
+        if (reactionLines.Count != 1 || reactionLines[0] != reaction) { reactionLines.Clear(); reactionLines.Add(reaction ?? "…"); }
+        var dbox = new Rect(40, DialogY, W - 80 - ChoiceW - 16, DialogH);
+        if (DialogueBox(dbox, current.label, reactionLines, reactionAt, ref reactionScroll, false, true)) reactionAt = -999f;
+        if (Ui.Button(new Rect(W - 40 - ChoiceW, dbox.yMax - 54, ChoiceW, 54), "다음", Ui.Look.Primary, "Enter")) AfterReaction();
+        Ui.Hint(40, HintY, "Enter", "다음");
+    }
+
+    // ---------------------------------------------------------------- 정산 (영수증)
+
+    void DrawSettlement(float W, float H)
+    {
+        float top = Narration(86, settle != null ? settle.narration : null, W);
+        const float rw = 520f, bw = 280f;
+        float rx = Mathf.Max(40f, Mathf.Min((W - rw) / 2f, W - 40 - bw - 28 - rw));
+        Receipt(new Rect(rx, top + 4, rw, H - 40 - top));
+        var go = new Rect(W - 40 - bw, H - 40 - 64, bw, 56);
+        Ui.LabelShadow(new Rect(go.x, go.yMax + 10, bw, 20), "퇴근하면 자동으로 저장됩니다", Ui.St(13, false, TextAnchor.UpperRight, false, false), Ui.Dim);
+        if (Ui.Button(go, "퇴근하기", Ui.Look.Primary, "Enter")) FinishDay();
+    }
+
+    void Receipt(Rect r)
+    {
+        var paper = new Color(0.975f, 0.97f, 0.95f);
+        Ui.Shadow(r, 16f, new Color(0f, 0f, 0f, 0.6f), 8f);
+        Ui.Box(r, paper);
+        Ui.Grain(r, new Color(0.4f, 0.35f, 0.3f, 0.07f));
+        // 아래쪽 찢은 톱니
+        const float tooth = 12f;
+        for (float x = r.x; x < r.xMax - 1f; x += tooth)
+        {
+            var c = new Vector2(x + tooth / 2f, r.yMax);
+            Ui.Rotated(c, 45f, () => Ui.Box(new Rect(c.x - tooth * 0.36f, c.y - tooth * 0.36f, tooth * 0.72f, tooth * 0.72f), paper));
+        }
+        var view = new Rect(r.x + 30, r.y + 22, r.width - 46, r.height - 30);
+        float iw = view.width - 18f;
+        float total = ReceiptBody(iw, false);
+        GUI.backgroundColor = Ui.Ink;
+        scroll = Ui.BeginScroll(view, scroll, new Rect(0, 0, iw, total));
+        GUI.backgroundColor = Color.white;
+        ReceiptBody(iw, true);
+        Ui.EndScroll();
+    }
+
+    // 정산 글(BuildSettlement)을 영수증 줄로 그린다: 굵은 한 줄은 구역 제목, "이름  금액" 은 양쪽 정렬
+    float ReceiptBody(float w, bool draw)
+    {
+        float y = 0f;
+        var center = Ui.St(14, false, TextAnchor.MiddleCenter, false, false);
+        if (draw)
+        {
+            Ui.Label(new Rect(0, y, w, 26), "새벽 3시 편의점", Ui.St(20, true, TextAnchor.MiddleCenter, false, false), Ui.Ink);
+            Ui.Label(new Rect(0, y + 28, w, 18), "야간 근무 정산서", center, Ui.InkSoft);
+            Ui.Label(new Rect(0, y + 47, w, 18), day.day + "일차  ·  " + currentTime, center, Ui.InkSoft);
+        }
+        y += 76;
+        if (draw) Ui.Dashed(0, y, w, Ui.A(Ui.Ink, 0.45f));
+        y += 14;
+
+        var text = Ui.St(15);
+        var right = Ui.St(15, false, TextAnchor.UpperRight, false, false);
+        bool firstHead = true;
+        foreach (var raw in (settlementText ?? "").Split('\n'))
+        {
+            string line = raw.TrimEnd('\r');
+            string t = line.Trim();
+            if (t.Length == 0) { y += 8; continue; }
+            float x = line.StartsWith("  ") ? 14f : 0f, lw = w - x;
+            if (t.StartsWith("<b>") && t.EndsWith("</b>") && t.IndexOf("<b>", 3) < 0)
+            {
+                if (!firstHead) { if (draw) Ui.Dashed(0, y, w, Ui.A(Ui.Ink, 0.3f)); y += 12; }
+                firstHead = false;
+                if (draw) Ui.Label(new Rect(x, y, lw, 22), t, Ui.St(16, true), Ui.Ink);
+                y += 27;
+                continue;
+            }
+            int cut = t.LastIndexOf("  ");
+            string l = cut > 0 ? t.Substring(0, cut).Trim() : null;
+            string rr = cut > 0 ? t.Substring(cut + 2).Trim() : null;
+            if (l != null && l.Length > 0 && rr.Length > 0 && Strip(rr).Length <= 18)
+            {
+                bool sum = l == "합계";
+                var ls = sum ? Ui.St(17, true) : text;
+                var rs = sum ? Ui.St(17, true, TextAnchor.UpperRight, false, false) : right;
+                float rw = Ui.Width(rr, rs);
+                float lh = Ui.Height(l, ls, lw - rw - 14f);
+                if (sum) { y += 2; if (draw) Ui.HLine(x, y, lw, Ui.A(Ui.Ink, 0.6f)); y += 8; }
+                if (draw)
+                {
+                    Ui.Label(new Rect(x, y, lw - rw - 14f, lh), l, ls, Ui.Ink);
+                    Ui.Label(new Rect(x, y, lw, 22), rr, rs, Strip(rr).StartsWith("-") ? new Color(0.62f, 0.12f, 0.08f) : Ui.Ink);
+                }
+                y += Mathf.Max(lh, 20f) + 4f;
+                continue;
+            }
+            float th = Ui.Height(t, text, lw);
+            if (draw) Ui.Label(new Rect(x, y, lw, th), t, text, Ui.InkSoft);
+            y += th + 4f;
+        }
+        y += 8;
+        if (draw) Ui.Dashed(0, y, w, Ui.A(Ui.Ink, 0.45f));
+        y += 18;
+        if (draw)
+        {
+            // 바코드 (그 날마다 같은 무늬)
+            var rng = new System.Random(state.day * 7919 + 13);
+            float bx = w / 2 - 110;
+            while (bx < w / 2 + 108)
+            {
+                float bw = rng.Next(1, 4);
+                if (rng.Next(3) > 0) Ui.Box(new Rect(bx, y, bw, 44), Ui.Ink);
+                bx += bw + rng.Next(1, 3);
+            }
+        }
+        return y + 60f;
+    }
+
+    // ---------------------------------------------------------------- 수칙 노트
+    // 벽에 테이프로 붙인 인쇄물. 할 일(비상벨·거절·판매 금지·순찰)로 묶어 짧은 항목으로 보여 준다.
+    // 오늘 처음 생긴 수칙에는 형광펜과 '새로' 도장.
+
+    void DrawNotes(float W, float H)
+    {
+        float a = Ui.Appear(Time.unscaledTime - notesAt, 0.25f);
+        GUI.color = new Color(1f, 1f, 1f, a);
+        Ui.Box(new Rect(0, 0, W, H), new Color(0f, 0f, 0f, 0.72f));
+        Ui.Vignette(new Rect(0, 0, W, H), new Color(0f, 0f, 0f, 0.8f));
+
+        float pw = Mathf.Min(1100f, W - 80f);
+        var r = new Rect((W - pw) / 2, 82 + (1f - a) * 18f, pw, H - 82 - 24);
+
+        // 쪽: 손님 응대 / 순찰 기준 (순찰 중에 열면 순찰 쪽이 먼저)
+        bool hasPatrol = false;
+        foreach (var rule in repo.Rules) if (!rule.hidden && rule.day <= state.day && rule.act == "patrol") hasPatrol = true;
+        if (!hasPatrol) notesPatrol = false;
+        var tabA = new Rect(r.x + 30, r.y - 38, 152, 42);
+        var tabB = new Rect(r.x + 188, r.y - 38, 152, 42);
+        // 고르지 않은 탭은 종이 뒤에, 고른 탭은 종이와 이어지게 앞에 그린다
+        if (notesPatrol && Ui.Tab(tabA, "손님 응대", false)) { notesPatrol = false; notesScroll = Vector2.zero; }
+        if (hasPatrol && !notesPatrol && Ui.Tab(tabB, "순찰 기준", false)) { notesPatrol = true; notesScroll = Vector2.zero; }
+
+        Ui.Shadow(r, 26f, new Color(0f, 0f, 0f, 0.7f), 10f);
+        Ui.Box(r, Ui.Paper);
+        Ui.Grain(r, new Color(0.45f, 0.36f, 0.22f, 0.16f));
+        Ui.Vignette(r, new Color(0.45f, 0.33f, 0.16f, 0.32f));   // 바랜 가장자리
+        Ui.Tape(new Rect(r.xMax - 70, r.y - 6, 110, 28), 36f);
+        Ui.Tape(new Rect(r.x - 40, r.yMax - 22, 110, 28), 36f);
+        Ui.Tab(notesPatrol ? tabB : tabA, notesPatrol ? "순찰 기준" : "손님 응대", true);
+
+        // 머리글
+        float x = r.x + 36, y = r.y + 22;
+        var head = Ui.St(32, true, TextAnchor.MiddleLeft, true, false);
+        Ui.Label(new Rect(x, y, 400, 44), "근무 수칙", head, Ui.Ink);
+        float hw = Ui.Width("근무 수칙", head);
+        Ui.Label(new Rect(x + hw + 18, y + 13, 420, 22), notesPatrol ? "순찰 때 평소와 같은지 하나씩 확인할 것" : "야간 근무자 필독  ·  반드시 지킬 것",
+            Ui.St(15, false, TextAnchor.MiddleLeft, false, false), Ui.InkSoft);
+        var close = new Rect(r.xMax - 36 - 130, y + 3, 130, 38);
+        Ui.Stamp(new Vector2(close.x - 58, y + 24), 64f, "점장\n확인", new Color(0.75f, 0.14f, 0.12f, 0.8f), -14f);
+        Ui.Label(new Rect(close.x - 300, y + 13, 200, 22), state.day + "일차 기준", Ui.St(15, true, TextAnchor.MiddleRight, false, false), Ui.InkSoft);
+        if (Ui.Button(close, "닫기", Ui.Look.Paper, "Esc")) ToggleNotes();
+        Ui.HLine(r.x + 28, r.y + 80, r.width - 56, Ui.A(Ui.Ink, 0.75f), 2f);
+        Ui.HLine(r.x + 28, r.y + 85, r.width - 56, Ui.A(Ui.Ink, 0.45f));
+
+        // 본문 (두 단)
+        var view = new Rect(r.x + 28, r.y + 100, r.width - 44, r.height - 100 - 42);
+        const float gap = 30f;
+        float col = (view.width - 18f - gap) / 2;
+        // 높이를 먼저 잰 뒤 그린다
+        float h = Mathf.Max(NoteColumn(0, 0, col, true, false), NoteColumn(0, 0, col, false, false));
+        GUI.backgroundColor = Ui.Ink;
+        notesScroll = Ui.BeginScroll(view, notesScroll, new Rect(0, 0, view.width - 18f, h));
+        GUI.backgroundColor = Color.white;
+        NoteColumn(0, 0, col, true, true);
+        NoteColumn(col + gap, 0, col, false, true);
+        Ui.EndScroll();
+
+        Ui.HLine(r.x + 28, r.yMax - 34, r.width - 56, Ui.A(Ui.Ink, 0.25f));
+        var foot = Ui.St(13, false, TextAnchor.UpperLeft, false, false);
+        Ui.Label(new Rect(r.x + 28, r.yMax - 27, 520, 18), "새벽 3시 편의점  ·  야간 근무 수칙  ·  무단 반출 금지", foot, Ui.A(Ui.InkSoft, 0.8f));
+        if (h > view.height)
+            Ui.Label(new Rect(r.xMax - 328, r.yMax - 27, 300, 18), "마우스 휠로 넘겨 보기", Ui.St(13, false, TextAnchor.UpperRight, false, false), Ui.A(Ui.InkSoft, 0.8f));
+        GUI.color = Color.white;
+    }
+
+    // 한 단을 그리고 높이를 돌려준다 (draw 가 false 면 재기만 한다)
+    float NoteColumn(float x, float y, float w, bool left, bool draw)
+    {
+        if (notesPatrol)
+        {
+            var green = new Color(0.16f, 0.40f, 0.30f);
+            if (left) return NoteGroup(x, y, w, "patrol", "R10", "평소 매장 — 다르면 신고", green, "◎", draw);
+            return NoteGroup(x, y, w, "patrol", "R11", "평소 바깥 — 다르면 신고", green, "◎", draw);
+        }
+        if (left) return NoteGroup(x, y, w, "alarm", null, "비상벨 — 팔지 말고 벨을 누른다", new Color(0.68f, 0.15f, 0.12f), "!", draw);
+        y = NoteGroup(x, y, w, "refuse", null, "조용히 거절 — 벨은 누르지 않는다", new Color(0.20f, 0.30f, 0.52f), "×", draw);
+        y = NoteGroup(x, y, w, "nosale", null, "판매 금지 — 거절하고 내보낸다", new Color(0.62f, 0.38f, 0.08f), null, draw);
+        y = NoteGroup(x, y, w, "ignore", null, "무시", new Color(0.34f, 0.34f, 0.37f), "—", draw);
+        return NoteGroup(x, y, w, "note", null, "기억할 것", new Color(0.30f, 0.22f, 0.36f), "※", draw);
+    }
+
+    // icon 이 null 이면 금지 표시(원에 빗금)를 그린다
+    float NoteGroup(float x, float y, float w, string act, string only, string head, Color color, string icon, bool draw)
+    {
+        const float NameW = 112f;
+        var nameSt = Ui.St(17, true);
+        var ptSt = Ui.St(17);
+        bool any = false;
+        foreach (var rule in repo.Rules)
+        {
+            if (rule.hidden || rule.day > state.day || rule.act != act || rule.points == null || (only != null && rule.id != only)) continue;
+            if (!any)
+            {
+                any = true;
+                if (draw)
+                {
+                    Ui.Box(new Rect(x, y, w, 34), color, 3f);
+                    var ic = new Rect(x, y, 34, 34);
+                    Ui.Box(ic, new Color(0f, 0f, 0f, 0.22f), new Vector4(3f, 0f, 0f, 3f));
+                    if (icon != null) Ui.Label(ic, icon, Ui.St(18, true, TextAnchor.MiddleCenter, false, false), Color.white);
+                    else
+                    {
+                        Ui.Circle(ic.center, 9f, Color.white, 2f);
+                        Ui.Rotated(ic.center, -45f, () => Ui.Box(new Rect(ic.center.x - 8f, ic.center.y - 1f, 16f, 2f), Color.white));
+                    }
+                    Ui.Label(new Rect(x + 46, y, w - 56, 34), head, Ui.St(17, true, TextAnchor.MiddleLeft, false, false), Color.white);
+                }
+                y += 44;
+            }
+            bool names = act != "patrol", fresh = rule.day == state.day;
+            float tx = names ? x + 10 + NameW : x + 10, tw = x + w - tx - 8, top = y;
+            y += 4;
+            float titleH = Ui.Height(rule.title, nameSt, NameW - 10);
+            float nameH = titleH + (fresh ? 28 : 0);
+            foreach (var pt in rule.points)
+            {
+                // 순찰 기준: "<b>항목</b>  평소 모습" 을 점검표로
+                int cut = names ? -1 : pt.IndexOf("  ");
+                if (cut > 0)
+                {
+                    string k = pt.Substring(0, cut).Trim(), v = pt.Substring(cut + 2).Trim();
+                    float kw = tw * 0.44f;
+                    float kh = Ui.Height(k, ptSt, kw - 30), vh = Ui.Height(v, ptSt, tw - kw - 6);
+                    float rh = Mathf.Max(kh, vh);
+                    if (draw)
+                    {
+                        Ui.Outline(new Rect(tx, y + 4, 15, 15), Ui.A(Ui.Ink, 0.6f), 1.5f, 2f);
+                        Ui.Label(new Rect(tx + 26, y, kw - 30, kh), k, ptSt, Ui.Ink);
+                        Ui.Label(new Rect(tx + kw, y, tw - kw - 6, vh), v, ptSt, Ui.InkSoft);
+                        Ui.Dashed(tx + 26, y + rh + 5, tw - 26, Ui.A(Ui.Ink, 0.12f), 2f, 3f);
+                    }
+                    y += rh + 12;
+                    continue;
+                }
+                float ph = Ui.Height(pt, ptSt, tw - 16);
+                if (draw)
+                {
+                    Ui.Box(new Rect(tx, y + 8, 6, 6), color, 1f);
+                    Ui.Label(new Rect(tx + 16, y, tw - 16, ph), pt, ptSt, Ui.Ink);
+                }
+                y += ph + (names ? 4 : 9);
+            }
+            if (names) y = Mathf.Max(y, top + 4 + nameH);
+            y += 6;
+            if (draw && names)
+            {
+                if (fresh)   // 형광펜
+                    Ui.Box(new Rect(x + 6, top + 4, Mathf.Min(Ui.Width(rule.title, nameSt), NameW - 10) + 8, titleH), new Color(1f, 0.85f, 0.2f, 0.5f), 2f);
+                Ui.Label(new Rect(x + 10, top + 4, NameW - 10, titleH), rule.title, nameSt, Ui.Ink);
+                if (fresh)
+                {
+                    var tag = new Rect(x + 10, top + 4 + titleH + 6, 42, 20);
+                    var red = new Color(0.75f, 0.14f, 0.12f);
+                    Ui.Rotated(tag.center, -6f, () =>
+                    {
+                        Ui.Box(tag, Ui.A(red, 0.08f), 3f);
+                        Ui.Outline(tag, Ui.A(red, 0.85f), 1.5f, 3f);
+                        Ui.Label(tag, "새로", Ui.St(12, true, TextAnchor.MiddleCenter, false, false), red);
+                    });
+                }
+            }
+            if (draw) Ui.HLine(x, y, w, Ui.A(Ui.Ink, 0.14f));
+            y += 1;
+        }
+        return any ? y + 16 : y;
+    }
+}
