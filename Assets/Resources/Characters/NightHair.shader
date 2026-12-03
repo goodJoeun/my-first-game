@@ -61,8 +61,8 @@ Shader "Night/Hair"
                 return min(min(edge, tip), min(gap, v * 60 + 0.4));
             }
             float h = i.layer.x;
-            float3 q = i.rest * float3(1, 0.42, 1);
-            float a = Noise(q * 560), b = Noise(q * 230 + 7), c = Noise(i.rest * 60 + 3);
+            // 가닥은 가늘고 아래로 길다: 가로는 촘촘히, 세로는 길게 (둥근 덩이로 끊기면 곱슬머리처럼 보인다)
+            float a = Noise(i.rest * float3(1150, 150, 1150)), b = Noise(i.rest * float3(430, 62, 430) + 7), c = Noise(i.rest * 60 + 3);
             strand = a * 0.6 + b * 0.4;
             return a * 0.62 + b * 0.38 - (0.26 + 0.48 * h) + (c - 0.5) * 0.18;
         }

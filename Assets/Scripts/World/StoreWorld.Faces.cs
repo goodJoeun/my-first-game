@@ -15,8 +15,8 @@ public partial class StoreWorld
     const float AdultHeight = 1.7f;
     const int PhotoW = 224, PhotoH = 280;                         // 신분증 사진 비율 (96×120 과 같다)
     static readonly Vector3 PhotoBooth = new Vector3(0, -500f, 0);  // 매장 조명이 닿지 않는 곳
-    static readonly Color MoleColor = new Color(0.12f, 0.08f, 0.06f);
-    static readonly Color ScarColor = new Color(0.7f, 0.35f, 0.33f);
+    static readonly Color MoleColor = new Color(0.23f, 0.135f, 0.10f);   // 새까만 점은 스티커처럼 보인다: 짙은 갈색
+    static readonly Color ScarColor = new Color(0.62f, 0.37f, 0.34f);
 
     // 키 1.7m 성인 기준, FaceAnchor 에서 잰 단서 자리 (m). 손님의 왼쪽이 -x.
     static readonly Dictionary<string, Vector3> FaceSpots = new Dictionary<string, Vector3>
@@ -47,11 +47,12 @@ public partial class StoreWorld
                 else parent = frame = frame ?? FaceFrame(model, bounds);
 
                 bool scar = m.StartsWith("scar");
-                var part = Part(scar ? PrimitiveType.Cube : PrimitiveType.Sphere, parent, Vector3.zero, Vector3.one, customerMaterial, scar ? ScarColor : MoleColor);
+                var part = Part(PrimitiveType.Sphere, parent,   // 흉터도 끝이 가늘어지게 길쭉한 공으로
+                     Vector3.zero, Vector3.one, customerMaterial, scar ? ScarColor : MoleColor);
                 part.transform.localRotation = scar ? Quaternion.Euler(0, 0, m.Contains("left") ? -30f : 30f) : Quaternion.identity;
                 part.transform.localPosition = at;
                 // 계산대(약 2m)에서도 알아보게 실제보다 조금 크게
-                SetWorldScale(part.transform, (scar ? new Vector3(0.0045f, 0.028f, 0.0022f) : new Vector3(0.0085f, 0.0085f, 0.0026f)) * k);
+                SetWorldScale(part.transform, (scar ? new Vector3(0.0036f, 0.030f, 0.0016f) : new Vector3(0.0080f, 0.0074f, 0.0018f)) * k);
             }
 
         var own = FindDeep(model, "Glasses");

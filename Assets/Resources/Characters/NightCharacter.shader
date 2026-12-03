@@ -81,13 +81,14 @@ Shader "Night/Character"
             }
 
             // 피부: 빛이 번진 몫에서 원래 난반사 몫을 뺀 것. 옷: 가장자리 보풀.
-            half3 Extra(Light light, half3 albedo, half3 n, half3 v, half skin, half cloth, half ao)
+            half3 Extra(Light light, half3 albedo, half3 n, half3 ns, half3 v, half skin, half cloth, half ao)
             {
-                half nl = dot(n, light.direction);
+                half nl = dot(n, light.direction), nls = dot(ns, light.direction);
                 half atten = light.distanceAttenuation * light.shadowAttenuation;
-                half3 w = half3(0.50, 0.26, 0.18);
-                half3 wrap = saturate((nl + w) / ((1 + w) * (1 + w)));
-                half3 sss = (wrap - saturate(nl) * 0.80) * half3(1.0, 0.86, 0.80) * skin;
+                half3 w = half3(0.34, 0.20, 0.14);   // 붉은 빛이 그늘 깊숙이 번지면 옆얼굴·목덜미가 벌겋게 뜬다
+                // 번지는 빛은 살결(모공) 요철을 따르지 않는다: 요철대로 계산하면 그늘진 목·뒤통수에 붉은 점이 돋는다
+                half3 wrap = saturate((nls + w) / ((1 + w) * (1 + w)));
+                half3 sss = (wrap - saturate(nls) * 0.80) * half3(1.0, 0.90, 0.85) * skin;
                 half rim = pow(1 - saturate(dot(n, v)), 3.5);
                 half3 fuzz = saturate(nl * 0.6 + 0.4) * rim * 0.55 * cloth;
                 return light.color * atten * ao * (albedo * 0.8 * max(sss, -0.15) + lerp(albedo, Luminance(albedo).xxx + 0.03, 0.4) * fuzz);
@@ -113,7 +114,7 @@ Shader "Night/Character"
                 half white = cloth * smoothstep(0.35, 0.9, Luminance(albedo));
                 albedo *= 1 - 0.36 * white;
                 // 얼굴이 종이처럼 희게 뜨지 않게: 조금 어둡게, 핏기는 조금 더 (목과 밝기도 가까워진다)
-                half3 flesh = max(0, lerp(Luminance(albedo).xxx, albedo, 1.28)) * half3(0.78, 0.755, 0.745);
+                half3 flesh = max(0, lerp(Luminance(albedo).xxx, albedo, 1.14)) * half3(0.80, 0.775, 0.765);
                 albedo = lerp(albedo, flesh, skin * _HasMaps);
 
                 half3 nts = SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.uv).rgb * 2 - 1;
@@ -122,6 +123,7 @@ Shader "Night/Character"
                 float3 bitangent = i.tangentWS.w * cross(i.normalWS, i.tangentWS.xyz);
                 half3 n = normalize(i.tangentWS.xyz * nts.x + bitangent * nts.y + i.normalWS * nts.z);
                 half3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
+                half3 ns = normalize(lerp(n, normalize(i.normalWS), 0.85));
 
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = albedo;
@@ -148,16 +150,16 @@ Shader "Night/Character"
                 half4 c = UniversalFragmentPBR(inputData, s);
 
                 AmbientOcclusionFactor aof = CreateAmbientOcclusionFactor(inputData, s);
-                half3 extra = Extra(GetMainLight(inputData, inputData.shadowMask, aof), albedo, n, v, skin, cloth, ao);
+                half3 extra = Extra(GetMainLight(inputData, inputData.shadowMask, aof), albedo, n, ns, v, skin, cloth, ao);
                 #if defined(_ADDITIONAL_LIGHTS)
                 uint count = GetAdditionalLightsCount();
                 LIGHT_LOOP_BEGIN(count)
                     Light light = GetAdditionalLight(lightIndex, inputData, inputData.shadowMask, aof);
-                    extra += Extra(light, albedo, n, v, skin, cloth, ao);
+                    extra += Extra(light, albedo, n, ns, v, skin, cloth, ao);
                 LIGHT_LOOP_END
                 #endif
                 // 간접광도 살 속에서 조금 번진다
-                extra += inputData.bakedGI * albedo * half3(0.10, 0.045, 0.03) * skin * ao;
+                extra += inputData.bakedGI * albedo * half3(0.06, 0.035, 0.028) * skin * ao;
                 // 옴폭한 곳(겨드랑이·옷깃 안)은 직접광도 조금 줄인다
                 c.rgb = c.rgb * lerp(1, ao, 0.45) + extra * _HasMaps;
                 c.rgb = MixFog(c.rgb, inputData.fogCoord);

@@ -14,6 +14,8 @@ from chr_io import Chr
 
 D = sys.argv[1]; only = sys.argv[2:]
 LUM = np.array([.3, .59, .11])
+LONG = {"f_05", "f_07", "f_27", "f_31", "f_36", "f_39", "f_43"}      # heads.py 와 같다
+TAN = {"f_30", "f_27", "f_36"}                                       # 살색과 닮은 옷
 GRID = spline_filter(np.random.default_rng(5).normal(size=(48, 48, 48)), order=3, mode="grid-wrap")
 
 
@@ -66,10 +68,14 @@ def build(fid, lids):
     for sd in "LR":                     # 걷은 소매·반팔의 맨팔
         A, B_ = J["UpperArm_" + sd], J["Hand_" + sd]; u = B_ - A; al = np.clip(((p - A) @ u) / (u @ u), 0, 1); dd = np.linalg.norm(p - A - al[:, None] * u, axis=1); armz = np.maximum(armz, (dd < .09) * sm(al, .25, .4))
     neck = sm(p[:, 1], chin[1] - .13, chin[1] - .09); up = np.maximum(np.maximum(head, neck), hand); skin = np.maximum(isskin * np.maximum(up, armz), hand)
+    # 턱 아래, 목 둘레 밖은 옷깃이다: 흰 깃·털깃·살색 옷이 피부로 잡히면 번들거리는 얼룩이 된다. 색이 또렷한 살(브이넥)만 피부로 둔다.
+    rbn = np.hypot(p[:, 0] - J["Neck"][0], p[:, 2] - J["Neck"][2]); under = (1 - sm(p[:, 1], chin[1] - .042, chin[1] - .024)) * sm(rbn, .058, .070) * (1 - hand) * (1 - armz)
+    sat = np.ptp(col, axis=1) / (col.max(1) + .02); strict = (1 - sm(off, .06, .11)) * sm(sat, .16, .26) * sm(lum, .38 * (sk @ LUM), .58 * (sk @ LUM)) * (0 if fid in TAN else 1)
+    skin = skin * (1 - under) + np.minimum(skin, strict) * under
 
     def img(v):
         z = np.zeros((H, W), np.float32); z[ok] = v; return z
-    M = ok.astype(np.float32); skin = np.clip(mblur(img(skin), M, 1.6), 0, 1)[ok]; hair = np.clip(head * (1 - skin), 0, 1) * (0 if fid in ('f_44', 'f_36') else 1); shoe = low * (1 - skin); cloth = np.clip(1 - skin - hair - shoe, 0, 1)
+    M = ok.astype(np.float32); skin = np.clip(mblur(img(skin), M, 1.6), 0, 1)[ok]; underh = (1 - sm(p[:, 1], chin[1] - .042, chin[1] - .024)) * (1 - ((lum < .30) if fid in LONG else 0)); hair = np.clip(head * (1 - skin) * (1 - underh), 0, 1) * (0 if fid in ('f_44', 'f_36') else 1); shoe = low * (1 - skin); cloth = np.clip(1 - skin - hair - shoe, 0, 1)
     # 사진의 명암에서 얻은 높이 (텍스처 공간): 잔결과 굵은 주름
     L = img(lum); L1, L2_, L3 = mblur(L, M, .8), mblur(L, M, 3.), mblur(L, M, 11.)
     amp_f = img(cloth * .0012 + skin * .0011 + hair * .0011 + shoe * .0012); amp_m = img(cloth * .0090 + skin * .0020 + hair * .0022 + shoe * .0050)

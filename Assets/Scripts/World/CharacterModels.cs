@@ -128,7 +128,7 @@ public static class CharacterModels
                     float depth = at[up].y - pos[i].y;
                     wide = Mathf.Max(wide, Mathf.Atan2(Mathf.Abs(pos[i].x) + 0.030f - at[up].x, depth) * Mathf.Rad2Deg);
                 }
-                spread = Mathf.Clamp(wide, 4f, 15f);
+                spread = Mathf.Clamp(wide * 0.85f, 4f, 9f);   // 두꺼운 옷이라고 너무 벌리면 팔을 든 채 서 있는 것처럼 보인다
             }
         }
 
