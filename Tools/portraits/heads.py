@@ -116,6 +116,7 @@ def build(fid):
     back = sm(th, 100, 150); side = 1 - np.abs(np.clip(th, 0, 180) - 90) / 90
     jaw = np.interp(th, [0, 25, 45, 65, 90, 120, 150, 180], [-.012, -.010, -.004, .004, .016, .024, .022, .022])      # 목이 끝나고 턱·머리가 시작하는 높이
     prof = nh * np.interp(y, [-.12, -.085, -.060, -.040, -.015, .02, .04], [1.75, 1.30, 1.10, 1.02, 1.0, 1.04, 1.12]) * np.interp(th, [0, 60, 100, 180], [.97, 1.0, 1.03, 1.0])
+    prof = prof * (1 + (.16 if fem else .22) * (1 - sm(th, 12, 70)) * sm(y, -.052, -.032))                                   # 턱 밑 목 앞: 사진의 목은 턱끝보다 6cm 들어가 옆에서 가늘고 턱 밑이 파인다 (사람 4~4.5cm)
     prof = prof + nh * .05 * np.exp(-((th - 0) / 16) ** 2 - ((y + .032) / .012) ** 2) * (0 if fem else 1)                  # 목젖
     prof = prof + nh * .035 * np.exp(-((th - 38 - (y + .03) * 300) / 12) ** 2) * sm(-y, -.01, .02)                           # 목빗근
     necky = (y > -.060) & (y < jaw); headish = hw > (.30 if fid not in LONG else .45)
@@ -158,6 +159,10 @@ def build(fid):
     #    어깨선: 목 옆에서 어깨 끝까지 비탈, 둥근 어깨 끝 (shoulders.py)
     armw =sum(vw[:, i] for n_, i in bi.items() if "Arm" in n_); Q0 = Q.copy(); Q = shoulders.warp(Q, J, cy, J["Chest"][0], hw, handw, armw, fem, nh, slog, J["Neck"][0])
     ms = np.clip(smooth(F, sm(np.linalg.norm(Q - Q0, axis=1), .002, .010), 3), 0, 1) * (hw < .4) * (handw < .1); Q = smooth(F, Q, 3, ms * .6)
+    #    옆모습: 목덜미에서 등까지 S 자로 (옷깃 윗면이 목 뒤에서 선반처럼 튀어나와 있었다)
+    if fid not in HOOD:
+        Q0 = Q.copy(); Q = shoulders.back(Q, cy, ax, cz, hw, handw, armw, nh, slog)
+        mb = np.clip(smooth(F, sm(np.abs(Q[:, 2] - Q0[:, 2]), .002, .010), 3), 0, 1) * (hw < .4) * (handw < .1); Q = smooth(F, Q, 3, mb * .6)
     N1 = npr.normals(Q, F); N1 *= np.where((N1 * N0).sum(1).mean() < 0, -1, 1); ch_ = smooth(F, (np.linalg.norm(Q - P, axis=1) > .0006).astype(float), 2)[:, None]; Nw = N0 * (1 - np.clip(ch_ * 1.5, 0, 1)) + N1 * np.clip(ch_ * 1.5, 0, 1); Nw = np.where(ch_ > 0, smooth(F, Nw, 2, np.clip(ch_[:, 0] * 2, 0, 1)), Nw); Nw /= np.linalg.norm(Nw, axis=1, keepdims=True) + 1e-9
     nQ, nN = Q[inv], Nw[inv]; nN = np.where(ch_[inv] > .01, nN, c.N)
     # ------------------------------------------------------------ 텍스처

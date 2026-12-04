@@ -27,6 +27,35 @@ def lift(P, J, chin_y, x0, hw, vw, bi, nh, amt):
     return Lt * (1 - np.clip(wA, 0, 1)) + La
 
 
+def back(P, chin_y, ax, cz, hw, handw, armw, nh, log=None):
+    """옆에서 본 목덜미 → 등. 사진에서 만든 몸은 옷깃 윗면이 목 뒤에서 선반처럼 4~5cm 튀어나와
+    목덜미 바로 밑에서 등이 툭 꺾인다. 사람은 목덜미에서 등 윗부분(어깨뼈 높이)까지 10cm 쯤에 걸쳐 S 자로 부드럽게 나온다.
+    목 축 뒤쪽의 깊이를 높이마다 그 곡선까지 줄인다 (z 만 옮긴다. 목 둘레 안쪽·머리·팔·손은 그대로)"""
+    Q = P.copy(); y = P[:, 1] - chin_y; dx = P[:, 0] - ax[0]; dz = P[:, 2] - cz(P[:, 1]); b = -dz
+    th = np.degrees(np.arctan2(np.abs(dx), dz))
+    body = (hw < .45) & (handw < .1) & (armw < .5) & (dz < 0)
+    y0, y1 = -.035, -.165                                                            # 목덜미 아래 끝, 등 윗부분
+    q = (hw > .3) & (np.abs(y - y0 - .006) < .006) & (np.abs(dx) < .025) & (dz < 0)
+    N0 = float(np.percentile(b[q], 90)) if q.sum() > 5 else nh                       # 목덜미의 깊이
+    ys = np.arange(y1 - .02, y0 + .0051, .005); Bc = np.full(len(ys), np.nan)
+    for i, yy in enumerate(ys):
+        m = body & (np.abs(y - yy) < .004) & (np.abs(dx) < .05)
+        if m.sum() > 3: Bc[i] = np.percentile(b[m], 97)
+    ok = ~np.isnan(Bc)
+    if ok.sum() < 6:
+        if log is not None: log.append("back -")
+        return Q
+    Bc = gaussian_filter1d(np.interp(ys, ys[ok], Bc[ok]), 1.0, mode="nearest"); Bl = float(np.interp(y1, ys, Bc))
+    t = np.clip((y0 - ys) / (y0 - y1), 0, 1); T = N0 + max(Bl - N0, 0) * sm(t, 0, 1) ** .7
+    g = np.where(Bc > T, np.clip((T - N0) / np.maximum(Bc - N0, 1e-4), .30, 1), 1.)
+    gv = np.interp(y, ys, g, left=1., right=g[-1])
+    w = (1 - sm(hw, .30, .50)) * sm(th, 100, 135) * (handw < .1) * (1 - sm(armw, .3, .7)) * (1 - sm(y, y0 - .004, y0 + .010))
+    nb = np.where(b > N0, N0 + (b - N0) * gv, b)
+    Q[:, 2] += (b - nb) * w * (dz < 0)
+    if log is not None: log.append("back N %.3f B %.3f mv %.3f" % (N0, Bl, np.abs(Q[:, 2] - P[:, 2]).max()))
+    return Q
+
+
 def warp(P, J, chin_y, x0, hw, handw, armw, fem, nh, log=None, neck_x=None):
     """P: 정점, J: 뼈 자리, hw: 머리+목 가중치, armw: 팔 가중치. 옮긴 정점을 돌려준다"""
     Q = P.copy(); P0 = P; info = []
