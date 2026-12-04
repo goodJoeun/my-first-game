@@ -589,13 +589,15 @@ public partial class StoreWorld : MonoBehaviour
         float stride = Mathf.Clamp(0.3f + speed * 0.15f, 0.4f, 0.8f);
         float swaySeed = Random.value * 100f;
         int stepIndex = 0;
+        var aside = Vector3.zero;   // 옆으로 비켜 가는 빠르기 (m/s)
         while (d < dist)
         {
             if (t == null) yield break;
             float want, slow;
             var right = Vector3.Cross(Vector3.up, dir);
-            Avoid(t, t.position, dir, right, out want, out slow);
-            offset = Vector3.MoveTowards(offset, right * want, 1.6f * Time.deltaTime);
+            Avoid(t, t.position, dir, right, Vector3.Dot(offset, right), out want, out slow);
+            // 비켜 가는 것은 걸으면서 조금씩 비스듬히: 옆으로 가는 빠르기는 걷는 빠르기의 40% 남짓까지 (미끄러지듯 순간이동하지 않게)
+            offset = Vector3.SmoothDamp(offset, right * want, ref aside, 0.45f, Mathf.Max(0.2f, pace * 0.42f));
             if (d >= cornerFrom) slow *= cornerSlow;   // 모퉁이에서는 조금 늦춘다
             // 막혀서 늦춰지면 걸음(애니메이션)도 같이 늦춘다: 제자리에서 발이 미끄러지지 않게. 속도는 부드럽게 바뀐다.
             pace = Mathf.MoveTowards(pace, speed * slow, (pace > 2.3f ? 5.5f : 3.5f) * Time.deltaTime);
@@ -614,7 +616,7 @@ public partial class StoreWorld : MonoBehaviour
             var step = path[seg + 1] - path[seg];
             step.y = 0;
             if (step.sqrMagnitude > 0.000001f) dir = step.normalized;
-            Turn(t, dir);
+            Turn(t, dir * Mathf.Max(0.3f, pace) + aside);   // 비켜 가는 쪽으로 몸을 돌린다
             // 좌우 흔들림: 구간 처음과 끝에서는 0 이라 서는 자리는 그대로다
             float sway = (Mathf.PerlinNoise(swaySeed, d * 0.45f) - 0.5f) * 2f * SwayWidth * Mathf.Clamp01(Mathf.Min(d, dist - d) / 0.9f);
             p += Vector3.Cross(Vector3.up, dir) * sway + offset;
@@ -768,13 +770,18 @@ public partial class StoreWorld : MonoBehaviour
         foreach (var o in dayObjects) if (o != null && o.activeInHierarchy) yield return o.transform;
     }
 
-    // 겹치지 않게: 앞 2m 안에서 길을 막는 사람이 있으면 그 반대쪽으로 비켜서고(가운데면 오른쪽 — 마주 오면 둘 다 자기 오른쪽으로 지나간다),
+    const float PassGap = 0.62f;    // 비켜 지나갈 때 두 사람 몸 가운데 사이
+    const float MaxAside = 0.85f;   // 길에서 이보다 더 비키지는 않는다
+
+    // 겹치지 않게: 앞 2m 안에서 길을 막는 사람이 있으면 지나갈 만큼만 옆으로 비킨다. 처음에는 그 사람의 반대쪽
+    // (가운데면 오른쪽 — 마주 오면 둘 다 자기 오른쪽으로 지나간다)으로 가고, 한번 비켜 가기 시작한 쪽은 바꾸지 않는다.
     // 바로 앞이면 걸음을 늦춘다. 들어오는 손님은 나가는 손님과 마주치면 멈춰서 먼저 지나가게 한다 (내리고 타기).
-    // want 는 길에서 옆으로 비킬 거리(오른쪽 +), slow 는 속도 배율.
-    void Avoid(Transform self, Vector3 here, Vector3 dir, Vector3 right, out float want, out float slow)
+    // now 는 지금 길에서 비켜 있는 거리, want 는 비킬 거리 (둘 다 오른쪽 +), slow 는 속도 배율.
+    void Avoid(Transform self, Vector3 here, Vector3 dir, Vector3 right, float now, out float want, out float slow)
     {
         want = 0;
         slow = 1f;
+        float nearest = float.MaxValue;
         bool entering = (customer != null && self == customer.transform) || (queued != null && self == queued.transform);
         foreach (var o in Crowd())
         {
@@ -783,8 +790,19 @@ public partial class StoreWorld : MonoBehaviour
             to.y = 0;
             float ahead = Vector3.Dot(to, dir), lateral = Vector3.Dot(to, right);
             if (ahead < -0.3f || ahead > 2.0f || Mathf.Abs(lateral) > 1.0f) continue;
-            float away = lateral > 0.15f ? -0.6f : 0.6f;
-            if (want == 0 || Mathf.Abs(lateral) < 0.6f) want = away;
+            float onPath = lateral + now;   // 길에서 본 그 사람의 자리
+            float side = Mathf.Abs(now) > 0.08f ? Mathf.Sign(now) : lateral > 0.15f ? -1f : 1f;
+            float need = side > 0f ? Mathf.Max(0f, onPath + PassGap) : Mathf.Min(0f, onPath - PassGap);
+            if (Mathf.Abs(need) > MaxAside)
+            {
+                // 그쪽으로는 너무 멀다: 반대쪽으로 지나간다
+                side = -side;
+                need = side > 0f ? Mathf.Max(0f, onPath + PassGap) : Mathf.Min(0f, onPath - PassGap);
+            }
+            need = Mathf.Clamp(need, -MaxAside, MaxAside);
+            if (want == 0f || want * need > 0f) want = need > 0f ? Mathf.Max(want, need) : Mathf.Min(want, need);   // 같은 쪽이면 가장 많이
+            else if (ahead < nearest) want = need;                                                                 // 엇갈리면 가까운 사람
+            nearest = Mathf.Min(nearest, ahead);
             if (entering && leavers.Contains(o.gameObject) && ahead > -0.2f && ahead < 1.4f && Mathf.Abs(lateral) < 0.8f) slow = 0f;
             else if (ahead > 0f && ahead < 0.8f && Mathf.Abs(lateral) < 0.55f) slow = Mathf.Min(slow, 0.2f);
         }
