@@ -17,7 +17,7 @@ public partial class GameController
         float now = Time.unscaledTime;
         if (now >= seniorLineAt && seniorLine < lines.Length)
             CommuteSpeech(W, "하은 · 전 타임 알바", lines[seniorLine], now - seniorLineAt, seniorLine + 1 < lines.Length ? "다음" : "인수인계 받기");
-        float hx = Ui.Hint(40, HintY, "우클릭 드래그", "둘러보기");
+        float hx = Ui.Hint(40, HintY, "마우스를 화면 끝으로", "둘러보기");
         Ui.Hint(hx, HintY, "Esc", "건너뛰기");
     }
 

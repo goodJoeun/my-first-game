@@ -648,8 +648,29 @@ public partial class GameController : MonoBehaviour
 
     // ---------------------------------------------------------------- 타이머
 
+    // 걸어 다니는 동안(순찰·창고 심부름·출근길)은 커서를 숨기고 마우스만 움직여 둘러본다. Alt 를 누르고 있거나
+    // 노트·전화기·폐기 고르기처럼 눌러야 하는 창이 열리면 커서가 다시 나온다. 계산대 시점은 커서를 늘 보이고 화면 가장자리로 돈다.
+    void UpdateCursor()
+    {
+        bool overlay = notesOpen || phoneOpen || eatOpen;
+        bool walking = world != null && world.FreeWalking && (phase == Phase.Patrol || phase == Phase.Errand || phase == Phase.Commute);
+        bool look = walking && !overlay && Application.isFocused && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt);
+        if (world != null) world.MouseLook = look;
+        var want = look ? CursorLockMode.Locked : CursorLockMode.None;
+        if (Cursor.lockState != want) Cursor.lockState = want;
+        Cursor.visible = !look;
+        CounterCamera.EdgeBlocked = overlay || cardOpen || rackOpen || billsOpen || talkOpen || reqOpen || transitOpen;
+    }
+
+    void OnDisable()
+    {
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
     void Update()
     {
+        UpdateCursor();
         UpdateMessenger();   // 점장 메신저 (모든 단계)
         // 위험도에 따라 창밖에 선 사람·냉장고 소리 (StoreWorld.Watchers.cs). 계산대 일을 하는 동안만.
         if (world != null) world.SetRiskAmbience(state.risk, phase == Phase.Briefing || phase == Phase.Event || phase == Phase.Reaction || phase == Phase.Errand);
@@ -675,7 +696,7 @@ public partial class GameController : MonoBehaviour
             if (shot != null)
             {
                 if (cardPhoto != null) Destroy(cardPhoto);
-                cardPhoto = shot;
+                cardPhoto = IdCardArt.Print(shot);   // 카드에 인쇄된 사진처럼 (UI/IdCardArt.cs)
             }
         }
 

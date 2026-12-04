@@ -10,6 +10,23 @@ def sm(x, lo, hi):
     t = np.clip((x - lo) / (hi - lo), 0, 1); return t * t * (3 - 2 * t)
 
 
+def lift(P, J, chin_y, x0, hw, vw, bi, nh, amt):
+    """어깨뼈대를 통째로 올리는 높이(정점마다). heads.py 가 면을 따라 부드럽게 한 뒤 더한다.
+    사진에서 만든 몸은 팔꿈치·턱 높이는 사람과 같은데 어깨 관절만 턱 밑 15cm 에 있다 (사람 12cm 쯤, 위팔이 3cm 짧다).
+    그래서 어깨가 처지고 목이 길게 드러난다. 관절 높이(어깨 끝·겨드랑이까지)를 amt 만큼, 아래로는 가슴 한가운데까지 줄여 가며,
+    목 쪽으로는 1/3 쯤만 (승모근), 팔은 팔꿈치에서 0 이 되게 올린다. 목·머리·아래팔·손은 그대로"""
+    y = P[:, 1] - chin_y; a = np.abs(P[:, 0] - x0)
+    jy = (J["UpperArm_L"][1] + J["UpperArm_R"][1]) / 2 - chin_y
+    neck = (1 - sm(a, nh * .95, nh * 1.30)) * sm(y, -.11, -.07)                       # 목 기둥
+    Lt = amt * (.30 + .70 * sm(a, nh * 1.15, .15)) * sm(y, jy - .17, jy - .01) * (1 - neck) * (1 - sm(hw, .30, .70))
+    wU = np.zeros(len(P)); wA = np.zeros(len(P)); La = np.zeros(len(P))
+    for n_ in ("L", "R"):
+        S, E = J["UpperArm_" + n_], J["LowerArm_" + n_]; u = vw[:, bi["UpperArm_" + n_]]
+        wU += u; wA += u + vw[:, bi["LowerArm_" + n_]] + vw[:, bi["Hand_" + n_]]
+        d = E - S; t = np.clip(((P - S) @ d) / (d @ d), 0, 1); La += u * amt * (1 - t)
+    return Lt * (1 - np.clip(wA, 0, 1)) + La
+
+
 def warp(P, J, chin_y, x0, hw, handw, armw, fem, nh, log=None, neck_x=None):
     """P: 정점, J: 뼈 자리, hw: 머리+목 가중치, armw: 팔 가중치. 옮긴 정점을 돌려준다"""
     Q = P.copy(); P0 = P; info = []

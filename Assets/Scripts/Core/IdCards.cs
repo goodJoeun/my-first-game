@@ -89,6 +89,55 @@ public static class IdCards
         return 0;
     }
 
+    // 이름의 한자 (실제 신분증처럼 "박준호(朴俊浩)"). 표에 없는 글자가 있으면 null — 한글 이름만 적는다.
+    static readonly Dictionary<char, char> HanjaOf = new Dictionary<char, char>
+    {
+        { '김', '金' }, { '이', '李' }, { '박', '朴' }, { '정', '鄭' }, { '강', '姜' }, { '조', '趙' }, { '윤', '尹' }, { '장', '張' }, { '임', '林' }, { '한', '韓' },
+        { '오', '吳' }, { '서', '徐' }, { '신', '申' }, { '권', '權' }, { '황', '黃' }, { '안', '安' }, { '송', '宋' }, { '류', '柳' }, { '홍', '洪' }, { '최', '崔' },
+    };
+    static readonly Dictionary<char, char> HanjaGiven = new Dictionary<char, char>
+    {
+        { '민', '敏' }, { '수', '秀' }, { '정', '正' }, { '호', '浩' }, { '성', '成' }, { '지', '智' }, { '훈', '勳' }, { '현', '賢' }, { '우', '宇' }, { '동', '東' },
+        { '상', '相' }, { '철', '哲' }, { '영', '英' }, { '재', '在' }, { '석', '錫' }, { '태', '泰' }, { '윤', '允' }, { '준', '俊' }, { '병', '炳' }, { '진', '振' },
+        { '승', '承' }, { '경', '京' }, { '미', '美' }, { '은', '恩' }, { '하', '夏' }, { '서', '瑞' }, { '혜', '惠' }, { '희', '姬' }, { '숙', '淑' }, { '다', '多' },
+        { '예', '藝' }, { '린', '麟' }, { '순', '順' }, { '자', '子' }, { '연', '姸' }, { '아', '雅' }, { '주', '周' }, { '원', '元' }, { '혁', '赫' }, { '규', '圭' },
+    };
+
+    public static string Hanja(string name)
+    {
+        if (string.IsNullOrEmpty(name) || name.Length < 2 || name.Length > 4) return null;
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < name.Length; i++)
+        {
+            char h;
+            if (!(i == 0 ? HanjaOf : HanjaGiven).TryGetValue(name[i], out h)) return null;
+            sb.Append(h);
+        }
+        return sb.ToString();
+    }
+
+    // 발급한 곳: 주소의 시·군·구 ("서울특별시 광진구청장", "경기도 의정부시장"). seal 은 직인 두 줄.
+    public static string Issuer(IdCard c, out string seal1, out string seal2)
+    {
+        var p = (c.address ?? "").Split(' ');
+        seal1 = "중랑구"; seal2 = "청장인";
+        if (p.Length < 2) return "서울특별시 중랑구청장";
+        string area = p[1];
+        if (area.EndsWith("구")) { seal1 = area; seal2 = "청장인"; return p[0] + " " + area + "청장"; }
+        string town = area.Length > 1 ? area.Substring(0, area.Length - 1) : area;
+        seal1 = town; seal2 = area.Substring(area.Length - 1) + "장인";
+        return p[0] + " " + area + "장";
+    }
+
+    // 발급일: "2014. 2. 14." (앞자리 0 없이)
+    public static string IssuedText(string issued)
+    {
+        var p = (issued ?? "").Split('.');
+        int y, m, d;
+        if (p.Length == 3 && int.TryParse(p[0], out y) && int.TryParse(p[1], out m) && int.TryParse(p[2], out d)) return y + ". " + m + ". " + d + ".";
+        return issued;
+    }
+
     // 실제로 있는 날짜인지 (2월 30일, 4월 31일 같은 날짜를 걸러낸다)
     public static bool ValidDate(string birth)
     {

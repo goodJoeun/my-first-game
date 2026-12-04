@@ -150,10 +150,10 @@ public partial class StoreWorld
             patrolYaw = Mathf.MoveTowardsAngle(patrolYaw, commuteLookYaw, 110f * Time.deltaTime);
             patrolPitch = Mathf.MoveTowards(patrolPitch, commuteLookPitch, 45f * Time.deltaTime);
         }
-        else if (patrolInput && !CommuteAuto && Input.GetMouseButton(1))
+        else if (patrolInput && !CommuteAuto && (MouseLook || Input.GetMouseButton(1)))
         {
-            patrolYaw += Input.GetAxis("Mouse X") * 3f;
-            patrolPitch = Mathf.Clamp(patrolPitch - Input.GetAxis("Mouse Y") * 3f, -60f, 60f);
+            patrolYaw += Input.GetAxis("Mouse X") * LookSpeed;
+            patrolPitch = Mathf.Clamp(patrolPitch - Input.GetAxis("Mouse Y") * LookSpeed, -60f, 60f);
         }
 
         var move = Vector3.zero;

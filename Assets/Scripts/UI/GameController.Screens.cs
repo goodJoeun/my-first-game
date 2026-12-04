@@ -457,7 +457,7 @@ public partial class GameController
         if (world != null)
         {
             float hx = 40;
-            hx = Ui.Hint(hx, HintY, "우클릭 드래그", "둘러보기");
+            hx = Ui.Hint(hx, HintY, "마우스를 화면 끝으로", "둘러보기");
             hx = Ui.Hint(hx, HintY, "Space", "정면");
             if (arrived && customer && (HasGoods || Delivering)) hx = Ui.Hint(hx, HintY, "Q", "계산대 보기");
             if (arrived && choices != null && choices.Length > 0) hx = Ui.Hint(hx, HintY, choices.Length > 1 ? "1~" + choices.Length : "1", "판단");
@@ -786,47 +786,54 @@ public partial class GameController
     // ---------------------------------------------------------------- 신분증·지폐
 
     // 신분증 카드. 정답을 글로 알려 주지 않는다: 생년월일·사진은 플레이어가 직접 읽고 손님과 비교한다.
+    // 그림이 아니라 실제 플라스틱 카드처럼: 코드로 만든 바탕 무늬, 카드에 인쇄된 사진, 홀로그램, 직인, 코팅 광택 (UI/IdCardArt.cs)
     void DrawIdCard()
     {
-        if (cardPhoto == null) cardPhoto = IdPhoto.Draw(card, IdCards.Glasses(current), current.appearance != null ? current.appearance.sex : null);
-        var r = new Rect(40, 86, 500, 288);
-        Ui.Shadow(r, 20f, new Color(0f, 0f, 0f, 0.6f), 9f);
-        Ui.Box(r, new Color(0.92f, 0.94f, 0.96f), 12f);
-        Ui.Box(new Rect(r.x, r.y, r.width, 12), new Color(0.55f, 0.68f, 0.85f), new Vector4(12f, 12f, 0f, 0f));
-        // 비치는 둥근 무늬와 광택
-        Ui.Circle(new Vector2(r.x + 250, r.y + 152), 74f, new Color(0.35f, 0.5f, 0.75f, 0.08f), 5f);
-        Ui.Circle(new Vector2(r.x + 250, r.y + 152), 54f, new Color(0.35f, 0.5f, 0.75f, 0.06f), 2f);
-        Ui.FadeDown(new Rect(r.x, r.y + 12, r.width, 110), new Color(1f, 1f, 1f, 0.3f));
-        Ui.Outline(r, new Color(0f, 0f, 0f, 0.22f), 1f, 12f);
-
-        var ink = new Color(0.12f, 0.13f, 0.16f);
-        var t18 = Ui.St(18);
-        var t15 = Ui.St(15);
-        bool student = card.type == "학생증";
         string sex = current.appearance != null ? current.appearance.sex : null;
-        Ui.Label(new Rect(r.x + 22, r.y + 20, 300, 34), card.type, Ui.St(24, true), ink);
-        Ui.Label(new Rect(r.x + 22, r.y + 60, 320, 34), card.name, Ui.St(26), ink);
+        if (cardPhoto == null) cardPhoto = IdCardArt.Print(IdPhoto.Draw(card, IdCards.Glasses(current), sex));
+        bool student = card.type == "학생증";
+        var r = new Rect(40, 82, 474, 299);   // 신분증 비율 (85.6 × 54mm). 아래에 스티커가 대화창 이름표에 닿지 않게
+        float k = r.width / 500f;               // 안쪽 배치는 너비 500 기준으로 적고 줄인다
+        System.Func<float, float, float, float, Rect> At = (x, y, w, h) => new Rect(r.x + x * k, r.y + y * k, w * k, h * k);
+        System.Func<int, int> Px = n => Mathf.RoundToInt(n * k);
+        IdCardArt.Card(r, student);
+
+        var ink = new Color(0.09f, 0.10f, 0.13f, 0.94f);
+        var soft = new Color(0.20f, 0.23f, 0.30f, 0.9f);
+        var paper = new Color(0.93f, 0.95f, 0.97f);
+        Ui.Label(At(26, 20, 300, 34), card.type, Ui.St(Px(26), true, TextAnchor.UpperLeft, true, false), ink);
+        string hanja = IdCards.Hanja(card.name);
+        Ui.Label(At(26, 66, 320, 32), card.name + (hanja != null ? "(" + hanja + ")" : ""), Ui.St(Px(23), false, TextAnchor.UpperLeft, true, false), ink);
+        var photo = At(352, 40, 122, 154);
         if (student)
         {
-            Ui.Label(new Rect(r.x + 22, r.y + 102, 320, 28), "생년월일  " + card.birth, t18, ink);
-            Ui.Label(new Rect(r.x + 22, r.y + 136, 320, 50), card.school, t18, ink);
-            Ui.Label(new Rect(r.x + 22, r.y + 244, 320, 26), (card.school ?? "").Split(' ')[0] + "장", t15, ink);
+            Ui.Label(At(26, 106, 320, 26), "생년월일  " + card.birth, Ui.St(Px(18), false, TextAnchor.UpperLeft, false, false), ink);
+            Ui.Label(At(26, 140, 310, 52), card.school, Ui.St(Px(17)), ink);
+            string head = (card.school ?? "").Split(' ')[0] + "장";
+            var hs = Ui.St(Px(17), true, TextAnchor.UpperCenter, true, false);
+            var hr = At(70, 256, 240, 24);
+            Ui.Label(hr, head, hs, ink);
+            float tw = Ui.Width(head, hs);
+            IdCardArt.Seal(new Rect(hr.center.x + tw / 2 - 6 * k, hr.y - 9 * k, 38 * k, 38 * k), "학교", "장인", paper);
         }
         else
         {
-            Ui.Label(new Rect(r.x + 22, r.y + 102, 320, 28), IdCards.Number(card, sex), Ui.St(22), ink);
-            Ui.Label(new Rect(r.x + 22, r.y + 140, 320, 56), card.address, t18, ink);
-            Ui.Label(new Rect(r.x + 22, r.y + 210, 320, 26), card.issued.Replace(".", ". ") + ".", t15, ink);
-            Ui.Label(new Rect(r.x + 22, r.y + 240, 260, 26), "서울특별시 중랑구청장", t15, ink);
-            Ui.Box(new Rect(r.x + 200, r.y + 236, 28, 28), new Color(0.8f, 0.15f, 0.12f, 0.75f), 3f);
+            Ui.Label(At(26, 104, 320, 30), IdCards.Number(card, sex), Ui.St(Px(22), false, TextAnchor.UpperLeft, false, false), ink);
+            Ui.Label(At(26, 144, 306, 48), card.address, Ui.St(Px(16)), soft);
+            Ui.Label(At(70, 228, 240, 22), IdCards.IssuedText(card.issued), Ui.St(Px(16), false, TextAnchor.UpperCenter, true, false), ink);
+            string s1, s2;
+            string issuer = IdCards.Issuer(card, out s1, out s2);
+            var hs = Ui.St(Px(17), true, TextAnchor.UpperCenter, true, false);
+            var hr = At(50, 256, 280, 24);
+            Ui.Label(hr, issuer, hs, ink);
+            float tw = Ui.Width(issuer, hs);
+            IdCardArt.Seal(new Rect(hr.center.x + tw / 2 - 8 * k, hr.y - 9 * k, 40 * k, 40 * k), s1, s2, paper);   // 직인이 '청장' 글자 끝에 걸친다
         }
-
-        var photo = new Rect(r.x + 360, r.y + 40, 112, 140);
-        Ui.Box(new Rect(photo.x - 2, photo.y - 2, photo.width + 4, photo.height + 4), new Color(0.6f, 0.62f, 0.66f));
-        if (Event.current.type == EventType.Repaint) GUI.DrawTexture(Ui.P(photo), cardPhoto);
+        IdCardArt.Photo(photo, cardPhoto);
+        IdCardArt.Finish(r, new Vector2(photo.x + 4 * k, photo.yMax - 8 * k), 44f * k);
 
         // 계산대에 붙은 판매 기준 스티커
-        var sticker = new Rect(r.x, r.yMax + 8, r.width, 30);
+        var sticker = new Rect(r.x, r.yMax + 7, r.width, 28);
         Ui.Shadow(sticker, 6f, new Color(0f, 0f, 0f, 0.4f), 2f);
         Ui.Box(sticker, new Color(0.98f, 0.84f, 0.22f), 3f);
         Ui.Label(new Rect(sticker.x + 12, sticker.y, sticker.width - 24, sticker.height),
@@ -904,7 +911,8 @@ public partial class GameController
         float hx = 40;
         hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, "걷기");
         hx = Ui.Hint(hx, HintY, "Shift", "빨리 걷기");
-        hx = Ui.Hint(hx, HintY, "우클릭 드래그", "둘러보기");
+        hx = Ui.Hint(hx, HintY, "마우스", "둘러보기");
+        hx = Ui.Hint(hx, HintY, "Alt", "커서");
         hx = Ui.Hint(hx, HintY, "E", "바라보는 곳 신고");
         if (!patrolOutside && choresToday.Count > 0) hx = Ui.Hint(hx, HintY, "F", "잡무");
         if (patrolOutside) Ui.Hint(hx, HintY, "F", "손전등");
@@ -957,7 +965,7 @@ public partial class GameController
             float hx = 40;
             hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, "걷기");
             hx = Ui.Hint(hx, HintY, "Shift", "빨리 걷기");
-            hx = Ui.Hint(hx, HintY, "우클릭 드래그", "둘러보기");
+            hx = Ui.Hint(hx, HintY, "마우스", "둘러보기");
             Ui.Hint(hx, HintY, "E", "창고에서 꺼내기");
             return;
         }

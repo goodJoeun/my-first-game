@@ -39,7 +39,7 @@ public partial class GameController
             float hx = 40;
             hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, "걷기");
             hx = Ui.Hint(hx, HintY, "Shift", "빨리 걷기");
-            hx = Ui.Hint(hx, HintY, "우클릭 드래그", "둘러보기");
+            hx = Ui.Hint(hx, HintY, "마우스", "둘러보기");
             Ui.Hint(hx, HintY, "Esc", "건너뛰기");
         }
 

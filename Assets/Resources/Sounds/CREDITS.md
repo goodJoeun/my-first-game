@@ -21,6 +21,8 @@
 
 위장한 괴물은 같은 NPC 라 같은 소리가 난다. 소리가 없는 것은 `no_footsteps` 뿐이다 (R08).
 
+걸음 조각에 음높이가 계속 남는 것(구두 밑창의 삑 소리, 마루의 웅 소리)은 사람 목소리처럼 들려서 `sounds.py` 의 `tonal` 이 빼고 다음 조각을 쓴다 (2026-12-04, 만취 손님 발소리 사이에 '에' 하는 소리가 섞이던 것).
+
 ## 매장
 
 chime(문 종) ring·payphone_ring(전화벨) alarm(비상벨) beep(바코드) fridge_hum·fridge_door(냉장고) neon_buzz(형광등) vent(환풍기) outside_ambience(밤거리)

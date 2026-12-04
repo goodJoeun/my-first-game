@@ -151,8 +151,12 @@ def build(fid):
     moved = np.linalg.norm(Q - P, axis=1); mm = smooth(F, (moved > .0015).astype(float), 3); mm = np.clip(mm, 0, 1) * (np.linalg.norm(P - eye, axis=1) > .07) * (handw < .1); Q = smooth(F, Q, 4, mm * .8); Q = smooth(F, Q, 2, mm * .4)
     # 목은 다시 제 둘레로 (부드럽게 하며 줄어든 만큼)
     d2x, d2z = rel(Q); r2 = np.hypot(d2x, d2z) + 1e-6; R2 = r2 + (prof - r2) * sure * .8; Q[:, 0] = ax[0] + d2x * R2 / r2; Q[:, 2] = cz(Q[:, 1]) + d2z * R2 / r2
-    # ------------------------------------------------------------ 8) 어깨선: 목 옆에서 어깨 끝까지 비탈, 둥근 어깨 끝 (shoulders.py)
-    armw = sum(vw[:, i] for n_, i in bi.items() if "Arm" in n_); Q0 = Q.copy(); Q = shoulders.warp(Q, J, cy, J["Chest"][0], hw, handw, armw, fem, nh, slog, J["Neck"][0])
+    # ------------------------------------------------------------ 8) 어깨뼈대를 올린다 (shoulders.lift): 어깨 관절이 낮아 어깨가 처지고 목이 길어 보였다
+    up = .026 if fem else .030; L = np.clip(smooth(F, shoulders.lift(Q, J, cy, J["Chest"][0], hw, vw, bi, nh, up), 6), 0, up) * (handw < .1); Q[:, 1] += L
+    for i, (n_, pa, q_) in enumerate(c.bones):
+        if n_.startswith("UpperArm_"): q2 = q_ + np.array([0, up, 0]); c.bones[i] = (n_, pa, q2); J[n_] = q2
+    #    어깨선: 목 옆에서 어깨 끝까지 비탈, 둥근 어깨 끝 (shoulders.py)
+    armw =sum(vw[:, i] for n_, i in bi.items() if "Arm" in n_); Q0 = Q.copy(); Q = shoulders.warp(Q, J, cy, J["Chest"][0], hw, handw, armw, fem, nh, slog, J["Neck"][0])
     ms = np.clip(smooth(F, sm(np.linalg.norm(Q - Q0, axis=1), .002, .010), 3), 0, 1) * (hw < .4) * (handw < .1); Q = smooth(F, Q, 3, ms * .6)
     N1 = npr.normals(Q, F); N1 *= np.where((N1 * N0).sum(1).mean() < 0, -1, 1); ch_ = smooth(F, (np.linalg.norm(Q - P, axis=1) > .0006).astype(float), 2)[:, None]; Nw = N0 * (1 - np.clip(ch_ * 1.5, 0, 1)) + N1 * np.clip(ch_ * 1.5, 0, 1); Nw = np.where(ch_ > 0, smooth(F, Nw, 2, np.clip(ch_[:, 0] * 2, 0, 1)), Nw); Nw /= np.linalg.norm(Nw, axis=1, keepdims=True) + 1e-9
     nQ, nN = Q[inv], Nw[inv]; nN = np.where(ch_[inv] > .01, nN, c.N)

@@ -3,7 +3,7 @@
 import os, sys, json
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import butter, sosfilt, stft, istft, resample_poly
+from scipy.signal import butter, sosfilt, stft, istft, resample_poly, spectrogram
 from math import gcd
 R = 44100; HERE = "D:/sdgen/sounds/"
 
@@ -42,14 +42,22 @@ def steps(x, mingap=.22, thr=.22):
     return out
 
 
+def tonal(y):
+    """걸음 조각에 음높이가 있는 소리(구두 밑창의 삑, 마루의 웅)가 계속 남아 있는가. 사람 목소리처럼 들린다.
+    (가장 튀어나온 주파수가 이웃보다 몇 배 큰가, 소리가 나는 동안 그 주파수가 계속 있는가)"""
+    f, t, S = spectrogram(y, R, nperseg=2048, noverlap=1536); e = S.sum(0); S = S[:, e > .15 * e.max()]
+    b = (f > 250) & (f < 3500); sp = S[b].mean(1); loc = np.array([np.median(sp[max(0, i - 10):i + 10]) for i in range(len(sp))]); pk = sp / (loc + 1e-12)
+    i = np.argmax(pk); return pk[i] > 25 and (S[b][i] / (S[b].max(0) + 1e-12) > .3).mean() > .8
+
+
 def cut(x, want, length, pre=.004, thr=.22, mingap=.22):
-    """소리가 고르고 다음 걸음과 떨어진 것부터 want 개"""
+    """소리가 고르고 다음 걸음과 떨어진 것부터 want 개. 음높이가 남는 조각(tonal)은 뺀다"""
     st = steps(x, mingap, thr); e = env(x); med = np.median([s[2] for s in st]) if st else 0; c = []
     for k, (s, p, a) in enumerate(st):
         nxt = st[k + 1][0] if k + 1 < len(st) else len(x); room = min(length, (nxt - s) / R - .02)
         if room < length * .6 or s + int(length * R) > len(x): continue
         tail = e[min(p + int(room * .9 * R), len(e) - 1)] / a; c.append((abs(np.log(a / med)) + tail * 2, s, room))
-    c.sort(); r = []
+    c.sort(); c = [q for q in c if not tonal(x[max(0, q[1] - int(pre * R)):q[1] + int(q[2] * R)])]; r = []
     for _, s, room in sorted(c[:want], key=lambda q: q[1]):
         y = x[max(0, s - int(pre * R)):s + int(room * R)].copy(); n = min(len(y), int(.05 * R)); y[-n:] *= np.linspace(1, 0, n) ** 1.5; m = int(.0015 * R); y[:m] *= np.linspace(0, 1, m); r.append(y)
     return r, len(st)

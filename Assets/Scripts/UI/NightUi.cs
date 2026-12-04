@@ -51,9 +51,14 @@ public static class Ui
         Interactive = true;
     }
 
+    // 마우스가 버튼·패널 위에 있다 (지난 화면 그리기 기준). 계산대 시점은 이때 화면 가장자리로 돌지 않는다.
+    public static bool PointerOnUi;
+    static bool pointerNow;
+    static void MarkPointer(Rect r) { if (Repaint && P(r).Contains(Event.current.mousePosition)) pointerNow = true; }
+
     public static void End()
     {
-        if (Event.current.type == EventType.Repaint) { hotLast = hotNow; hotNow = 0; }
+        if (Event.current.type == EventType.Repaint) { hotLast = hotNow; hotNow = 0; PointerOnUi = pointerNow; pointerNow = false; }
         GUI.color = Color.white;
         GUI.backgroundColor = Color.white;
         GUI.enabled = true;
@@ -449,6 +454,32 @@ public static class Ui
         GUI.color = old;
     }
 
+    // 그림 한 장 (둥근 모서리 가능). GUI.color(나타나기 효과)를 따른다.
+    public static void Image(Rect r, Texture t, Color c, float radius = 0f)
+    {
+        if (!Repaint || t == null || c.a <= 0f) return;
+        GUI.DrawTexture(P(r), t, ScaleMode.StretchToFill, true, 0f, Tint(c), Vector4.zero, Vector4.one * (radius * S));
+    }
+
+    // 그림의 일부(uv, 아래가 0)를 r 에 늘여 그린다
+    public static void ImageUV(Rect r, Texture t, Rect uv, Color c, float radius = 0f)
+    {
+        if (!Repaint || t == null || c.a <= 0f) return;
+        var old = GUI.color;
+        GUI.color = Tint(c);
+        if (radius <= 0f) GUI.DrawTextureWithTexCoords(P(r), t, uv, true);
+        else
+        {
+            // 둥근 모서리가 필요하면 잘라 그린 창 안에 그림 전체를 옮겨 그린다
+            var p = P(r);
+            GUI.BeginClip(p);
+            var full = new Rect(-uv.x / uv.width * p.width, -(1f - uv.yMax) / uv.height * p.height, p.width / uv.width, p.height / uv.height);
+            GUI.DrawTexture(full, t, ScaleMode.StretchToFill, true);
+            GUI.EndClip();
+        }
+        GUI.color = old;
+    }
+
     // 위가 진하고 아래로 옅어지는 띠
     public static void FadeDown(Rect r, Color c) { if (Repaint) Tex(P(r), fadeVTex, c); }
 
@@ -513,6 +544,7 @@ public static class Ui
     // 3D 화면 위에 얹는 어두운 반투명 판
     public static void Panel(Rect r, float radius = 8f)
     {
+        MarkPointer(r);
         Shadow(r, 16f, new Color(0f, 0f, 0f, 0.45f), 6f);
         Box(r, PanelFill, radius);
         if (Repaint)   // 위쪽에서 비치는 옅은 빛
@@ -629,6 +661,7 @@ public static class Ui
         bool over = Over(r);
         int id = Id(text, r);
         float h = Ease(id, over);
+        MarkPointer(r);
         if (Repaint)
         {
             if (over) { hotNow = id; if (hotLast != id) HoverSound(); }

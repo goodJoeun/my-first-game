@@ -52,6 +52,11 @@ public partial class StoreWorld
     // 수칙 노트를 보는 동안에는 걷지 않는다.
     public void SetPatrolInput(bool on) { patrolInput = on; }
 
+    // 걸어 다니는 동안(순찰·창고 심부름·출근길)은 마우스를 움직이기만 해도 고개가 돈다 (커서는 GameController 가 숨긴다).
+    public bool MouseLook;
+    const float LookSpeed = 2.4f;
+    public bool FreeWalking { get { return patrolInput && (patrolling || (commuteStage == CommuteStage.Walk && !CommuteAuto && !commuteLookLock)); } }
+
     // Awake 에서 부른다: 매장 도형에 충돌체를 붙여 걸어 다닐 수 있게 하고, 이상현상에 쓸 물체를 찾아 둔다.
     void SetupWalkable()
     {
@@ -229,10 +234,10 @@ public partial class StoreWorld
     {
         if (!patrolling || walker == null || !walker.enabled) return;
         var t = walker.transform;
-        if (patrolInput && Input.GetMouseButton(1))
+        if (patrolInput && (MouseLook || Input.GetMouseButton(1)))
         {
-            patrolYaw += Input.GetAxis("Mouse X") * 3f;
-            patrolPitch = Mathf.Clamp(patrolPitch - Input.GetAxis("Mouse Y") * 3f, -60f, 60f);
+            patrolYaw += Input.GetAxis("Mouse X") * LookSpeed;
+            patrolPitch = Mathf.Clamp(patrolPitch - Input.GetAxis("Mouse Y") * LookSpeed, -60f, 60f);
         }
         t.rotation = Quaternion.Euler(patrolPitch, patrolYaw, 0);
 

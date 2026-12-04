@@ -75,7 +75,7 @@ public static class IdPhoto
     // 그 사진에 신분증의 점·흉터(card.marks)와 안경을 그려 넣는다. 사진이 없으면 null.
     // 단서 자리는 Faces/faces.json 의 눈 좌표(0~1, 사진 왼쪽 위 기준)에서 눈 사이 거리로 어림한다.
     // 사진 파일은 점·흉터 없이 만들어 둔다. 손님마다 이벤트마다 단서가 달라서다.
-    const int PW = 224, PH = 280;
+    const int PW = 336, PH = 420;   // 카드에서 1080p 로 봐도 또렷하게
 
     // glasses: 사진에 이미 안경을 쓰고 있다 (덧그리지 않는다)
     [System.Serializable] class FaceSpot { public string id; public float[] right_eye; public float[] left_eye; public bool glasses; }
