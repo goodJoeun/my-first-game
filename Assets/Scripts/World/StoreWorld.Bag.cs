@@ -31,7 +31,8 @@ public partial class StoreWorld
     }
 
     // 쥐는 손잡이의 자리 (봉투 공간). side: 손님의 오른쪽 손잡이면 +1
-    static Vector3 BagGrip(Bag b, float side) { return new Vector3(side * Mathf.Lerp(BagW * 0.40f, 0.012f, b.gather), 0f, 0f); }
+    // 계산대에서는 손잡이 고리에 손을 넣어 꼭대기보다 조금 아래를 잡고, 들고 갈 때는 두 손잡이의 꼭대기를 모아 쥔다.
+    static Vector3 BagGrip(Bag b, float side) { return new Vector3(side * Mathf.Lerp(BagW * 0.40f, 0.012f, b.gather), Mathf.Lerp(-0.05f, 0f, b.gather), 0f); }
 
     // 계산대의 물건을 봉투에 담아 든다 (TakeBack 에서)
     IEnumerator BagUp(GameObject c, ProceduralWalk w, List<Goods> goods, Habit habit)
@@ -43,7 +44,11 @@ public partial class StoreWorld
         var right = Vector3.ProjectOnPlane(c.transform.right, up).normalized;
         var ahead = Vector3.ProjectOnPlane(c.transform.forward, up).normalized;   // 손님이 보는 쪽 (계산대 안쪽)
 
-        // 물건들 옆, 봉투를 잡을 손 쪽에 세운다. 앞뒤는 손님 쪽 첫 줄에 맞춘다.
+        // 계산대에 반 걸음 다가선다 (봉투를 잡은 팔이 쭉 뻗지 않게)
+        yield return Walk(c.transform, c.transform.position + ahead * (0.14f * k), 0.7f, false);
+        if (c == null) yield break;
+
+        // 물건들 옆, 봉투를 잡을 손 쪽, 계산대 앞 모서리 가까이에 세운다
         float lo = float.MaxValue, hi = float.MinValue, near = float.MaxValue, floorY = float.MaxValue;
         foreach (var g in goods)
         {
@@ -53,9 +58,11 @@ public partial class StoreWorld
             near = Mathf.Min(near, Vector3.Dot(g.t.position, ahead));
             floorY = Mathf.Min(floorY, g.t.position.y);
         }
-        var first = goods[0].t.position;
-        var spot = first + right * ((side > 0f ? hi : lo) + side * (BagW * 0.5f + 0.05f) - Vector3.Dot(first, right))
-                         + ahead * (near - Vector3.Dot(first, ahead));
+        float me = Vector3.Dot(c.transform.position, right);
+        float across = (side > 0f ? hi : lo) + side * (BagW * 0.5f + 0.04f);
+        across = me + Mathf.Clamp(across - me, -0.34f * k, 0.34f * k);
+        float depth = itemsAnchor != null ? Vector3.Dot(itemsAnchor.TransformPoint(new Vector3(0f, 0f, 0.255f)), ahead) : near - 0.10f;
+        var spot = right * across + ahead * depth;
         spot.y = floorY;
         var flat = Quaternion.LookRotation(Vector3.Cross(right, up), up);   // 너비가 손님의 좌우로, 입구가 위로
         var stand = spot + up * (BagLoop + BagH);
@@ -105,7 +112,7 @@ public partial class StoreWorld
             w.Grip(main, g.t, g.h, g.r, Quaternion.identity);
             var mouth = bag.t.TransformPoint(new Vector3(0f, -BagLoop, 0f));
             w.lookAt = mouth;
-            yield return Reach(w, main, mouth + up * (g.h * 0.5f + 0.11f), 0.34f / habit.tempo, 0.07f);   // 손잡이를 넘어
+            yield return Reach(w, main, mouth + up * (g.h * 0.5f + 0.05f), 0.32f / habit.tempo, 0.07f);   // 입구 위로
             if (c == null || bag.t == null) break;
             yield return Reach(w, main, mouth + up * (g.h * 0.5f - 0.07f), 0.22f / habit.tempo, 0.05f);   // 입구 안으로
             if (c == null || bag.t == null) break;
@@ -127,8 +134,8 @@ public partial class StoreWorld
         bag.gatherWant = 1f;
         var gripStart = bag.t.TransformPoint(BagGrip(bag, side));
         var carry = Quaternion.LookRotation(Vector3.Cross(ahead, up), up);   // 너비가 몸의 앞뒤로 (넓은 면이 다리를 본다)
-        var to = c.transform.position + right * (side * 0.20f * k) + ahead * (0.30f * k);
-        to.y = floorY + BagLoop + BagH + 0.07f;
+        var to = c.transform.position + right * (side * 0.20f * k) + ahead * (0.14f * k);
+        to.y = floorY + BagLoop + BagH + 0.05f;
         PlayAt(Rustle(3), gripStart, 0.45f);
         for (float s = 0f; s < 0.5f; s += Time.deltaTime)
         {

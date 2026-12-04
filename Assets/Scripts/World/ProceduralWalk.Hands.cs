@@ -45,6 +45,7 @@ public partial class ProceduralWalk
         public Transform hang;                // 손잡이를 쥐고 늘어뜨린 것 (봉투): 원점이 손잡이
         public float hangLen, hangClear;      // 손잡이에서 무게중심까지, 몸 가운데에서 떨어져야 하는 거리
         public Vector3 hangTip, hangPrev;     // 무게중심 (세계 좌표, 흔들림)
+        public Vector3 hangPivot;             // 지난 프레임의 손잡이 자리
         public bool hangSet;
         public float clench;                  // 빈손이어도 이만큼 쥔다 (봉투 손잡이를 잡고 있을 때)
     }
@@ -410,10 +411,14 @@ public partial class ProceduralWalk
         if (!h.hangSet)
         {
             h.hangTip = h.hangPrev = pivot - h.hang.up * h.hangLen;
+            h.hangPivot = pivot;
             h.hangSet = true;
         }
         dt = Mathf.Clamp(dt, 0f, 0.05f);
-        var move = (h.hangTip - h.hangPrev) * Mathf.Exp(-dt * 3.4f);
+        // 손을 따라 움직이는 만큼은 그대로 두고, 손에 대해 흔들리는 것만 잦아든다 (걸어도 뒤로 끌리지 않는다)
+        var carried = pivot - h.hangPivot;
+        h.hangPivot = pivot;
+        var move = carried + (h.hangTip - h.hangPrev - carried) * Mathf.Exp(-dt * 3.4f);
         h.hangPrev = h.hangTip;
         h.hangTip += move + Vector3.down * (9.81f * dt * dt);
         h.hangTip = pivot + (h.hangTip - pivot).normalized * h.hangLen;
