@@ -13,6 +13,10 @@ public static class CharacterModels
     const string Dir = "Characters/";
     static readonly Dictionary<string, GameObject> templates = new Dictionary<string, GameObject>();
 
+    // 안경테 (StoreWorld.Faces.cs): 1.7m 성인 기준 FaceAnchor 좌표(m). 렌즈 높이, 코 옆 안쪽 끝, 코 쪽 아래 모서리를 깎는 길이,
+    // 얼굴이 납작할 때 테 자리(눈 앞면 0.096 보다 5mm 앞), 코걸이 높이
+    public const float LensH = 0.031f, LensInner = 0.009f, LensCut = 0.010f, LensZ = 0.101f, BridgeY = 0.006f;
+
     // 얼굴 ID 의 본보기 (없으면 null). baseMaterial 은 복제해 텍스처를 입힌다.
     public static GameObject Template(string face, Material baseMaterial)
     {
@@ -142,7 +146,7 @@ public static class CharacterModels
             var mid = (le + re) / 2;
             var anchor = new GameObject("FaceAnchor").transform;
             anchor.SetParent(head, false);
-            // 안경테가 FaceAnchor 앞 0.108k 에 걸린다 → 눈보다 1.2cm 앞
+            // 눈 앞면이 FaceAnchor 앞 0.096k. 안경테는 LensIn/LensOut 이 잡은 깊이에 걸린다
             anchor.position = new Vector3(mid.x, mid.y, mid.z - 0.096f * k);
             anchor.localScale = Vector3.one * k;
             foreach (var s in spots)
@@ -151,6 +155,42 @@ public static class CharacterModels
                 var spot = new GameObject(s.Key).transform;
                 spot.SetParent(head, false);
                 spot.position = s.Value + Vector3.forward * 0.002f;
+            }
+            // 안경다리가 걸치는 머리 옆면: 눈높이에서 눈꼬리 뒤(관자놀이)와 귀 위. 안경테 너비와 다리를 머리에 맞춘다 (StoreWorld.Faces.cs)
+            for (int s = -1; s <= 1; s += 2)
+            {
+                float zt = mid.z - 0.03f * k, ze = mid.z - 0.095f * k, xt = 0f, xe = 0f;
+                for (int i = 0; i < nv; i++)
+                {
+                    var p = pos[i];
+                    if (Mathf.Abs(p.y - mid.y) > 0.012f * k) continue;
+                    float sx = (p.x - mid.x) * s;
+                    if (sx <= 0f) continue;
+                    if (Mathf.Abs(p.z - zt) < 0.008f * k) xt = Mathf.Max(xt, sx);
+                    if (Mathf.Abs(p.z - ze) < 0.010f * k) xe = Mathf.Max(xe, sx);
+                }
+                string side = s < 0 ? "_L" : "_R";
+                if (xt > 0.05f * k && xt < 0.11f * k)
+                {
+                    var g = new GameObject("Temple" + side).transform;
+                    g.SetParent(head, false);
+                    g.position = new Vector3(mid.x + s * xt, mid.y, zt);
+                }
+                if (xe > 0.05f * k && xe < 0.12f * k)
+                {
+                    var g = new GameObject("EarTop" + side).transform;
+                    g.SetParent(head, false);
+                    g.position = new Vector3(mid.x + s * xe, mid.y - 0.006f * k, ze);
+                }
+                // 렌즈 자리: 테 바깥 끝(관자놀이보다 조금 안쪽)과, 테가 콧대·눈 밑 살에 묻히지 않을 앞뒤 깊이 (코 옆과 바깥 끝 따로 → 얼굴을 감싸는 테)
+                float outer = Mathf.Clamp((xt > 0.05f * k && xt < 0.11f * k ? xt / k : 0.072f) - 0.007f, 0.054f, 0.068f), zi, zo;
+                LensDepth(pos, hairy, mid, k, s, outer, out zi, out zo);
+                var lin = new GameObject("LensIn" + side).transform;
+                lin.SetParent(head, false);
+                lin.position = new Vector3(mid.x + s * LensInner * k, mid.y, mid.z + (zi - 0.096f) * k);
+                var lout = new GameObject("LensOut" + side).transform;
+                lout.SetParent(head, false);
+                lout.position = new Vector3(mid.x + s * outer * k, mid.y, mid.z + (zo - 0.096f) * k);
             }
         }
         if (IdPhoto.PaintedGlasses(face))
@@ -231,6 +271,32 @@ public static class CharacterModels
                 c.weights[i] = new BoneWeight { boneIndex0 = bi[i * 4], boneIndex1 = bi[i * 4 + 1], boneIndex2 = bi[i * 4 + 2], weight0 = r.ReadSingle(), weight1 = r.ReadSingle(), weight2 = r.ReadSingle(), weight3 = r.ReadSingle() };
             return c;
         }
+    }
+
+    // 안경 한쪽 렌즈 자리에서 얼굴 살이 테보다 앞으로 나오지 않게 하는 테의 깊이 (FaceAnchor 좌표, 1.7m 기준).
+    // zi 는 코 옆(LensInner), zo 는 바깥 끝(outer) 깊이이고 그 사이는 곧게 잇는다. 렌즈 네모(코 쪽 아래 모서리는 깎음)와 코걸이 자리를 본다.
+    static void LensDepth(Vector3[] pos, byte[] hairy, Vector3 mid, float k, int s, float outer, out float zi, out float zo)
+    {
+        const float clear = 0.003f;   // 테 굵기 반 + 1.5mm
+        zi = zo = LensZ;
+        var need = new List<Vector2>();   // (안쪽 0 ~ 바깥 1, 필요한 깊이)
+        for (int i = 0; i < pos.Length; i++)
+        {
+            if (hairy != null && hairy[i] > 0) continue;   // 앞머리는 테 앞으로 내려온다
+            var q = (pos[i] - mid) / k;
+            float sx = q.x * s, dy = q.y, z = q.z + 0.096f + clear;
+            if (z <= LensZ) continue;
+            bool lens = sx >= LensInner - 0.0025f && sx <= outer + 0.002f && Mathf.Abs(dy) <= LensH / 2 + 0.002f
+                        && (sx - LensInner) + (dy + LensH / 2) >= LensCut - 0.001f;
+            bool bridge = sx >= -0.001f && sx < LensInner - 0.0025f && Mathf.Abs(dy - BridgeY) <= 0.003f;
+            if (!lens && !bridge) continue;
+            float u = Mathf.Clamp01((sx - LensInner) / (outer - LensInner));
+            need.Add(new Vector2(u, z));
+            if (u <= 0.5f) zi = Mathf.Max(zi, z); else zo = Mathf.Max(zo, z);
+        }
+        float extra = 0f;
+        foreach (var n in need) extra = Mathf.Max(extra, n.y - Mathf.Lerp(zi, zo, n.x));
+        zi += extra; zo += extra;
     }
 
     const int Shells = 9;

@@ -57,23 +57,56 @@ public partial class StoreWorld
 
         var own = FindDeep(model, "Glasses");
         if (own != null) own.gameObject.SetActive(glasses);
-        else if (glasses) AddGlassesFrame(frame ?? FaceFrame(model, bounds));
+        else if (glasses) AddGlassesFrame(model, frame ?? FaceFrame(model, bounds));
     }
 
-    // 안경테. 렌즈 자리는 비워 눈이 보이게 한다. frame 의 크기가 키에 맞춰져 있어 m 는 1.7m 성인 기준이다.
-    void AddGlassesFrame(Transform frame)
+    // 안경테. 렌즈 자리는 비워 눈이 보이게 한다. frame 은 FaceAnchor 크기라 m 는 1.7m 성인 기준이다 (눈 앞면이 z 0.096).
+    // 모델이 머리 옆면 자리(Temple_L/R, EarTop_L/R)와 렌즈 자리(LensIn/LensOut_L/R, CharacterModels)를 주면
+    // 테 너비와 앞뒤 깊이를 얼굴에 맞추고(콧대 옆은 앞으로, 바깥 끝은 뒤로 감싼다), 다리가 관자놀이를 지나 귀 위에 걸친다.
+    // 없으면 보통 어른 머리로 어림한다. 테는 눈썹 높이.
+    void AddGlassesFrame(Transform model, Transform frame)
     {
         var c = new Color(0.08f, 0.08f, 0.09f);
-        const float w = 0.05f, h = 0.032f, t = 0.003f, z = 0.108f;
-        foreach (float x in new[] { -0.032f, 0.032f })
+        const float h = CharacterModels.LensH, t = 0.003f, inner = CharacterModels.LensInner, cut = CharacterModels.LensCut;
+        var bridge = new Vector3[2];
+        foreach (int s in new[] { -1, 1 })
         {
-            Part(PrimitiveType.Cube, frame, new Vector3(x, h / 2, z), new Vector3(w, t, t), customerMaterial, c);
-            Part(PrimitiveType.Cube, frame, new Vector3(x, -h / 2, z), new Vector3(w, t, t), customerMaterial, c);
-            Part(PrimitiveType.Cube, frame, new Vector3(x - w / 2, 0, z), new Vector3(t, h, t), customerMaterial, c);
-            Part(PrimitiveType.Cube, frame, new Vector3(x + w / 2, 0, z), new Vector3(t, h, t), customerMaterial, c);
-            Part(PrimitiveType.Cube, frame, new Vector3(x + Mathf.Sign(x) * w / 2, 0.006f, z - 0.05f), new Vector3(t, t, 0.1f), customerMaterial, c);   // 다리
+            string side = s < 0 ? "_L" : "_R";
+            var tp = FindDeep(model, "Temple" + side);
+            var ep = FindDeep(model, "EarTop" + side);
+            var li = FindDeep(model, "LensIn" + side);
+            var lo = FindDeep(model, "LensOut" + side);
+            var temple = tp != null ? frame.InverseTransformPoint(tp.position) : new Vector3(s * 0.072f, 0f, 0.066f);
+            var ear = ep != null ? frame.InverseTransformPoint(ep.position) : new Vector3(s * 0.080f, -0.006f, 0.001f);
+            // 테의 바깥 끝: 관자놀이보다 조금 안쪽 (테가 얼굴보다 좁으면 다리가 뺨을 뚫고 들어가 테만 떠 보인다)
+            float outer = lo != null ? Mathf.Abs(frame.InverseTransformPoint(lo.position).x) : Mathf.Clamp(Mathf.Abs(temple.x) - 0.007f, 0.054f, 0.068f);
+            float zi = li != null ? frame.InverseTransformPoint(li.position).z : CharacterModels.LensZ;
+            float zo = lo != null ? frame.InverseTransformPoint(lo.position).z : CharacterModels.LensZ;
+            System.Func<float, float, Vector3> at = (x, y) => new Vector3(s * x, y, Mathf.Lerp(zi, zo, (x - inner) / (outer - inner)));
+            // 렌즈 테: 코 쪽 아래 모서리는 비스듬히 깎아 콧대 옆을 비켜 간다
+            var rim = new[] { at(inner, h / 2), at(outer, h / 2), at(outer, -h / 2), at(inner + cut, -h / 2), at(inner, -h / 2 + cut) };
+            for (int i = 0; i < rim.Length; i++) Bar(frame, rim[i], rim[(i + 1) % rim.Length], t, c);
+            bridge[s < 0 ? 0 : 1] = at(inner, CharacterModels.BridgeY);
+            // 다리: 테 끝의 경첩에서 관자놀이 옆을 지나 귀 위로 (머리 면에서 1.5mm 떨어져)
+            var end = at(outer, 0.008f);
+            var hinge = end - new Vector3(0, 0, 0.008f);
+            var by = new Vector3(s * Mathf.Max(Mathf.Abs(temple.x) + 0.0015f, outer), 0.006f, temple.z);
+            // 귀 위 끝: 귀가 바깥으로 벌어져 있어도 다리는 귀가 머리에 붙은 자리에 걸친다 (앞에서 날개처럼 벌어져 보이지 않게)
+            var tip = new Vector3(s * Mathf.Clamp(Mathf.Abs(ear.x) + 0.0015f, Mathf.Abs(by.x), Mathf.Abs(by.x) + 0.008f), ear.y, ear.z);
+            Bar(frame, end, hinge, t, c);
+            Bar(frame, hinge, by, t, c);
+            Bar(frame, by, tip, t, c);
         }
-        Part(PrimitiveType.Cube, frame, new Vector3(0, 0.006f, z), new Vector3(0.014f, t, t), customerMaterial, c);   // 코걸이
+        Bar(frame, bridge[0], bridge[1], t, c);   // 코걸이
+    }
+
+    // a 에서 b 까지 굵기 t 인 막대 (frame 의 좌표)
+    void Bar(Transform frame, Vector3 a, Vector3 b, float t, Color c)
+    {
+        var d = b - a;
+        if (d.sqrMagnitude < 1e-8f) return;
+        var bar = Part(PrimitiveType.Cube, frame, (a + b) / 2f, new Vector3(t, t, d.magnitude + t), customerMaterial, c);
+        bar.transform.localRotation = Quaternion.LookRotation(d);
     }
 
     // 단서를 붙일 틀: FaceAnchor(없으면 머리 뼈) 밑에서 함께 움직이고, 크기는 키에 맞춘다.
@@ -86,7 +119,10 @@ public partial class StoreWorld
         var f = new GameObject("FaceMarks").transform;
         f.SetParent(anchor != null ? anchor : head != null ? head : model, false);
         f.SetPositionAndRotation(pos, rot);
-        SetWorldScale(f, Vector3.one * (bounds.size.y / AdultHeight));
+        // FaceAnchor 는 이미 머리 크기에 맞춰져 있다. 렌더러 경계(bounds)는 팔·머리카락이 화면 밖에서 잘리지 않게
+        // 크게 잡혀 있어(CharacterModels) 키로 쓰면 안경이 20% 넘게 커지고 얼굴에서 떠 버린다.
+        if (anchor != null) f.localScale = Vector3.one;
+        else SetWorldScale(f, Vector3.one * (bounds.size.y / AdultHeight));
         return f;
     }
 
