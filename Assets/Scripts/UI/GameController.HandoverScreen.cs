@@ -92,16 +92,24 @@ public partial class GameController
         Ui.Box(aside, new Color(1f, 1f, 1f, 0.03f), 5f);
         Ui.Label(new Rect(aside.x + 10, aside.y, 70, aside.height), "빼 둔 돈", Ui.St(12, true, TextAnchor.MiddleLeft, false, false), Ui.Dim);
         float ax = aside.x + 76f;
-        int asideN = 0;
+        var asideBills = new List<HandoverBill>();
         for (int t = 0; t < 4; t++)
-            foreach (var b in trayBills[t])
-            {
-                if (!b.aside) continue;
-                asideN++;
-                var br = BillRect(ax, aside.y + 4f, b);
-                DrawTrayBill(br, b, live && HitBill(br, b, e));
-                ax += br.width + 6f;
-            }
+            foreach (var b in trayBills[t]) if (b.aside) asideBills.Add(b);
+        int asideN = asideBills.Count;
+        // 많이 빼 두면 칸을 벗어나지 않게 겹쳐 놓는다 (금고 칸과 같은 방식)
+        float asideStep = asideN > 1 ? Mathf.Min(60f, (aside.xMax - 8f - ax - 58f) / (asideN - 1)) : 0f;
+        HandoverBill asideHit = null;
+        for (int k = 0; k < asideN; k++)
+        {
+            var br = BillRect(ax + k * asideStep, aside.y + 4f, asideBills[k]);
+            // 눌리는 곳: 다음 지폐에 가려지지 않은 왼쪽 띠 (마지막 장은 전체)
+            var hr = k < asideN - 1 ? new Rect(br.x, br.y, Mathf.Min(asideStep, br.width), br.height) : br;
+            bool over = live && asideHit == null && Ui.Over(hr);
+            DrawTrayBill(br, asideBills[k], false);
+            if (over) asideHit = asideBills[k];
+            if (over && e.type == EventType.Repaint) Ui.Outline(new Rect(hr.x - 1, br.y - 2, hr.width + 2, br.height + 4), Ui.Accent, 1.5f, 2f);
+        }
+        if (asideHit != null && e.type == EventType.MouseDown && e.button == 0) { e.Use(); ToggleBill(asideHit); }
         if (asideN == 0) Ui.Label(new Rect(ax, aside.y, 120, aside.height), "없음", Ui.St(12, false, TextAnchor.MiddleLeft, false, false), Ui.Mute);
         ry += 40f;
 
@@ -236,13 +244,6 @@ public partial class GameController
     static Rect BillRect(float x, float y, HandoverBill b)
     {
         return b.old ? new Rect(x, y - 1.5f, 58f, 29f) : new Rect(x, y, 54f, 26f);
-    }
-
-    bool HitBill(Rect br, HandoverBill b, Event e)
-    {
-        if (!Ui.Over(br)) return false;
-        if (e.type == EventType.MouseDown && e.button == 0) { e.Use(); ToggleBill(b); }
-        return true;
     }
 
     static void DrawTrayBill(Rect r, HandoverBill b, bool over)
