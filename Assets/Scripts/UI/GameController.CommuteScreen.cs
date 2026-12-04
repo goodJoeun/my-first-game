@@ -77,7 +77,7 @@ public partial class GameController
             Ui.Label(new Rect(panel.x + 22, y, tw, h + 2), s, st, p.Key ? Ui.Dim : who != null ? Ui.Text : Ui.A(Ui.Text, 0.9f));
             y += h + 6f;
         }
-        if (next != null && Ui.TypedDone(new string('·', total), since)) Ui.Hint(panel.xMax - 160f, panel.yMax + 10f, "Enter", next);
+        if (next != null && Ui.TypedDone(new string('·', total), since)) Ui.Hint(panel.xMax - 200f, panel.yMax + 10f, "Enter · 클릭", next);
     }
 
     // CommuteSpeech 의 글자가 다 나왔는가

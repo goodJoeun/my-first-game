@@ -87,7 +87,37 @@ public partial class GameController
             if (notesOpen) DrawNotes(W, H);
             else { DrawNotesButton(W); DrawPhoneButton(W); }
         }
+        HandleTalkClick();
         Ui.End();
+    }
+
+    // 대화는 화면을 눌러도 넘어간다 (Enter 와 같다). 버튼·스크롤바가 먼저 가져간 클릭은 여기까지 오지 않는다.
+    void HandleTalkClick()
+    {
+        var e = Event.current;
+        if (e.type != EventType.MouseDown || e.button != 0 || notesOpen) return;
+        if (phoneOpen)   // 폰 바깥을 누르면 닫힌다 (Esc·P 와 같다)
+        {
+            var v = new Vector2(e.mousePosition.x / Ui.S, e.mousePosition.y / Ui.S);
+            if (phoneRect.width > 0 && !phoneRect.Contains(v)) { phoneOpen = false; Ui.Click(); e.Use(); }
+            return;
+        }
+        switch (phase)
+        {
+            case Phase.Briefing:
+                if (!SeniorTalking) return;
+                SeniorEnter(); break;
+            case Phase.Commute:
+                if (CommuteLineNow() == null && world.Commute != StoreWorld.CommuteStage.Arrived) return;
+                CommuteEnter(); break;
+            case Phase.Home: HomeEnter(); break;
+            case Phase.Reaction:
+                if (!Ui.TypedDone(reaction, Time.unscaledTime - reactionAt)) reactionAt = -999f;
+                else { Ui.Click(); AfterReaction(); }
+                break;
+            default: return;
+        }
+        e.Use();
     }
 
     // ---------------------------------------------------------------- 키보드
@@ -1012,7 +1042,7 @@ public partial class GameController
         var dbox = new Rect(40, DialogY, W - 80 - ChoiceW - 16, DialogH);
         if (DialogueBox(dbox, current.label, reactionLines, reactionAt, ref reactionScroll, false, true)) reactionAt = -999f;
         if (Ui.Button(new Rect(W - 40 - ChoiceW, dbox.yMax - 54, ChoiceW, 54), "다음", Ui.Look.Primary, "Enter")) AfterReaction();
-        Ui.Hint(40, HintY, "Enter", "다음");
+        Ui.Hint(40, HintY, "Enter · 클릭", "다음");
     }
 
     // ---------------------------------------------------------------- 정산 (영수증)

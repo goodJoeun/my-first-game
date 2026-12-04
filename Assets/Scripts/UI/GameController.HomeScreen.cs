@@ -48,7 +48,7 @@ public partial class GameController
 
         // 아래: 조작
         bool done = t >= HomeTotal;
-        float hx = Ui.Hint(40, HintY, "Enter", done ? "계속" : "넘기기");
+        float hx = Ui.Hint(40, HintY, "Enter · 클릭", done ? "계속" : "넘기기");
         if (!done) Ui.Hint(hx, HintY, "Esc", "건너뛰기");
     }
 
