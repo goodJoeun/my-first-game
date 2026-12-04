@@ -934,7 +934,7 @@ public partial class GameController
 
         GUI.enabled = !ChoreBusy && !eatOpen;
         if (Ui.Button(new Rect(40, 614, 250, 50), "이상 신고", Ui.Look.Danger, "E")) ReportAnomaly();
-        if (Ui.Button(new Rect(W - 40 - 300, 614, 300, 50), patrolOutside ? "매장으로 돌아가기" : "계산대로 돌아가기", Ui.Look.Secondary)) { GUI.enabled = true; EndPatrol(); return; }
+        if (Ui.Button(new Rect(W - 40 - 300, 614, 300, 50), patrolOutside ? "매장으로 돌아가기" : "계산대로 돌아가기", Ui.Look.Secondary, "R")) { GUI.enabled = true; EndPatrol(); return; }
         GUI.enabled = true;
         DrawEatWaste(W, H);
 
@@ -944,6 +944,7 @@ public partial class GameController
         hx = Ui.Hint(hx, HintY, "마우스", "둘러보기");
         hx = Ui.Hint(hx, HintY, "Alt", "커서");
         hx = Ui.Hint(hx, HintY, "E", "바라보는 곳 신고");
+        hx = Ui.Hint(hx, HintY, "R", "돌아가기");
         if (!patrolOutside && choresToday.Count > 0) hx = Ui.Hint(hx, HintY, "F", "잡무");
         if (patrolOutside) Ui.Hint(hx, HintY, "F", "손전등");
         DrawCatchFlash(W, H);   // 등 뒤의 형체에 붙잡힌 순간

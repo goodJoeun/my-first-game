@@ -680,6 +680,7 @@ public partial class GameController : MonoBehaviour
         {
             world.SetPatrolInput(!notesOpen && !ChoreBusy && !eatOpen);
             if (!notesOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.E)) ReportAnomaly();
+            if (!notesOpen && !phoneOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.R)) { Ui.Click(); EndPatrol(); return; }   // 커서 없이 돌아가기
             UpdateChores();
             UpdateThreats();   // 시간이 다 되면 여기서 순찰이 끝난다
             return;
