@@ -41,7 +41,7 @@ public partial class GameController
         if (notesOpen != notesShown) { notesShown = notesOpen; notesAt = now; Ui.PaperSound(); }
         if (log.Count != typedCount) { typedAt = now; typedCount = log.Count; }
 
-        bool notesPhase = phase != Phase.Title && phase != Phase.DayEnd && phase != Phase.BadEnding && phase != Phase.Ending;
+        bool notesPhase = phase != Phase.Title && phase != Phase.DayEnd && phase != Phase.BadEnding && phase != Phase.Ending && phase != Phase.Commute && phase != Phase.Home;   // 출근길·퇴근길엔 노트가 없다
         HandleKeys(notesPhase);
 
         if (world == null) Ui.Box(new Rect(0, 0, W, H), new Color(0.03f, 0.03f, 0.04f));
@@ -68,11 +68,15 @@ public partial class GameController
                 case Phase.Event: DrawEvent(W, H); break;
                 case Phase.Reaction: DrawReaction(W, H); break;
                 case Phase.Patrol: DrawPatrol(W, H); break;
+                case Phase.Errand: DrawErrand(W, H); break;
+                case Phase.Commute: DrawCommute(W, H); break;
+                case Phase.Home: DrawHome(W, H); break;
                 case Phase.Settlement: DrawSettlement(W, H); break;
                 case Phase.DayEnd: DrawDayEnd(W, H); break;
                 case Phase.BadEnding: DrawBadEnding(W, H); break;
                 case Phase.Ending: DrawEnding(W, H); break;
             }
+            CounterPicking();   // 계산대 위 물건 찍기 (버튼이 먼저 클릭을 가져간 뒤에)
             GUI.color = Color.white;
             Ui.Interactive = true;
         }
@@ -81,7 +85,7 @@ public partial class GameController
         if (notesPhase)
         {
             if (notesOpen) DrawNotes(W, H);
-            else DrawNotesButton(W);
+            else { DrawNotesButton(W); DrawPhoneButton(W); }
         }
         Ui.End();
     }
@@ -97,16 +101,28 @@ public partial class GameController
         if (k == KeyCode.Escape)
         {
             if (notesPhase && notesOpen) { ToggleNotes(); e.Use(); }
-            else if (phase == Phase.Event && (rackOpen || cardOpen || billsOpen)) { rackOpen = cardOpen = billsOpen = false; Ui.Click(); e.Use(); }
+            else if (phoneOpen) { phoneOpen = false; Ui.Click(); e.Use(); }
+            else if (phase == Phase.Commute) { Ui.Click(); EndCommute(); e.Use(); }
+            else if (phase == Phase.Home) { Ui.Click(); EndHome(); e.Use(); }
+            else if (SeniorTalking) { Ui.Click(); SeniorFinish(); e.Use(); }
+            else if (phase == Phase.Event && (rackOpen || cardOpen || billsOpen || talkOpen || reqOpen || transitOpen)) { rackOpen = cardOpen = billsOpen = talkOpen = reqOpen = transitOpen = false; Ui.Click(); e.Use(); }
             return;
         }
         if (notesPhase && notesOpen) return;
+        if (k == KeyCode.P && (phoneOpen || PhoneAllowed)) { Ui.Click(); TogglePhone(); e.Use(); return; }
 
         bool enter = k == KeyCode.Return || k == KeyCode.KeypadEnter;
         switch (phase)
         {
             case Phase.Briefing:
-                if (enter && notesRead) { Ui.Click(); e.Use(); StartWork(); }
+                if (SeniorTalking) { if (enter) { e.Use(); SeniorEnter(); } break; }   // 하은의 인수인계 말 (GameController.Senior.cs)
+                if (enter && notesRead && !HandoverPending) { Ui.Click(); e.Use(); StartWork(); }
+                break;
+            case Phase.Commute:
+                if (enter) { e.Use(); CommuteEnter(); }
+                break;
+            case Phase.Home:
+                if (enter) { e.Use(); HomeEnter(); }
                 break;
             case Phase.Reaction:
                 if (!enter) break;
@@ -121,10 +137,20 @@ public partial class GameController
                 if (enter && repo.HasDay(state.day) && !state.Has("D" + state.day + "_cleared")) { Ui.Click(); e.Use(); StartDay(); }
                 break;
             case Phase.Event:
+                // 교통카드 충전 금액을 넣는 동안 숫자 키는 금액이다
+                if (transitOpen)
+                {
+                    char c = k >= KeyCode.Alpha0 && k <= KeyCode.Alpha9 ? (char)('0' + (k - KeyCode.Alpha0))
+                           : k >= KeyCode.Keypad0 && k <= KeyCode.Keypad9 ? (char)('0' + (k - KeyCode.Keypad0))
+                           : k == KeyCode.Backspace ? '<' : '\0';
+                    if (c != '\0') { TransitKey(c); e.Use(); break; }
+                    if (enter) { ConfirmTransit(); e.Use(); break; }
+                }
                 int i = -1;
                 if (k >= KeyCode.Alpha1 && k <= KeyCode.Alpha9) i = k - KeyCode.Alpha1;
                 else if (k >= KeyCode.Keypad1 && k <= KeyCode.Keypad9) i = k - KeyCode.Keypad1;
-                if (i >= 0 && arrived && current.choices != null && i < current.choices.Length && !NeedCigarette(current.choices[i]))
+                if (k == KeyCode.Q && arrived && world != null) { Ui.Click(); e.Use(); ToggleCounterView(); break; }
+                if (i >= 0 && arrived && current.choices != null && i < current.choices.Length && !NeedCigarette(current.choices[i]) && !NeedScan(current.choices[i]))
                 {
                     Ui.Click();
                     e.Use();
@@ -192,7 +218,7 @@ public partial class GameController
     void DrawNotesButton(float W)
     {
         var r = new Rect(W - 214, 16, 190, 42);
-        bool nudge = phase == Phase.Briefing && !notesRead;
+        bool nudge = phase == Phase.Briefing && !notesRead && !SeniorTalking;
         if (nudge) Ui.Shadow(r, 16f, Ui.A(Ui.Accent, 0.2f + 0.35f * Ui.Pulse(4f)));
         if (Ui.Button(r, "수칙 노트", nudge ? Ui.Look.Primary : Ui.Look.Secondary, "Tab")) ToggleNotes();
         if (nudge)
@@ -333,18 +359,21 @@ public partial class GameController
     void DrawBriefing(float W, float H)
     {
         if (briefing == null) return;
-        float y = Narration(86, briefing.narration + dayNote, W);
+        if (SeniorTalking) { DrawSeniorTalk(W, H); return; }   // 하은이 계산대 건너편에서 인수인계를 한다 (UI/GameController.HandoverScreen.cs)
+        float y = Narration(86, briefing.narration + dayNote, W), top = y;
         y = Memo(new Rect(54, y + 16, 500, 0), briefing.memo);
         Radio(new Rect(54, y + 22, 500, 0), briefing.radio);
+        DrawHandover(W, H, top);   // 시재 점검·교대 (UI/GameController.HandoverScreen.cs)
 
         var st = Ui.St(16, false, TextAnchor.MiddleLeft, false, false);
-        if (notesRead)
+        if (notesRead && !HandoverPending)
         {
             Ui.Circle(new Vector2(46, H - 56), 4f, Ui.Calm);
-            Ui.LabelShadow(new Rect(58, H - 68, 500, 24), "수칙을 확인했다.", st, Ui.Calm);
+            Ui.LabelShadow(new Rect(58, H - 68, 500, 24), handoverToday != null ? "수칙을 확인했고 인수인계를 받았다." : "수칙을 확인했다.", st, Ui.Calm);
         }
-        else Ui.LabelShadow(new Rect(40, H - 68, 600, 24), "수칙 노트를 먼저 읽어야 근무를 시작할 수 있다.", st, Ui.Text);
-        GUI.enabled = notesRead && !notesOpen;
+        else if (!notesRead) Ui.LabelShadow(new Rect(40, H - 68, 600, 24), "수칙 노트를 먼저 읽어야 근무를 시작할 수 있다.", st, Ui.Text);
+        else Ui.LabelShadow(new Rect(40, H - 68, 640, 24), "금고 시재를 세고 인수인계에 서명해야 근무를 시작할 수 있다.", st, Ui.Text);
+        GUI.enabled = notesRead && !notesOpen && !HandoverPending;
         if (Ui.Button(new Rect(W - 40 - 260, H - 40 - 56, 260, 56), "근무 시작", Ui.Look.Primary, "Enter")) StartWork();
         GUI.enabled = true;
     }
@@ -410,9 +439,18 @@ public partial class GameController
         else if (customer) Arriving(W);
         else Narration(86, current.narration, W);
 
-        if (rackOpen) DrawRack();
+        phoneRect = new Rect();
+        if (phoneOpen) DrawPhone();   // 휴대폰 (UI/GameController.PhoneScreen.cs)
+        else if (rackOpen) DrawRack();
         else if (cardOpen && card != null) DrawIdCard();
         else if (billsOpen && bills != null) DrawBills();
+        else if (customer && arrived)
+        {
+            GUI.color = new Color(1f, 1f, 1f, baseColor.a * show);
+            if (Delivering) DrawInvoice(W);   // 물류 입고 송장 (UI/GameController.InvoiceScreen.cs)
+            else DrawRegister(W);   // 포스기 (UI/GameController.RegisterScreen.cs)
+            GUI.color = baseColor;
+        }
 
         // 조작 안내
         var choices = current.choices;
@@ -421,8 +459,10 @@ public partial class GameController
             float hx = 40;
             hx = Ui.Hint(hx, HintY, "우클릭 드래그", "둘러보기");
             hx = Ui.Hint(hx, HintY, "Space", "정면");
+            if (arrived && customer && (HasGoods || Delivering)) hx = Ui.Hint(hx, HintY, "Q", "계산대 보기");
             if (arrived && choices != null && choices.Length > 0) hx = Ui.Hint(hx, HintY, choices.Length > 1 ? "1~" + choices.Length : "1", "판단");
-            if (rackOpen || cardOpen || billsOpen) Ui.Hint(hx, HintY, "Esc", "닫기");
+            if (transitOpen) hx = Ui.Hint(hx, HintY, "0~9", "충전 금액");
+            if (rackOpen || cardOpen || billsOpen || talkOpen || reqOpen || transitOpen) Ui.Hint(hx, HintY, "Esc", "닫기");
         }
         if (!arrived) return;
 
@@ -437,12 +477,33 @@ public partial class GameController
         if (DialogueBox(dbox, speaker, log, typedAt, ref dialogScroll, toBottom, false)) typedAt = -999f;
 
         // 도구: 확인하기(신분증·담배·지폐)와 말 걸기(단골 질문·친절)
-        if (customer)
+        if (customer && reqOpen && Request != null)
+        {
+            // 부탁: 들어주거나 거절한다 (최종 판단이 아니다)
+            float x = 40;
+            if (Tool(ref x, RequestAction(Request))) DoRequest();
+            if (Tool(ref x, "거절하기")) RefuseRequest();
+            if (Tool(ref x, "그만두기")) reqOpen = false;
+        }
+        else if (customer && talkOpen)
+        {
+            // 말 걸기: 세 질문 가운데 하나만
+            float x = 40;
+            for (int q = 0; q < AskQuestions.Length; q++)
+                if (Tool(ref x, AskQuestions[q])) AskQuestion(q);
+            if (Tool(ref x, "그만두기")) talkOpen = false;
+        }
+        else if (customer)
         {
             float x = 40;
+            if ((HasGoods || Delivering) && world != null)
+            {
+                var cam = CounterCam;
+                if (Tool(ref x, cam != null && cam.LookingDown ? "정면 보기" : "계산대 보기")) ToggleCounterView();
+            }
             // 신분증은 카드 화면으로 직접 확인한다. 처음 누르면 손님이 건네고, 그 뒤로는 열고 닫는다.
             GUI.enabled = !askedId || card != null;
-            if (Tool(ref x, !askedId ? "신분증 요청" : (cardOpen ? "신분증 닫기" : "신분증 보기")))
+            if (!Delivering && Tool(ref x, !askedId ? "신분증 요청" : (cardOpen ? "신분증 닫기" : "신분증 보기")))   // 물류 기사는 신분증을 보이지 않는다
             {
                 if (!askedId)
                 {
@@ -473,6 +534,15 @@ public partial class GameController
                     if (billsOpen) cardOpen = rackOpen = false;
                 }
             }
+            if (Request != null)
+            {
+                GUI.enabled = req == Req.Pending && !transitOpen;
+                string cap = req == Req.Pending ? (transitOpen ? "충전 중" : "부탁 들어주기") : req == Req.Refused ? "부탁 거절함" : "부탁 들어줌";
+                if (Tool(ref x, cap)) { reqOpen = true; talkOpen = false; }
+            }
+            GUI.enabled = !talked;
+            if (Tool(ref x, talked ? "말 걸었음" : "말 걸기")) { talkOpen = true; reqOpen = false; }
+            GUI.enabled = true;
             bool ask = CanAskLast(), kind = current.kindness != null && !string.IsNullOrEmpty(current.kindness.label);
             if (ask || kind)
             {
@@ -508,9 +578,9 @@ public partial class GameController
             float cx = W - 40 - ChoiceW, cy = dbox.y + (DialogH - (bh * n + gap * (n - 1))) / 2f;
             for (int i = 0; i < n; i++)
             {
-                bool needCig = NeedCigarette(choices[i]);
-                GUI.enabled = !needCig;
-                string caption = needCig ? "계산 (담배 먼저)" : Label(current, choices[i]);
+                bool needCig = NeedCigarette(choices[i]), needScan = !needCig && NeedScan(choices[i]), needCount = NeedCount(choices[i]);
+                GUI.enabled = !needCig && !needScan && !needCount;
+                string caption = needCig ? "계산 (담배 먼저)" : needScan ? "계산 (물건 먼저 찍기)" : needCount ? "서명 (상자 먼저 세기)" : Label(current, choices[i]);
                 var look = choices[i] == "alarm" ? Ui.Look.ChoiceDanger : Ui.Look.Choice;
                 if (Ui.Button(new Rect(cx, cy + (bh + gap) * i, ChoiceW, bh), caption, look, (i + 1).ToString()))
                 {
@@ -613,6 +683,7 @@ public partial class GameController
                 if (string.IsNullOrEmpty(c.text)) continue;
                 if (c.kind == "id") continue;                            // 신분증은 카드 화면에서 직접 확인
                 if (c.target == "payment" && bills != null) continue;    // 지폐는 지폐 확인 화면에서 직접 확인
+                if (c.target == "pos") continue;                         // 포스기 화면에서 직접 확인 (수칙 R04B)
                 if (world != null && world.Renders(c.target)) continue; // 3D 로 직접 확인
                 if (Mathf.Min(c.visibility, cap) >= 2 || stareShown) seen.Add(c.text);
             }
@@ -663,6 +734,7 @@ public partial class GameController
         float ch = Content(false);
         float ph = Mathf.Min(maxH, ch + 66);
         var r = new Rect(px, py, pw, ph);
+        obsRect = r;
         Ui.Panel(r);
         Ui.Label(new Rect(px + 24, py + 16, 200, 18), "관찰", Ui.St(14, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
         Ui.HLine(px + 24, py + 42, pw - 48, rule);
@@ -806,8 +878,42 @@ public partial class GameController
 
     void DrawPatrol(float W, float H)
     {
-        // 조준점 + 조준 보조: 겨눈 물체 이름을 보여 준다 (이상한지 아닌지는 알려 주지 않는다)
-        string aimed = world != null ? world.AimLabel : null;
+        DrawCrosshair(W, H, world != null ? world.AimLabel : null);
+        DrawChoreAim(W, H);    // 잡무 (UI/GameController.ChoreScreen.cs)
+        DrawChoreList();
+        DrawChoreWork(W);
+
+        // 신고 결과가 바뀌면 잠깐 테두리가 빛난다
+        float now = Time.unscaledTime;
+        if (patrolMessage != shownPatrolMessage) { shownPatrolMessage = patrolMessage; patrolMessageAt = now; }
+        var ms = Ui.St(18);
+        float th = Ui.Height(patrolMessage, ms, W - 124);
+        var panel = new Rect(40, 600 - th - 54, W - 80, th + 54);
+        Ui.Panel(panel);
+        Ui.Outline(panel, Ui.A(Ui.Accent, Mathf.Clamp01(1.2f - (now - patrolMessageAt)) * 0.8f), 1.5f, 8f);
+        Ui.Label(new Rect(panel.x + 22, panel.y + 15, 300, 18), patrolOutside ? "바깥 순찰" : "새벽 순찰", Ui.St(14, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
+        DrawPatrolTimer(panel);   // 남은 시간 (GameController.Threat.cs)
+        Ui.Label(new Rect(panel.x + 22, panel.y + 38, W - 124, th), Ui.Typed(patrolMessage, now - patrolMessageAt), ms, Ui.Text);
+
+        GUI.enabled = !ChoreBusy && !eatOpen;
+        if (Ui.Button(new Rect(40, 614, 250, 50), "이상 신고", Ui.Look.Danger, "E")) ReportAnomaly();
+        if (Ui.Button(new Rect(W - 40 - 300, 614, 300, 50), patrolOutside ? "매장으로 돌아가기" : "계산대로 돌아가기", Ui.Look.Secondary)) { GUI.enabled = true; EndPatrol(); return; }
+        GUI.enabled = true;
+        DrawEatWaste(W, H);
+
+        float hx = 40;
+        hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, "걷기");
+        hx = Ui.Hint(hx, HintY, "Shift", "빨리 걷기");
+        hx = Ui.Hint(hx, HintY, "우클릭 드래그", "둘러보기");
+        hx = Ui.Hint(hx, HintY, "E", "바라보는 곳 신고");
+        if (!patrolOutside && choresToday.Count > 0) hx = Ui.Hint(hx, HintY, "F", "잡무");
+        if (patrolOutside) Ui.Hint(hx, HintY, "F", "손전등");
+        DrawCatchFlash(W, H);   // 등 뒤의 형체에 붙잡힌 순간
+    }
+
+    // 조준점 + 조준 보조: 겨눈 물체 이름을 보여 준다 (이상한지 아닌지는 알려 주지 않는다)
+    void DrawCrosshair(float W, float H, string aimed)
+    {
         var cc = aimed != null ? Ui.Accent : new Color(1f, 1f, 1f, 0.8f);
         var c = new Vector2(W / 2, H / 2);
         float g = aimed != null ? 5f : 7f;
@@ -831,32 +937,70 @@ public partial class GameController
             Ui.Outline(tag, Ui.A(Ui.Accent, 0.5f), 1f, 13f);
             Ui.Label(tag, aimed, st, Ui.Accent);
         }
+    }
 
-        // 신고 결과가 바뀌면 잠깐 테두리가 빛난다
-        float now = Time.unscaledTime;
-        if (patrolMessage != shownPatrolMessage) { shownPatrolMessage = patrolMessage; patrolMessageAt = now; }
-        var ms = Ui.St(18);
-        float th = Ui.Height(patrolMessage, ms, W - 124);
-        var panel = new Rect(40, 600 - th - 54, W - 80, th + 54);
-        Ui.Panel(panel);
-        Ui.Outline(panel, Ui.A(Ui.Accent, Mathf.Clamp01(1.2f - (now - patrolMessageAt)) * 0.8f), 1.5f, 8f);
-        Ui.Label(new Rect(panel.x + 22, panel.y + 15, 300, 18), patrolOutside ? "바깥 순찰" : "새벽 순찰", Ui.St(14, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
-        Ui.Label(new Rect(panel.x + 22, panel.y + 38, W - 124, th), Ui.Typed(patrolMessage, now - patrolMessageAt), ms, Ui.Text);
+    // ---------------------------------------------------------------- 부탁을 들어주는 중 (GameController.Request.cs)
 
-        if (Ui.Button(new Rect(40, 614, 250, 50), "이상 신고", Ui.Look.Danger, "E")) ReportAnomaly();
-        if (Ui.Button(new Rect(W - 40 - 300, 614, 300, 50), patrolOutside ? "매장으로 돌아가기" : "계산대로 돌아가기", Ui.Look.Secondary)) EndPatrol();
+    void DrawErrand(float W, float H)
+    {
+        var r = Request;
+        if (r == null) return;
+        float now = Time.time;
+        if (errandWalk && world != null)
+        {
+            DrawCrosshair(W, H, world.AimLabel);
+            string msg = world.ErrandFetched ? "꺼냈다. 계산대로 돌아가자. 손님이 기다린다."
+                       : world.Fetching ? "창고 안을 뒤지는 중…"
+                       : world.NearStorage ? "E 를 눌러 창고에서 꺼내기"
+                       : "왼쪽 안쪽 창고 문까지 다녀오기";
+            ErrandPanel(W, "창고 다녀오기", msg, -1f);
+            float hx = 40;
+            hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, "걷기");
+            hx = Ui.Hint(hx, HintY, "Shift", "빨리 걷기");
+            hx = Ui.Hint(hx, HintY, "우클릭 드래그", "둘러보기");
+            Ui.Hint(hx, HintY, "E", "창고에서 꺼내기");
+            return;
+        }
 
-        float hx = 40;
-        hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, "걷기");
-        hx = Ui.Hint(hx, HintY, "Shift", "빨리 걷기");
-        hx = Ui.Hint(hx, HintY, "우클릭 드래그", "둘러보기");
-        hx = Ui.Hint(hx, HintY, "E", "바라보는 곳 신고");
-        if (patrolOutside) Ui.Hint(hx, HintY, "F", "손전등");
+        // 전자레인지·서랍: 대화창은 그대로 (손님 말은 등 뒤에서 들린다)
+        var dbox = new Rect(40, DialogY, W - 80 - ChoiceW - 16, DialogH);
+        bool toBottom = log.Count != dialogLines;
+        dialogLines = log.Count;
+        if (DialogueBox(dbox, current.label, log, typedAt, ref dialogScroll, toBottom, false)) typedAt = -999f;
+        if (errandPeek) return;
+        if (r.kind == "microwave")
+        {
+            float left = Mathf.Max(0f, errandEnd - now);
+            int shown = Mathf.CeilToInt(left / MicrowaveSec * 30f);
+            ErrandPanel(W, "전자레인지  0:" + shown.ToString("00"), "데우는 중… 손님은 등 뒤에 있다.", 1f - left / MicrowaveSec);
+        }
+        else
+        {
+            float left = Mathf.Max(0f, errandEnd - now);
+            ErrandPanel(W, r.kind == "key" ? "화장실 열쇠" : "충전기", "계산대 밑 서랍을 뒤지는 중…", 1f - left / DrawerSec);
+        }
+    }
+
+    // 화면 위쪽 가운데 작은 패널 (계산대 앞 바닥·CCTV 모니터를 가리지 않게)
+    void ErrandPanel(float W, string title, string msg, float progress)
+    {
+        var r = new Rect((W - 520f) / 2f, 92f, 520f, progress >= 0f ? 86f : 70f);
+        Ui.Panel(r);
+        Ui.Label(new Rect(r.x + 20, r.y + 12, r.width - 40, 20), title, Ui.St(15, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
+        Ui.Label(new Rect(r.x + 20, r.y + 36, r.width - 40, 24), msg, Ui.St(17, false, TextAnchor.UpperLeft, false, false), Ui.Text);
+        if (progress >= 0f)
+        {
+            var bar = new Rect(r.x + 20, r.yMax - 16, r.width - 40, 5);
+            Ui.Box(bar, new Color(1f, 1f, 1f, 0.12f), 2.5f);
+            Ui.Box(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(progress), bar.height), Ui.Accent, 2.5f);
+        }
     }
 
     void DrawReaction(float W, float H)
     {
         if (reactionLines.Count != 1 || reactionLines[0] != reaction) { reactionLines.Clear(); reactionLines.Add(reaction ?? "…"); }
+        phoneRect = new Rect();
+        if (phoneOpen) DrawPhone();
         var dbox = new Rect(40, DialogY, W - 80 - ChoiceW - 16, DialogH);
         if (DialogueBox(dbox, current.label, reactionLines, reactionAt, ref reactionScroll, false, true)) reactionAt = -999f;
         if (Ui.Button(new Rect(W - 40 - ChoiceW, dbox.yMax - 54, ChoiceW, 54), "다음", Ui.Look.Primary, "Enter")) AfterReaction();
@@ -1046,7 +1190,8 @@ public partial class GameController
         {
             var green = new Color(0.16f, 0.40f, 0.30f);
             if (left) return NoteGroup(x, y, w, "patrol", "R10", "평소 매장 — 다르면 신고", green, "◎", draw);
-            return NoteGroup(x, y, w, "patrol", "R11", "평소 바깥 — 다르면 신고", green, "◎", draw);
+            y = NoteGroup(x, y, w, "patrol", "R11", "평소 바깥 — 다르면 신고", green, "◎", draw);
+            return NoteGroup(x, y, w, "patrol", "R12,R13", "잡무 — 요령과 평소 모습", new Color(0.36f, 0.30f, 0.18f), "F", draw);   // 잡무 (PLAN_NEXT 4단계), 워크인 냉장고
         }
         if (left) return NoteGroup(x, y, w, "alarm", null, "비상벨 — 팔지 말고 벨을 누른다", new Color(0.68f, 0.15f, 0.12f), "!", draw);
         y = NoteGroup(x, y, w, "refuse", null, "조용히 거절 — 벨은 누르지 않는다", new Color(0.20f, 0.30f, 0.52f), "×", draw);
@@ -1064,7 +1209,7 @@ public partial class GameController
         bool any = false;
         foreach (var rule in repo.Rules)
         {
-            if (rule.hidden || rule.day > state.day || rule.act != act || rule.points == null || (only != null && rule.id != only)) continue;
+            if (rule.hidden || rule.day > state.day || rule.act != act || rule.points == null || (only != null && ("," + only + ",").IndexOf("," + rule.id + ",") < 0)) continue;
             if (!any)
             {
                 any = true;

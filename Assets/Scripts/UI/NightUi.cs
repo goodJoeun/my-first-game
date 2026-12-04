@@ -33,7 +33,7 @@ public static class Ui
     static GUISkin skin;
     static Texture2D shadowTex, fadeVTex, fadeHTex, vignetteTex, grainTex, thumbTex, trackTex;
     static AudioSource audio;
-    static AudioClip clickClip, hoverClip, paperClip;
+    static AudioClip clickClip, hoverClip, paperClip, buzzClip;
 
     // ------------------------------------------------------------ 한 프레임
 
@@ -251,6 +251,23 @@ public static class Ui
             paper[i] = (n - lp) * crinkle * env * 0.7f;
         }
         paperClip = MakeClip("ui_paper", paper, Rate);
+
+        // 휴대폰 진동: 웅— 웅— (낮은 모터 소리에 책상이 떨리는 잡음)
+        var buzz = new float[(int)(0.78f * Rate)];
+        lp = 0f;
+        for (int i = 0; i < buzz.Length; i++)
+        {
+            float t = i / (float)Rate;
+            bool on = t < 0.3f || (t > 0.44f && t < 0.74f);
+            float local = t < 0.3f ? t : t - 0.44f;
+            float env = on ? Mathf.Clamp01(local / 0.02f) * Mathf.Clamp01((0.3f - local) / 0.03f) : 0f;
+            float n = (float)rng.NextDouble() * 2f - 1f;
+            lp += (n - lp) * 0.08f;
+            float motor = Mathf.Sin(2f * Mathf.PI * 160f * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * 320f * t) * 0.18f;
+            float rattle = Mathf.Sign(Mathf.Sin(2f * Mathf.PI * 80f * t)) * lp * 1.2f;
+            buzz[i] = (motor + rattle) * env * 0.55f;
+        }
+        buzzClip = MakeClip("ui_buzz", buzz, Rate);
     }
 
     static AudioClip MakeClip(string name, float[] data, int rate)
@@ -263,6 +280,7 @@ public static class Ui
     public static void Click() { if (audio != null) audio.PlayOneShot(clickClip, 0.32f); }
     public static void HoverSound() { if (audio != null) audio.PlayOneShot(hoverClip, 0.08f); }
     public static void PaperSound() { if (audio != null) audio.PlayOneShot(paperClip, 0.45f); }
+    public static void Buzz() { if (audio != null) audio.PlayOneShot(buzzClip, 0.5f); }
 
     // ------------------------------------------------------------ 좌표와 글자
 

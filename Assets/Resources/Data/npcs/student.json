@@ -1,1 +1,19 @@
-{ "id": "student", "label": "교복 학생", "kind": "minor" }
+{
+  "id": "student",
+  "label": "교복 학생",
+  "kind": "minor",
+  "ask": [
+    {
+      "q": "where",
+      "a": "학원이요… 끝나고요."
+    },
+    {
+      "q": "rain",
+      "a": "아뇨?"
+    },
+    {
+      "q": "time",
+      "a": "가끔요."
+    }
+  ]
+}

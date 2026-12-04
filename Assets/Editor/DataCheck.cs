@@ -51,6 +51,77 @@ public static class DataCheck
         Debug.Log("DATACHECK runs done problems=" + problems);
     }
 
+    // ------------------------------------------------------------ 점장 메신저 (Data/chores/messenger.json)
+    // 1~3일차(reads)는 진짜 점장: 답해야 하는 문자(need)가 있고, 수칙과 다른 일을 시키지 않는다(risk 없음).
+    // 4일차부터(읽지 않음)는 답하지 않아도 되고, 따르면 위험도가 오르는 문자는 정산 점장 문자로 결과가 보여야 한다.
+    static int CheckMessenger(DataRepository repo)
+    {
+        int bad = 0, count = 0, need = 0, obey = 0;
+        var m = repo.Messenger;
+        if (m == null || m.days == null) return Fail("Data/chores/messenger.json 이 없거나 읽히지 않음");
+        var kinds = new Dictionary<string, int>();
+        foreach (var a in repo.Anomalies.Values) if (!kinds.ContainsKey(a.kind) || kinds[a.kind] > a.day) kinds[a.kind] = a.day;
+        var settleFlags = new HashSet<string>();
+        foreach (var e in repo.Events.Values)
+            if (e.manager_texts != null) foreach (var v in e.manager_texts) if (!string.IsNullOrEmpty(v.flag)) settleFlags.Add(v.flag);
+        var seenDays = new HashSet<int>();
+        var ids = new HashSet<string>();
+        var valid = new[] { "start", "patrol", "outside", "patrol_end", "outside_end", "queue", "delivery" };
+        foreach (var d in m.days)
+        {
+            if (d == null) continue;
+            if (!seenDays.Add(d.day)) bad += Fail("메신저: " + d.day + "일차가 두 번");
+            if (!repo.Days.ContainsKey(d.day)) bad += Fail("메신저: 없는 날 " + d.day);
+            if (d.reads && string.IsNullOrEmpty(d.scold)) bad += Fail("메신저 " + d.day + "일차: 진짜 점장인데 '폰 보지 마요' 문자가 없음");
+            if (d.scold_pay > 0) bad += Fail("메신저 " + d.day + "일차: scold_pay 가 양수");
+            if (d.messages == null) continue;
+            foreach (var msg in d.messages)
+            {
+                count++;
+                string at = "메신저 " + (msg.id ?? "?");
+                if (string.IsNullOrEmpty(msg.id) || !ids.Add(msg.id)) bad += Fail(at + ": id 가 없거나 겹침");
+                int n;
+                bool okAt = System.Array.IndexOf(valid, msg.at) >= 0
+                            || (msg.at != null && msg.at.StartsWith("after:") && int.TryParse(msg.at.Substring(6), out n) && n >= 1 && n <= 7);
+                if (!okAt) bad += Fail(at + ": 모르는 때 '" + msg.at + "'");
+                if (d.day == 1 && msg.at != null && (msg.at.StartsWith("patrol") || msg.at.StartsWith("outside") || msg.at == "queue"))
+                    bad += Fail(at + ": 1일차에는 순찰·대기 줄이 없음");
+                if (msg.at == "delivery" && d.day < RunRules.DeliveryFromDay) bad += Fail(at + ": 물류 입고는 " + RunRules.DeliveryFromDay + "일차부터");
+                bool mine = string.IsNullOrEmpty(msg.text);
+                bool hasReplies = msg.replies != null && msg.replies.Length > 0;
+                if (mine && !hasReplies) bad += Fail(at + ": 글도 보낼 말도 없음");
+                if (msg.need) { need++; if (!d.reads) bad += Fail(at + ": 점장이 읽지 않는 날인데 답해야 하는 문자(need)"); if (!hasReplies) bad += Fail(at + ": need 인데 답이 없음"); }
+                if (!string.IsNullOrEmpty(msg.if_anomaly))
+                {
+                    int from;
+                    if (!kinds.TryGetValue(msg.if_anomaly, out from)) bad += Fail(at + ": 없는 이상현상 '" + msg.if_anomaly + "'");
+                    else if (from > d.day) bad += Fail(at + ": 이상현상 '" + msg.if_anomaly + "' 은 " + from + "일차부터");
+                }
+                if (!hasReplies) continue;
+                foreach (var r in msg.replies)
+                {
+                    if (r == null || string.IsNullOrEmpty(r.text)) { bad += Fail(at + ": 빈 답"); continue; }
+                    if (r.pay > 0) bad += Fail(at + ": 답에 급여 +");
+                    if (r.risk < 0) bad += Fail(at + ": 답에 위험도 −");
+                    if (r.risk > 0)
+                    {
+                        obey++;
+                        if (d.reads) bad += Fail(at + ": 진짜 점장(1~3일차)이 수칙과 다른 일을 시킴 (risk)");
+                        if (mine) bad += Fail(at + ": 내가 먼저 보내는 문자에 위험도");
+                        if (string.IsNullOrEmpty(r.flag)) bad += Fail(at + ": 따르는 답인데 플래그가 없음");
+                        else if (!settleFlags.Contains(r.flag.Replace("{day}", d.day.ToString()))) bad += Fail(at + ": 플래그 " + r.flag + " 를 정산 점장 문자가 쓰지 않음");
+                        bool other = false;
+                        foreach (var o in msg.replies) if (o != null && o.risk == 0) other = true;
+                        if (!other) bad += Fail(at + ": 따르지 않는 답이 없음");
+                    }
+                }
+            }
+        }
+        foreach (var day in repo.Days.Keys) if (!seenDays.Contains(day)) bad += Fail("메신저: " + day + "일차가 없음");
+        Debug.Log("DATACHECK messenger days=" + seenDays.Count + " messages=" + count + " need=" + need + " obey=" + obey);
+        return bad;
+    }
+
     // ------------------------------------------------------------ 콘텐츠 규칙
 
     static int CheckContent(DataRepository repo)
@@ -80,7 +151,7 @@ public static class DataCheck
                 bad += Fail(e.id + ": 위장 단골에 '지난번' 오답(ask_last)이 없음");
             // 거꾸로 찍히는 발자국은 위장 단골의 단서(R05)다. 위장 단골은 모두, 그 밖의 손님은 하나도 없어야 한다.
             bool reversed = e.appearance != null && e.appearance.fx != null && System.Array.IndexOf(e.appearance.fx, "reversed_footprints") >= 0;
-            if (reversed != RunRules.IsDisguise(e)) bad += Fail(e.id + (reversed ? ": 위장 단골이 아닌데 발자국이 거꾸로 찍힘" : ": 위장 단골인데 발자국이 거꾸로 찍히지 않음 (fx reversed_footprints)"));
+            if (reversed != RunRules.PosesAsKnown(e)) bad += Fail(e.id + (reversed ? ": 위장 단골(하은)이 아닌데 발자국이 거꾸로 찍힘" : ": 위장 단골(하은)인데 발자국이 거꾸로 찍히지 않음 (fx reversed_footprints)"));
             if (reversed && System.Array.IndexOf(e.appearance.fx, "no_footprints") >= 0) bad += Fail(e.id + ": 거꾸로 찍힐 발자국이 없음 (no_footprints)");
             if (RunRules.IsRealRegular(e) && e.dialogue != null && !string.IsNullOrEmpty(e.dialogue.ask_last))
                 bad += Fail(e.id + ": 진짜 단골은 ask_last 를 비워 실제 지난 구매로 대답해야 함");
@@ -135,6 +206,128 @@ public static class DataCheck
             else if (breaks && !(r04 && RunRules.IsMonster(e))) bad += Fail(e.id + ": R04 에 걸리는 지폐를 내는데 R04 괴물이 아님");
         }
         Debug.Log("DATACHECK banknotes events=" + billEvents);
+
+        // 포스기: 손님이 사는 물건마다 가격이 있어야 하고, 포스기 단서(pos)는 R04B 단서가 있는 괴물만 쓴다.
+        int posEvents = 0;
+        foreach (var e in repo.Events.Values)
+        {
+            if (e.items != null)
+                foreach (var it in e.items)
+                    if (repo.PriceOf(it.id, it.name) == null) bad += Fail(e.id + ": 포스기 가격표(Data/goods)에 없는 물건 " + it.id + " " + it.name);
+            if (string.IsNullOrEmpty(e.pos)) continue;
+            posEvents++;
+            bool r04b = false;
+            if (e.clues != null) foreach (var c in e.clues) if (c.target == "pos" && c.rule == "R04B") r04b = true;
+            if (System.Array.IndexOf(new[] { "zero_price", "double_scan", "clock_off" }, e.pos) < 0) bad += Fail(e.id + ": 모르는 포스기 단서 '" + e.pos + "'");
+            if (!r04b || !RunRules.IsMonster(e)) bad += Fail(e.id + ": 포스기 단서는 R04B 단서가 있는 괴물만 쓴다");
+            if (e.items == null || e.items.Length == 0) bad += Fail(e.id + ": 포스기 단서가 있는데 찍을 물건이 없음");
+        }
+        Debug.Log("DATACHECK pos events=" + posEvents + " prices=" + repo.Prices.Count);
+
+        // 말 걸기: NPC 마다 세 질문의 기본 대답이 하나씩 있어야 한다. 급여를 깎는 대답(화내기)은 사람만 한다.
+        // 위장 단골은 진짜의 고정 사실(어디서·언제)과 어긋나는 대답이 적어도 하나 있어야 하고, 진짜와 똑같은 대답은 안 된다.
+        // 진짜 단골의 변형은 고정 사실(where·time)을 덮어쓰지 않는다 (진짜는 늘 같은 말을 한다).
+        string[] askKeys = { "where", "rain", "time" };
+        int askLines = 0;
+        foreach (var n in repo.Npcs.Values)
+        {
+            foreach (var k in askKeys)
+            {
+                int found = 0;
+                if (n.ask != null) foreach (var l in n.ask) if (l != null && l.q == k && !string.IsNullOrEmpty(l.a)) found++;
+                if (found != 1) bad += Fail("NPC " + n.id + ": 말 걸기 '" + k + "' 기본 대답이 " + found + "개 (하나여야 함)");
+            }
+            if (n.ask == null) continue;
+            foreach (var l in n.ask)
+            {
+                askLines++;
+                if (System.Array.IndexOf(askKeys, l.q) < 0) bad += Fail("NPC " + n.id + ": 모르는 말 걸기 질문 '" + l.q + "'");
+                if (l.pay > 0) bad += Fail("NPC " + n.id + ": 말 걸기 대답이 급여를 올림");
+                if (l.pay < 0 && n.kind == "monster") bad += Fail("NPC " + n.id + ": 괴물의 말 걸기 대답이 급여를 깎음");
+            }
+        }
+        int askEvents = 0;
+        foreach (var e in repo.Events.Values)
+        {
+            if (!RunRules.IsCustomer(e)) continue;
+            var eask = e.dialogue != null ? e.dialogue.ask : null;
+            if (eask != null && eask.Length > 0)
+            {
+                askEvents++;
+                foreach (var l in eask)
+                {
+                    askLines++;
+                    if (System.Array.IndexOf(askKeys, l.q) < 0) bad += Fail(e.id + ": 모르는 말 걸기 질문 '" + l.q + "'");
+                    if (string.IsNullOrEmpty(l.a)) bad += Fail(e.id + ": 말 걸기 '" + l.q + "' 대답이 비어 있음");
+                    if (l.pay > 0 || (l.pay < 0 && RunRules.IsMonster(e))) bad += Fail(e.id + ": 말 걸기 급여는 사람의 화내기(−)만");
+                    if (RunRules.IsRealRegular(e) && l.q != "rain") bad += Fail(e.id + ": 진짜 단골 변형이 고정 사실 대답('" + l.q + "')을 덮어씀");
+                }
+            }
+            if (!RunRules.IsDisguise(e)) continue;
+            var real = repo.Npc(e.npc);
+            int off = 0;
+            if (eask != null)
+                foreach (var l in eask)
+                {
+                    AskLine def = null;
+                    if (real != null && real.ask != null) foreach (var d in real.ask) if (d.q == l.q) def = d;
+                    if (def != null && def.a == l.a) bad += Fail(e.id + ": 위장 단골의 '" + l.q + "' 대답이 진짜와 똑같음");
+                    else if (l.q != "rain") off++;
+                }
+            if (off < 1) bad += Fail(e.id + ": 위장 단골에 진짜의 고정 사실(어디서·언제)과 어긋나는 말 걸기 대답이 없음");
+        }
+        Debug.Log("DATACHECK talk lines=" + askLines + " events=" + askEvents);
+
+        // 손님의 부탁: 종류·대사가 갖춰져야 하고, 괴물의 부탁은 수칙 R06B 가 나온 날부터만.
+        // 교통카드 충전은 현금 손님(사람)만, 창고 물건은 포스기 가격표에 있어야 한다.
+        string[] reqKinds = { "microwave", "storage", "key", "charger", "transit" };
+        RuleData reqRule = null;
+        foreach (var rule in repo.Rules) if (rule.id == GameController.RequestRule) reqRule = rule;
+        if (reqRule == null) bad += Fail("부탁 수칙 " + GameController.RequestRule + " 이 없음");
+        int reqHuman = 0, reqMonster = 0;
+        foreach (var e in repo.Events.Values)
+        {
+            var r = e.request;
+            if (r == null || string.IsNullOrEmpty(r.kind)) continue;
+            if (!RunRules.IsCustomer(e)) { bad += Fail(e.id + ": 손님이 아닌데 부탁이 있음"); continue; }
+            if (RunRules.IsMonster(e)) reqMonster++; else reqHuman++;
+            if (System.Array.IndexOf(reqKinds, r.kind) < 0) bad += Fail(e.id + ": 모르는 부탁 '" + r.kind + "'");
+            if (string.IsNullOrEmpty(r.line) || string.IsNullOrEmpty(r.done) || string.IsNullOrEmpty(r.refused))
+                bad += Fail(e.id + ": 부탁 대사(line·done·refused)가 비어 있음");
+            int from = e.condition != null && e.condition.day > 0 ? e.condition.day : 1;
+            if (RunRules.IsMonster(e) && reqRule != null && from < reqRule.day)
+                bad += Fail(e.id + ": 괴물의 부탁은 " + reqRule.id + " 가 나온 " + reqRule.day + "일차부터 (" + from + "일차)");
+            if (r.kind == "transit")
+            {
+                bool cash = !string.IsNullOrEmpty(e.payment) && (e.payment.StartsWith("cash") || e.payment.StartsWith("현금"));
+                if (r.amount <= 0 || string.IsNullOrEmpty(r.wrong)) bad += Fail(e.id + ": 교통카드 충전에 금액·틀렸을 때 대사가 없음");
+                if (!cash || RunRules.IsMonster(e)) bad += Fail(e.id + ": 교통카드 충전은 현금 내는 사람 손님만");
+            }
+            if (r.kind == "storage" && (r.item == null || string.IsNullOrEmpty(r.item.id) || repo.PriceOf(r.item.id, r.item.name) == null))
+                bad += Fail(e.id + ": 창고에서 꺼낼 물건이 없거나 가격표에 없음");
+        }
+        // 부탁만으로 괴물을 가려낼 수 없게: 날마다 그날까지 나올 수 있는 부탁 손님은 사람이 괴물보다 많거나 같다
+        for (int d = 1; d <= 7; d++)
+        {
+            int h = 0, m = 0;
+            foreach (var e in repo.Events.Values)
+            {
+                if (e.request == null || string.IsNullOrEmpty(e.request.kind) || !RunRules.IsCustomer(e)) continue;
+                int from = e.condition != null && e.condition.day > 0 ? e.condition.day : 1;
+                if (from > d) continue;
+                if (RunRules.IsMonster(e)) m++; else h++;
+            }
+            if (m > h) bad += Fail(d + "일차까지 부탁하는 괴물(" + m + ")이 사람(" + h + ")보다 많음");
+        }
+        Debug.Log("DATACHECK requests human=" + reqHuman + " monster=" + reqMonster);
+        bad += CheckMessenger(repo);
+        bad += CheckChoreData(repo);
+        bad += CheckDeliveryData(repo);
+        bad += CheckHandoverData(repo);
+        bad += CheckStayData(repo);
+        bad += CheckCommuteData(repo);
+        bad += CheckSeniorData(repo);
+        bad += CheckHomeData(repo);
 
         // 신분증: 카드 내용이 판별 규칙과 맞아야 한다.
         var regularCards = new Dictionary<string, string>();
@@ -219,6 +412,8 @@ public static class DataCheck
         var unreachable = new Dictionary<string, int>();
         var counts = new Dictionary<string, int>();
         foreach (var id in RunRules.EndingOrder) unreachable[id] = 0;
+        var choreSeen = new Dictionary<string, int>();   // 잡무·이상 변형이 회차에 나온 수
+        int choreBad = 0, finaleBad = 0;
 
         for (int seed = 0; seed < seeds; seed++)
         {
@@ -239,6 +434,10 @@ public static class DataCheck
                 if (softRuns <= 3) Debug.LogWarning("DATACHECK seed " + seed + " 난이도 조정: " + string.Join(" / ", soft.ToArray()));
             }
             Tally(counts, sched);
+            finaleBad += AddFinale(repo, sched, choreSeen, seed, finaleBad);   // 7일차 마지막 손님(점장)도 엔딩 전략이 둔다
+            choreBad += CheckPlanChores(repo, plan, choreSeen, seed, choreBad);
+            choreBad += CheckPlanDelivery(repo, plan, choreSeen, seed, choreBad);
+            choreBad += CheckPlanThreats(repo, plan, choreSeen, seed, choreBad);
 
             foreach (var target in RunRules.EndingOrder)
             {
@@ -265,7 +464,469 @@ public static class DataCheck
         var cs = new System.Text.StringBuilder();
         foreach (var kv in counts) cs.Append(kv.Key).Append('=').Append((kv.Value / (float)seeds).ToString("0.00")).Append(' ');
         Debug.Log("DATACHECK average per run: " + cs);
-        return bad + hardRuns;
+        var ch = new System.Text.StringBuilder();
+        foreach (var kv in choreSeen) ch.Append(kv.Key).Append('=').Append(kv.Value).Append(' ');
+        Debug.Log("DATACHECK chores in runs: " + ch);
+        // 잡무마다, 이상 변형마다 회차에 나오기는 해야 한다
+        foreach (var c in repo.Chores.Values)
+        {
+            if (!choreSeen.ContainsKey(c.id)) choreBad += Fail("잡무 " + c.id + " 가 어느 회차에도 안 나옴");
+            if (c.odds != null) foreach (var o in c.odds) if (!choreSeen.ContainsKey(c.id + ":" + o.id)) choreBad += Fail("잡무 " + c.id + " 의 이상 변형 " + o.id + " 가 어느 회차에도 안 나옴");
+        }
+        foreach (var e in repo.Events.Values)
+            if (RunRules.IsDelivery(e) && !choreSeen.ContainsKey(e.id)) choreBad += Fail("물류 입고 " + e.id + " 가 어느 회차에도 안 나옴");
+        int tb = choreSeen.ContainsKey("threat:bell") ? choreSeen["threat:bell"] : 0;
+        int ts = choreSeen.ContainsKey("threat:stalker") ? choreSeen["threat:stalker"] : 0;
+        int tn = choreSeen.ContainsKey("threat:none") ? choreSeen["threat:none"] : 0;
+        foreach (var kv in choreSeen) if (kv.Key.StartsWith("finale:")) Debug.Log("DATACHECK finale " + kv.Key.Substring(7) + " in " + kv.Value + "/" + seeds + " runs (엔딩 시뮬레이션에 넣음)");
+        bool anyFinale = false;
+        foreach (var k in choreSeen.Keys) if (k.StartsWith("finale:")) anyFinale = true;
+        if (!anyFinale) choreBad += Fail("엔딩 시뮬레이션에 7일차 마지막 손님이 없음");
+        Debug.Log("DATACHECK threats patrol_days=" + (tb + ts + tn) + " bell=" + tb + " stalker=" + ts + " none=" + tn);
+        if (tb == 0) choreBad += Fail("순찰 위협 호출벨이 어느 회차에도 안 나옴");
+        if (ts == 0) choreBad += Fail("순찰 위협 등 뒤의 형체가 어느 회차에도 안 나옴");
+        return bad + hardRuns + choreBad + finaleBad;
+    }
+
+    // 7일차 마지막 손님 (day.finale, 회차 배치 밖): 게임처럼 그날 슬롯이 모두 끝난 뒤에 온다.
+    // 게임은 rackSeed 로 후보 중 하나를 고르므로 회차 시드로 같은 식으로 고른다. 점장은 언제나 가짜(미믹)여야 한다.
+    static int AddFinale(DataRepository repo, List<RunPlanner.DaySchedule> sched, Dictionary<string, int> seen, int seed, int already)
+    {
+        int bad = 0;
+        foreach (var ds in sched)
+        {
+            var fin = ds.data != null ? ds.data.finale : null;
+            if (fin == null || fin.Length == 0) continue;
+            var e = repo.Get(fin[(seed & 0x7fffffff) % fin.Length]);
+            if (e == null) { if (already + bad < 3) bad += Fail(ds.day + "일차 마지막 손님 " + fin[0] + " 이 없음"); continue; }
+            if (!RunRules.IsMonster(e) && already + bad < 3) bad += Fail(e.id + ": 밤에 오는 점장은 언제나 가짜여야 함");
+            ds.ordered.Add(e);
+            seen["finale:" + e.id] = (seen.ContainsKey("finale:" + e.id) ? seen["finale:" + e.id] : 0) + 1;
+        }
+        return bad;
+    }
+
+    // 순찰 위협 (RunRules.PatrolThreat): 매장 순찰이 있는 날만, 호출벨은 BellFromDay·형체는 StalkerFromDay 부터,
+    // 사람이 서 있는 이상현상·워크인 '들여다보는 사람'과 형체가, 워크인 차임과 호출벨이 같은 날 나오지 않는다.
+    // 게임은 저장 파일의 rackSeed 로 고르지만 같은 함수라서 회차 시드로 확인한다.
+    static int CheckPlanThreats(DataRepository repo, List<DayPlan> plan, Dictionary<string, int> seen, int seed, int already)
+    {
+        int bad = 0;
+        foreach (var p in plan)
+        {
+            if (!p.sequence.Contains(RunRules.PatrolToken)) continue;
+            var kinds = new List<string>();
+            foreach (var id in p.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a)) kinds.Add(a.kind); }
+            string t = RunRules.PatrolThreat(seed, p.day, kinds, p.chores);
+            string key = "threat:" + (t == "" ? "none" : t);
+            seen[key] = (seen.ContainsKey(key) ? seen[key] : 0) + 1;
+            if (t != RunRules.PatrolThreat(seed, p.day, kinds, p.chores) && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 순찰 위협이 부를 때마다 다름");
+            if (t == "bell")
+            {
+                if (p.day < RunRules.BellFromDay) bad += Fail("seed " + seed + " " + p.day + "일차: 호출벨은 " + RunRules.BellFromDay + "일차부터");
+                if (p.chores.Contains("walkin:chime")) bad += Fail("seed " + seed + " " + p.day + "일차: 호출벨과 워크인 차임이 같은 날");
+            }
+            else if (t == RunRules.StalkerKind)
+            {
+                if (p.day < RunRules.StalkerFromDay) bad += Fail("seed " + seed + " " + p.day + "일차: 등 뒤의 형체는 " + RunRules.StalkerFromDay + "일차부터");
+                if (kinds.Contains("standing_figure") || p.chores.Contains("walkin:watcher")) bad += Fail("seed " + seed + " " + p.day + "일차: 등 뒤의 형체와 서 있는 사람이 같은 날");
+            }
+            else if (t != "") bad += Fail("seed " + seed + ": 모르는 순찰 위협 " + t);
+        }
+        return bad;
+    }
+
+    // 회차 배치의 잡무: 순찰이 있는 날마다 RunRules.ChoresPerDay 개(고를 수 있는 만큼), 나올 날이 된 것만, 같은 날 겹치지 않게,
+    // 이상 변형은 그날 나올 수 있는 것만, 헷갈리는 순찰 이상현상과 같은 날 안 나온다
+    static int CheckPlanChores(DataRepository repo, List<DayPlan> plan, Dictionary<string, int> seen, int seed, int already)
+    {
+        int bad = 0;
+        foreach (var p in plan)
+        {
+            if (p.chores == null) continue;
+            var kinds = new HashSet<string>();
+            foreach (var id in p.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a)) kinds.Add(a.kind); }
+            bool patrol = p.sequence.Contains(RunRules.PatrolToken);
+            int avail = 0;
+            foreach (var c in repo.Chores.Values) if (c.from_day <= p.day && c.where == "patrol") avail++;
+            int want = patrol ? System.Math.Min(RunRules.ChoresPerDay, avail) : 0;
+            if (p.chores.Count != want && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 잡무 " + p.chores.Count + "개 (기대 " + want + ")");
+            var ids = new HashSet<string>();
+            foreach (var entry in p.chores)
+            {
+                var parts = entry.Split(':');
+                ChoreData c;
+                if (!repo.Chores.TryGetValue(parts[0], out c)) { bad += Fail("seed " + seed + ": 없는 잡무 " + entry); continue; }
+                if (!ids.Add(c.id)) bad += Fail("seed " + seed + " " + p.day + "일차: 잡무 " + c.id + " 가 두 번");
+                if (c.from_day > p.day) bad += Fail("seed " + seed + " " + p.day + "일차: 잡무 " + c.id + " 는 " + c.from_day + "일차부터");
+                seen[c.id] = (seen.ContainsKey(c.id) ? seen[c.id] : 0) + 1;
+                if (parts.Length < 2) continue;
+                ChoreOdd odd = null;
+                if (c.odds != null) foreach (var o in c.odds) if (o.id == parts[1]) odd = o;
+                if (odd == null) { bad += Fail("seed " + seed + ": 없는 이상 변형 " + entry); continue; }
+                if (odd.from_day > p.day) bad += Fail("seed " + seed + " " + p.day + "일차: 이상 변형 " + entry + " 는 " + odd.from_day + "일차부터");
+                foreach (var pair in RunRules.ChoreOddClash) if (pair[0] == odd.kind && kinds.Contains(pair[1])) bad += Fail("seed " + seed + " " + p.day + "일차: " + odd.kind + " 와 " + pair[1] + " 가 같은 날");
+                seen[entry] = (seen.ContainsKey(entry) ? seen[entry] : 0) + 1;
+            }
+        }
+        return bad;
+    }
+
+    // 회차 배치의 물류 입고: 3일차부터 날마다 하나, 그 날 나올 수 있는 것, 첫날은 평범한 입고. 손님 배치에는 섞이지 않는다.
+    static int CheckPlanDelivery(DataRepository repo, List<DayPlan> plan, Dictionary<string, int> seen, int seed, int already)
+    {
+        int bad = 0;
+        foreach (var p in plan)
+        {
+            bool want = p.day >= RunRules.DeliveryFromDay;
+            if (string.IsNullOrEmpty(p.delivery))
+            {
+                if (want && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 물류 입고가 없음");
+                continue;
+            }
+            var e = repo.Get(p.delivery);
+            if (!want || e == null || !RunRules.IsDelivery(e)) { if (already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 잘못된 물류 입고 " + p.delivery); continue; }
+            int from = e.condition != null ? e.condition.day : 0;
+            if (from > p.day) bad += Fail("seed " + seed + " " + p.day + "일차: " + e.id + " 는 " + from + "일차부터");
+            if (p.day == RunRules.DeliveryFromDay && (RunRules.IsMonster(e) || e.delivery.extra > 0)) bad += Fail("seed " + seed + ": 첫 입고(" + p.day + "일차)가 평범하지 않음 " + e.id);
+            if (p.customers.Contains(e.id) || p.sequence.Contains(e.id)) bad += Fail("seed " + seed + " " + p.day + "일차: 입고 " + e.id + " 가 손님 자리에 섞임");
+            string kind = RunRules.IsMonster(e) ? "delivery:monster" : e.delivery.extra > 0 ? "delivery:extra" : "delivery:normal";
+            seen[kind] = (seen.ContainsKey(kind) ? seen[kind] : 0) + 1;
+            seen[e.id] = (seen.ContainsKey(e.id) ? seen[e.id] : 0) + 1;
+        }
+        return bad;
+    }
+
+    // 물류 입고 이벤트 (type "delivery", 수칙 R14): 송장·상자 수, 정답, 단서
+    //   평범한 입고(사람, extra 0): 서명(sell) 정답 / 송장에 없는 상자(사람, extra>0): 돌려보내기(refuse) 정답 / 사람이 아닌 기사: 비상벨 정답
+    // 머무는 손님 (EventData.stay): 종류, 사람, 판매가 정답, 컵라면·소주를 산다. 종류마다 하나 이상.
+    static int CheckStayData(DataRepository repo)
+    {
+        int bad = 0, ramen = 0, parasol = 0;
+        foreach (var e in repo.Events.Values)
+        {
+            if (string.IsNullOrEmpty(e.stay)) continue;
+            string at = "머무는 손님 " + e.id;
+            if (System.Array.IndexOf(RunRules.StayKinds, e.stay) < 0) { bad += Fail(at + ": stay '" + e.stay + "' 는 ramen/parasol"); continue; }
+            if (e.truth != "human") bad += Fail(at + ": 사람만 머문다");
+            var o = e.outcomes != null ? e.outcomes.sell : null;
+            if (o == null || !o.correct) bad += Fail(at + ": 판매가 정답이 아님 (판매해야 머문다)");
+            string need = e.stay == "ramen" ? "cupramen" : "soju";
+            bool has = false;
+            if (e.items != null) foreach (var it in e.items) if (it != null && it.id == need) has = true;
+            if (!has) bad += Fail(at + ": " + need + " 를 사지 않음");
+            if (e.stay == "ramen") ramen++; else parasol++;
+        }
+        if (ramen == 0 || parasol == 0) bad += Fail("머무는 손님: 컵라면 " + ramen + ", 파라솔 " + parasol + " (종류마다 하나 이상)");
+        Debug.Log("DATACHECK stay ramen=" + ramen + " parasol=" + parasol);
+        return bad;
+    }
+
+    // 퇴근길·집 (Data/story/home.json, PLAN_NEXT 5단계): 마지막 날(엔딩)을 뺀 날마다 하나. 보여 주기만 한다(급여·위험도·엔딩 없음).
+    static int CheckHomeData(DataRepository repo)
+    {
+        int bad = 0;
+        var h = repo.Home;
+        if (h == null || h.days == null) return Fail("퇴근길: Data/story/home.json 이 없음");
+        int last = 0;
+        foreach (var k in repo.Days.Keys) last = Mathf.Max(last, k);
+        var seen = new HashSet<int>();
+        foreach (var d in h.days)
+        {
+            if (d == null) continue;
+            string at = "퇴근길 " + d.day + "일차";
+            if (!seen.Add(d.day)) bad += Fail(at + ": 두 번 있음");
+            if (d.day < 1 || d.day >= last) bad += Fail(at + ": 1~" + (last - 1) + "일차만 (마지막 날은 엔딩)");
+            if (string.IsNullOrEmpty(d.time) || (d.place != "road" && d.place != "room")) bad += Fail(at + ": time·place(road/room)");
+            if (d.lines == null || d.lines.Length == 0) bad += Fail(at + ": 속말이 없음");
+            if (d.mom == null || d.mom.Length == 0) bad += Fail(at + ": 엄마 문자가 없음");
+            if (d.missed < 0) bad += Fail(at + ": 부재중 전화 수가 음수");
+            if (!string.IsNullOrEmpty(d.steps) && d.steps != "follow" && d.steps != "door") bad += Fail(at + ": 모르는 발소리 '" + d.steps + "'");
+        }
+        for (int dd = 1; dd < last; dd++) if (!seen.Contains(dd)) bad += Fail("퇴근길: " + dd + "일차 장면이 없음");
+        if (h.rent <= 0 || string.IsNullOrEmpty(h.rent_day)) bad += Fail("퇴근길: 월세·날짜가 없음");
+        if (h.loan > 0 && (h.loan_day < 1 || h.loan_day >= last)) bad += Fail("퇴근길: 학자금 날 " + h.loan_day + " 이 장면이 있는 날이 아님");
+        if (h.start_balance < 0 || h.start_balance >= h.rent) bad += Fail("퇴근길: 첫 잔액은 월세보다 적어야 급여가 의미를 갖는다");
+        Debug.Log("DATACHECK home days=" + seen.Count + " rent=" + h.rent + " start=" + h.start_balance);
+        return bad;
+    }
+
+    // 전 타임 알바 하은 (PLAN_NEXT 5단계). 1~3일차 교대 때 직접 인수인계를 하고(handover.json senior), 4일차부터 안 나온다.
+    // 6일차 고정 슬롯에 하은의 얼굴을 한 것(type senior, 언제나 괴물)이 온다. 판별은 위장 단골과 같다(R05).
+    // 하은은 처음부터 끝까지 반말이다: 존댓말이 섞이면 말투 수칙(R06)의 단서가 되어 버린다.
+    static int CheckSeniorData(DataRepository repo)
+    {
+        int bad = 0;
+        var e = repo.Get(RunRules.SeniorEvent);
+        if (e == null) return Fail("하은: 이벤트 " + RunRules.SeniorEvent + " 이 없음");
+        string at = "하은 " + e.id;
+        if (!RunRules.IsSeniorFake(e) || e.truth != "mimic") bad += Fail(at + ": type senior · truth mimic 이어야 함 (언제나 가짜)");
+        if (!string.IsNullOrEmpty(e.npc)) bad += Fail(at + ": npc 를 두지 않는다 (단골 집계에 들어가면 안 됨)");
+        if (e.condition == null || e.condition.day != RunRules.SeniorDay || e.condition.day_max != RunRules.SeniorDay) bad += Fail(at + ": " + RunRules.SeniorDay + "일차에만 나와야 함");
+        if (e.appearance == null || e.appearance.face != "haeun") bad += Fail(at + ": 얼굴이 하은 모델(haeun)이 아님");
+        if (Resources.Load<TextAsset>("Characters/haeun") == null || Resources.Load<Texture2D>("Faces/haeun") == null) bad += Fail("하은: 모델·신분증 사진(haeun)이 없음");
+        var o = e.outcomes;
+        if (o == null || o.refuse == null || !o.refuse.correct || (o.sell != null && o.sell.correct) || (o.alarm != null && o.alarm.correct))
+            bad += Fail(at + ": 위장 단골처럼 조용히 거절만 정답이어야 함 (R05)");
+        bool r05 = false;
+        if (e.clues != null) foreach (var c in e.clues) if (c.rule == "R05") r05 = true;
+        if (!r05) bad += Fail(at + ": R05 단서가 없음");
+        if (e.dialogue == null || string.IsNullOrEmpty(e.dialogue.enter) || string.IsNullOrEmpty(e.dialogue.pay)) bad += Fail(at + ": 거짓말은 첫마디·계산 중 대사에 있어야 함");
+        foreach (var k in new[] { "where", "rain", "time" })
+        {
+            bool has = false;
+            if (e.dialogue != null && e.dialogue.ask != null) foreach (var l in e.dialogue.ask) if (l != null && l.q == k && !string.IsNullOrEmpty(l.a)) has = true;
+            if (!has) bad += Fail(at + ": 말 걸기 '" + k + "' 대답이 없음 (NPC 기본 대답이 없다)");
+        }
+        // 6일차 고정 슬롯 하나
+        DayData d6;
+        int slots = 0;
+        if (repo.Days.TryGetValue(RunRules.SeniorDay, out d6) && d6.slots != null)
+            foreach (var sl in d6.slots) if (sl.@fixed == e.id) slots++;
+        if (slots != 1) bad += Fail(at + ": " + RunRules.SeniorDay + "일차 고정 슬롯이 " + slots + "개 (하나여야 함)");
+        foreach (var kv in repo.Days)
+            if (kv.Key != RunRules.SeniorDay && kv.Value.slots != null)
+                foreach (var sl in kv.Value.slots) if (sl.@fixed == e.id) bad += Fail(at + ": " + kv.Key + "일차에도 고정됨");
+        // 교대: 1~SeniorLastShift 일차만 하은이 직접
+        var polite = new System.Text.RegularExpressions.Regex(@"(요|죠|니다|니까)[.?!…~]*$");
+        var said = new List<string>();
+        if (repo.Handover != null && repo.Handover.days != null)
+            foreach (var h in repo.Handover.days)
+            {
+                if (h == null) continue;
+                if (h.senior != (h.day <= RunRules.SeniorLastShift)) bad += Fail("하은: 교대 " + h.day + "일차 senior=" + h.senior + " (1~" + RunRules.SeniorLastShift + "일차만 직접 나온다)");
+                if (h.senior && h.lines != null) said.AddRange(h.lines);
+            }
+        var dl = e.dialogue;
+        if (dl != null)
+        {
+            said.AddRange(new[] { dl.enter, dl.pay, dl.ask_id, dl.stare_3s, dl.idle_10s, dl.on_sell });
+            if (dl.ask != null) foreach (var l in dl.ask) if (l != null) said.Add(l.a);
+        }
+        foreach (var line in said)
+        {
+            string say = System.Text.RegularExpressions.Regex.Replace(line ?? "", @"\([^)]*\)", " ");
+            foreach (var sent in System.Text.RegularExpressions.Regex.Split(say, @"(?<=[.?!])\s+"))
+            {
+                string t = sent.Trim();
+                if (t.Length > 0 && polite.IsMatch(t)) bad += Fail("하은: 늘 반말이다 (존댓말은 R06 단서) — \"" + t + "\"");
+            }
+        }
+        Debug.Log("DATACHECK senior event=" + e.id + " day=" + RunRules.SeniorDay + " lines=" + said.Count);
+        return bad;
+    }
+
+    // 출근길 (Data/story/commute.json, PLAN_NEXT 5단계): RunRules.CommuteDays(1·4·7일차)에 하루 하나.
+    // 전단은 날마다 늘고 불 켜진 창은 줄어든다. 점장은 1일차 하루만 나오고 늘 존댓말이다(7일차 가짜의 말투 단서 R06 과 견준다).
+    // 7일차 마지막 손님은 언제나 가짜이고 같은 점장 모델을 쓴다. 전단·점장 모델·신분증 사진이 있어야 한다.
+    static int CheckCommuteData(DataRepository repo)
+    {
+        int bad = 0, managerDay = 0;
+        var c = repo.Commute;
+        if (c == null || c.days == null) return Fail("출근길: Data/story/commute.json 이 없음");
+        var days = new List<CommuteDay>();
+        foreach (var d in c.days) if (d != null) days.Add(d);
+        days.Sort((x, y) => x.day.CompareTo(y.day));
+        var want = new List<int>(RunRules.CommuteDays);
+        var got = days.ConvertAll(d => d.day);
+        if (string.Join(",", want) != string.Join(",", got)) bad += Fail("출근길: 날이 " + string.Join(",", got) + " (RunRules.CommuteDays " + string.Join(",", want) + " 이어야 함)");
+        int prevPosters = -1, prevLit = int.MaxValue;
+        var polite = new System.Text.RegularExpressions.Regex(@"(요|죠|니다|니까)[.?!…~]*$");
+        foreach (var d in days)
+        {
+            string at = "출근길 " + d.day + "일차";
+            if (string.IsNullOrEmpty(d.time) || string.IsNullOrEmpty(d.caption)) bad += Fail(at + ": time·caption 이 비어 있음");
+            if (d.posters < 0 || d.posters > OutsideLayout.PosterSpots.Length) bad += Fail(at + ": 전단 " + d.posters + "장 (자리 " + OutsideLayout.PosterSpots.Length + ")");
+            if (d.posters < prevPosters) bad += Fail(at + ": 전단이 앞날보다 적음");
+            prevPosters = d.posters;
+            int lit = d.lit != null ? d.lit.Length : 0;
+            if (lit > prevLit) bad += Fail(at + ": 불 켜진 창이 앞날보다 많음");
+            prevLit = lit;
+            if (d.lit != null) foreach (var w in d.lit) if (w < 0 || w >= OutsideLayout.Windows.Length) bad += Fail(at + ": 창 번호 " + w + " 없음");
+            if (d.posterSenior && d.day <= RunRules.SeniorDay) bad += Fail(at + ": 하은의 전단은 손님으로 온 " + RunRules.SeniorDay + "일차 뒤에만");
+            if (d.senior && d.day > RunRules.SeniorLastShift) bad += Fail(at + ": 하은은 " + RunRules.SeniorLastShift + "일차까지만 계산대에 있다");
+            if (!d.manager) continue;
+            managerDay = managerDay == 0 ? d.day : -1;
+            if (d.lines == null || d.lines.Length < 2) { bad += Fail(at + ": 점장이 할 말이 없음"); continue; }
+            if (d.give < 1 || d.give >= d.lines.Length) bad += Fail(at + ": give " + d.give + " 는 1~" + (d.lines.Length - 1));
+            foreach (var line in d.lines)
+            {
+                string say = System.Text.RegularExpressions.Regex.Replace(line ?? "", @"\([^)]*\)", " ");
+                foreach (var sent in System.Text.RegularExpressions.Regex.Split(say, @"(?<=[.?!])\s+"))
+                {
+                    string t = sent.Trim();
+                    if (t.Length > 0 && !polite.IsMatch(t)) bad += Fail(at + ": 점장은 늘 존댓말 — \"" + t + "\"");
+                }
+            }
+        }
+        if (managerDay != 1) bad += Fail("출근길: 점장은 1일차 하루만 나온다 (지금 " + managerDay + ")");
+        for (int i = 0; i < RunRules.MissingPosters; i++)
+            if (Resources.Load<Texture2D>("Posters/missing_" + i) == null) bad += Fail("출근길: 전단 그림 Posters/missing_" + i + " 이 없음");
+        if (Resources.Load<Texture2D>("Posters/missing_senior") == null) bad += Fail("출근길: 하은의 전단 그림이 없음");
+        if (Resources.Load<TextAsset>("Characters/manager") == null || Resources.Load<Texture2D>("Faces/manager") == null) bad += Fail("출근길: 점장 모델·신분증 사진(manager)이 없음");
+        // 7일차 마지막 손님: 언제나 가짜, 점장 모델
+        DayData d7;
+        if (repo.Days.TryGetValue(7, out d7) && d7.finale != null)
+            foreach (var id in d7.finale)
+            {
+                var e = repo.Get(id);
+                if (e == null) { bad += Fail("마지막 손님 " + id + " 이 없음"); continue; }
+                if (e.truth == "human") bad += Fail("마지막 손님 " + id + ": 7일차 밤의 점장은 언제나 가짜");
+                if (e.appearance == null || e.appearance.face != "manager") bad += Fail("마지막 손님 " + id + ": 얼굴이 점장 모델(manager)이 아님");
+            }
+        else bad += Fail("마지막 손님: day7 finale 가 없음");
+        Debug.Log("DATACHECK commute days=" + string.Join(",", got) + " posters=" + string.Join(",", days.ConvertAll(d => d.posters.ToString())) + " manager_day=" + managerDay);
+        return bad;
+    }
+
+    // 시재 점검·교대 (Data/chores/handover.json, 수칙 R15): 1~7일차 하루 하나. 메모의 권종별 장 수 합이 메모 시재와 같고,
+    // 금고(cash)는 메모와 같거나 조금 모자라다. 옛날 돈은 지폐 수칙(R04)이 나온 날부터. 모자란 날이 적어도 하루.
+    static int CheckHandoverData(DataRepository repo)
+    {
+        int bad = 0, shortDays = 0, oldDays = 0;
+        var h = repo.Handover;
+        if (h == null || h.days == null) return Fail("교대: Data/chores/handover.json 이 없음");
+        RuleData r15 = null, r04 = null;
+        foreach (var r in repo.Rules) { if (r.id == "R15") r15 = r; if (r.id == "R04") r04 = r; }
+        if (r15 == null || r15.day != 1 || r15.act != "note") bad += Fail("교대: 수칙 R15 (1일차, act note) 가 없음");
+        var seen = new HashSet<int>();
+        var re = new System.Text.RegularExpressions.Regex(@"([\d,]+)×(\d+)");
+        foreach (var d in h.days)
+        {
+            if (d == null) { bad += Fail("교대: 빈 날"); continue; }
+            string at = "교대 " + d.day + "일차";
+            if (d.day < 1 || d.day > 7 || !seen.Add(d.day)) bad += Fail(at + ": 날이 1~7 밖이거나 겹침");
+            if (d.cash == null || d.cash.Length != 4) { bad += Fail(at + ": cash 는 5만·1만·5천·천 원권 장 수 넷"); continue; }
+            int real = 0;
+            for (int t = 0; t < 4; t++) { if (d.cash[t] < 0) bad += Fail(at + ": 장 수가 음수"); real += d.cash[t] * RunRules.HandoverDenoms[t]; }
+            int memoSum = 0;
+            foreach (System.Text.RegularExpressions.Match m in re.Matches(d.memo ?? ""))
+                memoSum += int.Parse(m.Groups[1].Value.Replace(",", "")) * int.Parse(m.Groups[2].Value);
+            if (memoSum != d.memo_total) bad += Fail(at + ": 메모의 권종별 합 " + memoSum + " ≠ memo_total " + d.memo_total);
+            if (real > d.memo_total || d.memo_total - real > 5000) bad += Fail(at + ": 금고 " + real + " 가 메모 " + d.memo_total + " 보다 많거나 너무 모자람");
+            if (real < d.memo_total) shortDays++;
+            if (d.old != 0)
+            {
+                oldDays++;
+                if (System.Array.IndexOf(RunRules.HandoverDenoms, d.old) < 0) bad += Fail(at + ": old 권종 " + d.old);
+                if (r04 == null || d.day < r04.day) bad += Fail(at + ": 지폐 수칙(R04) 전에 옛날 돈");
+            }
+            if (d.senior ? (d.lines == null || d.lines.Length == 0) : string.IsNullOrEmpty(d.absent)) bad += Fail(at + ": 선배의 말(lines) 또는 없을 때 글(absent)이 없음");
+            if (d.hand != "senior" && d.hand != "other") bad += Fail(at + ": hand 는 senior/other");
+            if (string.IsNullOrEmpty(d.sign)) bad += Fail(at + ": 서명이 없음");
+        }
+        for (int day = 1; day <= 7; day++) if (!seen.Contains(day)) bad += Fail("교대: " + day + "일차가 없음");
+        if (shortDays == 0) bad += Fail("교대: 시재가 모자란 날이 없음 (서명 수칙이 쓸모없다)");
+        if (oldDays == 0) bad += Fail("교대: 옛날 돈이 섞인 날이 없음");
+        Debug.Log("DATACHECK handover days=" + seen.Count + " short=" + shortDays + " old=" + oldDays);
+        return bad;
+    }
+
+    static int CheckDeliveryData(DataRepository repo)
+    {
+        int bad = 0, normal = 0, extra = 0, monster = 0;
+        RuleData r14 = null;
+        foreach (var r in repo.Rules) if (r.id == "R14") r14 = r;
+        var src = repo.PlannerSource();
+        foreach (var e in repo.Events.Values)
+        {
+            if (!RunRules.IsDelivery(e)) continue;
+            string at = "입고 " + e.id;
+            var d = e.delivery;
+            if (d == null || d.lines == null || d.lines.Length == 0) { bad += Fail(at + ": 송장(delivery.lines)이 없음"); continue; }
+            foreach (var l in d.lines) if (l == null || string.IsNullOrEmpty(l.name) || l.boxes <= 0) bad += Fail(at + ": 송장 줄에 품목·상자 수가 빠짐");
+            int n = d.Listed + d.extra;
+            if (d.extra < 0 || n < 1 || n > RunRules.DeliveryMaxBoxes) bad += Fail(at + ": 상자 " + n + "개 (1~" + RunRules.DeliveryMaxBoxes + ")");
+            if (!RunRules.IsCustomer(e)) bad += Fail(at + ": truth 가 human/mimic 이 아님 (기사는 3D 로 들어온다)");
+            if (e.npc != "driver" || repo.Npc("driver") == null) bad += Fail(at + ": NPC driver 가 아님");
+            int from = e.condition != null ? e.condition.day : 0;
+            if (from < RunRules.DeliveryFromDay) bad += Fail(at + ": " + RunRules.DeliveryFromDay + "일차 전에 나옴");
+            if (!e.no_id || (e.items != null && e.items.Length > 0) || !string.IsNullOrEmpty(e.payment) || (e.request != null && !string.IsNullOrEmpty(e.request.kind)))
+                bad += Fail(at + ": 기사는 물건·결제·신분증·부탁이 없다");
+            if (e.choices == null || e.choices.Length != 3 || System.Array.IndexOf(e.choices, "sell") < 0 || System.Array.IndexOf(e.choices, "refuse") < 0 || System.Array.IndexOf(e.choices, "alarm") < 0)
+                bad += Fail(at + ": 선택지는 sell·refuse·alarm");
+            string want = RunRules.IsMonster(e) ? "alarm" : d.extra > 0 ? "refuse" : "sell";
+            int correct = 0;
+            foreach (var c in new[] { "sell", "refuse", "alarm" })
+            {
+                var o = e.outcomes != null ? e.outcomes.Get(c) : null;
+                if (o == null) { bad += Fail(at + ": " + c + " 결과가 없음"); continue; }
+                if (o.correct) correct++;
+                if (o.correct != (c == want)) bad += Fail(at + ": 정답은 " + want + " 하나여야 함 (" + c + ")");
+                if (!o.correct && o.pay >= 0 && o.risk <= 0) bad += Fail(at + ": 틀린 " + c + " 에 대가(급여 − 또는 위험도 +)가 없음");
+                if (o.followup != null && o.followup.Length > 0) bad += Fail(at + ": 입고에는 후속 이벤트가 없다");
+            }
+            if (correct != 1) bad += Fail(at + ": 정답이 " + correct + "개");
+            if (RunRules.IsMonster(e) && d.extra > 0) bad += Fail(at + ": 사람이 아닌 기사에 송장에 없는 상자까지 겹침");
+            bool boxClue = false;
+            if (e.clues != null) foreach (var c in e.clues) if (c.target == "delivery_boxes" && c.rule == "R14") boxClue = true;
+            if (!boxClue) bad += Fail(at + ": 상자 수 단서(delivery_boxes, R14)가 없음");
+            if (!RunPlanner.Solvable(src, e, from)) bad += Fail(at + ": " + from + "일차까지 공개된 수칙으로 확인되는 단서가 없음");
+            if (RunRules.IsMonster(e)) monster++; else if (d.extra > 0) extra++; else normal++;
+        }
+        if (normal + extra + monster > 0)
+        {
+            if (r14 == null || r14.act != "refuse") bad += Fail("물류 입고가 있는데 수칙 R14(물류 입고)가 없음");
+            else if (r14.day > RunRules.DeliveryFromDay) bad += Fail("R14 가 첫 입고(" + RunRules.DeliveryFromDay + "일차)보다 늦게 공개됨");
+            // 날마다 고를 수 있는 평범한 입고가 있어야 하고, 4일차부터는 세 가지가 다 있어야 한다
+            for (int day = RunRules.DeliveryFromDay; day <= 7; day++)
+            {
+                int dn = 0, de = 0, dm = 0;
+                foreach (var e in repo.Events.Values)
+                {
+                    if (!RunRules.IsDelivery(e) || e.delivery == null) continue;
+                    int f = e.condition != null ? e.condition.day : 0, t = e.condition != null ? e.condition.day_max : 0;
+                    if (f > day || (t > 0 && t < day)) continue;
+                    if (RunRules.IsMonster(e)) dm++; else if (e.delivery.extra > 0) de++; else dn++;
+                }
+                if (dn == 0) bad += Fail(day + "일차에 고를 평범한 입고가 없음");
+                if (day > RunRules.DeliveryFromDay && (de == 0 || dm == 0)) bad += Fail(day + "일차에 송장에 없는 상자·사람이 아닌 기사 입고가 없음");
+            }
+        }
+        Debug.Log("DATACHECK deliveries normal=" + normal + " extra=" + extra + " monster=" + monster);
+        return bad;
+    }
+
+    // 잡무 데이터 (Data/chores/*.json): 자리·동작·급여, 이상 변형의 종류와 날, 잡무 수칙 R12
+    static int CheckChoreData(DataRepository repo)
+    {
+        int bad = 0;
+        RuleData r12 = null;
+        foreach (var r in repo.Rules) if (r.id == "R12") r12 = r;
+        int first = 99;
+        foreach (var c in repo.Chores.Values)
+        {
+            string at = "잡무 " + c.id;
+            if (string.IsNullOrEmpty(c.label)) bad += Fail(at + ": 이름이 없음");
+            if (c.where != "patrol") bad += Fail(at + ": 모르는 때 '" + c.where + "'");
+            if (c.from_day < 2) bad += Fail(at + ": 순찰은 2일차부터");
+            if (c.skip_pay >= 0) bad += Fail(at + ": 다 못 했을 때 급여가 깎이지 않음");
+            first = System.Math.Min(first, c.from_day);
+            foreach (var st in c.steps)
+                if (st == null || string.IsNullOrEmpty(st.id) || string.IsNullOrEmpty(st.label) || string.IsNullOrEmpty(st.verb) || st.sec <= 0f)
+                    bad += Fail(at + ": 단계에 id·label·verb·sec 가 빠짐");
+            if (c.odds == null) continue;
+            foreach (var o in c.odds)
+            {
+                if (string.IsNullOrEmpty(o.id) || string.IsNullOrEmpty(o.label) || string.IsNullOrEmpty(o.text)) bad += Fail(at + ": 이상 변형에 id·label·text 가 빠짐");
+                if (o.from_day < c.from_day) bad += Fail(at + ": 이상 변형 " + o.id + " 이 잡무보다 먼저 나옴");
+                if (!string.IsNullOrEmpty(o.kind) && System.Array.IndexOf(RunRules.ChoreOddKinds, o.kind) < 0) bad += Fail(at + ": 연출이 없는 이상 변형 " + o.kind);
+                // 신고로 찾지 않는 변형은 GameController.Chores 가 id 로 처리한다
+                if (string.IsNullOrEmpty(o.kind) && System.Array.IndexOf(new[] { "waste:date", "walkin:chime" }, c.id + ":" + o.id) < 0) bad += Fail(at + ": 처리하는 코드가 없는 이상 변형 " + o.id);
+            }
+            // 워크인 냉장고는 수칙 R13 이 평소 모습을 적는다
+            if (c.id == "walkin")
+            {
+                RuleData r13 = null;
+                foreach (var r in repo.Rules) if (r.id == "R13") r13 = r;
+                if (r13 == null || r13.act != "patrol") bad += Fail("워크인 냉장고 잡무가 있는데 순찰 수칙 R13 이 없음");
+                else if (r13.day > c.from_day) bad += Fail("R13 이 워크인 냉장고(" + c.from_day + "일차)보다 늦게 공개됨");
+            }
+        }
+        if (repo.Chores.Count > 0 && (r12 == null || r12.act != "patrol")) bad += Fail("잡무가 있는데 순찰 수칙 R12(잡무)가 없음");
+        else if (r12 != null && r12.day > first) bad += Fail("R12 가 첫 잡무(" + first + "일차)보다 늦게 공개됨");
+        Debug.Log("DATACHECK chores=" + repo.Chores.Count + " odds=" + RunRules.ChoreOddKinds.Length);
+        return bad;
     }
 
     static void Tally(Dictionary<string, int> c, List<RunPlanner.DaySchedule> sched)

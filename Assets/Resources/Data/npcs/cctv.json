@@ -1,1 +1,19 @@
-{ "id": "cctv", "label": "CCTV에 없는 손님", "kind": "monster" }
+{
+  "id": "cctv",
+  "label": "CCTV에 없는 손님",
+  "kind": "monster",
+  "ask": [
+    {
+      "q": "where",
+      "a": "집에서요."
+    },
+    {
+      "q": "rain",
+      "a": "안 오던데요."
+    },
+    {
+      "q": "time",
+      "a": "자주 와요."
+    }
+  ]
+}

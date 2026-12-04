@@ -18,6 +18,9 @@ public partial class StoreWorld
         public float h { get { return size.y; } }
         public float r { get { return Mathf.Min(size.x, size.z) * 0.5f; } }
         public Spot spot;
+        public bool scanned;              // 포스기로 바코드를 찍었다 (StoreWorld.Pos.cs)
+        public bool extra;                // 행사(1+1·2+1)로 하나 더 가져온 것
+        public bool fetched;              // 손님 부탁으로 창고에서 꺼내 온 것 (값을 받는다)
     }
 
     // 물건이 있는 자리
@@ -397,7 +400,7 @@ public partial class StoreWorld
 
     static bool InCross(int zone) { return zone >= 4 || zone == 2; }
 
-    bool Gone(GameObject c) { return c == null || c != customer; }
+    bool Gone(GameObject c) { return c == null || (c != customer && c != queued); }   // 계산대 손님도 줄 선 손님도 아니게 됐다
 
     // ------------------------------------------------------------ 집기
 

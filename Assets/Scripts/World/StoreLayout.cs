@@ -52,6 +52,16 @@ public static class StoreLayout
     public const float FridgeLength = 6.8f;
     public const float FridgeFrontX = 5.26f;
 
+    // 워크인 냉장고: 오른쪽 벽 냉장고 뒤편의 좁은 냉장실 (x 6.0 ~ 7.3, z 0.7 ~ 8.9, 천장 2.4m).
+    // 냉장고 칸 뒤가 열려 있어서 안에서 상품 사이로 매장이 보인다. 문은 냉장고 줄이 시작하는 곳 앞 (오른쪽 벽 z 0.8 ~ 1.75).
+    // 바깥으로는 골목 쪽으로 튀어나온 별채다 (OutsideBuilder, 바깥면 x 7.56).
+    public const float WalkInInnerX = 7.3f, WalkInZ0 = 0.7f, WalkInZ1 = 8.9f, WalkInHeight = 2.4f;
+    public const float WalkInOuterX = 7.56f;
+    public const float WalkInDoorZ0 = 0.8f, WalkInDoorZ1 = 1.75f;
+    public static bool InWalkIn(Vector3 p) { return p.x > HalfWidth - 0.02f && p.x < WalkInInnerX && p.z > WalkInZ0 && p.z < WalkInZ1; }
+    // 냉장고 문 k (0 = 계산대 쪽 맥주) 의 가운데 z
+    public static float FridgeDoorZ(int k) { return FridgeCenter.z - FridgeLength / 2f + 0.1f + 1.1f * k + 0.55f; }
+
     // 왼쪽 벽 안쪽 창고 문 (z 0.4 ~ 1.4)
     public static readonly Vector3 StorageDoor = new Vector3(-5.96f, 1.05f, 0.9f);
 

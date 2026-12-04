@@ -4,8 +4,8 @@
   "truth": "mimic",
   "label": "점장",
   "condition": { "day": 7 },
-  "appearance": { "face": "f_28", "outfit": "manager_jumper", "prop": "keys", "steps": "shoes", "sex": "m", "age": 47, "fx": ["clock_stop"] },
-  "look": ["수수한 차림의 중년 남자. 손에 열쇠 꾸러미를 쥐고 있다.", "수칙 노트의 글씨를 쓴 사람이라고 한다. 얼굴은 오늘 처음 본다."],
+  "appearance": { "face": "manager", "outfit": "manager_jumper", "prop": "keys", "steps": "shoes", "sex": "m", "age": 52, "fx": ["clock_stop"] },
+  "look": ["1일차 출근길에 문 앞에서 수칙 노트를 건네준 점장이다. 그날과 같은 초록 조끼에 안경.", "손에 열쇠 꾸러미를 쥐고 있다."],
   "items": [ { "id": "coffee", "name": "캔커피", "qty": 2 } ],
   "payment": "card",
   "dialogue": {

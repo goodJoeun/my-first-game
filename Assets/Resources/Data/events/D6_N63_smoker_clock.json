@@ -5,12 +5,34 @@
   "label": "손님",
   "npc": "smoker",
   "trap": true,
-  "condition": { "day": 6 },
-  "appearance": { "face": "f_25", "outfit": "guard_uniform", "prop": "", "steps": "boots", "sex": "m", "age": 51, "fx": [] },
-  "look": ["야간 경비원 제복을 입은 남성.", "들어오자마자 벽시계를 올려다보며 혀를 찬다."],
+  "condition": {
+    "day": 6
+  },
+  "appearance": {
+    "face": "f_25",
+    "outfit": "guard_uniform",
+    "prop": "",
+    "steps": "boots",
+    "sex": "m",
+    "age": 51,
+    "fx": []
+  },
+  "look": [
+    "야간 경비원 제복을 입은 남성.",
+    "들어오자마자 벽시계를 올려다보며 혀를 찬다."
+  ],
   "items": [
-    { "id": "cigarette", "name": "담배", "qty": 1, "restricted": true },
-    { "id": "hotbar", "name": "핫바", "qty": 1 }
+    {
+      "id": "cigarette",
+      "name": "담배",
+      "qty": 1,
+      "restricted": true
+    },
+    {
+      "id": "hotbar",
+      "name": "핫바",
+      "qty": 1
+    }
   ],
   "payment": "card",
   "dialogue": {
@@ -24,15 +46,58 @@
     "on_alarm": "(무전기를 떨어뜨린다) 나 경비라니까!"
   },
   "clues": [
-    { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },
-    { "kind": "time", "target": "clock", "rule": "R08", "visibility": 2, "text": "시계: 벽시계가 5분 느리지만 초침은 멈추지 않고 돈다." }
+    {
+      "kind": "appearance",
+      "target": "floor_shadow",
+      "rule": "R01",
+      "visibility": 3,
+      "text": "발밑: 형광등 아래 그림자가 또렷하다."
+    },
+    {
+      "kind": "time",
+      "target": "clock",
+      "rule": "R08",
+      "visibility": 2,
+      "text": "시계: 벽시계가 5분 느리지만 초침은 멈추지 않고 돈다."
+    }
   ],
-  "choices": ["sell", "refuse", "alarm"],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
   "outcomes": {
-    "sell": { "correct": true, "flags": ["D{day}_smoker_served"] },
-    "refuse": { "pay": -5000, "flags": ["D{day}_smoker_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "sell": {
+      "correct": true,
+      "flags": [
+        "D{day}_smoker_served"
+      ]
+    },
+    "refuse": {
+      "pay": -5000,
+      "flags": [
+        "D{day}_smoker_refused"
+      ]
+    },
+    "alarm": {
+      "pay": -20000,
+      "flags": [
+        "D{day}_police_called"
+      ]
+    }
   },
-  "replay": { "focus": "floor_shadow", "text": "시계가 느렸을 뿐 초침은 멈추지 않았습니다. 순찰 중인 경비원이었습니다." },
-  "direction": { "bgm": "normal", "idle_10s_fx": "" }
+  "replay": {
+    "focus": "floor_shadow",
+    "text": "시계가 느렸을 뿐 초침은 멈추지 않았습니다. 순찰 중인 경비원이었습니다."
+  },
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  },
+  "request": {
+    "kind": "microwave",
+    "line": "핫바는 좀 데워 주세요. 얼어 있네.",
+    "done": "오케이. 고마워요.",
+    "refused": "뭐, 그냥 씹죠."
+  }
 }

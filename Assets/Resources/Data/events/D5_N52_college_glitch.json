@@ -5,7 +5,9 @@
   "label": "손님",
   "npc": "collegian",
   "trap": true,
-  "condition": { "day": 5 },
+  "condition": {
+    "day": 5
+  },
   "appearance": {
     "face": "f_16",
     "outfit": "hoodie_01",
@@ -15,8 +17,22 @@
     "age": 23,
     "fx": []
   },
-  "look": ["후드티에 노트북 가방을 멘 청년.", "들어올 때 CCTV 모니터가 잠깐 지직거렸다."],
-  "items": [ { "id": "cupramen", "name": "컵라면", "qty": 1 }, { "id": "hotbar", "name": "핫바", "qty": 1 } ],
+  "look": [
+    "후드티에 노트북 가방을 멘 청년.",
+    "들어올 때 CCTV 모니터가 잠깐 지직거렸다."
+  ],
+  "items": [
+    {
+      "id": "cupramen",
+      "name": "컵라면",
+      "qty": 1
+    },
+    {
+      "id": "hotbar",
+      "name": "핫바",
+      "qty": 1
+    }
+  ],
   "payment": "card",
   "dialogue": {
     "enter": "안녕하세요. 컵라면 물 있죠?",
@@ -29,15 +45,58 @@
     "on_alarm": "(노트북 가방을 끌어안는다) 과제하던 학생인데요!"
   },
   "clues": [
-    { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },
-    { "kind": "cctv", "target": "cctv_feed", "rule": "R07", "visibility": 2, "text": "CCTV: 화면이 잠깐 지직거렸지만 손님은 또렷이 비친다." }
+    {
+      "kind": "appearance",
+      "target": "floor_shadow",
+      "rule": "R01",
+      "visibility": 3,
+      "text": "발밑: 형광등 아래 그림자가 또렷하다."
+    },
+    {
+      "kind": "cctv",
+      "target": "cctv_feed",
+      "rule": "R07",
+      "visibility": 2,
+      "text": "CCTV: 화면이 잠깐 지직거렸지만 손님은 또렷이 비친다."
+    }
   ],
-  "choices": ["sell", "refuse", "alarm"],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
   "outcomes": {
-    "sell": { "correct": true, "flags": ["D{day}_collegian_served"] },
-    "refuse": { "pay": -5000, "flags": ["D{day}_collegian_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "sell": {
+      "correct": true,
+      "flags": [
+        "D{day}_collegian_served"
+      ]
+    },
+    "refuse": {
+      "pay": -5000,
+      "flags": [
+        "D{day}_collegian_refused"
+      ]
+    },
+    "alarm": {
+      "pay": -20000,
+      "flags": [
+        "D{day}_police_called"
+      ]
+    }
   },
-  "replay": { "focus": "floor_shadow", "text": "CCTV가 잠깐 지직거렸을 뿐, 손님은 화면에 제대로 비쳤습니다. 사람이었습니다." },
-  "direction": { "bgm": "normal", "idle_10s_fx": "" }
+  "replay": {
+    "focus": "floor_shadow",
+    "text": "CCTV가 잠깐 지직거렸을 뿐, 손님은 화면에 제대로 비쳤습니다. 사람이었습니다."
+  },
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  },
+  "request": {
+    "kind": "microwave",
+    "line": "핫바 좀 데워 주세요. 밤새려면 뜨거운 게 필요해요.",
+    "done": "오, 뜨겁다. 감사합니다.",
+    "refused": "…차가운 핫바는 핫바가 아닌데."
+  }
 }

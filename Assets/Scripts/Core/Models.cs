@@ -66,6 +66,173 @@ public class Dialogue
     public string on_answer;  // 전화 등 이벤트용
     public string on_ignore;
     public string ask_last;   // '지난번에 뭐 사셨죠?' 대답. 비우면 실제 지난 구매로 대답한다 (진짜 단골)
+    public AskLine[] ask;     // '말 걸기' 질문의 대답 (이 변형만). 없으면 NPC 기본 대답 (NpcData.ask)
+}
+
+// 손님의 부탁. 사람·괴물이 똑같이 한다. 사람의 부탁을 거절하면 급여 −, 괴물의 부탁을 들어주면 위험도 +
+// 그리고 돌아보면 계산대 안쪽에 서 있다 (수칙 R06B).
+// kind: microwave(전자레인지를 보고 기다림) / storage(창고 문까지 걸어갔다 옴) / key(화장실 열쇠) / charger(충전기)
+//       — key·charger 는 계산대 밑 서랍을 내려다보며 찾는다 / transit(교통카드 충전, 금액을 직접 입력. 현금 손님만)
+// 잡무 (Data/chores/*.json, PLAN_NEXT 4단계). 순찰하며 하는 일: 자리마다 F 로 일한다.
+// 회차 배치(RunPlanner)가 날마다 두 개를 고르고, 가끔 이상 변형(odd)을 켠다.
+[Serializable]
+public class ChoreData
+{
+    public string id;
+    public string label;        // 할 일 목록에 보이는 이름
+    public int from_day;
+    public string where;        // patrol: 매장 순찰 중
+    public int skip_pay;        // 순찰을 끝낼 때 다 못 했으면
+    public ChoreStep[] steps;
+    public ChoreOdd[] odds;
+}
+
+[Serializable]
+public class ChoreStep
+{
+    public string id;
+    public string label;        // 할 일 목록의 한 줄
+    public string verb;         // 겨눴을 때 보이는 동작 (F: …)
+    public float sec;
+    public string busy;         // 하는 동안 보이는 글
+}
+
+[Serializable]
+public class ChoreOdd
+{
+    public string id;
+    public int from_day;
+    public string kind;         // 순찰 신고로 찾는 이상 변형 (StoreWorld.Activate). 비어 있으면 다른 방식 (폐기의 유통기한)
+    public string label;        // 신고했을 때 보이는 이름
+    public string text;         // 놓쳤을 때 정산 문구
+}
+
+// 시재 점검·교대 (Data/chores/handover.json, PLAN_NEXT 4단계, 수칙 R15). 출근하면 금고 지폐를 권종마다 세어 인수인계 메모와 맞춘다.
+[Serializable]
+public class HandoverData { public HandoverDay[] days; }
+
+[Serializable]
+public class HandoverDay
+{
+    public int day;
+    public bool senior;         // 전 타임 알바가 있다 (말을 건넨다)
+    public string[] lines;      // 전 타임 알바가 하는 말
+    public string absent;       // 없을 때 한 줄
+    public string memo;         // 인수인계 메모
+    public string hand;         // 메모 글씨: senior(평소) / other(바뀐 글씨)
+    public string sign;
+    public int memo_total;      // 메모에 적힌 시재
+    public int[] cash;          // 금고에 실제로 있는 5만·1만·5천·천 원권 장 수 (옛날 돈 제외)
+    public int old;             // 옛날 돈 한 장이 더 섞인 권종 (원). 0 이면 없음
+    public bool wet;            // 메모 끝이 젖어 번져 있다
+}
+
+// 출근길 (Data/story/commute.json, PLAN_NEXT 5단계). 1·4·7일차는 버스 정류장에서 매장 문까지 걸어서 하루를 시작한다.
+// 이야기 장치라 판단 근거가 아니다: 급여·위험도·엔딩과 상관없다.
+[Serializable]
+public class CommuteData { public CommuteDay[] days; }
+
+[Serializable]
+public class CommuteDay
+{
+    public int day;
+    public string time;         // 화면 위에 보이는 시각 (23:48)
+    public string caption;      // 걷기 시작할 때 한 줄 (속말)
+    public string arrive;       // 문 앞에 닿았을 때 한 줄 (없으면 바로 들어간다)
+    public int posters;         // 실종 전단 수 (OutsideLayout.PosterSpots 앞에서부터)
+    public bool posterSenior;   // 첫 전단이 전 타임 알바(하은)의 것
+    public int[] lit;           // 불 켜진 창 (OutsideLayout.Windows 번호)
+    public float fog;           // 안개 짙기 (0 이면 기본)
+    public bool passerby;       // 길을 지나가는 사람이 있다
+    public bool watcher;        // 길 건너편 불 켜진 창에 누가 서서 내려다본다
+    public bool follower;       // 뒤에서 누가 따라온다 (볼 때는 멈춘다)
+    public bool manager;        // 문 앞에서 점장이 수칙 노트를 건넨다
+    public bool senior;         // 유리문 너머 계산대 안에 전 타임 알바(하은)가 있다
+    public string[] lines;      // 점장이 하는 말
+    public int give;            // 이 번호의 말이 나올 때 노트를 내민다
+}
+
+// 퇴근길·집 (Data/story/home.json, PLAN_NEXT 5단계). 정산 뒤 1~6일차의 짧은 장면. 급여·위험도·엔딩과 상관없다.
+[Serializable]
+public class HomeData
+{
+    public int start_balance;   // 첫날 통장 잔액
+    public int rent;            // 월세
+    public string rent_day;     // 월세 나가는 날 ("11월 1일")
+    public int loan;            // 학자금 상환
+    public int loan_day;        // 이 날 퇴근길에 빠져나간다
+    public HomeDay[] days;
+}
+
+[Serializable]
+public class HomeDay
+{
+    public int day;
+    public string time;         // 화면 위 시각
+    public string place;        // road(퇴근길) / room(집)
+    public string[] lines;      // 속말
+    public string[] mom;        // 엄마 문자
+    public int missed;          // 엄마 부재중 전화
+    public string reply;        // 내가 보내는 답 (비우면 답하지 않는다)
+    public string steps;        // "" / follow(뒤에서 따라온다) / door(문밖에서 멈춘다)
+}
+
+// 점장 메신저 (Data/chores/messenger.json, PLAN_NEXT 4단계). 근무 중 휴대폰으로 점장 문자가 온다.
+[Serializable]
+public class MessengerData { public MessengerDay[] days; }
+
+[Serializable]
+public class MessengerDay
+{
+    public int day;
+    public bool reads;          // 점장이 내 문자를 읽는다 (4일차부터 읽지 않는다: "1" 이 남는다)
+    public string scold;        // 손님 앞에서 휴대폰을 오래 보면 오는 문자
+    public int scold_pay;
+    public MessengerMsg[] messages;
+}
+
+[Serializable]
+public class MessengerMsg
+{
+    public string id;
+    public string at;           // start / after:N / patrol / outside / patrol_end / outside_end / queue
+    public float delay;         // 그때부터 이만큼 뒤에 온다 (초)
+    public string text;         // 비어 있으면 내가 먼저 보내는 문자 (replies 가 보낼 말)
+    public string if_anomaly;   // 오늘 이 이상현상(kind)이 있을 때만
+    public bool need;           // 정산까지 답하지 않으면 급여 −
+    public string answer;       // 내가 답하면 오는 점장 답장 (reply.answer 가 먼저)
+    public MessengerReply[] replies;
+}
+
+[Serializable]
+public class MessengerReply
+{
+    public string text;
+    public int risk;            // 점장 번호로 온 이상한 문자를 따랐다 (수칙 R03)
+    public int pay;
+    public string flag;
+    public string answer;
+}
+
+[Serializable]
+public class RequestData
+{
+    public string kind;
+    public string line;      // 계산대 앞에 서자마자 하는 부탁
+    public string done;      // 들어준 뒤
+    public string refused;   // 거절하거나 모른 척 계산했을 때
+    public string wrong;     // 교통카드: 금액을 틀렸을 때
+    public int amount;       // 교통카드 충전 금액 (원)
+    public Item item;        // 창고에서 꺼내 올 물건 (계산대에 놓여 찍어야 한다)
+}
+
+// '말 걸기' 질문 하나에 대한 대답. q: where(어디 다녀오세요?) / rain(밖에 비 와요?) / time(늘 이 시간에 오세요?)
+[Serializable]
+public class AskLine
+{
+    public string q;
+    public string a;
+    public int pay;           // 진상이 화를 내면 급여가 깎인다 (보통 0)
 }
 
 [Serializable]
@@ -170,6 +337,15 @@ public class EventData
     public string cctv;
     public string answer_label;     // 전화가 아닌 이벤트의 선택지 글 (비우면 "전화 받기" / "무시하기")
     public string ignore_label;
+    // 포스기 단서 (6일차부터, 수칙 R04B): zero_price(찍으면 0원) / double_scan(한 번 찍었는데 두 번 찍힘) / clock_off(포스기 시계가 벽시계와 다름)
+    public string pos;
+    // 손님의 부탁 (PLAN_NEXT 3-3). 비어 있으면(kind 없음) 부탁하지 않는다.
+    public RequestData request;
+    // 물류 입고 (type "delivery", PLAN_NEXT 4단계): 송장 줄과 송장에 없는 상자 수
+    public DeliveryData delivery;
+    // 머무는 손님 (PLAN_NEXT 4단계): 팔고 나면 바로 나가지 않는다. ramen: 온수기 앞에 서서 컵라면을 먹는다 / parasol: 문밖 파라솔 탁자에 앉아 술을 마신다.
+    // 사람만, 정답이 판매인 손님만 (StoreWorld.Stay.cs, RunRules.StayCustomers). 판단·엔딩에는 상관없다.
+    public string stay;
 
     // briefing
     public string narration;
@@ -251,6 +427,7 @@ public class NpcData
     public string[] facts;      // 단골: 매번 보여 주는 고정 사실 (위장한 것은 여기에 어긋난다)
     public string recall;       // 단골: '지난번에 뭐 사셨죠?' 대답. {items} 자리에 지난 구매 품목
     public string recall_refused; // 지난번에 거절당했을 때
+    public AskLine[] ask;         // '말 걸기' 기본 대답 (사람처럼. 괴물의 말실수는 GameController.Talk 가 정한다)
 }
 
 [Serializable]
@@ -261,6 +438,22 @@ public class EndingData
     public string title;
     public string text;
     public string hint;
+}
+
+// 포스기 가격표 (Data/goods/prices.json). 품목 이름(name)이 맞는 줄이 먼저, 없으면 id 가 같은 줄.
+[Serializable]
+public class GoodsPrice
+{
+    public string id;
+    public string name;       // 비우면 그 id 의 모든 이름
+    public int price;
+    public string promo;      // "1+1" / "2+1" / 비우면 행사 없음
+}
+
+[Serializable]
+public class GoodsPriceList
+{
+    public GoodsPrice[] goods;
 }
 
 // 담배 진열장의 담배 (가상의 상표). 같은 상표(family) 안에서는 갑 색(color)이 서로 다르다.
@@ -280,12 +473,29 @@ public class CigaretteList
 }
 
 [Serializable]
+public class DeliveryLine
+{
+    public string name;       // 송장의 품목 ("음료")
+    public int boxes;         // 상자 수
+}
+
+[Serializable]
+public class DeliveryData
+{
+    public DeliveryLine[] lines;
+    public int extra;         // 송장에 없는 상자 (안에서 소리가 난다, 수칙 R14)
+    public int Listed { get { int n = 0; if (lines != null) foreach (var l in lines) n += l.boxes; return n; } }
+}
+
+[Serializable]
 public class DayPlan
 {
     public int day;
     public List<string> customers = new List<string>();
     public string phone;
     public List<string> anomalies = new List<string>();   // 순찰 때 나올 이상현상 ID
+    public List<string> chores = new List<string>();      // 순찰 때 할 잡무 ID (이상 변형이 있으면 "waste:back")
+    public string delivery;                               // 물류 입고 이벤트 ID (3일차부터 하루 한 번, 손님 슬롯과 따로)
     // 그 날 슬롯을 채울 순서 (이벤트 ID, 순찰은 "@patrol"). 시간대는 날짜 JSON 의 슬롯 시간을 순서대로 쓴다.
     // 비어 있으면 날짜 JSON 의 슬롯 순서를 그대로 쓴다 (예전 저장 파일).
     public List<string> sequence = new List<string>();

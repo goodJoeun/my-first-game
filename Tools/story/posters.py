@@ -1,0 +1,131 @@
+# 출근길(PLAN_NEXT 5단계)의 실종 전단 그림을 만든다.
+# 출력: <game>/Assets/Resources/Posters/missing_0..4.png, missing_senior.png (512x724, A 판 비율)
+# 사진은 신분증 사진과 같은 방법(RealVisXL, Tools/portraits/gen.py)으로 만든 얼굴을 흑백 복사한 것이다.
+#   전단 얼굴(p_1..p_5)은 손님 얼굴과 닮지 않게 따로 만든다: 손님이 실종자라고 오해하면 판별 단서가 생긴다.
+#   하은(missing_senior)은 그의 신분증 사진(haeun)을 쓴다. 7일차에만 붙는다.
+# 사용: python posters.py <game> <사진 폴더> [얼굴ID=시드 ...]
+import os, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
+
+game, src = sys.argv[1], sys.argv[2]
+picks = dict(a.split("=") for a in sys.argv[3:])
+out = os.path.join(game, "Assets", "Resources", "Posters")
+os.makedirs(out, exist_ok=True)
+W, H = 512, 724
+BOLD, REG = "C:/Windows/Fonts/malgunbd.ttf", "C:/Windows/Fonts/malgun.ttf"
+F = lambda size, bold=False: ImageFont.truetype(BOLD if bold else REG, size)
+
+# 사람마다: (사진 얼굴ID, 이름, 성별·나이, 실종 일시, 장소, 인상착의)
+PEOPLE = [
+    ("p_1", "정민수", "남, 34세", "9월 28일 새벽 2시경", "새벽시장 입구 정류장 부근", "키 175cm, 남색 정장, 검은 서류가방"),
+    ("p_2", "이수진", "여, 27세", "10월 6일 새벽 1시경", "새벽시장 입구 정류장 부근", "키 163cm, 베이지색 트렌치코트"),
+    ("p_3", "오정호", "남, 52세", "10월 13일 새벽 4시경", "새벽시장 골목", "키 168cm, 갈색 누빔 조끼, 회색 바지"),
+    ("p_4", "김유나", "여, 19세", "10월 19일 새벽 3시경", "새벽편의점 앞 횡단보도", "키 158cm, 하늘색 후드티, 흰 운동화"),
+    ("p_5", "한동욱", "남, 41세", "10월 25일 새벽 2시경", "새벽편의점 부근", "키 172cm, 회색 작업복 점퍼"),
+]
+SENIOR = ("haeun", "서하은", "여, 23세", "10월 29일 0시경", "새벽편의점 (교대하고 퇴근한 뒤 귀가하지 않음)", "키 160cm, 초록 조끼, 흰 셔츠, 검은 바지")
+
+
+def photocopy(path, size):
+    im = Image.open(path).convert("L")
+    w, h = im.size
+    im = im.crop((int(w * 0.14), int(h * 0.04), int(w * 0.86), int(h * 0.82)))   # 머리와 어깨
+    im = ImageOps.autocontrast(im.resize(size, Image.LANCZOS), cutoff=3)
+    a = np.asarray(im, np.float32) / 255.0
+    a = np.clip((a - 0.5) * 1.45 + 0.52, 0, 1)                                     # 복사기처럼 대비가 세다
+    rng = np.random.default_rng(len(path))
+    a = np.clip(a + rng.normal(0, 0.05, a.shape), 0, 1)
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    dots = (np.sin(xx * 1.9) * np.sin(yy * 1.9) * 0.5 + 0.5) * 0.18                  # 망점
+    a = np.clip(a - dots * (1 - a), 0, 1)
+    return Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))
+
+
+def poster(person, photo_path, seed):
+    fid, name, who, when, where, look = person
+    rng = np.random.default_rng(seed)
+    paper = np.full((H, W), 238, np.float32) + rng.normal(0, 3.5, (H, W))
+    yy, xx = np.mgrid[0:H, 0:W]
+    paper -= 10 * np.exp(-((xx - W * rng.uniform(0.2, 0.8)) ** 2) / 9000) * (yy > H * 0.5)   # 빗물 얼룩
+    paper -= 7 * (np.abs(yy - H * 0.5) < 1.5)                                               # 접힌 자국
+    im = Image.fromarray(np.clip(paper, 0, 255).astype(np.uint8)).convert("RGB")
+    d = ImageDraw.Draw(im)
+    d.rectangle((14, 14, W - 15, H - 15), outline=(30, 30, 30), width=3)
+    title = "사람을 찾습니다"
+    f = F(58, True)
+    tw = d.textlength(title, font=f)
+    d.text(((W - tw) / 2, 30), title, font=f, fill=(185, 22, 20))
+    pw, ph = 236, 282
+    px, py = (W - pw) // 2, 116
+    if photo_path and os.path.exists(photo_path):
+        im.paste(photocopy(photo_path, (pw, ph)).convert("RGB"), (px, py))
+    else:
+        d.rectangle((px, py, px + pw, py + ph), fill=(120, 120, 120))
+    d.rectangle((px - 2, py - 2, px + pw + 1, py + ph + 1), outline=(20, 20, 20), width=2)
+    y = py + ph + 22
+    f1, f2 = F(30, True), F(21)
+    nw = d.textlength(name + "  (" + who + ")", font=f1)
+    d.text(((W - nw) / 2, y), name + "  (" + who + ")", font=f1, fill=(15, 15, 15))
+    y += 46
+    for k, v in (("실종 일시", when), ("실종 장소", where), ("인상 착의", look)):
+        d.text((40, y), k, font=F(19, True), fill=(40, 40, 40))
+        lines, cur = [], ""
+        for word in v.split(" "):
+            test = (cur + " " + word).strip()
+            if d.textlength(test, font=f2) > W - 180: lines.append(cur); cur = word
+            else: cur = test
+        lines.append(cur)
+        for ln in lines:
+            d.text((138, y - 2), ln, font=f2, fill=(20, 20, 20)); y += 27
+        y += 4
+    d.line((40, H - 92, W - 40, H - 92), fill=(185, 22, 20), width=3)
+    foot = "보신 분은 112 또는 가까운 경찰서로 연락 바랍니다."
+    ff = F(19, True)
+    d.text(((W - d.textlength(foot, font=ff)) / 2, H - 78), foot, font=ff, fill=(20, 20, 20))
+    fam = "가족이 애타게 기다리고 있습니다"
+    d.text(((W - d.textlength(fam, font=F(17))) / 2, H - 48), fam, font=F(17), fill=(70, 70, 70))
+    return im.filter(ImageFilter.GaussianBlur(0.35))
+
+
+def photo(fid):
+    seed = picks.get(fid)
+    return os.path.join(src, f"{fid}_{seed}.png") if seed else None
+
+
+for i, p in enumerate(PEOPLE):
+    poster(p, photo(p[0]), 100 + i).save(os.path.join(out, f"missing_{i}.png"))
+poster(SENIOR, photo(SENIOR[0]), 200).save(os.path.join(out, "missing_senior.png"))
+print("posters", len(PEOPLE) + 1, "->", out)
+
+
+# 버스 정류장 표지판 (Editor/StoreBusStop.cs 가 쓴다): 파란 판, 버스 그림, 정류장 이름, 노선 번호
+def bus_sign():
+    w, h = 384, 512
+    im = Image.new("RGB", (w, h), (24, 78, 160))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((10, 10, w - 11, h - 11), 26, outline=(235, 240, 248), width=6)
+    cx, cy = w // 2, 120
+    d.ellipse((cx - 78, cy - 78, cx + 78, cy + 78), fill=(245, 247, 250))
+    # 버스 옆모습
+    d.rounded_rectangle((cx - 52, cy - 34, cx + 52, cy + 26), 10, fill=(24, 78, 160))
+    for k in range(4):
+        d.rectangle((cx - 44 + k * 23, cy - 26, cx - 28 + k * 23, cy - 6), fill=(245, 247, 250))
+    for x in (cx - 30, cx + 30):
+        d.ellipse((x - 11, cy + 16, x + 11, cy + 38), fill=(24, 24, 28))
+    name = "새벽시장 입구"
+    f = F(50, True)
+    d.text(((w - d.textlength(name, font=f)) / 2, 218), name, font=f, fill=(255, 255, 255))
+    sub = "정류장 14-221"
+    d.text(((w - d.textlength(sub, font=F(22))) / 2, 284), sub, font=F(22), fill=(200, 215, 238))
+    d.rectangle((26, 330, w - 27, 470), fill=(245, 247, 250))
+    for k, (no, col) in enumerate((("7412", (60, 160, 70)), ("1155", (60, 160, 70)), ("N62", (40, 50, 120)))):
+        y = 340 + k * 43
+        d.rounded_rectangle((44, y + 4, 104, y + 36), 6, fill=col)
+        d.text((122, y), no, font=F(32, True), fill=(30, 30, 34))
+    path = os.path.join(game, "Assets", "Art", "Textures", "Sign", "BusStop_Sign.png")
+    im.save(path)
+    print("sign ->", path)
+
+
+bus_sign()

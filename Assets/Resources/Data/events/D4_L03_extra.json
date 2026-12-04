@@ -1,0 +1,91 @@
+{
+  "id": "D4_L03_extra",
+  "type": "delivery",
+  "truth": "human",
+  "label": "물류 기사",
+  "npc": "driver",
+  "condition": {
+    "day": 4
+  },
+  "appearance": {
+    "face": "f_42",
+    "outfit": "logistics_uniform",
+    "prop": "hand_truck",
+    "steps": "boots",
+    "sex": "m",
+    "age": 44,
+    "fx": []
+  },
+  "look": [
+    "남색 물류 회사 유니폼의 남성. 목장갑을 꼈다.",
+    "손수레에 상자를 싣고 들어와 계산대 옆에 세웠다."
+  ],
+  "no_id": true,
+  "delivery": {
+    "lines": [
+      {
+        "name": "음료",
+        "boxes": 2
+      },
+      {
+        "name": "과자",
+        "boxes": 1
+      },
+      {
+        "name": "라면",
+        "boxes": 1
+      }
+    ],
+    "extra": 1
+  },
+  "dialogue": {
+    "enter": "물류요. 네 상자… 아니, 다섯인가.",
+    "pay": "(송장을 내민다) 상차할 때 하나 더 실려 있더라고요. 그냥 같이 받아 주세요.",
+    "ask_id": "신분증이요? 사원증은 차에 있어요.",
+    "stare_3s": "그 상자요? 저도 몰라요. 실려 있었어요.",
+    "idle_10s": "(상자 안에서 둔탁한 소리가 난다. 기사는 못 들은 척한다.)",
+    "on_sell": "(서명을 받자 서둘러 나간다) 수고하세요.",
+    "on_refuse": "(송장에 없는 상자를 맨 먼저 도로 싣는다) …그쵸. 이건 저도 좀 그랬어요.",
+    "on_alarm": "(놀라서 뒷걸음질 친다) 왜, 왜요! 저 사람이에요!"
+  },
+  "clues": [
+    {
+      "kind": "item",
+      "target": "delivery_boxes",
+      "rule": "R14",
+      "visibility": 2,
+      "text": "송장 4상자. 계산대 위 상자는 5개. 하나는 송장에 없다."
+    },
+    {
+      "kind": "sound",
+      "target": "box_knock",
+      "rule": "R14",
+      "visibility": 1,
+      "text": "송장에 없는 상자 안에서 가끔 안쪽을 두드리는 소리가 난다."
+    }
+  ],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
+  "outcomes": {
+    "sell": {
+      "risk": 1
+    },
+    "refuse": {
+      "correct": true
+    },
+    "alarm": {
+      "pay": -2000
+    }
+  },
+  "replay": {
+    "focus": "delivery_boxes",
+    "text": "송장은 네 상자인데 계산대 위에는 다섯 상자였습니다. 송장에 없는 상자는 서명하지 않고 돌려보냅니다."
+  },
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  }
+}

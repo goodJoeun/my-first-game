@@ -3,7 +3,7 @@
   "type": "settle",
   "truth": "none",
   "label": "4일차 정산",
-  "narration": "아침. 점장에게 보낸 문자 세 통이 아직 읽지 않음으로 남아 있다.",
+  "narration": "아침. 점장에게 보낸 문자가 아직 읽지 않음으로 남아 있다.",
   "base_pay": 60000,
   "manager_texts": [
     { "flag": "D4_monster_served", "text": "(점장 번호로 문자가 왔다) 왜 들여보냈어요 왜 들여보냈어요 왜" },

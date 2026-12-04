@@ -5,7 +5,9 @@
   "label": "손님",
   "npc": "halloween",
   "trap": true,
-  "condition": { "day": 5 },
+  "condition": {
+    "day": 5
+  },
   "appearance": {
     "face": "f_17",
     "outfit": "white_sheet",
@@ -13,11 +15,27 @@
     "steps": "plain",
     "sex": "m",
     "age": 22,
-    "marks": ["mole_right_brow"],
+    "marks": [
+      "mole_right_brow"
+    ],
     "fx": []
   },
-  "look": ["머리부터 흰 천을 뒤집어쓴 유령 분장. 눈구멍 두 개가 뚫려 있다.", "천 아래로 운동화가 보인다."],
-  "items": [ { "id": "snack", "name": "과자", "qty": 3 }, { "id": "cola", "name": "콜라", "qty": 2 } ],
+  "look": [
+    "머리부터 흰 천을 뒤집어쓴 유령 분장. 눈구멍 두 개가 뚫려 있다.",
+    "천 아래로 운동화가 보인다."
+  ],
+  "items": [
+    {
+      "id": "snack",
+      "name": "과자",
+      "qty": 3
+    },
+    {
+      "id": "cola",
+      "name": "콜라",
+      "qty": 2
+    }
+  ],
   "payment": "card",
   "dialogue": {
     "enter": "(천 속에서) 우우— 아, 장난이에요. 안녕하세요.",
@@ -30,15 +48,58 @@
     "on_alarm": "(천에 걸려 넘어진다) 사람이에요, 사람!"
   },
   "clues": [
-    { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },
-    { "kind": "cctv", "target": "cctv_feed", "rule": "R07", "visibility": 2, "text": "CCTV: 흰 천을 쓴 손님이 화면에 또렷이 비친다." }
+    {
+      "kind": "appearance",
+      "target": "floor_shadow",
+      "rule": "R01",
+      "visibility": 3,
+      "text": "발밑: 형광등 아래 그림자가 또렷하다."
+    },
+    {
+      "kind": "cctv",
+      "target": "cctv_feed",
+      "rule": "R07",
+      "visibility": 2,
+      "text": "CCTV: 흰 천을 쓴 손님이 화면에 또렷이 비친다."
+    }
   ],
-  "choices": ["sell", "refuse", "alarm"],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
   "outcomes": {
-    "sell": { "correct": true, "flags": ["D{day}_halloween_served"] },
-    "refuse": { "pay": -5000, "flags": ["D{day}_halloween_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "sell": {
+      "correct": true,
+      "flags": [
+        "D{day}_halloween_served"
+      ]
+    },
+    "refuse": {
+      "pay": -5000,
+      "flags": [
+        "D{day}_halloween_refused"
+      ]
+    },
+    "alarm": {
+      "pay": -20000,
+      "flags": [
+        "D{day}_police_called"
+      ]
+    }
   },
-  "replay": { "focus": "floor_shadow", "text": "흰 천 아래는 동아리 대학생이었습니다. CCTV에 제대로 비쳤고 그림자도 있었습니다." },
-  "direction": { "bgm": "normal", "idle_10s_fx": "" }
+  "replay": {
+    "focus": "floor_shadow",
+    "text": "흰 천 아래는 동아리 대학생이었습니다. CCTV에 제대로 비쳤고 그림자도 있었습니다."
+  },
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  },
+  "request": {
+    "kind": "charger",
+    "line": "충전기 있어요? 사진 찍느라 배터리가 다 나갔어요.",
+    "done": "고마워요! 이제 인증샷 찍어야지.",
+    "refused": "에이… 오늘 사진 다 날아가겠네."
+  }
 }

@@ -13,6 +13,12 @@ public class DataRepository
     public readonly Dictionary<string, EndingData> Endings = new Dictionary<string, EndingData>();
     public readonly Dictionary<string, AnomalyData> Anomalies = new Dictionary<string, AnomalyData>();
     public readonly List<CigaretteBrand> Cigarettes = new List<CigaretteBrand>();
+    public readonly List<GoodsPrice> Prices = new List<GoodsPrice>();
+    public MessengerData Messenger;   // Data/chores/messenger.json (없으면 null)
+    public HandoverData Handover;     // Data/chores/handover.json (없으면 null)
+    public CommuteData Commute;       // Data/story/commute.json (없으면 null)
+    public HomeData Home;             // Data/story/home.json (없으면 null)
+    public readonly Dictionary<string, ChoreData> Chores = new Dictionary<string, ChoreData>();   // Data/chores/*.json (메신저 빼고)
 
     public void Load()
     {
@@ -46,11 +52,30 @@ public class DataRepository
             var list = Parse<CigaretteList>(t);
             if (list != null && list.brands != null) Cigarettes.AddRange(list.brands);
         }
+        foreach (var t in Resources.LoadAll<TextAsset>("Data/goods"))
+        {
+            var list = Parse<GoodsPriceList>(t);
+            if (list != null && list.goods != null) Prices.AddRange(list.goods);
+        }
         foreach (var t in Resources.LoadAll<TextAsset>("Data/anomalies"))
         {
             var an = Parse<AnomalyData>(t);
             if (an != null && !string.IsNullOrEmpty(an.id)) Anomalies[an.id] = an;
         }
+        foreach (var t in Resources.LoadAll<TextAsset>("Data/chores"))
+        {
+            if (t.name == "messenger" || t.name == "handover") continue;
+            var c = Parse<ChoreData>(t);
+            if (c != null && !string.IsNullOrEmpty(c.id) && c.steps != null) Chores[c.id] = c;
+        }
+        var msg = Resources.Load<TextAsset>("Data/chores/messenger");
+        if (msg != null) Messenger = Parse<MessengerData>(msg);
+        var ho = Resources.Load<TextAsset>("Data/chores/handover");
+        if (ho != null) Handover = Parse<HandoverData>(ho);
+        var cm = Resources.Load<TextAsset>("Data/story/commute");
+        if (cm != null) Commute = Parse<CommuteData>(cm);
+        var hm = Resources.Load<TextAsset>("Data/story/home");
+        if (hm != null) Home = Parse<HomeData>(hm);
         Rules.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
         Validate();
     }
@@ -109,6 +134,19 @@ public class DataRepository
 
     public bool HasDay(int day) { return Days.ContainsKey(day); }
 
+    // 포스기 가격: 이름이 같은 줄이 먼저, 없으면 id 가 같은 줄 (없으면 null)
+    public GoodsPrice PriceOf(string id, string name)
+    {
+        GoodsPrice byId = null;
+        foreach (var p in Prices)
+        {
+            if (p.id != id) continue;
+            if (!string.IsNullOrEmpty(p.name) && p.name == name) return p;
+            if (string.IsNullOrEmpty(p.name) && byId == null) byId = p;
+        }
+        return byId;
+    }
+
     public NpcData Npc(string id)
     {
         NpcData n;
@@ -117,7 +155,7 @@ public class DataRepository
 
     public RunPlanner.Source PlannerSource()
     {
-        return new RunPlanner.Source { events = Events, days = Days, npcs = Npcs, rules = Rules, anomalies = Anomalies };
+        return new RunPlanner.Source { events = Events, days = Days, npcs = Npcs, rules = Rules, anomalies = Anomalies, chores = Chores };
     }
 }
 

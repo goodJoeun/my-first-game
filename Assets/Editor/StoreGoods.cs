@@ -489,7 +489,7 @@ public static class StoreGoods
         float fl = StoreLayout.FridgeLength, ff = StoreLayout.FridgeFrontX, z0 = fc.z - fl / 2f, z1 = fc.z + fl / 2f, wallX = StoreLayout.HalfWidth;
         var fridge = new GameObject("Fridge").transform;
         fridge.SetParent(store);
-        SceneBuilder.Box(fridge, "Fridge_Back", new Vector3(wallX - 0.02f, 1.05f, fc.z), new Vector3(0.04f, 2.1f, fl), dark);
+        // 뒤판이 없다: 뒤는 워크인 냉장고 (StoreWalkIn). 안에서 상품을 채우고, 상품 사이로 매장이 보인다.
         SceneBuilder.Box(fridge, "Fridge_Bottom", new Vector3((ff + wallX) / 2 + 0.01f, 0.08f, fc.z), new Vector3(wallX - ff, 0.16f, fl), dark);
         SceneBuilder.Box(fridge, "Fridge_Top", new Vector3((ff + wallX) / 2, 2.03f, fc.z), new Vector3(wallX - ff, 0.06f, fl), dark);
         foreach (float z in new[] { z0 + 0.02f, z1 - 0.02f }) SceneBuilder.Box(fridge, "Fridge_End", new Vector3((ff + wallX) / 2, 1.05f, z), new Vector3(wallX - ff, 2.1f, 0.04f), dark);

@@ -4,7 +4,9 @@
   "truth": "mimic",
   "label": "박 대리",
   "npc": "park",
-  "condition": { "day": 3 },
+  "condition": {
+    "day": 3
+  },
   "appearance": {
     "face": "f_02",
     "outfit": "shirt_01",
@@ -12,11 +14,24 @@
     "steps": "shoes",
     "sex": "m",
     "age": 33,
-    "marks": ["mole_left_brow"],
-    "fx": ["reversed_footprints"]
+    "marks": [
+      "mole_left_brow"
+    ],
+    "fx": [
+      "reversed_footprints"
+    ]
   },
-  "look": ["소매를 걷은 와이셔츠, 목에 사원증을 건 회사원.", "피곤해 보이지만 매일 오는 얼굴이다."],
-  "items": [ { "id": "milk", "name": "흰 우유", "qty": 6 } ],
+  "look": [
+    "소매를 걷은 와이셔츠, 목에 사원증을 건 회사원.",
+    "피곤해 보이지만 매일 오는 얼굴이다."
+  ],
+  "items": [
+    {
+      "id": "milk",
+      "name": "흰 우유",
+      "qty": 6
+    }
+  ],
   "payment": "card",
   "dialogue": {
     "enter": "안녕하세요… 오늘도 늦었네요.",
@@ -27,22 +42,74 @@
     "on_sell": "고마워요. 내일도… 올게요.",
     "on_refuse": "(웃는 얼굴 그대로 뒷걸음질로 나간다.)",
     "on_alarm": "(형광등이 깜빡이는 사이 사라진다. 바닥에 사원증만 떨어져 있다.)",
-    "ask_last": "지난번요? 우유 샀죠. 저 늘 우유잖아요."
+    "ask_last": "지난번요? 우유 샀죠. 저 늘 우유잖아요.",
+    "ask": [
+      {
+        "q": "where",
+        "a": "집에서요. 오늘은 회사 안 갔어요. 우유 사러 나왔죠."
+      },
+      {
+        "q": "time",
+        "a": "아뇨, 이 시간엔 잘 안 와요. 오늘만요."
+      }
+    ]
   },
   "clues": [
-    { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },
-    { "kind": "dialogue", "target": "dialogue", "rule": "R05", "visibility": 2, "text": "" },
-    { "kind": "appearance", "target": "footprints", "rule": "R05", "visibility": 2, "text": "바닥: 걸어 들어왔는데 발자국은 나가는 사람처럼 거꾸로 찍혀 있다." }
+    {
+      "kind": "appearance",
+      "target": "floor_shadow",
+      "rule": "R01",
+      "visibility": 3,
+      "text": "발밑: 형광등 아래 그림자가 또렷하다."
+    },
+    {
+      "kind": "dialogue",
+      "target": "dialogue",
+      "rule": "R05",
+      "visibility": 2,
+      "text": ""
+    },
+    {
+      "kind": "appearance",
+      "target": "footprints",
+      "rule": "R05",
+      "visibility": 2,
+      "text": "바닥: 걸어 들어왔는데 발자국은 나가는 사람처럼 거꾸로 찍혀 있다."
+    }
   ],
-  "choices": ["sell", "refuse", "alarm"],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
   "outcomes": {
-    "sell": { "risk": 3, "flags": ["D{day}_monster_served", "D{day}_fake_served"] },
-    "refuse": { "correct": true, "flags": ["D{day}_fake_refused", "D{day}_park_fake_refused"] },
-    "alarm": { "risk": 1, "flags": ["D{day}_fake_alarmed"] }
+    "sell": {
+      "risk": 3,
+      "flags": [
+        "D{day}_monster_served",
+        "D{day}_fake_served"
+      ]
+    },
+    "refuse": {
+      "correct": true,
+      "flags": [
+        "D{day}_fake_refused",
+        "D{day}_park_fake_refused"
+      ]
+    },
+    "alarm": {
+      "risk": 1,
+      "flags": [
+        "D{day}_fake_alarmed"
+      ]
+    }
   },
   "replay": {
     "focus": "dialogue",
     "text": "박 대리는 1일차에 '내일 승진 발표'라고 했고, 늘 삼각김밥과 에너지드링크를 삽니다. 승진 얘기를 모르고 우유만 사는 그는 박 대리가 아니었습니다. 수칙대로 조용히 내보내야 했습니다. 들어온 발자국도 나가는 사람처럼 거꾸로 찍혀 있었습니다."
   },
-  "direction": { "bgm": "normal", "idle_10s_fx": "" }
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  }
 }

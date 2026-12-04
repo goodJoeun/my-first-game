@@ -1,0 +1,56 @@
+{
+  "days": [
+    {
+      "day": 1,
+      "time": "23:48",
+      "caption": "첫 출근. 버스에서 내리니 길 건너편에 편의점 불빛이 보인다.",
+      "arrive": "",
+      "posters": 2,
+      "posterSenior": false,
+      "lit": [0, 3, 5, 9, 10, 12, 13],
+      "fog": 0.55,
+      "passerby": true,
+      "watcher": false,
+      "follower": false,
+      "manager": true,
+      "senior": true,
+      "give": 1,
+      "lines": [
+        "(문 앞에 서 있던 중년 남자가 손을 든다) 신입 알바님이죠? 점장이에요. 늦은 시간에 나와 줘서 고마워요.",
+        "이거 받아요. 수칙 노트예요. (손때 묻은 노트를 내민다) 첫 장부터 꼭 읽어요. 거기 적힌 대로만 하면 돼요.",
+        "밤에는 내가 못 와요. 무슨 일 있으면 메신저로 해요. 답은 늦어도 꼭 할게요.",
+        "(손목시계를 본다) 그럼 수고해요. 아침에 봐요."
+      ]
+    },
+    {
+      "day": 4,
+      "time": "23:51",
+      "caption": "전단이 늘었다. 길에 아무도 없다.",
+      "arrive": "유리문 너머 계산대가 비어 있다. 오늘은 하은 씨가 없다.",
+      "posters": 6,
+      "posterSenior": false,
+      "lit": [3, 11],
+      "fog": 1.0,
+      "passerby": false,
+      "watcher": true,
+      "follower": false,
+      "manager": false,
+      "lines": []
+    },
+    {
+      "day": 7,
+      "time": "23:55",
+      "caption": "마지막 밤. 불 켜진 창이 하나도 없다.",
+      "arrive": "문 앞에서 돌아본다. 아무도 없다.",
+      "posters": 11,
+      "posterSenior": true,
+      "lit": [],
+      "fog": 1.35,
+      "passerby": false,
+      "watcher": false,
+      "follower": true,
+      "manager": false,
+      "lines": []
+    }
+  ]
+}

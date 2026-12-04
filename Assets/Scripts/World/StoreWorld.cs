@@ -38,6 +38,7 @@ public partial class StoreWorld : MonoBehaviour
     public Light counterLight;
     public Light[] lights;
     public Renderer[] lightTubes;
+    public Renderer[] otherTubes;   // 워크인 형광등 막대 (꺼진 형광등 이상현상은 고르지 않는다)
 
     [Header("오브젝트")]
     public Renderer windowGlass;
@@ -115,8 +116,10 @@ public partial class StoreWorld : MonoBehaviour
         BuildClock();
         SetupFridgeDoors();   // StoreWorld.Shopping.cs
         SetupPhone();         // StoreWorld.Phone.cs
+        SetupPosScreen();     // StoreWorld.Pos.cs
         SetupWalkable();   // 순찰 (StoreWorld.Patrol.cs)
         SetupOutside();    // 바깥 순찰 (StoreWorld.Outside.cs)
+        SetupMusic();      // 밤의 배경 소리 (StoreWorld.Music.cs)
 
         if (windowGlass != null)
         {
@@ -138,8 +141,11 @@ public partial class StoreWorld : MonoBehaviour
 
     public void ResetDay()
     {
+        EndCommute();
+        HideSenior();   // 전 타임 알바 (StoreWorld.Senior.cs)
         if (patrolling) EndPatrol();
         StopAllCoroutines();
+        ClearQueue();
         ClearCustomer();
         ClearLeavers();
         foreach (var o in dayObjects) Destroy(o);
@@ -155,6 +161,8 @@ public partial class StoreWorld : MonoBehaviour
         strikes.Clear();
         modelWalkers.Clear();
         if (clerk != null) modelWalkers.Add(clerk);   // CCTV 속 점원은 날이 바뀌어도 남는다
+        ClearDelivery(true);   // 입고 상자·수레 (StoreWorld.Delivery.cs)
+        ClearWatchers();       // 창밖에 선 사람 (StoreWorld.Watchers.cs)
         ResetShopping();
         clockStopped = false;
         flicker = sway = blackout = false;
@@ -167,17 +175,23 @@ public partial class StoreWorld : MonoBehaviour
 
     public void Morning()
     {
+        ClearWatchers();   // 날이 밝으면 창밖의 것들도 없다
+        ClearQueue();
         ClearCustomer();
+        ClearLeavers();
         flicker = sway = false;
         RingPhone(false);
         if (windowMat != null) windowMat.color = new Color(0.55f, 0.65f, 0.8f);
         RenderSettings.ambientLight = new Color(0.3f, 0.3f, 0.32f);
+        SetMood("morning_birds");
     }
 
     public void Blackout()
     {
         blackout = true;
+        ClearWatchers();
         foreach (var h in hums) if (h != null) h.Stop();   // 정전: 모터 소리까지 끊긴다
+        StopMusic();
         StopAllCoroutines();
         flicker = false;
         SetLights(0f);
@@ -189,6 +203,9 @@ public partial class StoreWorld : MonoBehaviour
 
     public void BeginEvent(EventData e)
     {
+        StowDelivery();                 // 서명한 입고 상자는 계산대 뒤 바닥으로 (StoreWorld.Delivery.cs)
+        if (PromoteQueued(e)) return;   // 줄 서 있던 손님이 계산대로 온다 (StoreWorld.Queue.cs)
+        ClearQueue();
         ClearCustomer();
         ClearFootprints(); // 이전 손님의 발자국은 남기지 않는다
         CustomerArrived = false;
@@ -205,23 +222,26 @@ public partial class StoreWorld : MonoBehaviour
         }
 
         customer = BuildCustomer(e);
+        if (RunRules.IsDelivery(e)) AttachHandTruck(e, customer);   // 물류 기사: 상자를 실은 손수레 (StoreWorld.Delivery.cs)
         paces[customer.transform] = PaceOf(e);
         habits[customer.transform] = HabitOf(e);   // 손버릇 (StoreWorld.Shopping.cs)
         if (RunsIn(e)) runners.Add(customer.transform);
         walkerSteps[customer.transform] = HasFx(e, "no_footsteps") ? "none"
             : StepRole(e);
         if (HasFx(e, "clock_stop")) { SetClock(null); clockStopped = true; } // 지금 시각에서 멈춘다
-        StartCoroutine(Enter(e));
+        StartCoroutine(Enter(e, customer, false));
         BeginLurk();   // 어제 계산해 준 괴물이 있으면 (StoreWorld.Aftermath.cs)
     }
 
     public void Resolve(EventData e, string choice)
     {
         if (clockStopped) { clockStopped = false; clockSince = Time.time; } // 멈춘 시각에서 다시 간다
+        TickStayers();   // 머무는 손님은 다음 손님 몇 명 뒤에 간다 (StoreWorld.Stay.cs)
         RingPhone(false);
         sway = false;
         flicker = false;
         if (!blackout) SetLights(1f);
+        if (RunRules.IsDelivery(e) && customer != null) { ResolveDelivery(e, choice); return; }   // 물류 입고 (StoreWorld.Delivery.cs)
         if (choice == "sell" && beep != null) audioSource.PlayOneShot(beep, 0.35f);   // 바코드
         if (customer == null) { ClearItems(); return; }
         bool takes = choice == "sell" && onCounter.Count > 0;   // 산 물건을 챙겨 나간다. 거절하면 계산대에 두고 간다 (다음 손님 때 치운다).
@@ -246,6 +266,7 @@ public partial class StoreWorld : MonoBehaviour
         }
         else
         {
+            if (choice == "sell" && TryStay(e, takes, prints)) return;   // 컵라면을 먹고 가는 손님, 파라솔 탁자의 취객 (StoreWorld.Stay.cs)
             StartCoroutine(Leave(Pace(customer.transform) * Random.Range(0.95f, 1.05f), prints, takes));
         }
     }
@@ -260,7 +281,8 @@ public partial class StoreWorld : MonoBehaviour
         return clueTarget == "floor_shadow" || clueTarget == "door_chime"
             || clueTarget == "footprints" || clueTarget == "footsteps"
             || (clueTarget == "clock" && secondHand != null)
-            || (clueTarget == "cctv_feed" && cctvCamera != null && cctvMonitor != null);
+            || (clueTarget == "cctv_feed" && cctvCamera != null && cctvMonitor != null)
+            || ((clueTarget == "delivery_boxes" || clueTarget == "box_knock") && storeRoot != null);   // 계산대 위 상자를 직접 센다
     }
 
     // ------------------------------------------------------------ 손님
@@ -437,12 +459,13 @@ public partial class StoreWorld : MonoBehaviour
     // 들어오는 길: 사람마다 머뭇거림, 걷는 속도, 둘러보는 곳이 다르다.
     // 사람과 괴물이 똑같이 고르므로 들어오는 모습은 판별 단서가 아니다.
     // 매장 밖 길(왼쪽·오른쪽 인도 끝, 길 건너편 횡단보도)에서 걸어와 문 앞에서 잠깐 멈췄다가 들어온다.
-    IEnumerator Enter(EventData e)
+    // toQueue: 앞 손님이 계산대에 있는 동안 들어와 그 뒤(QueueSpot)에 줄을 선다 (StoreWorld.Queue.cs).
+    //          걸어오는 사이에 차례가 되면(BeginEvent 가 줄 손님을 계산대 손님으로 올리면) 그대로 계산대로 온다.
+    IEnumerator Enter(EventData e, GameObject c, bool toQueue)
     {
-        var c = customer;
         var approach = ApproachRoute();
         c.transform.position = approach[0];
-        if (e.items != null && System.Array.Exists(e.items, i => i.id == "parcel")) carryIn = MakeGoods(e.items); else carryIn = null;
+        var carryIn = e.items != null && System.Array.Exists(e.items, i => i.id == "parcel") ? MakeGoods(e.items) : null;
         if (carryIn != null) BringIn(c, carryIn);   // 택배는 밖에서 들고 온다
         float pace = Pace(c.transform);
         bool runs = runners.Contains(c.transform);
@@ -456,16 +479,16 @@ public partial class StoreWorld : MonoBehaviour
         for (int i = 1; i < approach.Count - 1; i++)
         {
             yield return Walk(c.transform, approach[i], walkOutside, false, i < approach.Count - 2 ? approach[i + 1] : beside);
-            if (c == null || c != customer) yield break;
+            if (Gone(c)) yield break;
         }
         yield return Walk(c.transform, beside, walkOutside, false);
-        if (c == null || c != customer) yield break;
+        if (Gone(c)) yield break;
         yield return FaceSlow(c.transform, counterSpot.position);
         yield return new WaitForSeconds(runs ? Random.Range(0.05f, 0.25f) : Random.Range(0.2f, 1.0f));   // 문 앞에서 잠깐 (뛰어온 사람은 곧장 들어온다)
         for (float waited = 0; waited < 8f && LeaverNear(door, 2.6f); waited += Time.deltaTime) yield return null;
-        if (c == null || c != customer) yield break;
+        if (Gone(c)) yield break;
         yield return Walk(c.transform, door, runs ? 2.8f : walkOutside, false, door + Vector3.back * 2f);   // 문으로 돌아 들어간다
-        if (c == null || c != customer) yield break;
+        if (Gone(c)) yield break;
         if (!HasFx(e, "no_door_chime")) PlayOnce(chime);
         float speed = Mathf.Min(2.2f, pace * Random.Range(0.93f, 1.03f) * (runs ? 1.12f : 1f));   // 뛰어온 사람은 걸음이 빠르고 숨이 차다
         var prints = HasFx(e, "no_footprints") ? null : StartCoroutine(LeaveFootprints(c.transform, HasFx(e, "reversed_footprints")));
@@ -474,9 +497,10 @@ public partial class StoreWorld : MonoBehaviour
         var goods = body != null && body.HasHands ? carryIn ?? MakeGoods(e.items) : new List<Goods>();
         float jog = runs ? Random.Range(2.6f, 3.0f) : 0f;   // 뛰어온 손님은 문을 지나서도 첫 구간은 뛴다 (계산대에서 보인다). 그 뒤로는 걷는다.
         bool shops = goods.Exists(g => g.spot.zone != 3);
+        bool delivery = RunRules.IsDelivery(e);   // 물류 기사: 둘러보지 않고 수레를 세울 자리로 (StoreWorld.Delivery.cs)
         if (shops) yield return Shop(c, goods, speed, jog);
-        if (c == null || c != customer) yield break;
-        var steps = shops ? new List<RouteStep>() : EntryRoute();
+        if (Gone(c)) yield break;
+        var steps = shops ? new List<RouteStep>() : delivery ? DeliveryRoute() : EntryRoute();
         for (int i = 0; i < steps.Count; i++)
         {
             var step = steps[i];
@@ -484,7 +508,7 @@ public partial class StoreWorld : MonoBehaviour
             // 멈춰 서지 않는 곳은 모퉁이를 둥글게 돌아 지나간다
             yield return Walk(c.transform, step.point, jog > 0f ? jog : speed, false, looks ? (Vector3?)null : (i + 1 < steps.Count ? steps[i + 1].point : counterSpot.position));
             jog = jog > 0f && Random.value < 0.35f ? 2.5f : 0f;
-            if (c == null || c != customer) break;
+            if (Gone(c)) break;
             if (looks)
             {
                 yield return FaceSlow(c.transform, step.look);
@@ -493,20 +517,48 @@ public partial class StoreWorld : MonoBehaviour
                 yield return new WaitForSeconds(step.pause);
             }
         }
-        if (c != null && c == customer) yield return Walk(c.transform, counterSpot.position, speed, false);
+        if (!Gone(c) && c == queued)
+        {
+            // 줄 선다: 앞 손님 뒤 조금 오른쪽에서 계산대를 보고 선다. 물건은 든 채로.
+            yield return Walk(c.transform, QueueSpot, speed, false);
+            if (Gone(c)) yield break;
+            if (c == queued)
+            {
+                if (prints != null) StopCoroutine(prints);
+                prints = null;
+                yield return FaceSlow(c.transform, counterSpot.position);
+                if (Gone(c)) yield break;
+                if (c == queued)
+                {
+                    queuedGoods = goods;
+                    QueueReady = true;
+                    QueueSince = Time.time;
+                    yield break;
+                }
+                // 돌아서는 사이에 차례가 됐다: 계산대로 가며 발자국을 다시 찍는다
+                prints = HasFx(e, "no_footprints") ? null : StartCoroutine(LeaveFootprints(c.transform, HasFx(e, "reversed_footprints")));
+            }
+            // 줄에 서기 전에 차례가 됐으면 찍던 발자국을 그대로 이어서 계산대로 온다
+        }
+        if (delivery && !Gone(c))
+        {
+            yield return FaceSlow(c.transform, c.transform.position + TruckParkLook);
+            if (!Gone(c)) yield return ParkTruck(c);
+        }
+        if (!Gone(c)) yield return Walk(c.transform, counterSpot.position, speed, false);
         if (prints != null) StopCoroutine(prints);
-        if (c == null || c != customer) yield break;
+        if (Gone(c)) yield break;
         yield return FaceSlow(c.transform, counterSpot.position + counterSpot.forward);
-        if (c == null || c != customer) yield break;
+        if (Gone(c)) yield break;
         if (goods.Count > 0) yield return PutDown(c, goods);   // 손으로 내려놓아야 계산대에 물건이 놓인다
+        else if (delivery) yield return UnloadBoxes(c);       // 입고 상자를 계산대에 올린다
         else if (body == null || !body.HasHands) ShowItems(e.items);
-        if (c == null || c != customer) yield break;
+        if (Gone(c)) yield break;
         var eye = Camera.main;
         if (body != null && eye != null) body.lookAt = eye.transform.position;   // 점원을 본다
         CustomerArrived = true;
     }
 
-    List<Goods> carryIn;
 
     const float CornerRadius = 0.75f;   // 모퉁이를 이만큼 앞에서부터 둥글게 돈다 (구간이 짧으면 그 45%까지)
     const float SwayWidth = 0.09f;      // 걷는 줄이 자를 댄 듯 곧지 않게 좌우로 흔들리는 폭 (m)
@@ -687,7 +739,7 @@ public partial class StoreWorld : MonoBehaviour
         if (ap == null || ap.age >= 55 || ap.prop == "umbrella_cane" || ap.steps == "heels" || ap.steps == "slippers") return 0f;
         switch (e.npc)
         {
-            case "drunk": case "gosi": return 0f;
+            case "drunk": case "gosi": case "driver": return 0f;   // 물류 기사는 수레를 밀고 걷는다
             case "rider": return 0.65f;
             case "student": case "highschooler": case "collegian": return 0.45f;
             case "parcel": case "park": return 0.35f;
@@ -707,7 +759,9 @@ public partial class StoreWorld : MonoBehaviour
     IEnumerable<Transform> Crowd()
     {
         if (customer != null) yield return customer.transform;
+        if (queued != null) yield return queued.transform;
         foreach (var o in leavers) if (o != null) yield return o.transform;
+        foreach (var st in stayers) if (st.body != null) yield return st.body.transform;
         foreach (var o in dayObjects) if (o != null && o.activeInHierarchy) yield return o.transform;
     }
 
@@ -718,7 +772,7 @@ public partial class StoreWorld : MonoBehaviour
     {
         want = 0;
         slow = 1f;
-        bool entering = customer != null && self == customer.transform;
+        bool entering = (customer != null && self == customer.transform) || (queued != null && self == queued.transform);
         foreach (var o in Crowd())
         {
             if (o == self) continue;
@@ -746,7 +800,7 @@ public partial class StoreWorld : MonoBehaviour
     {
         var route = new List<Vector3>();
         var door = doorOutside.position;
-        float lane = Random.Range(11.4f, 12.9f);   // 인도 위 걷는 줄
+        float lane = Random.Range(11.75f, 12.9f);   // 인도 위 걷는 줄 (유리 쪽은 파라솔 탁자)
         float roll = Random.value;
         if (roll < 0.4f)
         {
@@ -809,6 +863,7 @@ public partial class StoreWorld : MonoBehaviour
     {
         foreach (var o in leavers) if (o != null) Destroy(o);
         leavers.Clear();
+        ClearStayers();   // 머무는 손님도 (StoreWorld.Stay.cs)
     }
 
     struct RouteStep
@@ -908,7 +963,7 @@ public partial class StoreWorld : MonoBehaviour
                     seen = s.count;
                     bool leftPrint = s.left != reversed;
                     var fwd = Quaternion.Euler(0, leftPrint ? -6f : 6f, 0) * (reversed ? -t.forward : t.forward);
-                    footprints.Add(Print(null, shoe, new Vector3(s.at.x, t.position.y + 0.005f, s.at.z), fwd, leftPrint, s.height / 1.7f));
+                    AddPrint(t, Print(null, shoe, new Vector3(s.at.x, t.position.y + 0.005f, s.at.z), fwd, leftPrint, s.height / 1.7f));
                 }
                 yield return null;
                 continue;
@@ -920,7 +975,7 @@ public partial class StoreWorld : MonoBehaviour
             {
                 var dir = step.normalized;
                 var side = Vector3.Cross(Vector3.up, dir) * (left ? -0.12f : 0.12f);
-                footprints.Add(Print(null, shoe, new Vector3(p.x, 0.005f, p.z) + side, reversed ? -dir : dir, left != reversed, 1f));
+                AddPrint(t, Print(null, shoe, new Vector3(p.x, 0.005f, p.z) + side, reversed ? -dir : dir, left != reversed, 1f));
                 last = p;
                 left = !left;
             }
@@ -1054,21 +1109,14 @@ public partial class StoreWorld : MonoBehaviour
         foreach (var it in items)
         {
             if (it.id == "cigarette") continue;   // 점원이 꺼내 준다
-            string key = GoodsKey(it.id, it.name);
-            var prefab = key != null ? Resources.Load<GameObject>("Goods/" + key) : null;
-            var rng = new System.Random(it.id.GetHashCode());
-            var color = Color.HSVToRGB((float)rng.NextDouble(), 0.25f, 0.8f);
             for (int q = 0; q < Mathf.Min(it.qty, 3); q++, n++)
             {
-                var at = new Vector3((n % 4) * 0.16f, 0.006f, (n / 4) * 0.16f);
-                if (prefab != null)
-                {
-                    var go = Instantiate(prefab, itemsAnchor, false);
-                    go.transform.localPosition = at;
-                    go.transform.localRotation = Quaternion.Euler(0, 180f + (n * 37 % 40 - 20), 0);   // 점원 쪽을 본다
-                    spawned.Add(go);
-                }
-                else { var plain = new GameObject("Item_" + it.id); plain.transform.SetParent(itemsAnchor, false); plain.transform.localPosition = at; SoftBox(plain.transform, new Vector3(0.1f, 0.1f, 0.05f), color); spawned.Add(plain); }
+                var g = new Goods { id = it.id, name = it.name, key = GoodsKey(it.id, it.name) };
+                Spawn(g, itemsAnchor, null);
+                g.t.localPosition = new Vector3((n % 4) * 0.16f, 0.006f, (n / 4) * 0.16f);
+                g.t.localRotation = Quaternion.Euler(0, 180f + (n * 37 % 40 - 20), 0);   // 점원 쪽을 본다
+                spawned.Add(g.t.gameObject);
+                onCounter.Add(g);
             }
         }
     }
@@ -1114,6 +1162,7 @@ public partial class StoreWorld : MonoBehaviour
         foreach (var o in spawned) if (o != null) Destroy(o);
         spawned.Clear();
         onCounter.Clear();
+        scannedCount = 0;
     }
 
     // ------------------------------------------------------------ 조명 / 소리
@@ -1122,14 +1171,34 @@ public partial class StoreWorld : MonoBehaviour
     {
         for (int i = 0; i < lights.Length; i++) lights[i].intensity = baseIntensity[i] * k;
         SetBakedLight(k > 0.5f);
-        foreach (var r in lightTubes)
-            if (r != null) r.material.SetColor("_EmissionColor", Color.white * (k > 0.5f ? 1.4f : 0.05f));
+        for (int i = 0; i < lightTubes.Length; i++)
+            TubeGlow(lightTubes[i], k);
+        if (otherTubes != null)
+            foreach (var r in otherTubes) TubeGlow(r, k);
         // 이상현상: 매장 형광등 하나가 꺼져 있다 (offLight 번 조명과 형광등 막대)
         if (offLight > 0 && offLight < lights.Length && offLight < lightTubes.Length)
         {
             lights[offLight].intensity = 0f;
-            if (lightTubes[offLight] != null) lightTubes[offLight].material.SetColor("_EmissionColor", Color.white * 0.02f);
+            TubeGlow(lightTubes[offLight], 0f);
         }
+    }
+
+    // 형광등 확산판. 저장된 재질은 빌드에서 _EMISSION 이 꺼져 있어 방출색을 바꿔도 보이지 않았고,
+    // 흰 바탕이 바로 아래 냉장고 불빛(FridgeLight)에 비쳐 꺼진 뒤에도 켜진 것처럼 보였다.
+    // 방출은 조명 세기 k 만큼, 바탕은 k 가 0 이면 거의 검은 회색이 된다. 처음 방출색(워크인은 푸른빛)을 기억해 둔다.
+    static readonly Color TubeOffBase = new Color(0.035f, 0.035f, 0.04f);
+    readonly Dictionary<Renderer, Color> tubeEmission = new Dictionary<Renderer, Color>();
+    void TubeGlow(Renderer r, float k)
+    {
+        if (r == null) return;
+        var m = r.material;
+        Color emis;
+        if (!tubeEmission.TryGetValue(r, out emis)) tubeEmission[r] = emis = m.GetColor("_EmissionColor");
+        k = Mathf.Clamp01(k);
+        m.EnableKeyword("_EMISSION");
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        m.SetColor("_EmissionColor", emis * k);
+        m.SetColor("_BaseColor", Color.Lerp(TubeOffBase, Color.white, k));
     }
 
     // 형광등의 간접광(라이트맵·라이트 프로브)과 반사는 구워져 있어서 실시간 조명을 꺼도 남는다.
@@ -1175,12 +1244,17 @@ public partial class StoreWorld : MonoBehaviour
     void Update()
     {
         UpdateClock();
+        UpdatePosScreen();   // StoreWorld.Pos.cs
         UpdatePatrol();
+        UpdateCommute();    // 출근길 (StoreWorld.Commute.cs)
         UpdateFridgeDoors();
+        UpdateDelivery();   // 송장에 없는 상자가 두드린다 (StoreWorld.Delivery.cs)
+        UpdateMusic();      // 밤의 배경 소리 (StoreWorld.Music.cs)
         // CCTV 속 점원은 내가 보는 방향으로 몸을 돌린다.
         var main = Camera.main;
         if (clerk != null && main != null) clerk.rotation = Quaternion.Euler(0, main.transform.eulerAngles.y, 0);
         if (blackout) return;
+        UpdateRiskAmbience();   // 위험도: 창밖에 선 사람, 냉장고 소리 (StoreWorld.Watchers.cs)
 
         if (flicker) SetLights(Random.value < 0.2f ? 0.15f : 1f);
 

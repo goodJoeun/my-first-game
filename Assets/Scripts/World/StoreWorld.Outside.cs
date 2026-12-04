@@ -387,6 +387,8 @@ public partial class StoreWorld
         if (n == "Prop_Crate") return "우유 상자";
         if (n == "Prop_Box") return "골판지 상자";
         if (n == "Prop_Chair") return "의자";
+        if (n.StartsWith("Parasol") || n == "Prop_ParasolChair") return "파라솔 탁자";
+        if (n.StartsWith("BusStop")) return "버스 정류장";
         if (n == "Prop_Extinguisher") return "소화기";
         if (n == "Prop_WetFloorSign") return "미끄럼 주의 표지판";
         if (n == "Prop_Cctv") return "CCTV 카메라";

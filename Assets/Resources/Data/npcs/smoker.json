@@ -1,1 +1,19 @@
-{ "id": "smoker", "label": "담배 번호 손님", "kind": "normal" }
+{
+  "id": "smoker",
+  "label": "담배 번호 손님",
+  "kind": "normal",
+  "ask": [
+    {
+      "q": "where",
+      "a": "담배 사러 왔죠, 어디 가긴요."
+    },
+    {
+      "q": "rain",
+      "a": "안 와요."
+    },
+    {
+      "q": "time",
+      "a": "떨어지면 아무 때나요."
+    }
+  ]
+}

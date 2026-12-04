@@ -55,7 +55,16 @@ public static class SceneBuilder
         StoreSurfaces.Apply(wall, "Wall_Plaster", 2f, 0.35f, 0.5f);
         Box(store, "Wall_Back", new Vector3(0, 1.5f, StoreLayout.BackZ - 0.05f), new Vector3(W, 3, 0.1f), wall);
         Box(store, "Wall_Left", new Vector3(-StoreLayout.HalfWidth - 0.05f, 1.5f, mid), new Vector3(0.1f, 3, depth), wall);
-        Box(store, "Wall_Right", new Vector3(StoreLayout.HalfWidth + 0.05f, 1.5f, mid), new Vector3(0.1f, 3, depth), wall);
+        // 오른쪽 벽: 워크인 냉장고 문간과 냉장고 칸 뒤(워크인 쪽으로 열림)를 비운다 (StoreWalkIn)
+        {
+            float rxw = StoreLayout.HalfWidth + 0.05f, dz0 = StoreLayout.WalkInDoorZ0, dz1 = StoreLayout.WalkInDoorZ1;
+            float fz0 = StoreLayout.FridgeCenter.z - StoreLayout.FridgeLength / 2f, fz1 = StoreLayout.FridgeCenter.z + StoreLayout.FridgeLength / 2f;
+            Box(store, "Wall_Right", new Vector3(rxw, 1.5f, (StoreLayout.BackZ + dz0) / 2f), new Vector3(0.1f, 3, dz0 - StoreLayout.BackZ), wall);
+            Box(store, "Wall_Right", new Vector3(rxw, 2.55f, (dz0 + dz1) / 2f), new Vector3(0.1f, 0.9f, dz1 - dz0), wall);          // 문 위
+            Box(store, "Wall_Right", new Vector3(rxw, 1.5f, (dz1 + fz0) / 2f), new Vector3(0.1f, 3, fz0 - dz1), wall);             // 문과 냉장고 사이
+            Box(store, "Wall_Right", new Vector3(rxw, 2.53f, (fz0 + fz1) / 2f), new Vector3(0.1f, 0.94f, fz1 - fz0), wall);       // 냉장고 위
+            Box(store, "Wall_Right", new Vector3(rxw, 1.5f, (fz1 + front) / 2f), new Vector3(0.1f, 3, front - fz1), wall);
+        }
         var frame = Mat("Frame", new Color(0.2f, 0.22f, 0.25f), 0.6f);
         Box(store, "Front_Top", new Vector3(0, 2.75f, front + 0.05f), new Vector3(W, 0.5f, 0.12f), frame);
         Box(store, "Front_Bottom", new Vector3(0, 0.15f, front + 0.05f), new Vector3(W, 0.3f, 0.12f), frame);
@@ -141,8 +150,10 @@ public static class SceneBuilder
             }
         }
 
-        // --- 냉장고 (오른쪽 벽 전체): 유리문 6짝, 문마다 구역
+        // --- 냉장고 (오른쪽 벽 전체): 유리문 6짝, 문마다 구역. 뒤편은 워크인 냉장고 (StoreWalkIn)
         StoreGoods.Fridge(store, fridgeGlass);
+        var walkInTubes = new List<Renderer>();
+        var walkInLights = StoreWalkIn.Build(store, walkInTubes);
 
         // --- 형광등: 천장 매입등(흰 갓 + 빛나는 확산판). 계산대 앞 등은 그림자를 드리운다 (판별 단서).
         //     직접광은 실시간(깜빡임·정전 연출), 간접광은 라이트맵에 굽는다 (StoreLighting).
@@ -170,6 +181,7 @@ public static class SceneBuilder
         var faceLight = NewLight(store, "FaceLight", LightType.Point, new Vector3(-0.35f, 1.45f, -0.55f), new Color(1f, 0.97f, 0.93f), 0.07f, 2.6f, LightShadows.None);
         faceLight.bounceIntensity = 0f;
         lightList.Add(faceLight);
+        lightList.AddRange(walkInLights);   // 맨 뒤: 꺼진 형광등 이상현상(매장 등)은 고르지 않고, 정전 때는 같이 어두워진다
 
         // --- 생활감: 바닥 때, 신발 자국, 벽·진열대 밑 때, 커피 얼룩
         StoreSurfaces.AddDecals(store);
@@ -221,6 +233,7 @@ public static class SceneBuilder
         world.counterLight = counterLight;
         world.lights = lightList.ToArray();        // [0] 계산대 등, [1..] 매장 등 (StoreLayout.StoreLights), 마지막 뒤쪽 등
         world.lightTubes = tubeList.ToArray();     // [0] 계산대 등, [1..] 매장 등 확산판
+        world.otherTubes = walkInTubes.ToArray();  // 워크인 형광등 막대: 정전·깜빡임 때만 같이 어두워진다
         world.windowGlass = glassL.GetComponent<Renderer>();
         world.phone = phone;
         world.cctvCamera = cctv;

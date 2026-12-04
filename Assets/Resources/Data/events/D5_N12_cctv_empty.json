@@ -4,7 +4,9 @@
   "truth": "mimic",
   "label": "손님",
   "npc": "cctv",
-  "condition": { "day": 5 },
+  "condition": {
+    "day": 5
+  },
   "appearance": {
     "face": "f_35",
     "outfit": "black_padding",
@@ -12,10 +14,21 @@
     "steps": "plain",
     "sex": "m",
     "age": 42,
-    "fx": ["no_cctv"]
+    "fx": [
+      "no_cctv"
+    ]
   },
-  "look": ["검은 롱패딩의 남성. 모자를 깊게 눌러썼다.", "계산대 바로 앞에 서 있다."],
-  "items": [ { "id": "hotbar", "name": "핫바", "qty": 1 } ],
+  "look": [
+    "검은 롱패딩의 남성. 모자를 깊게 눌러썼다.",
+    "계산대 바로 앞에 서 있다."
+  ],
+  "items": [
+    {
+      "id": "hotbar",
+      "name": "핫바",
+      "qty": 1
+    }
+  ],
   "payment": "card",
   "no_id": true,
   "dialogue": {
@@ -29,14 +42,53 @@
     "on_alarm": "(벨이 울리자 핫바만 바닥에 떨어진다.)"
   },
   "clues": [
-    { "kind": "cctv", "target": "cctv_feed", "rule": "R07", "visibility": 2, "text": "CCTV: 계산대 앞이 비어 있다. 핫바만 공중에 떠 있다." }
+    {
+      "kind": "cctv",
+      "target": "cctv_feed",
+      "rule": "R07",
+      "visibility": 2,
+      "text": "CCTV: 계산대 앞이 비어 있다. 핫바만 공중에 떠 있다."
+    }
   ],
-  "choices": ["sell", "refuse", "alarm"],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
   "outcomes": {
-    "sell": { "risk": 3, "flags": ["D{day}_monster_served"] },
-    "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
-    "alarm": { "pay": 10000, "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
+    "sell": {
+      "risk": 3,
+      "flags": [
+        "D{day}_monster_served"
+      ]
+    },
+    "refuse": {
+      "risk": 1,
+      "flags": [
+        "D{day}_monster_refused"
+      ]
+    },
+    "alarm": {
+      "pay": 10000,
+      "risk": -1,
+      "correct": true,
+      "flags": [
+        "D{day}_monster_alarmed"
+      ]
+    }
   },
-  "replay": { "focus": "cctv_feed", "text": "CCTV 모니터를 보세요. 계산대 앞에 서 있었는데 화면에는 아무도 없었습니다." },
-  "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }
+  "replay": {
+    "focus": "cctv_feed",
+    "text": "CCTV 모니터를 보세요. 계산대 앞에 서 있었는데 화면에는 아무도 없었습니다."
+  },
+  "direction": {
+    "bgm": "fade_to_silence",
+    "idle_10s_fx": "light_flicker"
+  },
+  "request": {
+    "kind": "microwave",
+    "line": "핫바 데워 주세요. 뜨겁게.",
+    "done": "고마워요. 뜨겁네요.",
+    "refused": "…차갑네요."
+  }
 }

@@ -45,12 +45,12 @@ public static class PatrolCheck
         var cam = Camera.main;
         float lx = StoreLayout.LeftAisleX, rx = StoreLayout.RightAisleX, fz = StoreLayout.FrontZ;
         int checkedCount = 0, failed = 0;
-        // 매장 순찰을 Rounds 번, 이어서 바깥 순찰을 Rounds 번
-        for (int pass = 0; pass < 2; pass++)
+        // 매장 순찰을 Rounds 번, 바깥 순찰을 Rounds 번, 잡무의 이상 변형(매장)을 Rounds 번
+        for (int pass = 0; pass < 3; pass++)
         for (int round = 0; round < Rounds; round++)
         {
-            bool outdoor = pass == 1;
-            world.BeginPatrol(outdoor ? RunRules.OutsideKinds : RunRules.AnomalyKinds, outdoor);
+            bool outdoor = pass == 1, chores = pass == 2;
+            world.BeginPatrol(outdoor ? RunRules.OutsideKinds : chores ? RunRules.ChoreOddKinds : RunRules.AnomalyKinds, outdoor);
             cam.GetComponent<CharacterController>().enabled = false;   // 카메라를 직접 옮긴다
             if (round == 0 && outdoor)
             {
@@ -62,8 +62,25 @@ public static class PatrolCheck
                 Shot(cam, "outside_alley", new Vector3(7.9f, 1.62f, 9.5f), new Vector3(7.9f, 1.0f, -4f));
                 Shot(cam, "outside_back", new Vector3(8.0f, 1.62f, -3.2f), new Vector3(-5f, 0.8f, -6.5f));
                 Shot(cam, "outside_back_far", new Vector3(-4.5f, 1.62f, -3.0f), new Vector3(8f, 0.8f, -7f));
+                Shot(cam, "outside_walkin", new Vector3(8.7f, 1.62f, -0.6f), new Vector3(7.4f, 1.6f, 6.0f));   // 골목으로 튀어나온 워크인 냉장고 별채
             }
-            if (round == 0 && !outdoor)
+            if (round == 0 && chores)
+            {
+                Shot(cam, "chore_waste_back", new Vector3(-4.2f, 1.62f, 2.2f), new Vector3(-5.4f, 0.8f, 1.95f));
+                Shot(cam, "chore_mop_prints", new Vector3(0, 1.62f, 6.8f), new Vector3(0, 0, 9.0f));
+                float wz = StoreLayout.FridgeDoorZ(2);
+                Shot(cam, "chore_walkin_watcher", new Vector3(6.6f, 1.62f, wz - 0.9f), new Vector3(4.6f, 1.5f, wz));
+                Shot(cam, "chore_walkin_inside", new Vector3(6.55f, 1.62f, 1.25f), new Vector3(6.5f, 1.1f, 8.6f));
+                Shot(cam, "chore_walkin_door", new Vector3(4.2f, 1.62f, 1.0f), new Vector3(6.0f, 1.1f, 1.3f));
+                // 워크인 안에서 빈 칸 너머로 겨눠도 찾을 수 있어야 한다
+                cam.transform.position = new Vector3(6.55f, 1.62f, wz - 0.5f);
+                cam.transform.LookAt(new Vector3(4.9f, 1.5f, wz));
+                Physics.SyncTransforms();
+                string inside = world.DebugAimKind();
+                if (inside != "walkin_watcher") failed++;
+                Debug.Log("PATROLCHECK walkin_watcher from inside the walk-in -> " + (inside ?? "null") + (inside == "walkin_watcher" ? " OK" : " NOT REPORTABLE"));
+            }
+            if (round == 0 && !outdoor && !chores)
             {
                 Shot(cam, "patrol_counter", new Vector3(0, 1.62f, -0.9f), new Vector3(0, 1.05f, 2.4f));
                 Shot(cam, "patrol_center", new Vector3(0, 1.62f, 1.5f), new Vector3(0, 1.3f, fz));
@@ -93,7 +110,7 @@ public static class PatrolCheck
                 Report(world, cam, "(road, should be false unless footprints)", new Vector3(-8f, 1.62f, 12.5f), new Vector3(-8f, OutsideLayout.RoadY, 15f));
                 Report(world, cam, "(back door, should be false)", new Vector3(-3f, 1.62f, -4.5f), OutsideLayout.BackDoor);
             }
-            if (round == 0 && !outdoor)
+            if (round == 0 && !outdoor && !chores)
             {
                 // 실제 신고 한 번과 오인 신고 두 번
                 Report(world, cam, "(floor, should be false)", new Vector3(0, 1.62f, 1.5f), new Vector3(0, 0, 3.0f));
@@ -118,7 +135,7 @@ public static class PatrolCheck
                     if (!OutsideLayout.Walkable(vp)) continue;
                     if (vp.z > OutsideLayout.SidewalkFar && vp.z < OutsideLayout.RoadFar) vp.y += OutsideLayout.RoadY;
                 }
-                else if (Mathf.Abs(vp.x) > StoreLayout.HalfWidth - 0.3f || vp.z < StoreLayout.BackZ + 0.3f || vp.z > StoreLayout.FrontZ - 0.3f) continue;
+                else if (!StoreLayout.InWalkIn(vp) && (Mathf.Abs(vp.x) > StoreLayout.HalfWidth - 0.3f || vp.z < StoreLayout.BackZ + 0.3f || vp.z > StoreLayout.FrontZ - 0.3f)) continue;   // 워크인 냉장고 안은 된다
                 if (Physics.CheckSphere(vp, 0.25f, ~0, QueryTriggerInteraction.Ignore)) continue;
                 if (Physics.CheckSphere(new Vector3(vp.x, 0.6f, vp.z), 0.25f, ~0, QueryTriggerInteraction.Ignore)) continue;   // 계산대·진열대 안
                 yield return vp;

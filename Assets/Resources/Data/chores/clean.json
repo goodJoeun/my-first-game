@@ -1,0 +1,19 @@
+{
+  "id": "clean",
+  "label": "청소",
+  "from_day": 2,
+  "where": "patrol",
+  "skip_pay": -1000,
+  "steps": [
+    { "id": "mop", "label": "출입문 앞 바닥 대걸레질", "verb": "대걸레질", "sec": 3.0,
+      "busy": "출입문 앞 바닥을 대걸레로 닦는다…" },
+    { "id": "soup", "label": "컵라면 국물통 비우기", "verb": "국물통 비우기", "sec": 2.0,
+      "busy": "국물통을 비우고 새 봉투를 끼운다…" },
+    { "id": "face", "label": "행사 매대 상품 앞으로 당기기", "verb": "앞으로 당기기", "sec": 2.0,
+      "busy": "상품을 앞으로 당겨 줄을 맞춘다…" }
+  ],
+  "odds": [
+    { "id": "prints", "from_day": 4, "kind": "mop_prints", "label": "닦은 바닥의 젖은 발자국",
+      "text": "방금 대걸레질한 출입문 앞 바닥에 젖은 발자국이 다시 찍혀 있었다." }
+  ]
+}

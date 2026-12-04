@@ -4,6 +4,7 @@
   "truth": "human",
   "label": "손님",
   "npc": "drunk",
+  "stay": "parasol",
   "no_id": true,
   "condition": { "day": 1 },
   "appearance": { "face": "f_14", "outfit": "suit_tie_head", "prop": "", "steps": "shoes", "sex": "m", "age": 50, "fx": ["light_sway"] },

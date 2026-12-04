@@ -1,0 +1,236 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// 잡무 (PLAN_NEXT 4단계). 데이터: Data/chores/*.json, 3D: World/StoreWorld.Chores.cs, 화면: UI/GameController.ChoreScreen.cs
+// 지금의 매장 순찰을 "순찰하며 일하기"로 넓힌다 (슬롯 구조는 그대로):
+//  - 날마다 회차 배치가 고른 잡무 둘(DayPlan.chores)을 순찰하며 한다. 자리를 겨누고 F 로 일한다.
+//  - 다 못 하고 계산대로 돌아가면 잡무 하나에 급여 −.
+//  - 가끔 이상 변형이 있다. 신고로 찾는 것은 순찰 이상현상과 같고(놓치면 위험도), 폐기의 유통기한은 먹을지 고를 때 본다.
+// 엔딩 조건은 그대로다 (급여·위험도에 작게 더할 뿐).
+public partial class GameController
+{
+    class ChoreRun
+    {
+        public ChoreData data;
+        public ChoreOdd odd;      // 오늘의 이상 변형 (없으면 null)
+        public bool[] done;
+        public bool AllDone { get { foreach (var d in done) if (!d) return false; return true; } }
+        public string Key(int i) { return data.id + "." + data.steps[i].id; }
+    }
+
+    readonly List<ChoreRun> choresToday = new List<ChoreRun>();
+    ChoreRun choreRun;           // 지금 하는 일
+    int choreStep = -1;
+    float choreFrom, choreSec;
+    float oddAt;                 // 이 때 이상 변형이 나타난다 (0 이면 없음)
+    string oddKind;
+    bool eatOpen, eatOdd;        // 폐기 삼각김밥: 먹을지 고르는 중
+    int dayChoreSkipped, dayChoreSkipPay, dayWastePay;
+    // 워크인 냉장고의 차임 변형: 안에 들어가면 조금 뒤 매장 쪽 차임이 울리고, 그때부터 RunRules.WalkInChimeSec 안에 계산대로 돌아가야 한다
+    bool chimeToday, chimeRung, chimeLate;
+    float chimeAt, chimeDeadline;
+    int dayChimeRisk;
+    readonly HashSet<string> oddShown = new HashSet<string>();   // 하루에 한 번만 나타난다
+
+    bool ChoreBusy { get { return choreRun != null; } }
+
+    // StartDay 에서
+    void ChoresStartDay()
+    {
+        choresToday.Clear();
+        choreRun = null;
+        choreStep = -1;
+        oddAt = 0f;
+        oddKind = null;
+        eatOpen = eatOdd = false;
+        dayChoreSkipped = dayChoreSkipPay = dayWastePay = 0;
+        chimeToday = chimeRung = chimeLate = false;
+        chimeAt = chimeDeadline = 0f;
+        dayChimeRisk = 0;
+        oddShown.Clear();
+        var p = state.PlanFor(state.day);
+        List<string> list = p != null ? p.chores : null;
+        // 예전 저장 파일: 회차 시드로 같은 방식으로 고른다
+        if ((list == null || list.Count == 0) && p != null && day.slots != null && HasPatrolSlot())
+            list = RunPlanner.PickChores(repo.PlannerSource(), state.rackSeed, state.day, p.anomalies);
+        if (list == null) return;
+        foreach (var entry in list)
+        {
+            var parts = entry.Split(':');
+            ChoreData c;
+            if (!repo.Chores.TryGetValue(parts[0], out c) || c.steps == null || c.steps.Length == 0) continue;
+            var run = new ChoreRun { data = c, done = new bool[c.steps.Length] };
+            if (parts.Length > 1 && c.odds != null)
+                foreach (var o in c.odds) if (o.id == parts[1]) run.odd = o;
+            choresToday.Add(run);
+            if (run.data.id == "walkin" && run.odd != null && run.odd.id == "chime") chimeToday = true;
+        }
+    }
+
+    bool HasPatrolSlot()
+    {
+        foreach (var s in day.slots) if (s.pool == "patrol") return true;
+        var p = state.PlanFor(state.day);
+        if (p != null && p.sequence != null) foreach (var t in p.sequence) if (t == RunRules.PatrolToken) return true;
+        return false;
+    }
+
+    // BeginPatrol (매장) 에서
+    void ChoresBeginPatrol()
+    {
+        if (world == null || patrolOutside) return;
+        var spots = new List<KeyValuePair<string, string>>();
+        foreach (var run in choresToday)
+            for (int i = 0; i < run.done.Length; i++)
+                if (!run.done[i]) spots.Add(new KeyValuePair<string, string>(run.Key(i), run.data.steps[i].verb));
+        world.BeginChores(spots);
+        if (choresToday.Count > 0)
+            patrolMessage = "매장을 한 바퀴 돈다. 할 일은 왼쪽 위 목록대로 (F). 평소와 다른 것은 바라보고 신고하자.";
+    }
+
+    // Update 의 순찰 단계에서 (F 키, 하는 중인 일, 늦게 나타나는 이상 변형)
+    void UpdateChores()
+    {
+        if (world == null || patrolOutside) return;
+        if (choreRun != null)
+        {
+            if (Time.time - choreFrom >= choreSec) FinishChoreStep();
+            return;
+        }
+        if (oddAt > 0f && Time.time >= oddAt) { oddAt = 0f; ShowOdd(oddKind); }
+        UpdateWalkInChime();
+        if (!notesOpen && !eatOpen && Input.GetKeyDown(KeyCode.F)) TryChore();
+    }
+
+    // 워크인 안에서 출입문 차임 (수칙 R13: 하던 일을 두고 곧장 계산대로)
+    void UpdateWalkInChime()
+    {
+        if (!chimeToday || chimeLate) return;
+        if (!chimeRung)
+        {
+            if (chimeAt == 0f) { if (world.InWalkIn) chimeAt = Time.time + 4f; return; }
+            if (Time.time < chimeAt) return;
+            chimeRung = true;
+            chimeDeadline = Time.time + RunRules.WalkInChimeSec;
+            world.DoorChimeFar();
+            patrolMessage = "…매장 쪽에서 출입문 차임이 울렸다.";
+            return;
+        }
+        if (Time.time < chimeDeadline) return;
+        chimeLate = true;
+        dayChimeRisk += RunRules.WalkInChimeRisk;
+        state.risk = Mathf.Clamp(state.risk + RunRules.WalkInChimeRisk, 0, RiskLimit);
+        patrolMessage = "계산대를 너무 오래 비웠다. 매장이 조용하다. 아까 차임은 누구였을까. (위험도 +" + RunRules.WalkInChimeRisk + ")";
+    }
+
+    void TryChore()
+    {
+        string key = world.ChoreAim;
+        if (key == null) return;
+        foreach (var run in choresToday)
+            for (int i = 0; i < run.done.Length; i++)
+            {
+                if (run.done[i] || run.Key(i) != key) continue;
+                // 폐기는 순서대로: 빼야 등록한다
+                if (run.data.id == "waste" && i > 0 && !run.done[i - 1])
+                {
+                    patrolMessage = "먼저 도시락 냉장고에서 폐기할 것을 빼야 한다.";
+                    return;
+                }
+                choreRun = run;
+                choreStep = i;
+                choreFrom = Time.time;
+                choreSec = Mathf.Max(0.5f, run.data.steps[i].sec);
+                world.ChoreWork(key);
+                return;
+            }
+    }
+
+    // 하는 중인 일의 진행 (화면용)
+    float ChoreProgress { get { return choreRun == null ? 0f : Mathf.Clamp01((Time.time - choreFrom) / choreSec); } }
+
+    void FinishChoreStep()
+    {
+        var run = choreRun;
+        int i = choreStep;
+        choreRun = null;
+        choreStep = -1;
+        run.done[i] = true;
+        string key = run.Key(i);
+        world.ChoreDone(key);
+        patrolMessage = "했다: " + run.data.steps[i].label + "." + (run.AllDone ? " (" + run.data.label + " 끝)" : "");
+        string odd = run.odd != null ? run.odd.kind : null;
+        switch (key)
+        {
+            case "waste.register":
+                if (odd == "waste_back") ShowOdd(odd);   // 등록하고 돌아보면 이미 다시 진열돼 있다
+                eatOpen = true;                           // 하나는 내가 먹는다
+                eatOdd = run.odd != null && run.odd.id == "date";
+                break;
+            case "clean.mop":
+                if (odd == "mop_prints") { oddKind = odd; oddAt = Time.time + 9f; }   // 등을 돌린 사이에
+                break;
+            case "walkin.beer":
+            case "walkin.milk":
+                // 한 칸을 채우고 나면 아직 빈 다른 칸 너머에 누가 와 있다
+                if (odd == "walkin_watcher" && !oddShown.Contains(odd)) { oddKind = odd; oddAt = Time.time + 2.5f; }
+                break;
+        }
+    }
+
+    // 잡무의 이상 변형을 켠다: 순찰 이상현상과 같이 신고로 찾고, 놓치면 위험도
+    void ShowOdd(string kind)
+    {
+        if (string.IsNullOrEmpty(kind) || world == null || !world.Patrolling || oddShown.Contains(kind)) return;
+        oddShown.Add(kind);
+        foreach (var run in choresToday)
+            if (run.odd != null && run.odd.kind == kind && !patrolActive.ContainsKey(kind))
+            {
+                patrolActive[kind] = new AnomalyData { id = "chore_" + kind, kind = kind, day = state.day, label = run.odd.label, text = run.odd.text };
+                world.ActivateOdd(kind);
+            }
+    }
+
+    // 폐기 삼각김밥: 먹는다 / 버린다
+    void EatWaste(bool eat)
+    {
+        if (!eatOpen) return;
+        eatOpen = false;
+        if (!eat) { patrolMessage = "폐기 삼각김밥을 바구니에 도로 넣었다."; return; }
+        if (eatOdd)
+        {
+            state.risk = Mathf.Clamp(state.risk + RunRules.WasteOddRisk, 0, RiskLimit);
+            patrolMessage = "한 입 베어 물었다. 밥알이 차갑고 딱딱하다. 포장지를 다시 본다. 유통기한이 10년 전이다. (위험도 +" + RunRules.WasteOddRisk + ")";
+        }
+        else
+        {
+            dayWastePay += RunRules.WasteEatPay;
+            dayPay += RunRules.WasteEatPay;
+            patrolMessage = "폐기 삼각김밥으로 저녁을 때웠다. (식비 " + Won(RunRules.WasteEatPay, true) + ")";
+        }
+    }
+
+    // 폐기 삼각김밥 포장지의 유통기한. 근무는 10월 마지막 주 (5·6일차가 핼러윈 무렵)
+    string WasteLabel()
+    {
+        int d = 25 + state.day;
+        return (eatOdd ? IdCards.Year - 10 : IdCards.Year) + ". 10. " + d + ".  23:00 까지";
+    }
+
+    // EndPatrol 에서: 못 한 잡무
+    void ChoresEndPatrol()
+    {
+        if (patrolOutside) return;
+        choreRun = null;
+        oddAt = 0f;
+        if (chimeRung && !chimeLate) chimeLate = true;   // 제때 돌아왔다 (더 울리지 않는다)
+        if (eatOpen) eatOpen = false;   // 고르지 않고 돌아가면 버린 것
+        foreach (var run in choresToday)
+            if (!run.AllDone)
+            {
+                dayChoreSkipped++;
+                dayChoreSkipPay += run.data.skip_pay;
+                dayPay += run.data.skip_pay;
+            }
+    }
+}

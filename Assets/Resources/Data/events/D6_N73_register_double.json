@@ -1,0 +1,91 @@
+{
+  "id": "D6_N73_register_double",
+  "type": "mimic",
+  "truth": "mimic",
+  "label": "손님",
+  "npc": "register",
+  "condition": {
+    "day": 6
+  },
+  "appearance": {
+    "face": "f_33",
+    "outfit": "",
+    "prop": "",
+    "steps": "plain",
+    "sex": "f",
+    "age": 37,
+    "fx": []
+  },
+  "look": [
+    "회색 작업복 차림의 여성.",
+    "물건을 하나씩, 아주 천천히 내려놓는다."
+  ],
+  "items": [
+    {
+      "id": "cupramen",
+      "name": "컵라면",
+      "qty": 1
+    },
+    {
+      "id": "water",
+      "name": "생수",
+      "qty": 1
+    }
+  ],
+  "payment": "card",
+  "pos": "double_scan",
+  "dialogue": {
+    "enter": "컵라면이랑 물이요.",
+    "pay": "(카드를 내민다) 하나씩이에요. 하나씩.",
+    "ask_id": "네. (신분증을 두 손으로 내민다)",
+    "stare_3s": "삑. 삑. (손님이 소리를 따라 한다)",
+    "idle_10s": "하나씩이라니까요.",
+    "on_sell": "고마워요. 하나는 두고 갈게요.",
+    "on_refuse": "(물건을 두고 나간다. 문이 두 번 열렸다 닫힌다.)",
+    "on_alarm": "(벨이 울리자 손님이 둘로 겹쳐 보이다가 사라진다.)"
+  },
+  "clues": [
+    {
+      "kind": "item",
+      "target": "pos",
+      "rule": "R04B",
+      "visibility": 1,
+      "text": "포스기: 한 번 찍었는데 두 번 찍힌다."
+    }
+  ],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
+  "outcomes": {
+    "sell": {
+      "risk": 3,
+      "flags": [
+        "D{day}_monster_served"
+      ]
+    },
+    "refuse": {
+      "risk": 1,
+      "flags": [
+        "D{day}_monster_refused"
+      ]
+    },
+    "alarm": {
+      "pay": 10000,
+      "risk": -1,
+      "correct": true,
+      "flags": [
+        "D{day}_monster_alarmed"
+      ]
+    }
+  },
+  "replay": {
+    "focus": "pos",
+    "text": "한 번 찍은 물건이 포스기에 두 개로 올라갔습니다. 하나씩이라던 손님은 하나가 아니었습니다."
+  },
+  "direction": {
+    "bgm": "tense",
+    "idle_10s_fx": ""
+  }
+}

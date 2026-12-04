@@ -1,1 +1,19 @@
-{ "id": "collegian", "label": "대학생", "kind": "normal" }
+{
+  "id": "collegian",
+  "label": "대학생",
+  "kind": "normal",
+  "ask": [
+    {
+      "q": "where",
+      "a": "도서관이요. 시험 기간이라."
+    },
+    {
+      "q": "rain",
+      "a": "아뇨, 안 와요."
+    },
+    {
+      "q": "time",
+      "a": "시험 기간엔 거의 매일요."
+    }
+  ]
+}

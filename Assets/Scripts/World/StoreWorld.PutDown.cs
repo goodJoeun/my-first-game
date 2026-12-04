@@ -331,7 +331,7 @@ public partial class StoreWorld
     {
         for (int i = 0; i < Mathf.Clamp(qty, 1, 3); i++)
         {
-            var g = new Goods { id = "cigarette", key = null };
+            var g = new Goods { id = "cigarette", name = "담배", key = null };
             Spawn(g, itemsAnchor, null);
             g.t.localPosition = new Vector3(0.20f + i * 0.066f, 0.006f, -0.02f);
             g.t.localRotation = Quaternion.Euler(0, 180f + i * 7f, 0);

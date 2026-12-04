@@ -4,7 +4,9 @@
   "truth": "human",
   "label": "박 대리",
   "npc": "park",
-  "condition": { "day": 2 },
+  "condition": {
+    "day": 2
+  },
   "appearance": {
     "face": "f_02",
     "outfit": "shirt_01",
@@ -12,14 +14,31 @@
     "steps": "shoes",
     "sex": "m",
     "age": 33,
-    "marks": ["mole_left_brow"],
+    "marks": [
+      "mole_left_brow"
+    ],
     "fx": []
   },
-  "look": ["소매를 걷은 와이셔츠, 목에 사원증을 건 회사원.", "피곤해 보이지만 매일 오는 얼굴이다."],
+  "look": [
+    "소매를 걷은 와이셔츠, 목에 사원증을 건 회사원.",
+    "피곤해 보이지만 매일 오는 얼굴이다."
+  ],
   "items": [
-    { "id": "lunchbox", "name": "도시락", "qty": 1 },
-    { "id": "energy", "name": "에너지드링크", "qty": 1 },
-    { "id": "cattreat", "name": "고양이 간식", "qty": 1 }
+    {
+      "id": "lunchbox",
+      "name": "도시락",
+      "qty": 1
+    },
+    {
+      "id": "energy",
+      "name": "에너지드링크",
+      "qty": 1
+    },
+    {
+      "id": "cattreat",
+      "name": "고양이 간식",
+      "qty": 1
+    }
   ],
   "payment": "card",
   "dialogue": {
@@ -33,14 +52,51 @@
     "on_alarm": "(얼굴이 하얘진다) 저 그냥 회사원이에요! 박 대리!"
   },
   "clues": [
-    { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." }
+    {
+      "kind": "appearance",
+      "target": "floor_shadow",
+      "rule": "R01",
+      "visibility": 3,
+      "text": "발밑: 형광등 아래 그림자가 또렷하다."
+    }
   ],
-  "choices": ["sell", "refuse", "alarm"],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
   "outcomes": {
-    "sell": { "correct": true, "flags": ["D{day}_park_served"] },
-    "refuse": { "pay": -3000, "flags": ["D{day}_park_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "sell": {
+      "correct": true,
+      "flags": [
+        "D{day}_park_served"
+      ]
+    },
+    "refuse": {
+      "pay": -3000,
+      "flags": [
+        "D{day}_park_refused"
+      ]
+    },
+    "alarm": {
+      "pay": -20000,
+      "flags": [
+        "D{day}_police_called"
+      ]
+    }
   },
-  "replay": { "focus": "floor_shadow", "text": "박 대리는 사람이었습니다. 야근, 에너지드링크, 승진 이야기까지 늘 하던 말 그대로였습니다." },
-  "direction": { "bgm": "normal", "idle_10s_fx": "" }
+  "replay": {
+    "focus": "floor_shadow",
+    "text": "박 대리는 사람이었습니다. 야근, 에너지드링크, 승진 이야기까지 늘 하던 말 그대로였습니다."
+  },
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  },
+  "request": {
+    "kind": "microwave",
+    "line": "도시락 좀 데워 주실 수 있어요? 사무실 가서 바로 먹게요.",
+    "done": "고마워요. 오늘 저녁은 이걸로 끝이네요, 하하.",
+    "refused": "아… 네. 사무실 전자레인지 쓰죠, 뭐."
+  }
 }

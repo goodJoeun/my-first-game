@@ -59,14 +59,47 @@ public static class OutsideLayout
     public static readonly Vector3[] TrashPiles = { new Vector3(8.85f, 0, 2.8f), new Vector3(8.4f, 0, -7.1f) };
     public static readonly string[] TrashWhere = { "골목 가운데 쓰레기 더미", "뒷마당 구석 쓰레기 더미" };
 
-    public static readonly Vector3 AlleyLight = new Vector3(AlleyLeft, 2.7f, 1.5f);   // 골목 보안등 (매장 오른쪽 벽)
+    // 문밖 파라솔 탁자 (오른쪽 앞 유리 앞). 머무는 손님(취객)이 앉는다. 손님이 걷는 인도 줄(z 11.75~)보다 유리 쪽.
+    public static readonly Vector3 ParasolTable = new Vector3(2.5f, 0, 10.95f);
+    public static readonly Vector3 ParasolSeat = new Vector3(2.5f, 0, 11.45f);   // 매장을 보고 앉는 의자
+    public const float ParasolRadius = 0.95f;   // 걸을 수 없는 둘레 (의자 포함)
+
+    // 출근길 (1·4·7일차, StoreWorld.Commute.cs): 건너편 인도 버스 정류장에서 내려 매장 앞 횡단보도를 건너 출입문까지 걷는다.
+    public static readonly Vector3 BusStop = new Vector3(14.2f, 0, 21.2f);            // 정류장 표지판 기둥 (연석 쪽)
+    public static readonly Vector3 CommuteStart = new Vector3(13.4f, 1.62f, 21.75f);  // 버스에서 막 내린 자리 (눈높이)
+    public const float CommuteYaw = 245f;                                             // 길 건너 편의점 간판 쪽
+    public static readonly Vector3 DoorFront = new Vector3(0, 0, 10.75f);              // 여기 닿으면 문을 연다
+    public static readonly Vector3 ManagerWait = new Vector3(-1.05f, 0, 10.9f);        // 1일차 점장이 기다리는 자리 (문 왼쪽)
+    public const float BusLaneZ = 18.6f;                                               // 버스가 서 있다 떠나는 차로
+
+    // 실종 전단 자리 (가운데, 붙은 면이 보는 쪽). 일차마다 앞에서부터 늘어난다. 0번이 '편의점 앞 전봇대'(3일차 브리핑)로 길 쪽을 본다.
+    // 1·2번은 정류장에서 횡단보도까지 걷는 건너편 건물 벽 (걸으며 오른쪽에 보인다).
+    public static readonly Vector3[] PosterSpots =
+    {
+        new Vector3(4f, 1.55f, 13.25f + 0.085f), new Vector3(9.5f, 1.6f, FarFacade - 0.02f), new Vector3(5.6f, 1.55f, FarFacade - 0.02f),
+        new Vector3(10.8f, 1.6f, 10.02f), new Vector3(13f, 1.25f, 10.07f), new Vector3(12.4f, 1.6f, FarFacade - 0.02f),
+        new Vector3(-7f, 1.55f, 13.25f + 0.085f), new Vector3(-6.9f, 1.6f, 10.02f), new Vector3(16.6f, 1.45f, FarFacade - 0.02f),
+        new Vector3(2.6f, 1.5f, FarFacade - 0.02f), new Vector3(4f, 1.1f, 13.25f - 0.085f),
+    };
+    public static readonly Vector3[] PosterNormals =
+    {
+        Vector3.forward, Vector3.back, Vector3.back,
+        Vector3.forward, Vector3.forward, Vector3.back,
+        Vector3.forward, Vector3.forward, Vector3.back,
+        Vector3.back, Vector3.back,
+    };
+
+    public static readonly Vector3 AlleyLight = new Vector3(AlleyLeft, 2.7f, 0.2f);   // 골목 보안등 (매장 오른쪽 벽, 워크인 별채 앞)
     public static readonly Vector3 BackLight = new Vector3(-3f, 2.7f, StoreBack);     // 뒷문 위 보안등
 
     // 걸어 다닐 수 있는 바깥인지 (순찰 검사의 시점 고르기에 쓴다)
     public static bool Walkable(Vector3 p)
     {
         bool front = p.z > StoreLayout.FrontZ + 0.3f && p.z < FarFacade - 0.3f && p.x > LeftEnd + 0.3f && p.x < RightEnd - 0.3f;
+        if (front && new Vector2(p.x - ParasolTable.x, p.z - ParasolTable.z).magnitude < ParasolRadius) front = false;   // 파라솔 탁자
+        if (front && new Vector2(p.x - BusStop.x, p.z - BusStop.z).magnitude < 0.35f) front = false;   // 정류장 표지판
         bool alley = p.x > AlleyLeft + 0.3f && p.x < AlleyRight - 0.3f && p.z > BackFence + 0.3f && p.z < StoreLayout.FrontZ + 0.5f;
+        if (alley && p.x < StoreLayout.WalkInOuterX + 0.3f && p.z > StoreLayout.WalkInZ0 - 0.4f && p.z < StoreLayout.WalkInZ1 + 0.4f) alley = false;   // 워크인 별채
         bool back = p.z > BackFence + 0.3f && p.z < StoreBack - 0.3f && p.x > -StoreLayout.HalfWidth && p.x < AlleyRight - 0.3f;
         return front || alley || back;
     }

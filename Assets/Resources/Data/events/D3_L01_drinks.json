@@ -1,0 +1,84 @@
+{
+  "id": "D3_L01_drinks",
+  "type": "delivery",
+  "truth": "human",
+  "label": "물류 기사",
+  "npc": "driver",
+  "condition": {
+    "day": 3
+  },
+  "appearance": {
+    "face": "f_42",
+    "outfit": "logistics_uniform",
+    "prop": "hand_truck",
+    "steps": "boots",
+    "sex": "m",
+    "age": 44,
+    "fx": []
+  },
+  "look": [
+    "남색 물류 회사 유니폼의 남성. 목장갑을 꼈다.",
+    "손수레에 상자를 싣고 들어와 계산대 옆에 세웠다."
+  ],
+  "no_id": true,
+  "delivery": {
+    "lines": [
+      {
+        "name": "음료",
+        "boxes": 2
+      },
+      {
+        "name": "라면",
+        "boxes": 1
+      },
+      {
+        "name": "과자",
+        "boxes": 1
+      }
+    ],
+    "extra": 0
+  },
+  "dialogue": {
+    "enter": "물류요. 오늘 네 상자 왔어요.",
+    "pay": "(송장을 계산대에 올린다) 세어 보시고 여기 서명요.",
+    "ask_id": "신분증이요? 사원증은 차에 있는데… 송장에 회사 도장 찍혀 있어요.",
+    "stare_3s": "왜요, 얼굴에 뭐 묻었어요?",
+    "idle_10s": "저 다음 점포도 가야 돼서요. 서명만 해 주세요.",
+    "on_sell": "수고하세요. 내일 또 봬요.",
+    "on_refuse": "(한숨을 쉬며 상자를 도로 싣는다) 점장님한테 연락 갈 거예요.",
+    "on_alarm": "(깜짝 놀라 수레를 끌고 뛰어나간다) 아, 뭐예요! 사람 놀라게!"
+  },
+  "clues": [
+    {
+      "kind": "item",
+      "target": "delivery_boxes",
+      "rule": "R14",
+      "visibility": 2,
+      "text": "송장 4상자. 계산대 위 상자도 4개."
+    }
+  ],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
+  "outcomes": {
+    "sell": {
+      "correct": true
+    },
+    "refuse": {
+      "pay": -3000
+    },
+    "alarm": {
+      "pay": -2000
+    }
+  },
+  "replay": {
+    "focus": "delivery_boxes",
+    "text": "송장도 상자도 네 개였고, 발밑에 그림자도 있었습니다. 평범한 입고였습니다."
+  },
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  }
+}

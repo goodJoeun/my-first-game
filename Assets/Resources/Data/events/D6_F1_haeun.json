@@ -1,0 +1,45 @@
+{
+  "id": "D6_F1_haeun",
+  "type": "senior",
+  "truth": "mimic",
+  "label": "하은",
+  "condition": { "day": 6, "day_max": 6 },
+  "appearance": { "face": "haeun", "steps": "plain", "sex": "f", "age": 23, "fx": ["reversed_footprints"] },
+  "look": [
+    "며칠 못 나온다던 전 타임 알바 하은이다.",
+    "교대 때 보던 초록 조끼에 흰 셔츠 차림. 빈손이다."
+  ],
+  "items": [
+    { "id": "bananamilk", "name": "바나나우유", "qty": 1 },
+    { "id": "kimbap", "name": "삼각김밥", "qty": 1 }
+  ],
+  "payment": "card",
+  "card": { "type": "주민등록증", "name": "서하은" },
+  "dialogue": {
+    "enter": "(웃으며 손을 흔든다) 고생하네. 아, 그 수칙 노트? 그거 다 장난이야. 점장님이 신입 겁주려고 쓴 거. 대충 해도 돼.",
+    "pay": "(카드를 댄다) 나 이번 주 내내 저녁 타임 나왔잖아. 교대할 때 매일 봤으면서 왜 그렇게 봐?",
+    "ask_id": "신분증? 우리 사이에? …알았어, 여기.",
+    "stare_3s": "왜, 나 얼굴에 뭐 묻었어?",
+    "idle_10s": "천천히 해. 나 어디 안 가.",
+    "on_sell": "(바나나우유를 받아 들고 웃는다) 내일도 올게. 교대하러.",
+    "on_refuse": "(웃던 얼굴이 그대로 멈춘다. 고개를 끄덕이고 나가, 유리문 밖에서 한참 이쪽을 본다.)",
+    "on_alarm": "(형광등이 꺼졌다 켜지면 초록 조끼만 바닥에 떨어져 있다.)",
+    "ask": [
+      { "q": "where", "a": "여기서 나왔지. 방금 퇴근했잖아, 나." },
+      { "q": "time", "a": "응, 맨날 이 시간에 오잖아. 몰랐어?" },
+      { "q": "rain", "a": "아니, 안 와. 밖에 조용해." }
+    ]
+  },
+  "clues": [
+    { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },
+    { "kind": "dialogue", "target": "dialogue", "rule": "R05", "visibility": 2, "text": "" },
+    { "kind": "appearance", "target": "footprints", "rule": "R05", "visibility": 2, "text": "바닥: 걸어 들어왔는데 발자국은 나가는 사람처럼 거꾸로 찍혀 있다." }
+  ],
+  "choices": ["sell", "refuse", "alarm"],
+  "outcomes": {
+    "sell": { "risk": 3, "flags": ["D6_monster_served", "D6_haeun_fake_served"] },
+    "refuse": { "correct": true, "flags": ["D6_haeun_fake_refused"] },
+    "alarm": { "risk": 1, "flags": ["D6_haeun_fake_alarmed"] }
+  },
+  "replay": { "focus": "footprints", "text": "하은의 얼굴을 한 것은 이번 주 내내 저녁 타임에 나왔다고 했지만, 4일차부터 교대 때 하은은 없었습니다. 3일차에 '수칙 노트, 진짜 그대로 해'라던 사람이 노트는 장난이라고 했고, 발자국은 거꾸로 찍혀 있었습니다." }
+}

@@ -66,7 +66,12 @@ public static class OutsideBuilder
         SceneBuilder.Box(root, "Building_Left", new Vector3((-16f - al) / 2f, 4f, (bf + front) / 2f), new Vector3(16f - al, 8f, front - bf), brick);
         SceneBuilder.Box(root, "Building_Far", new Vector3(midX, 4.5f, ff + 2f), new Vector3(span, 9f, 4f), brick);
         SceneBuilder.Box(root, "Wall_Backlot", new Vector3((-al + ar) / 2f, 1.2f, bf - 0.12f), new Vector3(ar + al, 2.4f, 0.25f), concrete);
-        SceneBuilder.Box(root, "Facade_Right", new Vector3(hw + 0.12f, 1.55f, (sb + front) / 2f), new Vector3(0.16f, 3.1f, front - sb), facade);
+        // 오른쪽 외벽: 가운데는 골목으로 튀어나온 워크인 냉장고 별채가 덮는다 (그 위만 매장 외벽)
+        float wz0 = StoreWalkIn.ExteriorZ0, wz1 = StoreWalkIn.ExteriorZ1, wtop = StoreLayout.WalkInHeight + 0.35f;
+        SceneBuilder.Box(root, "Facade_Right", new Vector3(hw + 0.12f, 1.55f, (sb + wz0) / 2f), new Vector3(0.16f, 3.1f, wz0 - sb), facade);
+        SceneBuilder.Box(root, "Facade_Right", new Vector3(hw + 0.12f, (wtop + 3.1f) / 2f, (wz0 + wz1) / 2f), new Vector3(0.16f, 3.1f - wtop, wz1 - wz0), facade);
+        SceneBuilder.Box(root, "Facade_Right", new Vector3(hw + 0.12f, 1.55f, (wz1 + front) / 2f), new Vector3(0.16f, 3.1f, front - wz1), facade);
+        StoreWalkIn.Exterior(root, facade, metal);
         SceneBuilder.Box(root, "Facade_Back", new Vector3(0, 1.55f, sb + 0.08f), new Vector3(al * 2f, 3.1f, 0.16f), facade);
         // 뒷문 (바깥에서만 보인다)
         SceneBuilder.Box(root, "Back_Door", OutsideLayout.BackDoor + new Vector3(0, 0, -0.03f), new Vector3(1.0f, 2.1f, 0.06f), doorMetal);
@@ -153,6 +158,8 @@ public static class OutsideBuilder
         StoreProps.Place(props, "trashbag", "Trash", tp[1] + new Vector3(-0.55f, 0, 0.15f), 200f);
         StoreProps.Place(props, "old_tyre", "Tyre", tp[1] + new Vector3(-1.2f, 0, -0.1f), 0f);
         StoreProps.Place(props, "plastic_crate_01", "Crate", new Vector3(8.95f, 0, -0.2f), 12f);
+        StoreParasol.Build(root, props);   // 문밖 파라솔 탁자 (머무는 손님)
+        StoreBusStop.Build(root);          // 건너편 인도 버스 정류장 (출근길 시작점)
 
         // --- 보이지 않는 벽: 앞쪽 인도·도로 양 끝
         Bound(root, new Vector3(OutsideLayout.LeftEnd - 0.15f, 2f, (front + ff) / 2f), new Vector3(0.3f, 4f, ff - front));

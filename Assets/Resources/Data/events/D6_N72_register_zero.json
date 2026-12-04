@@ -1,0 +1,91 @@
+{
+  "id": "D6_N72_register_zero",
+  "type": "mimic",
+  "truth": "mimic",
+  "label": "손님",
+  "npc": "register",
+  "condition": {
+    "day": 6
+  },
+  "appearance": {
+    "face": "f_26",
+    "outfit": "",
+    "prop": "",
+    "steps": "shoes",
+    "sex": "m",
+    "age": 40,
+    "fx": []
+  },
+  "look": [
+    "회색 정장의 남성. 넥타이가 지나치게 반듯하다.",
+    "지갑을 열지 않고 카드만 꺼내 든다."
+  ],
+  "items": [
+    {
+      "id": "kimbap",
+      "name": "삼각김밥",
+      "qty": 1
+    },
+    {
+      "id": "coffee",
+      "name": "캔커피",
+      "qty": 1
+    }
+  ],
+  "payment": "card",
+  "pos": "zero_price",
+  "dialogue": {
+    "enter": "이거 두 개요.",
+    "pay": "(카드를 단말기에 꽂는다) 얼마 안 나오죠? 늘 얼마 안 나와요.",
+    "ask_id": "신분증이요? (지갑에서 꺼낸다) 여기요.",
+    "stare_3s": "값은… 원래 없던 거잖아요.",
+    "idle_10s": "다 찍었어요? 얼마 나왔어요?",
+    "on_sell": "감사합니다. 값은 나중에, 다른 걸로 낼게요.",
+    "on_refuse": "(고개를 갸웃하더니 물건을 그대로 둔 채 나간다.)",
+    "on_alarm": "(벨이 울리자 넥타이만 계산대 위에 반듯하게 놓여 있다.)"
+  },
+  "clues": [
+    {
+      "kind": "item",
+      "target": "pos",
+      "rule": "R04B",
+      "visibility": 1,
+      "text": "포스기: 찍은 물건 하나가 0원으로 찍힌다."
+    }
+  ],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
+  "outcomes": {
+    "sell": {
+      "risk": 3,
+      "flags": [
+        "D{day}_monster_served"
+      ]
+    },
+    "refuse": {
+      "risk": 1,
+      "flags": [
+        "D{day}_monster_refused"
+      ]
+    },
+    "alarm": {
+      "pay": 10000,
+      "risk": -1,
+      "correct": true,
+      "flags": [
+        "D{day}_monster_alarmed"
+      ]
+    }
+  },
+  "replay": {
+    "focus": "pos",
+    "text": "처음 찍은 물건이 0원으로 찍혔습니다. 값이 없는 손님이었습니다."
+  },
+  "direction": {
+    "bgm": "tense",
+    "idle_10s_fx": ""
+  }
+}

@@ -1,0 +1,343 @@
+{
+  "_note": "점장 메신저 (PLAN_NEXT 4단계). 근무 중 휴대폰으로 점장 문자가 온다. at: start(근무 시작) / after:N(오늘 N번째 판단 뒤) / patrol·outside(순찰 시작) / patrol_end·outside_end(순찰 끝) / queue(대기 줄이 생김). text 가 비어 있으면 내가 먼저 보내는 문자(replies 가 보낼 말). need: 정산까지 답하지 않으면 급여 −. reads: 그 날 점장이 내 문자를 읽는지 (4일차부터 읽지 않는다). risk 가 있는 답은 점장 번호로 온 이상한 문자를 따른 것 (수칙 R03).",
+  "days": [
+    {
+      "day": 1,
+      "reads": true,
+      "scold": "폰 보지 마요. 손님 앞에서.",
+      "scold_pay": -500,
+      "messages": [
+        {
+          "id": "d1_start",
+          "at": "start",
+          "delay": 5,
+          "need": true,
+          "text": "출근했죠? CCTV로 보고 있어요. 문자 오면 바로 답해요.",
+          "replies": [
+            {
+              "text": "네, 출근했습니다."
+            },
+            {
+              "text": "네! 잘 부탁드립니다."
+            }
+          ],
+          "answer": "좋아요. 첫날이니까 천천히 해요."
+        },
+        {
+          "id": "d1_shadow",
+          "at": "after:2",
+          "delay": 4,
+          "need": true,
+          "text": "방금 손님 잘 봤어요? 형광등 밑에서 그림자부터 봐요.",
+          "replies": [
+            {
+              "text": "네, 보고 있어요."
+            }
+          ],
+          "answer": "그거 하나면 돼요. 오늘은."
+        },
+        {
+          "id": "d1_door",
+          "at": "after:5",
+          "delay": 4,
+          "text": "손님 없을 때도 폰 말고 문 쪽 봐요. 거의 다 왔어요. 해 뜨면 퇴근이에요."
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "reads": true,
+      "scold": "폰 보지 마요. 손님 앞에서. 두 번 말 안 해요.",
+      "scold_pay": -500,
+      "messages": [
+        {
+          "id": "d2_start",
+          "at": "start",
+          "delay": 5,
+          "need": true,
+          "text": "오늘부터 순찰도 돌아요. 끝나면 문자로 보고하고요.",
+          "replies": [
+            {
+              "text": "알겠습니다."
+            }
+          ],
+          "answer": "네."
+        },
+        {
+          "id": "d2_fridge",
+          "at": "patrol",
+          "delay": 3,
+          "if_anomaly": "fridge_open",
+          "text": "CCTV로 보니까 음료 냉장고 쪽이 좀 이상한데. 순찰하면서 봐 줘요."
+        },
+        {
+          "id": "d2_report",
+          "at": "patrol_end",
+          "delay": 2,
+          "need": true,
+          "replies": [
+            {
+              "text": "순찰 끝났습니다. 이상 없습니다."
+            },
+            {
+              "text": "순찰 끝났습니다. 이상한 게 있어서 신고했어요."
+            }
+          ],
+          "answer": "수고했어요. 계산대 비우지 마요."
+        },
+        {
+          "id": "d2_queue",
+          "at": "queue",
+          "delay": 3,
+          "text": "줄 섰네요. 손님 오래 세워 두지 마요. 그냥 가 버려요."
+        },
+        {
+          "id": "d2_outside",
+          "at": "outside",
+          "delay": 3,
+          "text": "밖에 나갈 땐 손전등 꼭 켜고요. 골목 끝까지는 안 가도 돼요."
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "reads": true,
+      "scold": "폰 보지 마요. 손님 앞에서.",
+      "scold_pay": -500,
+      "messages": [
+        {
+          "id": "d3_start",
+          "at": "start",
+          "delay": 5,
+          "need": true,
+          "text": "단골들 얼굴이랑 말투 기억하죠? 오늘 이상한 사람 있으면 바로 말해요.",
+          "replies": [
+            {
+              "text": "네, 기억해요."
+            }
+          ],
+          "answer": "믿을게요."
+        },
+        {
+          "id": "d3_delivery",
+          "at": "delivery",
+          "delay": 3,
+          "text": "오늘부터 새벽에 물류 들어와요. 상자 하나씩 세고 서명해요. 송장에 없는 건 받지 말고.",
+          "replies": [
+            {
+              "text": "네, 세어 보고 서명할게요."
+            }
+          ],
+          "answer": "네. 귀찮아도 꼭 세요."
+        },
+        {
+          "id": "d3_behind",
+          "at": "after:3",
+          "delay": 6,
+          "text": "계산대 뒤에 누구예요?",
+          "replies": [
+            {
+              "text": "아무도 없는데요?"
+            },
+            {
+              "text": "…저 혼자예요."
+            }
+          ],
+          "answer": "…아니에요. 화면이 튀었나 봐요."
+        },
+        {
+          "id": "d3_figure",
+          "at": "patrol",
+          "delay": 3,
+          "if_anomaly": "standing_figure",
+          "text": "손님 다 나갔죠? CCTV에 통로에 누가 서 있는 것 같은데. 순찰하면서 봐 줘요."
+        },
+        {
+          "id": "d3_report",
+          "at": "patrol_end",
+          "delay": 2,
+          "need": true,
+          "replies": [
+            {
+              "text": "순찰 끝났습니다. 이상 없습니다."
+            },
+            {
+              "text": "순찰 끝났습니다. 이상한 게 있어서 신고했어요."
+            }
+          ],
+          "answer": "수고했어요."
+        },
+        {
+          "id": "d3_away",
+          "at": "after:5",
+          "delay": 4,
+          "text": "내일부터 며칠 연락이 잘 안 될 거예요. 수칙대로만 해요. 수칙대로만.",
+          "replies": [
+            {
+              "text": "무슨 일 있으세요?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "reads": false,
+      "messages": [
+        {
+          "id": "d4_start",
+          "at": "start",
+          "delay": 4,
+          "replies": [
+            {
+              "text": "점장님, 출근했습니다."
+            }
+          ]
+        },
+        {
+          "id": "d4_report",
+          "at": "patrol_end",
+          "delay": 2,
+          "replies": [
+            {
+              "text": "순찰 끝났습니다. 이상 없습니다."
+            },
+            {
+              "text": "순찰 끝났습니다. 이상한 게 있었어요."
+            }
+          ]
+        },
+        {
+          "id": "d4_worry",
+          "at": "after:4",
+          "delay": 4,
+          "replies": [
+            {
+              "text": "점장님 괜찮으세요?"
+            },
+            {
+              "text": "답장 좀 주세요."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "day": 5,
+      "reads": false,
+      "scold": "폰 보지 마요. 앞을 봐요. 앞에 있잖아요.",
+      "scold_pay": 0,
+      "messages": [
+        {
+          "id": "d5_storage",
+          "at": "start",
+          "delay": 14,
+          "text": "창고 문 좀 열어 둬요. 물건 들어갈 거예요.",
+          "replies": [
+            {
+              "text": "네, 열어 둘게요.",
+              "risk": 1,
+              "flag": "D5_msg_obeyed",
+              "answer": "고마워요. 들어갈게요."
+            },
+            {
+              "text": "점장님 맞으세요?"
+            }
+          ]
+        },
+        {
+          "id": "d5_me",
+          "at": "after:3",
+          "delay": 5,
+          "text": "지금 계산대 앞에 오는 사람, 나예요. 그냥 보내 줘요.",
+          "replies": [
+            {
+              "text": "…점장님이세요?",
+              "answer": "네."
+            }
+          ]
+        },
+        {
+          "id": "d5_patrol",
+          "at": "patrol",
+          "delay": 6,
+          "text": "뒤에 있어요."
+        }
+      ]
+    },
+    {
+      "day": 6,
+      "reads": false,
+      "scold": "폰 보지 마요. 보고 있어요.",
+      "scold_pay": 0,
+      "messages": [
+        {
+          "id": "d6_lock",
+          "at": "start",
+          "delay": 10,
+          "text": "오늘은 손님 받지 말고 문 잠가요. 안에서요.",
+          "replies": [
+            {
+              "text": "네, 문 잠글게요.",
+              "risk": 1,
+              "flag": "D6_msg_obeyed",
+              "answer": "잘했어요. 이제 아무도 못 나가요."
+            },
+            {
+              "text": "수칙대로 할게요."
+            }
+          ]
+        },
+        {
+          "id": "d6_address",
+          "at": "after:4",
+          "delay": 5,
+          "text": "알바님 집 주소 알려 줘요. 이번 주 급여 갖다줄게요.",
+          "replies": [
+            {
+              "text": "(집 주소를 보낸다)",
+              "risk": 1,
+              "flag": "D6_msg_obeyed",
+              "answer": "고마워요. 퇴근할 때 같이 가요."
+            },
+            {
+              "text": "급여는 통장으로 받는데요."
+            }
+          ]
+        },
+        {
+          "id": "d6_outside",
+          "at": "outside",
+          "delay": 4,
+          "text": "밖이에요? 나도 밖이에요."
+        }
+      ]
+    },
+    {
+      "day": 7,
+      "reads": false,
+      "messages": [
+        {
+          "id": "d7_start",
+          "at": "start",
+          "delay": 6,
+          "text": "오늘 마지막 밤이죠. 새벽에 들를게요. 커피 사 갈게요.",
+          "replies": [
+            {
+              "text": "네, 기다릴게요."
+            },
+            {
+              "text": "…진짜 점장님이세요?"
+            }
+          ]
+        },
+        {
+          "id": "d7_near",
+          "at": "after:5",
+          "delay": 4,
+          "text": "거의 다 왔어요. 문 앞이에요."
+        }
+      ]
+    }
+  ]
+}

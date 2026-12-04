@@ -4,6 +4,7 @@
   "truth": "human",
   "label": "손님",
   "npc": "drunk",
+  "stay": "parasol",
   "trap": true,
   "condition": { "day": 2 },
   "appearance": {

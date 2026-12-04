@@ -1,1 +1,19 @@
-{ "id": "shadow", "label": "그림자 없는 여자", "kind": "monster" }
+{
+  "id": "shadow",
+  "label": "그림자 없는 여자",
+  "kind": "monster",
+  "ask": [
+    {
+      "q": "where",
+      "a": "일 끝나고요."
+    },
+    {
+      "q": "rain",
+      "a": "아뇨, 안 오던데요."
+    },
+    {
+      "q": "time",
+      "a": "가끔요."
+    }
+  ]
+}

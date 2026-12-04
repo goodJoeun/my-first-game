@@ -4,7 +4,9 @@
   "truth": "mimic",
   "label": "최 기사님",
   "npc": "choi",
-  "condition": { "day": 3 },
+  "condition": {
+    "day": 3
+  },
   "appearance": {
     "face": "f_09",
     "outfit": "driver_vest",
@@ -12,13 +14,29 @@
     "steps": "plain",
     "sex": "m",
     "age": 52,
-    "marks": ["scar_left_brow"],
-    "fx": ["reversed_footprints"]
+    "marks": [
+      "scar_left_brow"
+    ],
+    "fx": [
+      "reversed_footprints"
+    ]
   },
-  "look": ["형광 조끼에 접이식 헬멧을 든 대리기사.", "피곤한 얼굴로 연신 하품을 한다."],
+  "look": [
+    "형광 조끼에 접이식 헬멧을 든 대리기사.",
+    "피곤한 얼굴로 연신 하품을 한다."
+  ],
   "items": [
-    { "id": "water", "name": "생수", "qty": 1 },
-    { "id": "soju", "name": "소주", "qty": 1, "restricted": true }
+    {
+      "id": "water",
+      "name": "생수",
+      "qty": 1
+    },
+    {
+      "id": "soju",
+      "name": "소주",
+      "qty": 1,
+      "restricted": true
+    }
   ],
   "payment": "cash",
   "dialogue": {
@@ -30,19 +48,74 @@
     "on_sell": "고마워요. 좋은 밤 되세요.",
     "on_refuse": "(유리문 밖에 서서 한참 이쪽을 본다.)",
     "on_alarm": "(벨이 울리는 순간 형광등이 꺼지고, 다시 켜지자 아무도 없다.)",
-    "ask_last": "음… 기억 안 나는데요. 뭐였죠?"
+    "ask_last": "음… 기억 안 나는데요. 뭐였죠?",
+    "ask": [
+      {
+        "q": "rain",
+        "a": "아뇨, 맑아요. 밤인데도 길에 사람이 참 많더라고요."
+      },
+      {
+        "q": "where",
+        "a": "산책 나왔어요. 이 동네 밤 공기가 참 좋아서요."
+      }
+    ]
   },
   "clues": [
-    { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },
-    { "kind": "dialogue", "target": "dialogue", "rule": "R05", "visibility": 2, "text": "" },
-    { "kind": "appearance", "target": "footprints", "rule": "R05", "visibility": 2, "text": "바닥: 걸어 들어왔는데 발자국은 나가는 사람처럼 거꾸로 찍혀 있다." }
+    {
+      "kind": "appearance",
+      "target": "floor_shadow",
+      "rule": "R01",
+      "visibility": 3,
+      "text": "발밑: 형광등 아래 그림자가 또렷하다."
+    },
+    {
+      "kind": "dialogue",
+      "target": "dialogue",
+      "rule": "R05",
+      "visibility": 2,
+      "text": ""
+    },
+    {
+      "kind": "appearance",
+      "target": "footprints",
+      "rule": "R05",
+      "visibility": 2,
+      "text": "바닥: 걸어 들어왔는데 발자국은 나가는 사람처럼 거꾸로 찍혀 있다."
+    }
   ],
-  "choices": ["sell", "refuse", "alarm"],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
   "outcomes": {
-    "sell": { "risk": 3, "flags": ["D{day}_monster_served", "D{day}_fake_served"] },
-    "refuse": { "correct": true, "flags": ["D{day}_fake_refused", "D{day}_choi_fake_refused"] },
-    "alarm": { "risk": 1, "flags": ["D{day}_fake_alarmed"] }
+    "sell": {
+      "risk": 3,
+      "flags": [
+        "D{day}_monster_served",
+        "D{day}_fake_served"
+      ]
+    },
+    "refuse": {
+      "correct": true,
+      "flags": [
+        "D{day}_fake_refused",
+        "D{day}_choi_fake_refused"
+      ]
+    },
+    "alarm": {
+      "risk": 1,
+      "flags": [
+        "D{day}_fake_alarmed"
+      ]
+    }
   },
-  "replay": { "focus": "dialogue", "text": "최 기사님은 늘 '이 동네 이상하다, 밤에 사람이 없다'고 했습니다. 정반대의 말과 기억하지 못하는 지난번은 위장한 것이었습니다. 들어온 발자국도 나가는 사람처럼 거꾸로 찍혀 있었습니다." },
-  "direction": { "bgm": "normal", "idle_10s_fx": "" }
+  "replay": {
+    "focus": "dialogue",
+    "text": "최 기사님은 늘 '이 동네 이상하다, 밤에 사람이 없다'고 했습니다. 정반대의 말과 기억하지 못하는 지난번은 위장한 것이었습니다. 들어온 발자국도 나가는 사람처럼 거꾸로 찍혀 있었습니다."
+  },
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  }
 }

@@ -1,0 +1,95 @@
+{
+  "id": "D5_L05_cctv",
+  "type": "delivery",
+  "truth": "mimic",
+  "label": "물류 기사",
+  "npc": "driver",
+  "condition": {
+    "day": 5
+  },
+  "appearance": {
+    "face": "f_42",
+    "outfit": "logistics_uniform",
+    "prop": "hand_truck",
+    "steps": "boots",
+    "sex": "m",
+    "age": 44,
+    "fx": [
+      "no_cctv"
+    ]
+  },
+  "look": [
+    "남색 물류 회사 유니폼의 남성. 목장갑을 꼈다.",
+    "손수레에 상자를 싣고 들어와 계산대 옆에 세웠다."
+  ],
+  "no_id": true,
+  "delivery": {
+    "lines": [
+      {
+        "name": "음료",
+        "boxes": 1
+      },
+      {
+        "name": "과자",
+        "boxes": 1
+      },
+      {
+        "name": "생활용품",
+        "boxes": 1
+      }
+    ],
+    "extra": 0
+  },
+  "dialogue": {
+    "enter": "물류요. 세 상자요.",
+    "pay": "(송장을 내민다) 모니터는 보지 마시고, 여기 서명요.",
+    "ask_id": "신분증이요? …송장 보시면 돼요.",
+    "stare_3s": "카메라가 저 쪽을 보고 있네요. 다행이다.",
+    "idle_10s": "(기사가 고개를 돌리지 않고 CCTV 모니터 쪽을 가리킨다.)",
+    "on_sell": "감사합니다. 내일부터는 제가 계속 와요.",
+    "on_refuse": "(수레를 끌고 나간다. 모니터에는 수레만 혼자 굴러간다.)",
+    "on_alarm": "(벨이 울리자 수레도, 기사도 없다. 계산대 위 상자만 하나씩 사라진다.)"
+  },
+  "clues": [
+    {
+      "kind": "cctv",
+      "target": "cctv_feed",
+      "rule": "R07",
+      "visibility": 2,
+      "text": "CCTV: 수레와 상자만 계산대 앞에 서 있다. 기사는 비치지 않는다."
+    },
+    {
+      "kind": "item",
+      "target": "delivery_boxes",
+      "rule": "R14",
+      "visibility": 2,
+      "text": "송장 3상자. 계산대 위 상자도 3개."
+    }
+  ],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
+  "outcomes": {
+    "sell": {
+      "risk": 2
+    },
+    "refuse": {
+      "risk": 1
+    },
+    "alarm": {
+      "pay": 5000,
+      "risk": -1,
+      "correct": true
+    }
+  },
+  "replay": {
+    "focus": "cctv_feed",
+    "text": "CCTV 화면에는 수레와 상자만 있고 기사는 비치지 않았습니다."
+  },
+  "direction": {
+    "bgm": "fade_to_silence",
+    "idle_10s_fx": "light_flicker"
+  }
+}

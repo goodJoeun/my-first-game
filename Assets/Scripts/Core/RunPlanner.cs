@@ -13,6 +13,7 @@ public class RunPlanner
         public IDictionary<string, NpcData> npcs;
         public IList<RuleData> rules;
         public IDictionary<string, AnomalyData> anomalies;   // 순찰 이상현상 (없으면 순찰 없음)
+        public IDictionary<string, ChoreData> chores;        // 순찰 잡무 (없으면 잡무 없음)
     }
 
     // 하루치 실제 배치 (고정 + 풀)
@@ -35,6 +36,7 @@ public class RunPlanner
 
     readonly Source src;
     readonly System.Random rng;
+    readonly int seed;
     readonly List<int> dayOrder = new List<int>();
     readonly Dictionary<string, List<EventData>> byNpc = new Dictionary<string, List<EventData>>();
     readonly List<EventData> phonePool = new List<EventData>();
@@ -43,6 +45,7 @@ public class RunPlanner
     public RunPlanner(Source src, int seed)
     {
         this.src = src;
+        this.seed = seed;
         rng = new System.Random(seed);
         dayOrder.AddRange(src.days.Keys);
         dayOrder.Sort();
@@ -58,6 +61,7 @@ public class RunPlanner
         {
             var e = src.events[id];
             if (fixedIds.Contains(e.id)) continue;
+            if (RunRules.IsDelivery(e)) continue;   // 물류 입고는 PickDelivery 가 따로 고른다
             if (RunRules.IsCustomer(e) && !string.IsNullOrEmpty(e.npc))
             {
                 List<EventData> list;
@@ -121,9 +125,71 @@ public class RunPlanner
             if (ds.pickedPhones.Count > 0) p.phone = ds.pickedPhones[0].id;
             p.anomalies.AddRange(ds.anomalies);
             p.sequence.AddRange(ds.sequence);
+            if (ds.patrol) p.chores.AddRange(PickChores(src, seed, ds.day, ds.anomalies));
+            p.delivery = PickDelivery(src, seed, ds.day);
             plan.Add(p);
         }
         return plan;
+    }
+
+    // ------------------------------------------------------------ 잡무
+
+    // 날마다 순찰 잡무를 고른다 (이상현상처럼 회차마다). 손님·이상현상 배치와 따로 섞어서 그 배치를 바꾸지 않는다.
+    // 고른 잡무마다 그 날 나올 수 있는 이상 변형을 ChoreOddChance 로 하나 켠다 ("waste:back").
+    // 예전 저장 파일(잡무가 없는 배치)은 GameController 가 회차 시드로 같은 함수를 부른다.
+    // 날마다 물류 입고 하나를 고른다 (3일차부터, 손님 배치와 따로 섞는다). 첫날(3일차)은 평범한 입고만.
+    // 4일차부터는 평범 45%, 송장에 없는 상자 30%, 사람이 아닌 기사 25% (그 날 쓸 수 있는 것 가운데).
+    public static string PickDelivery(Source src, int seed, int day)
+    {
+        if (src == null || src.events == null || day < RunRules.DeliveryFromDay) return null;
+        var r = new System.Random(unchecked(seed * 911 + day * 6151 + 17));
+        var normal = new List<string>(); var extra = new List<string>(); var monster = new List<string>();
+        var ids = new List<string>(src.events.Keys);
+        ids.Sort(System.StringComparer.Ordinal);
+        foreach (var id in ids)
+        {
+            var e = src.events[id];
+            if (!RunRules.IsDelivery(e) || e.delivery == null) continue;
+            int from = e.condition != null ? e.condition.day : 0, to = e.condition != null ? e.condition.day_max : 0;
+            if (from > day || (to > 0 && to < day)) continue;
+            if (RunRules.IsMonster(e)) monster.Add(id); else if (e.delivery.extra > 0) extra.Add(id); else normal.Add(id);
+        }
+        double roll = r.NextDouble();
+        var pick = day == RunRules.DeliveryFromDay || roll < 0.45 ? normal : roll < 0.75 ? extra : monster;
+        if (pick.Count == 0) pick = normal.Count > 0 ? normal : extra.Count > 0 ? extra : monster;
+        return pick.Count == 0 ? null : pick[r.Next(pick.Count)];
+    }
+
+    public static List<string> PickChores(Source src, int seed, int day, IList<string> anomalyIds)
+    {
+        var list = new List<string>();
+        if (src == null || src.chores == null) return list;
+        var r = new System.Random(unchecked(seed * 397 + day * 7919 + 131));
+        var todayKinds = new HashSet<string>();
+        if (anomalyIds != null && src.anomalies != null)
+            foreach (var id in anomalyIds) { AnomalyData a; if (src.anomalies.TryGetValue(id, out a)) todayKinds.Add(a.kind); }
+        var ids = new List<string>(src.chores.Keys);
+        ids.Sort(System.StringComparer.Ordinal);
+        var cand = new List<ChoreData>();
+        foreach (var id in ids) { var c = src.chores[id]; if (c != null && c.from_day <= day && c.where == "patrol") cand.Add(c); }
+        for (int n = 0; n < RunRules.ChoresPerDay && cand.Count > 0; n++)
+        {
+            var c = cand[r.Next(cand.Count)];
+            cand.Remove(c);
+            var odds = new List<ChoreOdd>();
+            if (c.odds != null)
+                foreach (var o in c.odds)
+                {
+                    if (o == null || o.from_day > day) continue;
+                    bool clash = false;
+                    foreach (var pair in RunRules.ChoreOddClash) if (pair[0] == o.kind && todayKinds.Contains(pair[1])) clash = true;
+                    if (!clash) odds.Add(o);
+                }
+            string entry = c.id;
+            if (odds.Count > 0 && r.NextDouble() < RunRules.ChoreOddChance) entry += ":" + odds[r.Next(odds.Count)].id;
+            list.Add(entry);
+        }
+        return list;
     }
 
     // ------------------------------------------------------------ 한 번 시도
@@ -586,6 +652,9 @@ public class RunPlanner
     {
         var seen = new HashSet<string>();
         var firstReal = new Dictionary<string, int>();
+        // 얼굴 모델은 변형끼리 나눠 쓴다: 한 회차에서 한 얼굴은 한 사람(NPC)만, 괴물의 얼굴은 한 번만 나온다
+        // (본 적 있는 얼굴로 괴물을 알아보거나, 사람과 괴물이 같은 얼굴이지 않게).
+        var faceOwner = new Dictionary<string, string>();
         int monsters = 0, minors = 0, susp = 0, yoon = 0, park = 0, choi = 0, fakes = 0, hidden = 0;
 
         foreach (var ds in sched)
@@ -604,6 +673,14 @@ public class RunPlanner
                 if (e.condition != null && (e.condition.day > d || (e.condition.day_max > 0 && d > e.condition.day_max)))
                     hard.Add(e.id + " 는 " + d + "일차에 나올 수 없음");
                 if (!RulesKnown(src, e, d)) hard.Add(e.id + " 가 아직 공개되지 않은 수칙을 단서로 씀 (" + d + "일차)");
+                string face = e.appearance != null ? e.appearance.face : null;
+                if (!string.IsNullOrEmpty(face))
+                {
+                    string who = string.IsNullOrEmpty(e.npc) ? e.id : e.npc, had;
+                    bool monsterFace = RunRules.IsMonster(e) && !RunRules.IsDisguise(e);
+                    if (faceOwner.TryGetValue(face, out had) && (had != who || monsterFace)) hard.Add(e.id + " 의 얼굴 " + face + " 를 이 회차에 이미 썼음");
+                    faceOwner[face] = who;
+                }
 
                 if (RunRules.IsMonster(e)) { monsters++; mon++; }
                 if (RunRules.IsTrap(e)) trap++;

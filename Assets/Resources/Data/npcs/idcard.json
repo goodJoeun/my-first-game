@@ -1,1 +1,19 @@
-{ "id": "idcard", "label": "신분증이 이상한 손님", "kind": "monster" }
+{
+  "id": "idcard",
+  "label": "신분증이 이상한 손님",
+  "kind": "monster",
+  "ask": [
+    {
+      "q": "where",
+      "a": "볼일 좀 보고요."
+    },
+    {
+      "q": "rain",
+      "a": "안 와요."
+    },
+    {
+      "q": "time",
+      "a": "처음이에요."
+    }
+  ]
+}

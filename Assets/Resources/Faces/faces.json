@@ -443,6 +443,30 @@
     0.3455
    ],
    "glasses": false
+  },
+  {
+   "id": "manager",
+   "right_eye": [
+    0.407,
+    0.3602
+   ],
+   "left_eye": [
+    0.597,
+    0.3602
+   ],
+   "glasses": true
+  },
+  {
+   "id": "haeun",
+   "right_eye": [
+    0.405,
+    0.385
+   ],
+   "left_eye": [
+    0.595,
+    0.385
+   ],
+   "glasses": false
   }
  ]
 }

@@ -1,0 +1,88 @@
+{
+  "id": "D3_L02_mixed",
+  "type": "delivery",
+  "truth": "human",
+  "label": "물류 기사",
+  "npc": "driver",
+  "condition": {
+    "day": 3
+  },
+  "appearance": {
+    "face": "f_42",
+    "outfit": "logistics_uniform",
+    "prop": "hand_truck",
+    "steps": "boots",
+    "sex": "m",
+    "age": 44,
+    "fx": []
+  },
+  "look": [
+    "남색 물류 회사 유니폼의 남성. 목장갑을 꼈다.",
+    "손수레에 상자를 싣고 들어와 계산대 옆에 세웠다."
+  ],
+  "no_id": true,
+  "delivery": {
+    "lines": [
+      {
+        "name": "음료",
+        "boxes": 1
+      },
+      {
+        "name": "유제품",
+        "boxes": 1
+      },
+      {
+        "name": "생활용품",
+        "boxes": 1
+      },
+      {
+        "name": "과자",
+        "boxes": 2
+      }
+    ],
+    "extra": 0
+  },
+  "dialogue": {
+    "enter": "물류요. 다섯 상자. 유제품은 냉장고에 바로 넣으세요.",
+    "pay": "(송장을 내민다) 확인하시고 서명 부탁드려요.",
+    "ask_id": "신분증이요? 여기 송장에 제 이름 있잖아요.",
+    "stare_3s": "밤새 운전했더니 눈이 감기네요.",
+    "idle_10s": "(장갑을 벗었다 낀다) 천천히 세셔도 돼요.",
+    "on_sell": "감사합니다. 우유는 꼭 냉장고에요.",
+    "on_refuse": "(상자를 도로 싣는다) …아니, 왜요. 다 맞는데.",
+    "on_alarm": "(수레를 버려둘 듯하다가 끌고 뛰어나간다) 경찰이요? 왜요!"
+  },
+  "clues": [
+    {
+      "kind": "item",
+      "target": "delivery_boxes",
+      "rule": "R14",
+      "visibility": 2,
+      "text": "송장 5상자. 계산대 위 상자도 5개."
+    }
+  ],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
+  "outcomes": {
+    "sell": {
+      "correct": true
+    },
+    "refuse": {
+      "pay": -3000
+    },
+    "alarm": {
+      "pay": -2000
+    }
+  },
+  "replay": {
+    "focus": "delivery_boxes",
+    "text": "송장 다섯 상자, 계산대 위도 다섯 상자였습니다. 서명해도 되는 입고였습니다."
+  },
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  }
+}

@@ -8,6 +8,7 @@
   "manager_texts": [
     { "flag": "D5_monster_served", "text": "(점장 번호) CCTV 돌려 봐요. 매장 안에 당신 말고 하나 더 있었어요." },
     { "flag": "D5_monster_alarmed", "text": "(점장 번호) 벨 소리 들었어요. 아직 거기 있는 거죠?" },
+    { "flag": "D5_msg_obeyed", "text": "(점장 번호) 창고 문 열어 둬서 고마워요. 다 들어갔어요." },
     { "flag": "", "text": "(점장 번호) …아직 거기 있어요?" }
   ],
   "regular_news": "윤 간호사가 '요즘 응급실에 오는 사람이 줄었다'며 웃지 않았다.",

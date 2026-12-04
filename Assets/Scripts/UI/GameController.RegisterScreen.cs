@@ -1,0 +1,193 @@
+using UnityEngine;
+
+// 포스기 화면과 계산대 위 물건 찍기 (그리기·입력). 계산 규칙은 Core/GameController.Register.cs.
+// 포스기 화면은 왼쪽 위(신분증·진열장·지폐 창과 같은 자리)에 뜨고, 그 창들이 열리면 잠깐 숨는다.
+// 계산대 위 물건은 대화창 뒤에 있어서 Q(계산대 보기)로 고개를 숙여야 잘 보인다. 찍을 물건에 마우스를 올리면 테두리가 생긴다.
+public partial class GameController
+{
+    const float PosW = 400f;
+    Rect posRect, obsRect;         // 이번 프레임에 그린 패널 (그 위를 누르면 물건을 찍지 않는다)
+
+    CounterCamera CounterCam { get { return Camera.main != null ? Camera.main.GetComponent<CounterCamera>() : null; } }
+
+    void ToggleCounterView()
+    {
+        var cam = CounterCam;
+        if (cam == null) return;
+        if (cam.LookingDown) cam.LookAt(0f, 0f);
+        else cam.LookAt(0f, CounterCamera.CounterPitch);
+    }
+
+    // 계산대 위 물건을 찍을 수 있는 때
+    bool CanScan { get { return phase == Phase.Event && arrived && HasGoods && !notesOpen && !rackOpen && !cardOpen && !billsOpen; } }
+
+    void DrawRegister(float W)
+    {
+        posRect = new Rect();
+        if (!HasGoods || !arrived || rackOpen || cardOpen || billsOpen || phoneOpen) return;
+        const float x = 40f, y = 86f;
+        float maxH = DialogY - 26f - y;
+        var bezel = new Color(0.075f, 0.08f, 0.09f, 0.97f);
+        var screen = new Color(0.035f, 0.075f, 0.12f, 0.97f);
+        var ink = new Color(0.86f, 0.93f, 1f);
+        var soft = new Color(0.55f, 0.66f, 0.78f);
+        var lineSt = Ui.St(15, false, TextAnchor.MiddleLeft, false, false);
+        var numSt = Ui.St(15, false, TextAnchor.MiddleRight, false, false);
+        var smallSt = Ui.St(12, true, TextAnchor.MiddleLeft, false, false);
+
+        int rows = posLines.Count + (PosDiscount() > 0 ? 1 : 0);
+        const float rowH = 24f;
+        bool cash = IsCash(current.payment);
+        bool promo = promoKey != null && !toldPromo;
+        float listH = Mathf.Clamp(rows, 1, 6) * rowH;
+        float h = Mathf.Min(maxH, 52f + 26f + listH + 14f + 46f + 30f + 50f + (transitOpen ? 40f : 0f));
+        var r = new Rect(x, y, PosW, h);
+        posRect = r;
+
+        Ui.Shadow(r, 16f, new Color(0f, 0f, 0f, 0.55f), 6f);
+        Ui.Box(r, bezel, 10f);
+        Ui.Outline(r, new Color(1f, 1f, 1f, 0.08f), 1f, 10f);
+        var s = new Rect(r.x + 10, r.y + 10, r.width - 20, r.height - 20);
+        Ui.Box(s, screen, 4f);
+        Ui.FadeDown(new Rect(s.x, s.y, s.width, 60), new Color(1f, 1f, 1f, 0.035f));
+
+        // 머리 줄: 포스 번호, 시계 (clock_off 손님은 벽시계와 다르다)
+        Ui.Box(new Rect(s.x, s.y, s.width, 30), new Color(0.10f, 0.22f, 0.36f, 0.95f), new Vector4(4f, 4f, 0f, 0f));
+        Ui.Label(new Rect(s.x + 12, s.y, 200, 30), "POS 01  ·  판매", Ui.St(13, true, TextAnchor.MiddleLeft, false, false), ink);
+        Ui.Label(new Rect(s.xMax - 132, s.y, 120, 30), PosClock(), Ui.St(16, true, TextAnchor.MiddleRight, false, false), ink);
+
+        // 품목
+        float ly = s.y + 36;
+        Ui.Label(new Rect(s.x + 12, ly, 180, 18), "상품", smallSt, soft);
+        Ui.Label(new Rect(s.xMax - 150, ly, 40, 18), "수량", Ui.St(12, true, TextAnchor.MiddleRight, false, false), soft);
+        Ui.Label(new Rect(s.xMax - 100, ly, 88, 18), "금액", Ui.St(12, true, TextAnchor.MiddleRight, false, false), soft);
+        ly += 20;
+        Ui.HLine(s.x + 10, ly, s.width - 20, new Color(1f, 1f, 1f, 0.12f));
+        ly += 4;
+        // 넘치면 마지막 여섯 줄만 (새로 찍은 것이 보이게)
+        int first = Mathf.Max(0, posLines.Count - 6 + (PosDiscount() > 0 ? 1 : 0));
+        if (posLines.Count == 0)
+            Ui.Label(new Rect(s.x + 12, ly, s.width - 24, rowH), "찍은 상품이 없습니다", lineSt, soft);
+        for (int i = first; i < posLines.Count; i++)
+        {
+            var l = posLines[i];
+            bool fresh = i == posLines.Count - 1 && Time.unscaledTime - posMessageAt < 0.6f;
+            if (fresh) Ui.Box(new Rect(s.x + 4, ly, s.width - 8, rowH), new Color(0.3f, 0.6f, 1f, 0.18f), 2f);
+            float nx = s.x + 12;
+            Ui.Label(new Rect(nx, ly, 190, rowH), l.name, lineSt, ink);
+            if (!string.IsNullOrEmpty(l.tag) && l.tag != "봉투")
+            {
+                float tw = Ui.Width(l.name, lineSt) + 8f;
+                var badge = new Rect(nx + Mathf.Min(tw, 180f), ly + 4, Ui.Width(l.tag, smallSt) + 12f, rowH - 8);
+                var bc = l.tag == "증정" ? new Color(0.35f, 0.75f, 0.55f) : new Color(0.95f, 0.45f, 0.35f);
+                Ui.Box(badge, Ui.A(bc, 0.25f), 3f);
+                Ui.Label(new Rect(badge.x + 6, badge.y, badge.width, badge.height), l.tag, smallSt, bc);
+            }
+            Ui.Label(new Rect(s.xMax - 150, ly, 40, rowH), l.qty.ToString(), numSt, ink);
+            Ui.Label(new Rect(s.xMax - 110, ly, 98, rowH), Won(l.Sum), numSt, l.price == 0 && l.tag != "증정" ? new Color(1f, 0.85f, 0.5f) : ink);
+            ly += rowH;
+        }
+        if (PosDiscount() > 0)
+        {
+            Ui.Label(new Rect(s.x + 12, ly, 190, rowH), "통신사 할인", lineSt, new Color(0.6f, 0.9f, 0.75f));
+            Ui.Label(new Rect(s.xMax - 110, ly, 98, rowH), Won(-PosDiscount()), numSt, new Color(0.6f, 0.9f, 0.75f));
+            ly += rowH;
+        }
+        ly = Mathf.Max(ly, s.y + 60 + listH) + 6;
+        Ui.HLine(s.x + 10, ly, s.width - 20, new Color(1f, 1f, 1f, 0.18f));
+        ly += 6;
+        Ui.Label(new Rect(s.x + 12, ly, 120, 34), "합계", Ui.St(15, true, TextAnchor.MiddleLeft, false, false), soft);
+        Ui.Label(new Rect(s.x + 60, ly, 120, 34), cash ? "현금" : "카드", Ui.St(13, false, TextAnchor.MiddleLeft, false, false), soft);
+        Ui.Label(new Rect(s.xMax - 212, ly, 200, 34), Won(PosTotal()), Ui.St(24, true, TextAnchor.MiddleRight, false, false), Color.white);
+        ly += 38;
+
+        // 남은 물건 / 방금 찍은 것
+        int left = world != null ? world.Unscanned : FallbackUnits() - posFallbackScanned;
+        string status;
+        Color sc;
+        if (left > 0) { status = "남은 물건 " + left + "개  ·  계산대 위 물건을 눌러 찍으세요"; sc = Ui.A(Ui.Accent, 0.6f + 0.4f * Ui.Pulse(4f)); }
+        else if (cigWant >= 0 && !cigFetched) { status = "담배를 꺼내 건네면 계산대에 놓입니다"; sc = Ui.Accent; }
+        else { status = "모두 찍었습니다  ·  계산할 수 있습니다"; sc = Ui.Calm; }
+        Ui.Label(new Rect(s.x + 12, ly, s.width - 24, 22), status, Ui.St(13, true, TextAnchor.MiddleLeft, false, false), sc);
+        ly += 26;
+
+        // 묻기 (최종 판단이 아니다)
+        float bx = s.x + 10;
+        bool Chip(string text, bool done)
+        {
+            var cs = Ui.St(14, true, TextAnchor.MiddleCenter, false, false);
+            float w = Ui.Width(text, cs) + 26f;
+            if (bx + w > s.xMax - 6) return false;
+            GUI.enabled = !done;
+            bool hit = Ui.Button(new Rect(bx, ly, w, 32), text, Ui.Look.Secondary);
+            GUI.enabled = true;
+            bx += w + 6f;
+            return hit;
+        }
+        // 교통카드 충전 (손님 부탁): 금액을 직접 넣는다. 숫자 키로도 넣는다.
+        if (transitOpen && Request != null)
+        {
+            var box = new Rect(s.x + 10, ly, s.width - 20, 34);
+            Ui.Box(box, new Color(0f, 0f, 0f, 0.35f), 4f);
+            Ui.Outline(box, Ui.A(Ui.Accent, 0.55f + 0.45f * Ui.Pulse(3f)), 1.5f, 4f);
+            Ui.Label(new Rect(box.x + 12, box.y, 160, 34), "교통카드 충전 금액", Ui.St(13, true, TextAnchor.MiddleLeft, false, false), soft);
+            bool caret = Mathf.Repeat(Time.unscaledTime, 1f) < 0.55f;
+            string amt = transitInput.Length > 0 ? Won(TransitAmount()) : "0원";
+            Ui.Label(new Rect(box.xMax - 222, box.y, 200, 34), amt, Ui.St(20, true, TextAnchor.MiddleRight, false, false), transitInput.Length > 0 ? Color.white : soft);
+            if (caret) Ui.Box(new Rect(box.xMax - 18, box.y + 8, 2, 18), Ui.Accent);
+            ly += 40;
+            if (Chip("+1천", false)) TransitAdd(1000);
+            if (Chip("+5천", false)) TransitAdd(5000);
+            if (Chip("+1만", false)) TransitAdd(10000);
+            if (Chip("정정", transitInput.Length == 0)) transitInput = "";
+            if (Chip("충전", TransitAmount() <= 0)) ConfirmTransit();
+            return;
+        }
+        if (world == null && left > 0 && Chip("다음 물건 찍기", false)) ScanItem(0);
+        if (Chip(askedBag ? "봉투 물음" : "봉투?", askedBag)) AskBag();
+        if (Chip(askedPoint ? "할인·적립 물음" : "할인·적립?", askedPoint)) AskPoint();
+        if (cash && Chip(askedReceipt ? "영수증 물음" : "현금영수증?", askedReceipt)) AskReceipt();
+        if (promo && Chip(promoTag + " 안내", false)) TellPromo();
+    }
+
+    // 계산대 위 물건: 마우스를 올리면 테두리, 누르면 찍는다. UI 패널 위는 제외.
+    void CounterPicking()
+    {
+        bool boxes = CanCount;   // 물류 입고: 상자를 눌러 센다 (UI/GameController.InvoiceScreen.cs)
+        if (world == null || (!CanScan && !boxes) || !Ui.Interactive) return;
+        var e = Event.current;
+        if (e.type != EventType.Repaint && e.type != EventType.MouseDown) return;
+        var mouse = e.mousePosition;
+        if (OverPanels(mouse)) return;
+        Rect px;
+        int i = boxes ? world.PickBox(mouse, out px) : world.PickCounterItem(mouse, out px);
+        if (i < 0) return;
+        if (e.type == EventType.Repaint)
+        {
+            var v = new Rect(px.x / Ui.S, px.y / Ui.S, px.width / Ui.S, px.height / Ui.S);
+            var pad = new Rect(v.x - 5, v.y - 5, v.width + 10, v.height + 10);
+            Ui.Outline(pad, Ui.A(Ui.Accent, 0.65f + 0.35f * Ui.Pulse(6f)), 2f, 5f);
+            var st = Ui.St(13, true, TextAnchor.MiddleCenter, false, false);
+            var tag = new Rect(pad.center.x - 34, pad.y - 26, 68, 22);
+            Ui.Box(tag, new Color(0f, 0f, 0f, 0.7f), 11f);
+            Ui.Label(tag, boxes ? "세기" : "찍기", st, Ui.Accent);
+        }
+        else if (e.button == 0)
+        {
+            e.Use();
+            if (boxes) CountBox(i); else ScanItem(i);
+        }
+    }
+
+    bool OverPanels(Vector2 px)
+    {
+        var v = new Vector2(px.x / Ui.S, px.y / Ui.S);
+        float W = Ui.W;
+        if (posRect.width > 0 && posRect.Contains(v)) return true;
+        if (obsRect.width > 0 && obsRect.Contains(v)) return true;
+        if (phoneOpen && phoneRect.width > 0 && phoneRect.Contains(v)) return true;
+        if (v.y >= DialogY - 20f) return true;                                   // 대화창·판단 버튼·도구 줄
+        if (v.y < 74f && (v.x < 600f || v.x > W - 240f)) return true;           // 위쪽 정보·수칙 노트 버튼
+        return false;
+    }
+}

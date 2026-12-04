@@ -220,7 +220,7 @@ def build(fid):
     # 팔
     S, armT, wr_t = {}, {}, {}; armW = np.zeros((len(P), 2)); La = .329 * H * (.97 if fem else 1)
     body_skin = pk(bd.front, r_chin - .05 * rh, cx, .010 * rh, .016 * rh); bcol = bd.color(Vb); issk = .075 - np.abs(ch(bcol) - body_skin / body_skin.sum()).sum(1)
-    short = ("t-shirt" in topw and "over" not in topw) or "sleeveless" in topw and "long sleeve" not in topw or fid == "clerk"
+    short = ("t-shirt" in topw and "over" not in topw) or "sleeveless" in topw and "long sleeve" not in topw or fid in ("clerk", "haeun", "manager")
     for i, sd in enumerate((-1, 1)):
         aw, tip, pit = arms[sd]; tip = tip.copy(); tip[1] = ymap(tip[1]); m = aw > .9; near = m & (np.abs(P[:, 1] - (sh_y2 - .05 * H)) < .05 * H); sz = np.median(P[near, 2]) if near.sum() > 20 else zb
         S[sd] = np.array([x0 + sd * sw, sh_y2 - .008 * H, sz]); u = tip - S[sd]; L = np.linalg.norm(u); u /= L; t = (P - S[sd]) @ u / L; off = P - S[sd] - t[:, None] * L * u
@@ -336,7 +336,7 @@ def build(fid):
         # 몸 사진의 목·가슴 살은 얼굴 살색으로 옮긴다
         m = (1 - sm(np.abs(ch(c2) - body_skin / body_skin.sum()).sum(1), .06, .12)) * sm(c2 @ LUM, .30 * (body_skin @ LUM), .50 * (body_skin @ LUM)) * sm(pp[:, 1], chin_y - .26, chin_y - .16) * (1 - sm(np.abs(pp[:, 0] - x0), .10, .13)); c2 = c2 * (1 - m[:, None]) + m[:, None] * np.clip(c2 * ((.55 * ntone + .45 * sk) / (body_skin + 1e-3)), 0, 1)
         m2 = (m * sm(pp[:, 1], chin_y - .115, chin_y - .055))[:, None]; c2 = c2 * (1 - m2) + base_ * m2
-        if fid == 'clerk':                 # 명찰
+        if fid in ('clerk', 'haeun', 'manager'):   # 명찰
             u_, v_ = (pp[:, 0] - (x0 - .078)) / .030, (pp[:, 1] - .742 * H) / .0125; tag = (np.abs(u_) < 1) & (np.abs(v_) < 1) & (nr[~hnd][:, 2] > .35); c2[tag] = [.93, .93, .90]; c2[tag & (v_ > .30)] = [.10, .30, .55]; c2[tag & (np.abs(v_ + .30) < .16) & (np.abs(u_) < .55)] = [.16, .16, .18]
         c[~hnd] = c1 * wh[:, None] + c2 * (1 - wh[:, None])
         if hnd.any():

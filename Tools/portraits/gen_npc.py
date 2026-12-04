@@ -46,6 +46,8 @@ O = {
  "f_43": ("34 year old Korean woman", "cream knit cardigan over white top", "dark navy long pants", "white flat shoes", (236, 226, 205), (48, 54, 74), WH, K, 0.85, 0),
  "f_44": ("33 year old Korean woman", "bright yellow raincoat, thigh length, buttoned", "dark jeans", "black rubber boots", (245, 215, 35), (48, 52, 68), K, K, 0.92, 0.22),
  "clerk": ("24 year old Korean man convenience store worker", "green sleeveless uniform vest with small white name tag over long sleeve white shirt", "dark navy cotton trousers", "white sneakers", (38, 128, 82), (42, 46, 60), WH, K, 0.95, 0),
+ "manager": ("52 year old Korean man convenience store manager", "green sleeveless uniform vest with small white name tag over long sleeve light grey dress shirt", "dark grey slacks", "black leather shoes", (38, 118, 76), (62, 62, 68), K, K, 1.04, 0),
+ "haeun": ("23 year old Korean woman convenience store worker", "green sleeveless uniform vest with small white name tag over long sleeve white shirt", "black slim pants", "white sneakers", (38, 128, 82), (35, 35, 40), WH, K, 0.84, 0),
  "f_46": ("30 year old Korean man", "khaki field jacket over grey t-shirt", "dark brown pants", "black sneakers", (100, 92, 70), (70, 60, 52), K, K, 1.02, 0),
 }
 SKIN = (222, 180, 155)

@@ -1,1 +1,19 @@
-{ "id": "silent", "label": "소리 없는 손님", "kind": "monster" }
+{
+  "id": "silent",
+  "label": "소리 없는 손님",
+  "kind": "monster",
+  "ask": [
+    {
+      "q": "where",
+      "a": "산책이요."
+    },
+    {
+      "q": "rain",
+      "a": "아뇨."
+    },
+    {
+      "q": "time",
+      "a": "네."
+    }
+  ]
+}

@@ -4,7 +4,10 @@
   "truth": "human",
   "label": "손님",
   "npc": "gosi",
-  "condition": { "day": 3 },
+  "stay": "ramen",
+  "condition": {
+    "day": 3
+  },
   "appearance": {
     "face": "f_23",
     "outfit": "cap_tracksuit",
@@ -15,8 +18,22 @@
     "glasses": true,
     "fx": []
   },
-  "look": ["트레이닝복에 안경, 모자를 눌러썼다.", "손에 단어장을 쥐고 있다."],
-  "items": [ { "id": "cupramen", "name": "컵라면", "qty": 2 }, { "id": "kimbap", "name": "삼각김밥", "qty": 1 } ],
+  "look": [
+    "트레이닝복에 안경, 모자를 눌러썼다.",
+    "손에 단어장을 쥐고 있다."
+  ],
+  "items": [
+    {
+      "id": "cupramen",
+      "name": "컵라면",
+      "qty": 2
+    },
+    {
+      "id": "kimbap",
+      "name": "삼각김밥",
+      "qty": 1
+    }
+  ],
   "payment": "현금 (만 원권 한 장)",
   "dialogue": {
     "enter": "안녕하세요. 컵라면 두 개요.",
@@ -29,15 +46,60 @@
     "on_alarm": "(단어장이 흩어진다) 수험생이에요!"
   },
   "clues": [
-    { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },
-    { "kind": "item", "target": "payment", "rule": "R04", "visibility": 2, "text": "결제: 일련번호가 제각각인 평범한 만 원권 한 장." }
+    {
+      "kind": "appearance",
+      "target": "floor_shadow",
+      "rule": "R01",
+      "visibility": 3,
+      "text": "발밑: 형광등 아래 그림자가 또렷하다."
+    },
+    {
+      "kind": "item",
+      "target": "payment",
+      "rule": "R04",
+      "visibility": 2,
+      "text": "결제: 일련번호가 제각각인 평범한 만 원권 한 장."
+    }
   ],
-  "choices": ["sell", "refuse", "alarm"],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
   "outcomes": {
-    "sell": { "correct": true, "flags": ["D{day}_gosi_served"] },
-    "refuse": { "pay": -3000, "flags": ["D{day}_gosi_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "sell": {
+      "correct": true,
+      "flags": [
+        "D{day}_gosi_served"
+      ]
+    },
+    "refuse": {
+      "pay": -3000,
+      "flags": [
+        "D{day}_gosi_refused"
+      ]
+    },
+    "alarm": {
+      "pay": -20000,
+      "flags": [
+        "D{day}_police_called"
+      ]
+    }
   },
-  "replay": { "focus": "floor_shadow", "text": "평범한 만 원권으로 컵라면을 산 수험생이었습니다." },
-  "direction": { "bgm": "normal", "idle_10s_fx": "" }
+  "replay": {
+    "focus": "floor_shadow",
+    "text": "평범한 만 원권으로 컵라면을 산 수험생이었습니다."
+  },
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  },
+  "request": {
+    "kind": "transit",
+    "line": "…교통카드 충전도 되죠? 오천 원이요.",
+    "done": "…감사합니다.",
+    "refused": "…네. 그냥 걸어가죠.",
+    "wrong": "오천 원이라고 했는데요… 됐어요, 그냥 주세요.",
+    "amount": 5000
+  }
 }

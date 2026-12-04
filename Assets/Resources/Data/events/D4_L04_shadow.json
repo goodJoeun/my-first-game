@@ -1,0 +1,95 @@
+{
+  "id": "D4_L04_shadow",
+  "type": "delivery",
+  "truth": "mimic",
+  "label": "물류 기사",
+  "npc": "driver",
+  "condition": {
+    "day": 4
+  },
+  "appearance": {
+    "face": "f_42",
+    "outfit": "logistics_uniform",
+    "prop": "hand_truck",
+    "steps": "boots",
+    "sex": "m",
+    "age": 44,
+    "fx": [
+      "no_shadow"
+    ]
+  },
+  "look": [
+    "남색 물류 회사 유니폼의 남성. 목장갑을 꼈다.",
+    "손수레에 상자를 싣고 들어와 계산대 옆에 세웠다."
+  ],
+  "no_id": true,
+  "delivery": {
+    "lines": [
+      {
+        "name": "음료",
+        "boxes": 2
+      },
+      {
+        "name": "라면",
+        "boxes": 1
+      },
+      {
+        "name": "과자",
+        "boxes": 1
+      }
+    ],
+    "extra": 0
+  },
+  "dialogue": {
+    "enter": "물류요. 오늘 네 상자 왔어요.",
+    "pay": "(송장을 내민다) 서명요. 여기, 여기, 여기.",
+    "ask_id": "신분증이요? 송장에 다 있어요. 다.",
+    "stare_3s": "오늘은 조용하네요. 오는 길에 다른 점포는 다 꺼져 있던데.",
+    "idle_10s": "서명요. …서명.",
+    "on_sell": "(서명을 받자 웃는다) 이제 이 점포도 우리 노선이에요.",
+    "on_refuse": "(수레를 끌고 나간다. 바퀴 소리가 나지 않는다.)",
+    "on_alarm": "(형광등이 깜빡이고, 수레만 덜컹 넘어졌다가 그마저 없다.)"
+  },
+  "clues": [
+    {
+      "kind": "appearance",
+      "target": "floor_shadow",
+      "rule": "R01",
+      "visibility": 2,
+      "text": "발밑: 옆에 세운 수레에는 그림자가 있는데, 기사 발밑에는 없다."
+    },
+    {
+      "kind": "item",
+      "target": "delivery_boxes",
+      "rule": "R14",
+      "visibility": 2,
+      "text": "송장 4상자. 계산대 위 상자도 4개."
+    }
+  ],
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
+  "outcomes": {
+    "sell": {
+      "risk": 2
+    },
+    "refuse": {
+      "risk": 1
+    },
+    "alarm": {
+      "pay": 5000,
+      "risk": -1,
+      "correct": true
+    }
+  },
+  "replay": {
+    "focus": "floor_shadow",
+    "text": "상자 수는 맞았지만 기사 발밑에 그림자가 없었습니다. 기사도 손님과 같은 수칙으로 봅니다."
+  },
+  "direction": {
+    "bgm": "fade_to_silence",
+    "idle_10s_fx": "light_flicker"
+  }
+}

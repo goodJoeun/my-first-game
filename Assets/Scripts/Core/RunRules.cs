@@ -53,13 +53,85 @@ public static class RunRules
 
     public static bool IsOutside(AnomalyData a) { return a != null && a.area == "outside"; }
     public const int MissedAnomalyRisk = 1;      // 놓친 이상현상 하나당 위험도
+    // 잡무 (PLAN_NEXT 4단계, Data/chores). 날마다 순찰 잡무 둘, 고른 잡무마다 이상 변형이 있을 확률
+    public const int ChoresPerDay = 2;
+    public const double ChoreOddChance = 0.5;
+    public const int WasteEatPay = 500;          // 폐기 삼각김밥으로 저녁을 때웠다 (식비)
+    public const int WasteOddRisk = 1;           // 유통기한이 10년 전인 것을 먹었다
+    // 잡무의 이상 변형 중 순찰 신고로 찾는 것 (StoreWorld.Chores 에 연출이 있는 것). 놓치면 순찰 이상현상과 같이 위험도.
+    public static readonly string[] ChoreOddKinds = { "waste_back", "mop_prints", "walkin_watcher" };
+    // 같은 날 함께 나오면 헷갈리는 짝 (잡무 이상 변형, 순찰 이상현상): 그 날은 그 이상 변형을 고르지 않는다
+    public static readonly string[][] ChoreOddClash = { new[] { "mop_prints", "wet_footprints" }, new[] { "walkin_watcher", "standing_figure" } };
+    // 워크인 냉장고: 안에서 출입문 차임이 울리면 이 시간 안에 계산대로 돌아가야 한다 (늦으면 위험도)
+    public const float WalkInChimeSec = 20f;
+    public const int WalkInChimeRisk = 1;
     public const int FalseReportPay = -2000;     // 멀쩡한 곳을 신고하면
+    // 순찰 위협 (PLAN_NEXT 작은 수정, GameController.Threat.cs, 수칙 R10).
+    //  제한 시간: 매장 순찰 PatrolLimitSec, 바깥 순찰 OutsidePatrolLimitSec. 다 되면 계산대로 돌아간다 (놓친 것·못 한 일은 평소처럼 센다).
+    //  호출벨(bell): 3일차~ 매장 순찰 중 계산대 호출벨이 울린다. BellSec 안에 돌아가지 않으면 위험도 +BellRisk.
+    //  등 뒤의 형체(stalker): 5일차~ 보지 않을 때만 다가온다. 붙잡히면 위험도 +StalkerRisk, 신고하면 사라진다, 놓치면 이상현상처럼 +1.
+    // 하루 매장 순찰에 위협은 많아야 하나. 엔딩 조건은 바꾸지 않는다 (위험도에 작게 더할 뿐).
+    public const float PatrolLimitSec = 180f, OutsidePatrolLimitSec = 150f, PatrolWarnSec = 30f;
+    public const int BellFromDay = 3, BellChance = 35, BellRisk = 1;
+    public const float BellSec = 20f;
+    public const int StalkerFromDay = 5, StalkerChance = 40, StalkerRisk = 1;
+    public const string StalkerKind = "stalker";
+    // 위험도에 따라 매장이 변한다 (StoreWorld.Watchers.cs): 창밖에 선 새카만 사람 수. 형광등은 건드리지 않는다.
+    public static int RiskWatchers(int risk) { return risk >= 9 ? 4 : risk >= 7 ? 3 : risk >= 5 ? 2 : risk >= 3 ? 1 : 0; }
+
+    // 그날 매장 순찰의 위협: "stalker" / "bell" / "". 회차 시드와 날로 정해서 그 날을 다시 해도 같다.
+    // 사람이 서 있는 이상현상('통로에 선 사람', 워크인 '들여다보는 사람')이 있는 날은 형체를, 워크인 차임이 있는 날은 호출벨을 고르지 않는다.
+    public static string PatrolThreat(int seed, int day, ICollection<string> anomalyKinds, IList<string> chores)
+    {
+        var rng = new System.Random(unchecked(seed * 31 + day * 7919 + 4421));
+        int a = rng.Next(100), b = rng.Next(100);
+        bool person = anomalyKinds != null && anomalyKinds.Contains("standing_figure");
+        bool watcher = false, chime = false;
+        if (chores != null)
+            foreach (var c in chores)
+            {
+                if (c == "walkin:watcher") watcher = true;
+                if (c == "walkin:chime") chime = true;
+            }
+        if (day >= StalkerFromDay && a < StalkerChance && !person && !watcher) return "stalker";
+        if (day >= BellFromDay && b < BellChance && !chime) return "bell";
+        return "";
+    }
+    // 물류 입고 (Data/events type "delivery", 수칙 R14): 3일차부터 하루 한 번, DeliveryAfter 이후 첫 슬롯 바로 앞에 끼어든다.
+    // 손님 수·엔딩 집계에 넣지 않는다 (급여·위험도만). 송장에 없는 상자(extra)는 서명하지 않고 돌려보낸다.
+    public const int DeliveryFromDay = 3;
+    public const string DeliveryAfter = "02:10";
+    public const int DeliveryMaxBoxes = 6;      // 계산대 위에 올릴 수 있는 상자 (3칸 2단)
+    // 시재 점검·교대 (Data/chores/handover.json, 수칙 R15): 출근하면 금고 지폐를 권종마다 세어 인수인계 메모와 맞춘다.
+    // 근무 시작 전 일이라 손님 수·엔딩 집계와 상관없다 (급여·위험도만).
+    public static readonly int[] HandoverDenoms = { 50000, 10000, 5000, 1000 };
+    public const int HandoverOldRisk = 1;        // 금고에 섞인 옛날 돈을 빼 두지 않고 서명했다
+    public const int HandoverFalseNotePay = -1000;   // 시재가 맞는데 차액을 적었다 (점장이 다시 센다)
+    // 머무는 손님 (EventData.stay): 다음 손님 몇 명이 끝날 때까지 매장에 남는다 (순찰·아침이 오면 먼저 나간다)
+    public static readonly string[] StayKinds = { "ramen", "parasol" };
+    public const int StayRamenCustomers = 1;
+    public const int StayParasolCustomers = 2;
+
+    // 출근길 (PLAN_NEXT 5단계, Data/story/commute.json): 1·4·7일차만 걷는다. 실종 전단 그림은 Resources/Posters/missing_0..N-1 과 missing_senior.
+    public static readonly int[] CommuteDays = { 1, 4, 7 };
+    public const int MissingPosters = 5;
+    // 전 타임 알바 하은 (PLAN_NEXT 5단계): 1~3일차 교대 때 계산대 앞에서 인수인계를 하고(handover.json senior), 4일차부터 안 나온다.
+    // 6일차에 하은의 얼굴을 한 것이 손님으로 온다(고정 슬롯). 7일차 출근길 전단에 하은이 있다.
+    public const string SeniorEvent = "D6_F1_haeun";
+    public const int SeniorDay = 6;
+    public const int SeniorLastShift = 3;
 
     public static bool IsRegular(string npc) { return System.Array.IndexOf(Regulars, npc) >= 0; }
 
     public static bool IsCustomer(EventData e) { return e != null && (e.truth == "human" || e.truth == "mimic"); }
     public static bool IsMonster(EventData e) { return e != null && e.truth == "mimic"; }
+    public static bool IsDelivery(EventData e) { return e != null && e.type == "delivery"; }
     public static bool IsDisguise(EventData e) { return e != null && e.type == "disguise"; }
+    // 전 타임 알바(하은)를 흉내 낸 것 (6일차 고정, type "senior"). 단골이 아니라 단골 집계·위장 수에는 넣지 않지만,
+    // 판별은 위장 단골과 같다(R05: 보여 준 모습과 다른 말, 거꾸로 찍힌 발자국 → 조용히 거절).
+    public static bool IsSeniorFake(EventData e) { return e != null && e.type == "senior"; }
+    // 아는 얼굴을 흉내 낸 괴물 (위장 단골·하은): 발자국이 거꾸로, R06 말실수 없음, 거절당하면 돌아오지 않는다.
+    public static bool PosesAsKnown(EventData e) { return IsDisguise(e) || IsSeniorFake(e); }
     public static bool IsTrap(EventData e) { return e != null && e.truth == "human" && (e.trap || e.type == "trap"); }
     public static bool IsRealRegular(EventData e) { return e != null && e.truth == "human" && IsRegular(e.npc); }
     public static bool IsPhone(EventData e) { return e != null && e.type == "event" && Has(e.tags, "phone"); }
@@ -110,7 +182,7 @@ public static class RunTracker
             if (e.suspicious && choice == "answer") s.suspicious_calls_answered++;
             return;
         }
-        if (!RunRules.IsCustomer(e)) return;
+        if (!RunRules.IsCustomer(e) || RunRules.IsDelivery(e)) return;   // 물류 기사는 손님이 아니다 (급여·위험도만)
 
         s.customers_met++;
         if (!o.correct) s.customers_wrong++;

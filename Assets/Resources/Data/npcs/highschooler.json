@@ -1,1 +1,19 @@
-{ "id": "highschooler", "label": "친구 따라온 고등학생", "kind": "minor" }
+{
+  "id": "highschooler",
+  "label": "친구 따라온 고등학생",
+  "kind": "minor",
+  "ask": [
+    {
+      "q": "where",
+      "a": "친구네 갔다가요."
+    },
+    {
+      "q": "rain",
+      "a": "안 와요."
+    },
+    {
+      "q": "time",
+      "a": "아뇨, 처음 와 봐요."
+    }
+  ]
+}

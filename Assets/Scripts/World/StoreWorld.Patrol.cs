@@ -60,6 +60,7 @@ public partial class StoreWorld
         if (storeRoot == null) return;
         foreach (var mf in storeRoot.GetComponentsInChildren<MeshFilter>())
         {
+            if (mf.name == "WalkIn_Strip") continue;   // 워크인 냉장고 문간의 비닐 커튼: 지나간다 (StoreWorld.WalkIn.cs 가 젖힌다)
             if (mf.GetComponent<Collider>() == null) mf.gameObject.AddComponent<BoxCollider>();
             if (mf.name == "Storage_Door") storageDoor = mf.transform;
             if (!mf.name.StartsWith("Product")) continue;
@@ -73,6 +74,7 @@ public partial class StoreWorld
         door.transform.SetParent(storeRoot, false);
         door.transform.position = new Vector3(0, 1.2f, StoreLayout.FrontZ);
         door.AddComponent<BoxCollider>().size = new Vector3(1.6f, 2.4f, 0.3f);
+        SetupWalkIn();   // StoreWorld.WalkIn.cs
     }
 
     // ------------------------------------------------------------ 순찰 시작·끝
@@ -80,6 +82,9 @@ public partial class StoreWorld
     // outside: 매장 밖 바깥 순찰 (출입문 밖에서 시작, 손전등, 짙은 안개 — StoreWorld.Outside)
     public void BeginPatrol(IList<string> kinds, bool outside = false)
     {
+        StowDelivery();       // 서명한 입고 상자는 계산대 뒤 바닥으로
+        OpenSignedExtra();    // 받아 둔 '송장에 없는 상자'는 뜯겨 비어 있다 (StoreWorld.Delivery.cs)
+        ClearQueue();
         ClearCustomer();
         ClearLeavers();
         ClearFootprints();
@@ -91,15 +96,7 @@ public partial class StoreWorld
         var look = main.GetComponent<CounterCamera>();
         if (look != null) look.enabled = false;
 
-        walker = main.GetComponent<CharacterController>();
-        if (walker == null)
-        {
-            walker = main.gameObject.AddComponent<CharacterController>();
-            walker.height = 1.7f;
-            walker.radius = 0.25f;
-            walker.center = new Vector3(0, -0.77f, 0);   // 눈높이 1.62m, 발이 바닥
-            walker.stepOffset = 0.25f;
-        }
+        EnsureWalker(main);
         walker.enabled = true;
         patrolYaw = main.transform.eulerAngles.y;
         patrolPitch = 0;
@@ -112,11 +109,24 @@ public partial class StoreWorld
         patrolling = patrolInput = true;
     }
 
+    // 걷기용 충돌체 (순찰과 손님 부탁의 창고 왕복이 같이 쓴다)
+    void EnsureWalker(Camera main)
+    {
+        walker = main.GetComponent<CharacterController>();
+        if (walker != null) return;
+        walker = main.gameObject.AddComponent<CharacterController>();
+        walker.height = 1.7f;
+        walker.radius = 0.25f;
+        walker.center = new Vector3(0, -0.77f, 0);   // 눈높이 1.62m, 발이 바닥
+        walker.stepOffset = 0.25f;
+    }
+
     // 순찰을 끝낸다. 찾지 못한 이상현상 종류를 돌려준다.
     public List<string> EndPatrol()
     {
         var missed = new List<string>(anomalies.Keys);
         foreach (var k in missed) Deactivate(k);
+        EndChores();
         patrolling = false;
         aimLabel = null;
         if (outsideMode) ExitOutside();
@@ -200,6 +210,8 @@ public partial class StoreWorld
             if (n.StartsWith("Monitor")) return "CCTV 모니터";
             if (n.StartsWith("Glass") || n.StartsWith("Front")) return "유리창";
             if (n.StartsWith("Door")) return "출입문";
+            if (n.StartsWith("WalkIn") || n.StartsWith("Props_WalkIn") || n.StartsWith("Prop_WalkIn")) return "워크인 냉장고";
+            if (n.StartsWith("Building_WalkIn") || n.StartsWith("Alley_Condenser")) return "냉장실 별채";
             if (n == "Ceiling") return "천장";
             if (n == "Floor") return "바닥";
             if (n.StartsWith("Storage")) return "창고 문";
@@ -253,6 +265,9 @@ public partial class StoreWorld
             SetSpeed(clerk, clerkPace < 0.1f ? 0f : clerkPace);
         }
         aimLabel = Aim().label;
+        UpdateChoreAim();   // 잡무 자리 (StoreWorld.Chores.cs)
+        UpdateWalkIn(t.position);   // 비닐 커튼 (StoreWorld.WalkIn.cs)
+        UpdateStalker();            // 등 뒤의 형체 (StoreWorld.Stalker.cs)
     }
 
     // ------------------------------------------------------------ 이상현상
@@ -471,7 +486,7 @@ public partial class StoreWorld
                 break;
 
             default:
-                if (!ActivateOutside(kind, a, root)) Debug.LogWarning("알 수 없는 이상현상: " + kind);
+                if (!ActivateChoreOdd(kind, a, root) && !ActivateOutside(kind, a, root)) Debug.LogWarning("알 수 없는 이상현상: " + kind);   // 잡무의 이상 변형 (StoreWorld.Chores.cs)
                 break;
         }
     }
