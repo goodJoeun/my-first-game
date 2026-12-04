@@ -241,10 +241,13 @@ public partial class StoreWorld : MonoBehaviour
         sway = false;
         flicker = false;
         if (!blackout) SetLights(1f);
+        bool bag = BagWanted;   // 봉투를 산 손님은 담아서 들고 간다 (StoreWorld.Bag.cs)
+        BagWanted = false;
         if (RunRules.IsDelivery(e) && customer != null) { ResolveDelivery(e, choice); return; }   // 물류 입고 (StoreWorld.Delivery.cs)
         if (choice == "sell" && beep != null) audioSource.PlayOneShot(beep, 0.35f);   // 바코드
         if (customer == null) { ClearItems(); return; }
         bool takes = choice == "sell" && onCounter.Count > 0;   // 산 물건을 챙겨 나간다. 거절하면 계산대에 두고 간다 (다음 손님 때 치운다).
+        if (takes && bag) bagFor.Add(customer.transform);
         var body = customer.GetComponentInChildren<ProceduralWalk>();
         if (body != null) body.lookAt = null;
 

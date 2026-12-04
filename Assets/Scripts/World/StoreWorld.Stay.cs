@@ -322,6 +322,7 @@ public partial class StoreWorld
         }
         if (w == null) return;
         w.Release(true); w.Release(false); w.ReleaseBoth(); w.ReleaseExtra(true); w.ReleaseExtra(false);
+        w.ReleaseHang(true); w.ReleaseHang(false); w.Clench(true, 0f); w.Clench(false, 0f);
         while (w.Cradled > 0) w.Uncradle(0);
         w.SetPose(true, ProceduralWalk.Pose.Free, 0.2f);
         w.SetPose(false, ProceduralWalk.Pose.Free, 0.2f);

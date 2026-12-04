@@ -670,6 +670,8 @@ public partial class StoreWorld
     void ResetShopping()
     {
         carrying.Clear();
+        bagFor.Clear();
+        BagWanted = false;
         habits.Clear();
         onCounter.Clear();
         if (itemsAnchor != null) foreach (Transform t in itemsAnchor) Destroy(t.gameObject);

@@ -42,6 +42,11 @@ public partial class ProceduralWalk
         public float extraX;                  // 첫 물건 옆으로 벌어진 거리
         public bool top;                      // 위에서 집는다 (손바닥이 아래)
         public float topNow, roll, tilt;
+        public Transform hang;                // 손잡이를 쥐고 늘어뜨린 것 (봉투): 원점이 손잡이
+        public float hangLen, hangClear;      // 손잡이에서 무게중심까지, 몸 가운데에서 떨어져야 하는 거리
+        public Vector3 hangTip, hangPrev;     // 무게중심 (세계 좌표, 흔들림)
+        public bool hangSet;
+        public float clench;                  // 빈손이어도 이만큼 쥔다 (봉투 손잡이를 잡고 있을 때)
     }
 
     class Held { public Transform t; public Vector3 at; public float h; public Quaternion turn; }
@@ -73,7 +78,16 @@ public partial class ProceduralWalk
         if (h == null) return;
         h.pose = pose;
         h.settle = settle;
-        if (h.item == null) h.curlWant = pose == Pose.Reach ? 8f : pose == Pose.Cradle ? 30f : 16f;
+        if (h.item == null && h.hang == null) h.curlWant = h.clench > 0f ? h.clench : pose == Pose.Reach ? 8f : pose == Pose.Cradle ? 30f : 16f;
+    }
+
+    // 빈손으로 무언가(봉투 손잡이)를 쥔다. 0 이면 놓는다.
+    public void Clench(bool left, float curl)
+    {
+        var h = Hand(left);
+        if (h == null) return;
+        h.clench = curl;
+        if (h.item == null && h.hang == null) h.curlWant = curl > 0f ? curl : h.pose == Pose.Reach ? 8f : 16f;
     }
 
     // 손바닥이 at 에 닿게 뻗는다. settle: 다가가는 빠르기 (작을수록 빠르다)
@@ -144,7 +158,31 @@ public partial class ProceduralWalk
         if (s == null) return null;
         var t = s.item;
         s.item = null;
-        s.curlWant = s.pose == Pose.Reach ? 8f : 16f;
+        s.curlWant = s.hang != null ? 64f : s.clench > 0f ? s.clench : s.pose == Pose.Reach ? 8f : 16f;
+        return t;
+    }
+
+    // 손잡이를 쥐고 늘어뜨린다 (봉투). item 의 원점이 손잡이, len 은 손잡이에서 무게중심까지.
+    // clear: 무게중심이 몸 가운데에서 옆으로 떨어져 있어야 하는 거리 (다리를 뚫지 않게)
+    public void Hang(bool left, Transform item, float len, float clear)
+    {
+        var h = Hand(left);
+        if (h == null) return;
+        h.hang = item; h.hangLen = len; h.hangClear = clear; h.hangSet = false;
+        h.clench = 0f;
+        h.curlWant = 64f;
+    }
+
+    public Transform HangIn(bool left) { var h = Hand(left); return h != null ? h.hang : null; }
+
+    public Transform ReleaseHang(bool left)
+    {
+        var h = Hand(left);
+        if (h == null) return null;
+        var t = h.hang;
+        h.hang = null;
+        h.clench = 0f;
+        if (h.item == null) h.curlWant = h.pose == Pose.Reach ? 8f : 16f;
         return t;
     }
 
@@ -183,6 +221,8 @@ public partial class ProceduralWalk
         if (handR != null) handR.item = null;
         if (handL != null) handL.extra = null;
         if (handR != null) handR.extra = null;
+        if (handL != null) { handL.hang = null; handL.clench = 0f; }
+        if (handR != null) { handR.hang = null; handR.clench = 0f; }
         bothItem = null;
         cradled.Clear();
     }
@@ -224,6 +264,8 @@ public partial class ProceduralWalk
         HandStep(handR, dt);
         Place(handL);
         Place(handR);
+        PlaceHang(handL, dt);
+        PlaceHang(handR, dt);
         if (bothItem != null)
         {
             var rot = transform.rotation * bothTurn;
@@ -267,8 +309,9 @@ public partial class ProceduralWalk
         switch (h.pose)
         {
             case Pose.Front:
-                want = shoulder + new Vector3(-l.side * 0.045f, -0.285f, 0f) * k;
-                want.z = Mathf.Max(shoulder.z + 0.20f * k, belly + 0.085f * k);
+                // 팔꿈치를 옆구리에 붙이고 아래팔은 비스듬히 내린다 (팔을 수평으로 받치면 힘이 들어 보인다)
+                want = shoulder + new Vector3(-l.side * 0.030f, -0.405f, 0f) * k;
+                want.z = Mathf.Max(shoulder.z + 0.17f * k, belly + 0.075f * k);
                 want.y += bob;
                 break;
             case Pose.Cradle:
@@ -357,6 +400,35 @@ public partial class ProceduralWalk
         var rot = transform.rotation * h.turn;
         h.item.SetPositionAndRotation(c - rot * Vector3.up * (h.itemH * 0.5f), rot);
         if (h.extra != null) h.extra.SetPositionAndRotation(h.item.position + transform.forward * h.extraX * 0.55f - transform.right * (h.limb.side * h.extraX * 0.75f), rot * Quaternion.Euler(0, 14f, 0));
+    }
+
+    // 늘어뜨린 봉투: 손잡이는 손에, 무게중심은 늦게 따라오며 흔들린다. 봉투의 넓은 면은 다리 쪽을 본다.
+    void PlaceHang(HandState h, float dt)
+    {
+        if (h.hang == null) return;
+        var pivot = h.limb.end.TransformPoint(GripLocal(h, 0.004f));
+        if (!h.hangSet)
+        {
+            h.hangTip = h.hangPrev = pivot - h.hang.up * h.hangLen;
+            h.hangSet = true;
+        }
+        dt = Mathf.Clamp(dt, 0f, 0.05f);
+        var move = (h.hangTip - h.hangPrev) * Mathf.Exp(-dt * 3.4f);
+        h.hangPrev = h.hangTip;
+        h.hangTip += move + Vector3.down * (9.81f * dt * dt);
+        h.hangTip = pivot + (h.hangTip - pivot).normalized * h.hangLen;
+        // 다리에 닿으면 바깥으로 밀린다
+        var local = transform.InverseTransformPoint(h.hangTip);
+        float clear = h.hangClear / Mathf.Max(0.01f, transform.lossyScale.x);
+        if (local.x * h.limb.side < clear)
+        {
+            local.x = h.limb.side * clear;
+            h.hangTip = pivot + (transform.TransformPoint(local) - pivot).normalized * h.hangLen;
+        }
+        var up = (pivot - h.hangTip).normalized;
+        var along = Vector3.ProjectOnPlane(transform.forward, up);
+        if (along.sqrMagnitude < 1e-5f) along = Vector3.ProjectOnPlane(transform.right, up);
+        h.hang.SetPositionAndRotation(pivot, Quaternion.LookRotation(Vector3.Cross(along.normalized, up), up));
     }
 
     // ------------------------------------------------------------ 고개와 눈

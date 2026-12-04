@@ -363,6 +363,7 @@ public partial class GameController : MonoBehaviour
         if (world != null)
         {
             world.posClockOffset = 0;   // 포스기 시계가 제자리로
+            world.BagWanted = choice == "sell" && askedBag && wantsBag;   // 봉투를 산 손님은 담아서 들고 간다
             world.Resolve(current, choice);
             if (current.id == ReturnEventId) world.ResolveDoorFigure(choice == "answer");
         }

@@ -350,8 +350,16 @@ public partial class StoreWorld
         onCounter.Clear();
         goods.RemoveAll(g => g.t == null);
         foreach (var g in goods) spawned.Remove(g.t.gameObject);
+        bool bagged = c != null && bagFor.Remove(c.transform);
         if (w == null || !w.HasHands) { foreach (var g in goods) Destroy(g.t.gameObject); yield break; }
         var habit = HabitFor(c.transform);
+        if (bagged && FitsBag(goods))
+        {
+            yield return BagUp(c, w, goods, habit);   // 봉투를 펴서 담아 든다 (StoreWorld.Bag.cs)
+            foreach (var g in goods) if (g.t != null && (c == null || g.t.parent != c.transform)) Destroy(g.t.gameObject);
+            if (w != null) w.lookAt = null;
+            yield break;
+        }
         int total = goods.Count, taken = 0;
         if (total == 1 && goods[0].size.x > 0.17f)
         {
@@ -374,8 +382,9 @@ public partial class StoreWorld
             else
             {
                 w.Grip(hand, g.t, g.h, g.r, Quaternion.identity);
+                // 작은 것은 손에 쥐고 팔을 내려 걷는다 (두 손에 하나씩이어도). 큰 것, 또는 하나를 소중히 드는 버릇이면 앞에 든다.
                 bool small = g.r < 0.05f && g.h < 0.24f;
-                w.SetPose(hand, total == 1 && small && habit.carry != 0 ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.2f);   // 하나면 손에 들고 팔을 내린다
+                w.SetPose(hand, small && !(total == 1 && habit.carry == 0) ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.2f);
             }
             taken++;
         }

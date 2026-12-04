@@ -246,10 +246,14 @@ public partial class ProceduralWalk : MonoBehaviour
     void Arm(Limb l, float amp, float s, float lateS, float a, float r, float lean, float inhale)
     {
         if (l == null || l.up == null || l.low == null) return;
+        // 봉투를 늘어뜨린 팔은 무게에 곧게 펴지고 덜 흔들리며 조금 벌어진다. 물건을 쥔 팔도 덜 흔든다.
+        var hs = l == armL ? handL : handR;
+        float load = hs != null && hs.hang != null ? 1f : 0f, held = hs != null && hs.item != null ? 1f : 0f;
+        amp *= 1f - 0.45f * load - 0.2f * held * (1f - load);
         float open = Mathf.Atan2(Mathf.Abs(l.a.x), -l.a.y) * Mathf.Rad2Deg;
-        var down = Quaternion.Euler(0, 0, -l.side * (open - armSpread - 2f * r * a));
+        var down = Quaternion.Euler(0, 0, -l.side * (open - armSpread - 6f * load - 2f * r * a));
         float swing = amp * (s > 0f ? s * 0.95f : s * 1.05f) - amp * 0.10f;
-        float bend = Mathf.Lerp(9f, Mathf.Lerp(16f + Mathf.Max(0f, -lateS) * 17f, 82f + Mathf.Max(0f, -lateS) * 22f, r), a);
+        float bend = Mathf.Lerp(9f, Mathf.Lerp(16f + Mathf.Max(0f, -lateS) * 17f, 82f + Mathf.Max(0f, -lateS) * 22f, r), a) * (1f - 0.55f * load);
         // 뛸 때는 아래팔이 몸 앞쪽으로 모인다
         var upper = Quaternion.Euler(swing - lean * 0.55f + 2f, 0, 0) * Quaternion.Euler(0, -l.side * Mathf.Lerp(4f, 16f, r * a), 0) * down;
         l.up.localRotation = upper;
