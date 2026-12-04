@@ -48,6 +48,8 @@ public partial class ProceduralWalk
         public Vector3 hangPivot;             // 지난 프레임의 손잡이 자리
         public bool hangSet;
         public float clench;                  // 빈손이어도 이만큼 쥔다 (봉투 손잡이를 잡고 있을 때)
+        public Transform bar;                 // 쥐고 미는 손잡이 (수레). 손은 bar 의 barLocal 을 따라간다
+        public Vector3 barLocal;
     }
 
     class Held { public Transform t; public Vector3 at; public float h; public Quaternion turn; }
@@ -96,8 +98,40 @@ public partial class ProceduralWalk
     {
         var h = Hand(left);
         if (h == null) return;
+        h.bar = null;
         h.reachAt = at;
         SetPose(left, Pose.Reach, settle / Mathf.Max(0.4f, handTempo));
+    }
+
+    // 움직이는 손잡이(수레)를 위에서 움켜쥐고 따라간다. 손잡이가 없어지면 저절로 놓는다.
+    public void HoldBar(bool left, Transform bar, Vector3 local, float settle = 0.18f)
+    {
+        var h = Hand(left);
+        if (h == null || bar == null) return;
+        h.bar = bar;
+        h.barLocal = local;
+        h.reachAt = bar.TransformPoint(local);
+        h.top = true;
+        h.clench = 64f;
+        SetPose(left, Pose.Reach, settle);
+    }
+
+    public void ReleaseBar(bool left)
+    {
+        var h = Hand(left);
+        if (h == null || ReferenceEquals(h.bar, null)) return;
+        h.bar = null;
+        h.top = false;
+        h.clench = 0f;
+        SetPose(left, Pose.Free, 0.25f);
+    }
+
+    // 손잡이가 움직인 만큼 손이 갈 곳을 옮긴다
+    void FollowBar(HandState h)
+    {
+        if (h == null || ReferenceEquals(h.bar, null)) return;
+        if (h.bar == null) { ReleaseBar(h == handL); return; }
+        if (h.pose == Pose.Reach) h.reachAt = h.bar.TransformPoint(h.barLocal);
     }
 
     // 다음에 집을 때 위에서 잡을지 (낮고 작은 물건), 옆에서 감쌀지
@@ -222,8 +256,8 @@ public partial class ProceduralWalk
         if (handR != null) handR.item = null;
         if (handL != null) handL.extra = null;
         if (handR != null) handR.extra = null;
-        if (handL != null) { handL.hang = null; handL.clench = 0f; }
-        if (handR != null) { handR.hang = null; handR.clench = 0f; }
+        if (handL != null) { handL.hang = null; handL.clench = 0f; handL.bar = null; }
+        if (handR != null) { handR.hang = null; handR.clench = 0f; handR.bar = null; }
         bothItem = null;
         cradled.Clear();
     }
@@ -243,6 +277,8 @@ public partial class ProceduralWalk
     void PrepareReach(float dt)
     {
         float lean = 0f, twist = 0f;
+        FollowBar(handL);
+        FollowBar(handR);
         for (int i = 0; i < 2; i++)
         {
             var h = i == 0 ? handL : handR;

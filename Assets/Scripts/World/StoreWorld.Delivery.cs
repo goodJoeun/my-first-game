@@ -22,9 +22,11 @@ public partial class StoreWorld
     }
 
     const float BoxW = 0.26f, BoxH = 0.17f, BoxD = 0.22f;
-    const float TruckTilt = -25f;                    // 밀고 다닐 때 손잡이가 기사 쪽으로 눕는다
-    static readonly Vector3 TruckHold = new Vector3(0, 0.1f, 0.62f);   // 기사 앞 (바퀴 축)
-    static readonly Vector3 TruckPark = new Vector3(-0.95f, 0, 2.3f);  // 기사가 수레를 세우는 자리 (계산대 왼쪽 앞)
+    const float TruckTilt = -38f;                    // 밀고 다닐 때 손잡이가 기사 쪽으로 눕는다
+    // 기사 앞 (바퀴 축). 눕힌 손잡이가 허리 높이(약 1m), 몸 앞 35cm 에 와서 팔꿈치를 조금 굽힌 채 쥔다.
+    static readonly Vector3 TruckHold = new Vector3(0, 0.1f, 1.05f);
+    static readonly Vector3 TruckGrip = new Vector3(0.15f, 1.12f, 0.02f);   // 수레 공간: 오른손이 쥐는 손잡이 자리 (왼손은 x 를 뒤집는다)
+    static readonly Vector3 TruckPark = new Vector3(-0.83f, 0, 2.71f); // 기사가 수레를 세우는 자리 (수레는 계산대 왼쪽 앞에 선다)
     static readonly Vector3 TruckParkLook = new Vector3(-0.29f, 0, -0.96f);
     static readonly float[] CounterBoxX = { -0.60f, -0.31f, -0.02f };  // 전화기(왼쪽 앞)와 카드 단말기(오른쪽) 사이
     const float CounterBoxZ = 0.38f, CounterTopY = 0.96f;
@@ -72,6 +74,7 @@ public partial class StoreWorld
         root.localPosition = TruckHold;
         root.localRotation = Quaternion.Euler(TruckTilt, 0, 0);
         truck = root;
+        GripTruck(driver, true);
         var steel = new Color(0.30f, 0.32f, 0.35f);
         var red = new Color(0.62f, 0.13f, 0.10f);
         var rubber = new Color(0.08f, 0.08f, 0.09f);
@@ -104,6 +107,19 @@ public partial class StoreWorld
             b.t.localPosition = DeckSlot(i);
             b.t.localRotation = Quaternion.Euler(0, (float)(rng.NextDouble() - 0.5) * 6f, 0);
             deliveryBoxes.Add(b);
+        }
+    }
+
+    // 두 손으로 수레 손잡이를 쥔다 (grip false: 놓는다)
+    void GripTruck(GameObject driver, bool grip)
+    {
+        var w = driver != null ? driver.GetComponentInChildren<ProceduralWalk>() : null;
+        if (w == null || !w.HasHands) return;
+        for (int s = 0; s < 2; s++)
+        {
+            bool left = s == 0;
+            if (grip && truck != null) w.HoldBar(left, truck, new Vector3(left ? -TruckGrip.x : TruckGrip.x, TruckGrip.y, TruckGrip.z));
+            else w.ReleaseBar(left);
         }
     }
 
@@ -165,6 +181,7 @@ public partial class StoreWorld
         if (truck == null) yield break;
         truck.rotation = to;
         truck.position = p1;
+        GripTruck(c, false);   // 세워 놓고 손을 뗀다
         PlayAt(boxThud, truck.position, 0.35f);
         yield return new WaitForSeconds(0.15f);
     }
@@ -315,6 +332,7 @@ public partial class StoreWorld
             if (truck != null && c != null)
             {
                 truck.SetParent(c.transform, true);
+                GripTruck(c, true);
                 var lp = truck.localPosition;
                 var lr = truck.localRotation;
                 var tr = Quaternion.Euler(TruckTilt, 0, 0);
