@@ -30,6 +30,12 @@ NOEAR = {"f_11"}                                                     # 귀가 �
 GRAY = {"f_20", "f_24", "f_30", "f_38", "f_41", "f_14", "f_25"}
 SEAM = {"f_45"}                                                     # 앞얼굴 한가운데에서 좌우 밝기가 뚝 갈린다
 TAN = {"f_30", "f_27", "f_36"}                                       # 살색과 닮은 옷
+BEARD = {"f_46", "f_28", "f_32"}                                     # 턱 옆까지 수염·구레나룻
+COLLAR = {"f_09": None, "f_20": ((.40, .41, .42), .50, 0), "f_25": ((.10, .12, .20), .55, 1), "f_22": ("near", .50, 0, 3.0)}   # 옷깃 둘레의 얼룩: (밝게 번진 곳의 원래 색, 밝기 하한, 앞섶 안쪽만[, 목 둘레의 몇 배까지])
+#   원래 색 "near": 둘레의 어두운 옷 색 (몸 텍스처가 사진보다 밝게 구워진 옷)
+#   f_20 빨간 바람막이의 회색 안감·회색 티, f_25 회색 점퍼 안의 남색 폴로 (몸 사진). f_09 의 검은 깃 안감은 원래 있는 것
+#   f_22 검은 패딩 조끼·검은 티 (몸 사진에 밝은 깃이 없다). f_18 후드 안감·f_42 양털 깃·f_32 회색 깃·f_28 셔츠 깃은 사진에 있는 것이라 둔다
+SUIT = {"f_30": (.70, .64, .58)}                                     # 살처럼 보이는 낙타색 옷을 짙은 갈색으로 (지문: 낡은 갈색 양복)
 GRID = spline_filter(np.random.default_rng(9).normal(size=(48, 48, 48)), order=3, mode="grid-wrap")
 
 
@@ -196,7 +202,7 @@ def build(fid):
     ip = np.nonzero(tpaint > .05)[0]; gs = np.nonzero((thw > .6) & (ty > -.01) & (ty < ear * .8) & (tth > 40) & ((tskin > .85) | (thair & (tth > 60))) & (tpaint < .02))[0][::5]
     if len(ip) and len(gs) > 60: fill = knn(p[gs], col[gs], p[ip], 20, .003); w = sm(tpaint[ip], .05, .35)[:, None]; col[ip] = col[ip] * (1 - w) + fill * w
     # 1') 목의 살: 고른 색 + 잔결 + 턱 밑 그늘
-    js2 = np.nonzero((thw > .6) & (ty > -.012) & (ty < .034) & (tskin > .8) & (tth < 110) & (tl > .42 * sl) & (tl < 1.10 * sl))[0][::7]
+    js2 = np.nonzero((thw > .6) & (ty > -.012) & (ty < .034) & (tskin > .8) & (tth < 110) & (tl > .42 * sl) & (tl < 1.10 * sl) & (n[:, 1] > -.25))[0][::7]      # 턱 밑면(아래를 향한 면)은 사진의 그늘이라 뺀다
     zone = sm(tsure, .15, .75) * (1 - sm(rb2, nh * 1.09, nh * 1.20) * (ty < -.030)); hairy = thair & (tth > 95) & (ty > -.004) & (fid not in BALD); zone = zone * (1 - hairy * sm(ty, -.004, .012)); bodyneck = ts2 * fr2 * sm(ty, -.135, -.085) * (ty < -.02) * (thw < .7) * (1 - sm(rb2, nh * 1.9, nh * 2.4)) * (0 if fid in TAN else 1); zone = np.maximum(zone, bodyneck * .85)
     iz = np.nonzero(zone > .02)[0]
     if len(iz):
@@ -264,6 +270,8 @@ def build(fid):
             target = sl * (.96 - .10 * sm(tth[i7], 60, 125)); gain = np.clip(target / (ll + .01), .92, 2.3) ** .75; g1 = (1 + (gain - 1) * a7)[:, None]
             c7 = col[i7] * g1; soft = (.42 * a7)[:, None]; c7 = c7 * (1 - soft) + loc * g1 * soft
             flat = (c7 @ LUM)[:, None] * (sk / sl)[None]; pull = ((.30 + .35 * sm(gain, 1.2, 1.8)) * a7)[:, None]; col[i7] = np.clip(c7 * (1 - pull) + flat * pull, 0, 1)
+    # ------------------------------------------------------------ 9) 옆얼굴·귀, 턱 밑, 옷깃 (PLAN_POLISH 2-2~2-4)
+    col = polish(fid, col, p, n, tth, ty, tdx, thw, thand, rb2, sk, sl, hc, hl, tone, ear, nh, js2, ok, H, W, slog, ax)
     # ------------------------------------------------------------ 3') 머리카락: 얼룩을 눌러 머릿결로
     cl = col @ LUM; hh = sm(thw, .4, .8) * np.where(ty > 0, 1, 1 - tsure); crown = sm(p[:, 1], eye[1] + .075, eye[1] + .10) * sm(n[:, 1], .25, .6); bk = np.maximum(sm(tth, 85, 130), crown); hairz = hh * bk * sm(ty, .012, .035) * (1 - tskin * (1 - crown) * (cl > hl + .10))
     if fid in LONG: hairz = np.maximum(hairz, hh * sm(tth, 40, 70) * (1 - tskin) * (cl < .5))
@@ -314,6 +322,102 @@ def build(fid):
             for arr, t in zip(cards, ("<f4", "<f4", "<f4", "<i4", np.uint8, "<f4")): fo.write(np.asarray(arr).astype(t).tobytes())
     Image.fromarray((img * 255 + .5).astype(np.uint8)).save(f"{DST}/{fid}_tex.jpg", quality=92)
     print(f"{fid} {" ".join(slog)} nh {nh:.3f} moved {(np.linalg.norm(Q - P, axis=1) > .004).sum()} paint {(tpaint > .3).sum()} odd {(odd > .3).sum()} hair {(hv > .5).sum()} locks {0 if cards is None else len(cards[0])}", flush=True)
+
+
+def harmonic(p, val, known, fallback, cell=.0018):
+    """알려진 텍셀(known)의 색을 둘레 조건으로 나머지 텍셀을 라플라스 방정식으로 채운다. 1.8mm 격자로 묶어 풀고 텍셀로 되돌린다"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.linalg import spsolve
+    key = np.floor(p / cell).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.reshape(-1); nv = inv.max() + 1
+    cnt = np.bincount(inv, minlength=nv).astype(float); pos = np.stack([np.bincount(inv, p[:, k], nv) for k in range(3)], 1) / cnt[:, None]
+    kw = np.bincount(inv, known.astype(float), nv); kc = np.stack([np.bincount(inv, val[:, k] * known, nv) for k in range(3)], 1) / (kw[:, None] + 1e-9); fixed = kw / cnt > .5
+    dd, jj = cKDTree(pos).query(pos, k=min(9, nv), workers=-1); jj, dd = jj[:, 1:], dd[:, 1:]; wg = (dd < cell * 2.6).astype(float)
+    U = np.nonzero(~fixed)[0]; x = kc.copy()
+    if len(U):
+        ui = -np.ones(nv, int); ui[U] = np.arange(len(U)); eps = 1e-3; r_, c_, d_ = [np.arange(len(U))], [np.arange(len(U))], [wg[U].sum(1) + eps]; b = np.repeat(np.asarray(fallback, float)[None] * eps, len(U), 0)
+        for k in range(jj.shape[1]):
+            nb = jj[U, k]; ww = wg[U, k]; fu = ui[nb] >= 0
+            r_.append(np.nonzero(fu)[0]); c_.append(ui[nb[fu]]); d_.append(-ww[fu]); b[~fu] += ww[~fu, None] * kc[nb[~fu]]
+        A = coo_matrix((np.concatenate(d_), (np.concatenate(r_), np.concatenate(c_))), shape=(len(U), len(U))).tocsc()
+        x[U] = np.stack([spsolve(A, b[:, k]) for k in range(3)], 1)
+    dd, jj = cKDTree(pos).query(p, k=4, workers=-1); w = 1 / (dd + cell * .3) ** 2; w /= w.sum(1, keepdims=True); return np.clip((x[jj] * w[..., None]).sum(1), 0, 1)
+
+
+def polish(fid, col, p, n, tth, ty, tdx, thw, thand, rb2, sk, sl, hc, hl, tone, ear, nh, js2, ok, H, W, log, ax):
+    """9) 텍셀 색을 다듬는다 (PLAN_POLISH 2단계).
+    a) 옆얼굴·귀: 정면 사진이 옆으로 늘어나 번진 곳(뺨 바깥 ~ 귀 ~ 귀 뒤)을 둘레의 살빛에서 매끄럽게 이어지는 색(조화 보간)으로 채운다.
+       앞얼굴(50도 안쪽)은 그대로라 신분증 사진과 대조하는 정면 모습은 바뀌지 않는다. 귀는 살빛에 원래 음영만 약하게 남긴다.
+    b) 턱 밑: 아래를 향한 턱 밑면을 얼굴 아래 가장자리의 살빛으로 칠해 목과 잇는다 (가로 줄무늬·이음매)
+    c) 옷깃(COLLAR): 옷깃 둘레를 몇 가지 대표색으로 나눠 얼룩·번진 줄무늬를 이웃 색으로 덮는다. 주름 음영은 남긴다
+    d) SUIT: 살처럼 보이는 옷을 짙게"""
+    def blur(v, s):
+        z = np.zeros((H, W), np.float32); m = ok.astype(np.float32); z[ok] = v; return (gaussian_filter(z, s) / (gaussian_filter(m, s) + 1e-4))[ok]
+    tl = col @ LUM; to = np.abs(ch(col) - ch(sk[None])).sum(1); sat = np.ptp(col, axis=1) / (col.max(1) + .02)
+    hairlike = (np.abs(tl - hl) < .07 + .2 * hl) & (np.ptp(col, axis=1) < np.ptp(hc) + .07) & ((hl < .45 * sl) | (sat < .10))
+    grain = 1 + .035 * noise(p, 40., 13.) + .02 * noise(p, 95., 1.) + .012 * noise(p, 320., 4.)
+    nside = nfix = 0
+    if os.environ.get("HEADS_DEBUG"):
+        fr = (tth < 30) & (rb2 < nh * 1.4)
+        for y0 in np.arange(-.11, .03, .005):
+            m = fr & (ty >= y0) & (ty < y0 + .005)
+            if m.sum() > 10: print("  dbg ty %+.3f n %5d lum %.2f thw %.2f rb %.2f ny %+.2f skin %.2f" % (y0, m.sum(), np.median(tl[m]), thw[m].mean(), np.median(rb2[m]) / nh, np.median(n[m, 1]), np.median((to < .14)[m])))
+    # ---- a) 옆얼굴·귀: 둘레(앞뺨·목·머리 밑 살)의 색에서 매끄럽게 이어지는 살빛으로 채운다 (조화 보간)
+    if fid not in HOOD | LONG:                                                            # 긴 머리는 옆얼굴을 머리카락이 덮는다
+        hi_ = 140; iz = np.nonzero((thw > .45) & (tth > 38) & (tth < hi_ + 8) & (ty > -.045) & (ty < ear * 1.38))[0]
+        if len(iz) > 200:
+            hl2 = ((np.abs(tl - hl) < .12 + .3 * hl) & (np.ptp(col, axis=1) < np.ptp(hc) + .10) & ((hl < .45 * sl) | (sat < .14)))[iz]       # 결이 밝은 머리카락까지
+            sub = np.arange(0, len(iz), 3); _, jj = cKDTree(p[iz][sub]).query(p[iz], k=24, workers=-1); hm = np.clip(hl2[sub][jj].mean(1) * 2.4 - .3, 0, 1)
+            if fid not in BEARD: hm = hm * sm(ty[iz], ear * .30, ear * .60)                  # 귀 중간 아래, 턱 옆에는 머리카락이 없다 (어두운 그늘 조각)
+            ew = (1 - sm(np.abs(tth[iz] - 92), 20, 28)) * sm(ty[iz], ear * .18, ear * .26) * (1 - sm(ty[iz], ear * 1.08, ear * 1.16)) * (fid not in NOEAR)
+            hm = hm * (1 - ew * (1 - sm(ty[iz], ear * .85, ear * 1.05)))                       # 귀의 어두운 오목한 곳은 머리카락이 아니다
+            top = ear * (1.30 - .38 * sm(tth[iz], 62, 80))                                      # 관자놀이까지, 귀 위·뒤는 머리카락이라 두지 않는다
+            w = sm(tth[iz], 48, 66) * (1 - sm(tth[iz], hi_ - 14, hi_)) * sm(ty[iz], -.03, -.012) * np.maximum(1 - sm(ty[iz], top - ear * .15, top), ew)
+            known = (w < .03) & (hm < .3) & (to[iz] < .16) & (tl[iz] > .35 * sl) & (tl[iz] < 1.2 * sl); free = ~known
+            base = harmonic(p[iz], col[iz], known, tone)
+            lr = np.clip(tl / (blur(tl, 10.) + 1e-3), .6, 1.4)[iz]                         # 작은 결(주름·귀 안쪽)만 남기는 밝기 비
+            skin = base * (grain[iz] * np.clip(lr, .92, 1.06) ** .5)[:, None]
+            earc = base * np.array([1.04, .97, .94]) * (np.clip(lr, .70, 1.15) ** .6)[:, None]
+            fill = skin * (1 - ew[:, None]) + earc * ew[:, None]; w = w * (1 - hm)
+            col[iz] = col[iz] * (1 - w[:, None]) + fill * w[:, None]; nside = int((w > .5).sum())
+    # ---- b) 턱 밑: 얼굴 아래 가장자리 색으로 목과 잇는다
+    if fid not in HOOD and len(js2) > 80:
+        iu = np.nonzero((thw > .3) & (ty > -.05) & (ty < .022) & (tth < 125) & (thand < .1) & (rb2 < nh * 1.6))[0]
+        if len(iu):
+            loc = knn(p[js2], col[js2], p[iu], 40, .012); down = sm(-n[iu, 1], .05, .45); cl_ = col[iu] @ LUM
+            dev = sm(np.abs(cl_ / (loc @ LUM + 1e-3) - 1), .08, .28)
+            w = np.clip(down * (.6 + .4 * dev) + dev * sm(ty[iu], -.04, -.02) * .5, 0, 1) * (1 - sm(ty[iu], .004, .022)) * (1 - sm(tth[iu], 105, 125))
+            tgt = loc * ((1 - .07 * down) * grain[iu])[:, None]; col[iu] = col[iu] * (1 - w[:, None]) + tgt * w[:, None]; nfix = int((w > .5).sum())
+    if os.environ.get("HEADS_DEBUG"):
+        dk = (col @ LUM < .12) & (thw < .6) & (thand < .1) & (ty < -.01) & (ty > -.25) & (np.abs(tdx) < .12) & (p[:, 2] - ax[1] > 0)
+        print("  dark front n", dk.sum(), "ty", np.percentile(ty[dk], [5, 50, 95]).round(3) if dk.any() else "-", "rb/nh", np.percentile(rb2[dk] / nh, [5, 50, 95]).round(2) if dk.any() else "-", "thw", np.percentile(thw[dk], [5, 50, 95]).round(2) if dk.any() else "-")
+    # ---- c) 옷깃: 원본 사진의 옷 색으로 (밝게 번진 안감·속옷을 제 색으로), 큰 얼룩은 둘레의 가운데값으로
+    if fid in COLLAR:
+        tl = col @ LUM; sat = np.ptp(col, axis=1) / (col.max(1) + .02); ts_ = (1 - sm(np.abs(ch(col) - ch(tone[None])).sum(1), .07, .14)) * sm(tl, .35 * sl, .55 * sl)
+        fix = COLLAR[fid]; rmax = fix[3] if fix is not None and len(fix) > 3 else 2.3
+        ic = np.nonzero((thw < .6) & (thand < .1) & (ty < -.016) & (ty > -.16) & (rb2 < nh * rmax) & (rb2 > nh * 1.02) & ~((ts_ > .5) & (rb2 < nh * 1.3)))[0]
+        if fix is not None and len(ic):
+            lo = fix[1]
+            tgt = np.median(col[ic][tl[ic] < lo - .12], axis=0) if isinstance(fix[0], str) else np.array(fix[0])
+            w = (sm(tl[ic], lo, lo + .10) * (1 - sm(sat[ic], .14, .24)))
+            fz = (p[ic, 2] - ax[1]) / (rb2[ic] + 1e-4); rg = sm(fz, .55, .80) * (1 - sm(np.abs(tdx[ic]), .045, .065)) * sm(ty[ic], -.15, -.12) if fix[2] else 1.
+            sub = np.arange(0, len(ic), 3); _, jj = cKDTree(p[ic][sub]).query(p[ic], k=30, workers=-1); w = np.maximum(w, sm(w[sub][jj].mean(1), .25, .6)) * rg      # 사이에 낀 얼룩도
+            shade = np.clip(blur(tl, 3.)[ic] / (np.median(tl[ic][w > .5]) + 1e-3) if (w > .5).sum() > 50 else 1., .8, 1.15) ** .5
+            newc = tgt[None] * (shade * (1 + .03 * noise(p[ic], 95., 2.)))[:, None] if np.ndim(shade) else tgt[None]; col[ic] = col[ic] * (1 - w[:, None]) + newc * w[:, None]
+        if len(ic) > 200:
+            sub = ic[::5]; dd, ii = cKDTree(p[sub]).query(p[ic], k=48, distance_upper_bound=.014, workers=-1); fin = np.isfinite(dd); near = col[sub][np.where(fin, ii, 0)]; near[~fin] = np.nan; med = np.nanmedian(near, axis=1)
+            spread = np.nanstd(near @ LUM, axis=1); w = sm(spread, .04, .10) * sm(np.abs(col[ic] - med).sum(1), .10, .30); w = np.where(np.isnan(med[:, 0]), 0, w)[:, None]; col[ic] = col[ic] * (1 - w) + np.nan_to_num(med) * w
+        log.append("collar %d" % len(ic))
+    # ---- d) 살처럼 보이는 옷
+    if fid in SUIT:
+        tl = col @ LUM; to2 = np.abs(ch(col) - ch(sk[None])).sum(1); neck = (rb2 < nh * 1.32) & (ty > -.12)
+        cm = (thw < .45) & (thand < .1) & (ty < -.03) & ~neck & (to2 < .20) & (tl > .18) & (np.ptp(col, axis=1) > .08)
+        w = (cm * (1 - sm(to2, .16, .20)))[:, None]; g = np.array(SUIT[fid]); newc = col * g; newc = newc * .85 + (newc @ LUM)[:, None] * .15; col = col * (1 - w) + newc * w
+    if os.environ.get("HEADS_DEBUG"):
+        tl = col @ LUM; fr = (tth < 30) & (rb2 < nh * 1.4)
+        for y0 in np.arange(-.11, .03, .005):
+            m = fr & (ty >= y0) & (ty < y0 + .005)
+            if m.sum() > 10: print("  after ty %+.3f lum %.2f" % (y0, np.median(tl[m])))
+    log.append("side %d jaw %d" % (nside, nfix)); return np.clip(col, 0, 1)
 
 
 def locks(fid, Q, N1, hw, ax, cy, hc, bi):

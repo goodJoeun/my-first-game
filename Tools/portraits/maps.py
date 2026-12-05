@@ -34,7 +34,8 @@ def ridged(p, fx, fy, o):   # 비스듬히 늘어진 주름
     n = noise(q, 1., o); return 1 - np.sqrt(n * n + .04)
 
 
-def folds(x, near, seed): return ridged(x, 11., 24., seed) * (.0016 + .0040 * near) + ridged(x, 26., 46., seed + 11) * (.0003 + .0007 * near) + noise(x, 160., seed) * .00006
+def weave(x, seed): return noise(x * [1, .22, 1], 520., seed + 5.) + noise(x * [.22, 1, .22], 520., seed + 9.)       # 천의 잔결: 가로·세로로 늘인 가는 결 (PLAN_POLISH 2-4)
+def folds(x, near, seed): return ridged(x, 11., 24., seed) * (.0016 + .0040 * near) + ridged(x, 26., 46., seed + 11) * (.0003 + .0007 * near) + noise(x, 160., seed) * .00006 + weave(x, seed) * .00005
 def pores(x, near, seed): return noise(x, 420., 2.) * .00006 + noise(x, 190., 9.) * .00009
 def strands(x, near, seed): return noise(x * [1, .16, 1], 330., 4.) * .00016 + noise(x * [1, .22, 1], 130., 8.) * .00026
 
@@ -113,7 +114,7 @@ def build(fid, lids):
         m = (np.abs(e[:, 0]) < .010) & (e[:, 1] > .0085) & (e[:, 1] < .0125) & (n[:, 2] > .1) & (np.abs(e[:, 2]) < .025)
         if m.sum() > 4: lc.append(np.median(col[m], 0))
     lids[fid] = [round(float(x), 3) for x in (np.mean(lc, 0) if lc else sk)]
-    crease = np.clip((L3 - L2_)[ok] * rel[ok] * 1.6, 0, .35) * (cloth + shoe)
+    crease = np.clip((L3 - L2_)[ok] * rel[ok] * 1.6, 0, .35) * (cloth + shoe); crease = crease + np.clip(.5 + .35 * weave(p, seed), 0, 1) * .07 * cloth     # 결 사이의 잔 그늘: 찰흙처럼 매끈한 옷을 피한다
     save(np.stack([np.clip(skin + .5 * (hair + shoe), 0, 1), np.clip(q[:, 12] * (1 - crease), 0, 1), lid], 1), "msk", (W // 2, H // 2), 92)
     print(fid, "mpt %.2fmm skin %.2f hair %.2f lid %d slope50 %.2f slope95 %.2f" % (mpt * 1000, skin.mean(), hair.mean(), (lid > 0).sum(), np.percentile(np.hypot(tx, ty), 50), np.percentile(np.hypot(tx, ty), 95)), flush=True)
 
