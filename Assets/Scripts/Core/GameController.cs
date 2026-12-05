@@ -162,6 +162,7 @@ public partial class GameController : MonoBehaviour
         MessengerStartDay();   // 점장 메신저 (GameController.Messenger.cs)
         ChoresStartDay();      // 잡무 (GameController.Chores.cs)
         ThreatsStartDay();     // 순찰 위협 (GameController.Threat.cs)
+        ScaresStartDay();      // 가끔 놀라는 일 (GameController.Scares.cs)
         HandoverStartDay();    // 시재 점검·교대 (GameController.Handover.cs)
         briefing = repo.Get(day.briefing);
         settle = repo.Get(day.settle);
@@ -467,6 +468,7 @@ public partial class GameController : MonoBehaviour
         world.BeginPatrol(new List<string>(patrolActive.Keys), outdoor);
         ChoresBeginPatrol();
         ThreatsBeginPatrol();  // 제한 시간·호출벨·등 뒤의 형체 (GameController.Threat.cs)
+        ScaresBeginPatrol();   // 이번 순찰에 놀랄 때 (GameController.Scares.cs)
         phase = Phase.Patrol;
         MessengerOn(outdoor ? "outside" : "patrol");
     }
@@ -684,8 +686,10 @@ public partial class GameController : MonoBehaviour
             if (!notesOpen && !phoneOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.R)) { Ui.Click(); EndPatrol(); return; }   // 커서 없이 돌아가기
             UpdateChores();
             UpdateThreats();   // 시간이 다 되면 여기서 순찰이 끝난다
+            UpdateScares();    // 가끔 놀라는 일 (GameController.Scares.cs)
             return;
         }
+        UpdateCounterScare();   // 판단을 받은 손님이 나가는 동안 (GameController.Scares.cs)
         if (phase != Phase.Event || current == null) return;
 
         // 실제 모델이 있는 손님은 그 얼굴로 신분증 사진을 찍고, 없으면 실사 얼굴 사진(Resources/Faces)을 쓴다.

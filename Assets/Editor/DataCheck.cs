@@ -472,6 +472,7 @@ public static class DataCheck
         {
             if (!choreSeen.ContainsKey(c.id)) choreBad += Fail("잡무 " + c.id + " 가 어느 회차에도 안 나옴");
             if (c.odds != null) foreach (var o in c.odds) if (!choreSeen.ContainsKey(c.id + ":" + o.id)) choreBad += Fail("잡무 " + c.id + " 의 이상 변형 " + o.id + " 가 어느 회차에도 안 나옴");
+            foreach (var st in c.steps) if (!choreSeen.ContainsKey(c.id + "." + st.id)) choreBad += Fail("잡무 단계 " + c.id + "." + st.id + " 가 어느 회차에도 안 나옴");
         }
         foreach (var e in repo.Events.Values)
             if (RunRules.IsDelivery(e) && !choreSeen.ContainsKey(e.id)) choreBad += Fail("물류 입고 " + e.id + " 가 어느 회차에도 안 나옴");
@@ -524,12 +525,12 @@ public static class DataCheck
             if (t == "bell")
             {
                 if (p.day < RunRules.BellFromDay) bad += Fail("seed " + seed + " " + p.day + "일차: 호출벨은 " + RunRules.BellFromDay + "일차부터");
-                if (p.chores.Contains("walkin:chime")) bad += Fail("seed " + seed + " " + p.day + "일차: 호출벨과 워크인 차임이 같은 날");
+                if (p.chores.Exists(c => RunRules.ChoreHead(c) == "walkin:chime")) bad += Fail("seed " + seed + " " + p.day + "일차: 호출벨과 워크인 차임이 같은 날");
             }
             else if (t == RunRules.StalkerKind)
             {
                 if (p.day < RunRules.StalkerFromDay) bad += Fail("seed " + seed + " " + p.day + "일차: 등 뒤의 형체는 " + RunRules.StalkerFromDay + "일차부터");
-                if (kinds.Contains("standing_figure") || p.chores.Contains("walkin:watcher")) bad += Fail("seed " + seed + " " + p.day + "일차: 등 뒤의 형체와 서 있는 사람이 같은 날");
+                if (kinds.Contains("standing_figure") || p.chores.Exists(c => RunRules.ChoreHead(c) == "walkin:watcher")) bad += Fail("seed " + seed + " " + p.day + "일차: 등 뒤의 형체와 서 있는 사람이 같은 날");
             }
             else if (t != "") bad += Fail("seed " + seed + ": 모르는 순찰 위협 " + t);
         }
@@ -554,19 +555,53 @@ public static class DataCheck
             var ids = new HashSet<string>();
             foreach (var entry in p.chores)
             {
-                var parts = entry.Split(':');
+                var parts = RunRules.ChoreHead(entry).Split(':');
                 ChoreData c;
                 if (!repo.Chores.TryGetValue(parts[0], out c)) { bad += Fail("seed " + seed + ": 없는 잡무 " + entry); continue; }
                 if (!ids.Add(c.id)) bad += Fail("seed " + seed + " " + p.day + "일차: 잡무 " + c.id + " 가 두 번");
                 if (c.from_day > p.day) bad += Fail("seed " + seed + " " + p.day + "일차: 잡무 " + c.id + " 는 " + c.from_day + "일차부터");
                 seen[c.id] = (seen.ContainsKey(c.id) ? seen[c.id] : 0) + 1;
+                // 그날 할 단계: 단계를 고르는 잡무는 pick 개(고를 수 있는 만큼), 나올 날이 된 것만, 겹치지 않게
+                var stepIds = RunRules.ChoreStepIds(entry);
+                int open = 0;
+                foreach (var st in c.steps) if (st.from_day <= p.day) open++;
+                int wantSteps = c.pick > 0 ? System.Math.Min(c.pick, open) : open;
+                var todaySteps = new List<string>();
+                if (stepIds == null) { foreach (var st in c.steps) if (st.from_day <= p.day) todaySteps.Add(st.id); }
+                else todaySteps.AddRange(stepIds);
+                if (todaySteps.Count != wantSteps && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: " + entry + " 단계 " + todaySteps.Count + "개 (기대 " + wantSteps + ")");
+                if (new HashSet<string>(todaySteps).Count != todaySteps.Count) bad += Fail("seed " + seed + " " + p.day + "일차: " + entry + " 단계가 겹침");
+                foreach (var sid in todaySteps)
+                {
+                    ChoreStep st = null;
+                    foreach (var x in c.steps) if (x.id == sid) st = x;
+                    if (st == null) { bad += Fail("seed " + seed + ": 없는 단계 " + entry); continue; }
+                    if (st.from_day > p.day) bad += Fail("seed " + seed + " " + p.day + "일차: 단계 " + c.id + "." + sid + " 는 " + st.from_day + "일차부터");
+                    string sk = c.id + "." + sid;
+                    seen[sk] = (seen.ContainsKey(sk) ? seen[sk] : 0) + 1;
+                }
                 if (parts.Length < 2) continue;
                 ChoreOdd odd = null;
                 if (c.odds != null) foreach (var o in c.odds) if (o.id == parts[1]) odd = o;
                 if (odd == null) { bad += Fail("seed " + seed + ": 없는 이상 변형 " + entry); continue; }
                 if (odd.from_day > p.day) bad += Fail("seed " + seed + " " + p.day + "일차: 이상 변형 " + entry + " 는 " + odd.from_day + "일차부터");
                 foreach (var pair in RunRules.ChoreOddClash) if (pair[0] == odd.kind && kinds.Contains(pair[1])) bad += Fail("seed " + seed + " " + p.day + "일차: " + odd.kind + " 와 " + pair[1] + " 가 같은 날");
-                seen[entry] = (seen.ContainsKey(entry) ? seen[entry] : 0) + 1;
+                if (odd.needs != null) foreach (var need in odd.needs) if (!todaySteps.Contains(need)) bad += Fail("seed " + seed + " " + p.day + "일차: " + entry + " 인데 단계 " + need + " 가 없음");
+                string head = RunRules.ChoreHead(entry);
+                seen[head] = (seen.ContainsKey(head) ? seen[head] : 0) + 1;
+            }
+            // 날마다 다른 잡무: 어제와 같은 잡무 둘을 그대로 하는 날 수 (고를 것이 있으면 0 이어야 한다)
+            var prev = plan.Find(q => q.day == p.day - 1);
+            if (p.day > 2 && prev != null && prev.chores != null && prev.chores.Count > 0 && p.chores.Count > 0)
+            {
+                var y = new HashSet<string>();
+                foreach (var e in prev.chores) y.Add(RunRules.ChoreHead(e).Split(':')[0]);
+                int same = 0;
+                foreach (var e in p.chores) if (y.Contains(RunRules.ChoreHead(e).Split(':')[0])) same++;
+                int availNew = 0;
+                foreach (var c in repo.Chores.Values) if (c.from_day <= p.day && c.where == "patrol" && !y.Contains(c.id)) availNew++;
+                if (availNew >= want && same > 0 && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 어제 한 잡무를 또 함 (" + string.Join(",", p.chores.ToArray()) + ")");
+                if (same > 0) seen["repeat"] = (seen.ContainsKey("repeat") ? seen["repeat"] : 0) + 1;
             }
         }
         return bad;
@@ -887,6 +922,18 @@ public static class DataCheck
         return bad;
     }
 
+    // 잡무 단계의 매장 자리 (StoreWorld.ChoreSpotAt 에 case 가 있는지: 없으면 Vector3.zero)
+    static bool ChoreSpotKnown(string key)
+    {
+        var go = new GameObject("DataCheck_World");
+        try
+        {
+            var w = go.AddComponent<StoreWorld>();
+            return w.ChoreSpotAt(key) != Vector3.zero;
+        }
+        finally { Object.DestroyImmediate(go); }
+    }
+
     // 잡무 데이터 (Data/chores/*.json): 자리·동작·급여, 이상 변형의 종류와 날, 잡무 수칙 R12
     static int CheckChoreData(DataRepository repo)
     {
@@ -905,12 +952,26 @@ public static class DataCheck
             foreach (var st in c.steps)
                 if (st == null || string.IsNullOrEmpty(st.id) || string.IsNullOrEmpty(st.label) || string.IsNullOrEmpty(st.verb) || st.sec <= 0f)
                     bad += Fail(at + ": 단계에 id·label·verb·sec 가 빠짐");
+            if (c.pick < 0 || c.pick > c.steps.Length) bad += Fail(at + ": pick " + c.pick + " 이 단계 수 밖");
+            if (c.pick > 0 && c.ordered) bad += Fail(at + ": 순서가 있는 잡무는 단계를 고르지 않는다");
+            foreach (var st in c.steps) if (st != null && st.from_day > 7) bad += Fail(at + ": 단계 " + st.id + " 가 7일차 뒤");
+            // 3D 자리가 있는지 (StoreWorld.ChoreSpotAt)
+            foreach (var st in c.steps)
+                if (st != null && !ChoreSpotKnown(c.id + "." + st.id)) bad += Fail(at + ": 단계 " + st.id + " 의 매장 자리가 없음 (StoreWorld.ChoreSpotAt)");
             if (c.odds == null) continue;
             foreach (var o in c.odds)
             {
                 if (string.IsNullOrEmpty(o.id) || string.IsNullOrEmpty(o.label) || string.IsNullOrEmpty(o.text)) bad += Fail(at + ": 이상 변형에 id·label·text 가 빠짐");
                 if (o.from_day < c.from_day) bad += Fail(at + ": 이상 변형 " + o.id + " 이 잡무보다 먼저 나옴");
                 if (!string.IsNullOrEmpty(o.kind) && System.Array.IndexOf(RunRules.ChoreOddKinds, o.kind) < 0) bad += Fail(at + ": 연출이 없는 이상 변형 " + o.kind);
+                if (o.needs != null)
+                    foreach (var need in o.needs)
+                    {
+                        bool has = false;
+                        foreach (var st in c.steps) if (st != null && st.id == need) has = true;
+                        if (!has) bad += Fail(at + ": 이상 변형 " + o.id + " 이 없는 단계 " + need + " 를 필요로 함");
+                    }
+                if (c.pick > 0 && (o.needs == null || o.needs.Length == 0) && !string.IsNullOrEmpty(o.kind)) bad += Fail(at + ": 단계를 고르는 잡무의 이상 변형 " + o.id + " 에 needs 가 없음");
                 // 신고로 찾지 않는 변형은 GameController.Chores 가 id 로 처리한다
                 if (string.IsNullOrEmpty(o.kind) && System.Array.IndexOf(new[] { "waste:date", "walkin:chime" }, c.id + ":" + o.id) < 0) bad += Fail(at + ": 처리하는 코드가 없는 이상 변형 " + o.id);
             }

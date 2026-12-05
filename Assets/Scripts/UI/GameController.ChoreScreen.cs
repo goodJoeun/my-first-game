@@ -30,7 +30,7 @@ public partial class GameController
                 var box = new Rect(r.x + 24, y + 5, 11, 11);
                 if (d) Ui.Box(box, Ui.Calm, 2f);
                 else Ui.Outline(box, new Color(1f, 1f, 1f, 0.45f), 1f, 2f);
-                Ui.Label(new Rect(r.x + 44, y, 280, 20), run.data.steps[i].label, line, d ? Ui.Mute : Ui.Dim);
+                Ui.Label(new Rect(r.x + 44, y, 280, 20), run.steps[i].label, line, d ? Ui.Mute : Ui.Dim);
                 y += 22;
             }
             y += 6;
@@ -55,7 +55,7 @@ public partial class GameController
     void DrawChoreWork(float W)
     {
         if (choreRun == null) return;
-        var step = choreRun.data.steps[choreStep];
+        var step = choreRun.steps[choreStep];
         ErrandPanel(W, choreRun.data.label, string.IsNullOrEmpty(step.busy) ? step.label : step.busy, ChoreProgress);
     }
 

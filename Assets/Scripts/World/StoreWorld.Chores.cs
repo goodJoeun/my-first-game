@@ -21,6 +21,13 @@ public partial class StoreWorld
     readonly List<GameObject> choreObjects = new List<GameObject>();   // 순찰이 끝나면 치운다
     Transform basketBento;    // 폐기 바구니 속 도시락 (다시 진열되면 바구니에서 사라진다)
     Vector3 mopCenter;
+    // 소품 자리: 왼쪽 벽 뒤쪽(창고 문과 계산대 뒷벽 사이)은 비어 있다. 택배는 계산대 왼쪽 끝 바닥에 쌓여 있다가 창고 문 옆으로 옮긴다.
+    static readonly Vector3 RecycleAt = new Vector3(-5.42f, 0, -1.2f);
+    static readonly Vector3 ParcelAt = new Vector3(-2.2f, 0, 0.42f);
+    static readonly Vector3 ParcelShelfAt = new Vector3(-5.45f, 0, -0.12f);
+    Transform recycleRoot, parcelRoot, cigCarton, newsStack;
+    readonly List<Transform> parcels = new List<Transform>();
+    Vector3 parcelAislePos;   // 이상 변형 parcel_moved: 상자 하나가 나와 있을 통로 자리 (순찰을 시작할 때 고른다)
 
     // 지금 겨눈 잡무 자리 (없으면 null)
     public string ChoreAim { get; private set; }
@@ -34,8 +41,17 @@ public partial class StoreWorld
             case "waste.pull": return new Vector3(-5.36f, 1.0f, 1.95f);                     // 왼쪽 벽 도시락 냉장고 (StoreGoods.FreshCase)
             case "waste.register": return Find("Register", new Vector3(0.5f, 1.0f, -0.25f));  // 계산대 포스기
             case "clean.mop": return new Vector3(0f, 0.05f, StoreLayout.FrontZ - 1.1f);      // 출입문 앞 바닥
-            case "clean.soup": return Find("Hotwater_Bin", StoreLayout.HotwaterStation + new Vector3(-1.12f, 0.5f, -0.12f));
-            case "clean.face": return StoreLayout.EndCaps[0] + new Vector3(0, 0.8f, -0.2f);  // 왼쪽 곤돌라 끝 행사 매대
+            case "clean.micro": return StoreLayout.HotwaterStation + new Vector3(-0.22f, 1.04f, 0.16f);   // 조리대 전자레인지 둘
+            case "clean.tray": return StoreLayout.HotwaterStation + new Vector3(0.58f, 0.95f, 0.15f);     // 온수기 물받이
+            case "trash.soup": return Find("Hotwater_Bin", StoreLayout.HotwaterStation + new Vector3(-1.12f, 0.5f, -0.12f));   // 국물통
+            case "trash.bag": return StoreLayout.HotwaterStation + new Vector3(-1.14f, 0.36f, 0.27f);    // 그 옆 일반 쓰레기통
+            case "trash.recycle": return RecycleAt + new Vector3(0, 0.4f, 0);                 // 창고 문 옆 분리수거 자루
+            case "restock.face": return StoreLayout.EndCaps[0] + new Vector3(0, 0.8f, -0.2f); // 왼쪽 곤돌라 끝 행사 매대
+            case "restock.ice": return StoreLayout.Freezer + new Vector3(0, 0.88f, 0);        // 아이스크림 냉동고
+            case "restock.cig": return new Vector3(0.55f, 1.3f, -1.78f);                       // 계산대 뒤 담배 진열장
+            case "restock.news": return StoreLayout.MagazineRack + new Vector3(0, 0.75f, -0.2f);   // 출입문 옆 신문 진열대
+            case "parcel.check": return ParcelAt + new Vector3(0, 0.3f, 0);                   // 계산대 왼쪽 끝에 쌓인 택배
+            case "parcel.stack": return ParcelShelfAt + new Vector3(0, 0.35f, 0);             // 창고 문 옆 보관 자리
             case "walkin.beer": return new Vector3(StoreLayout.HalfWidth + 0.15f, EmptyTierY + 0.12f, StoreLayout.FridgeDoorZ(0));   // 워크인 안, 맥주 칸 뒤
             case "walkin.milk": return new Vector3(StoreLayout.HalfWidth + 0.15f, EmptyTierY + 0.12f, StoreLayout.FridgeDoorZ(2));   // 우유 칸 뒤
             case "walkin.temp": return new Vector3(StoreLayout.WalkInInnerX - 0.02f, 1.42f, StoreLayout.WalkInDoorZ0 + 0.55f);       // 문 옆 온도 기록표
@@ -63,6 +79,17 @@ public partial class StoreWorld
             if (s.Key == "walkin.beer") EmptyTier(0, true);
             if (s.Key == "walkin.milk") EmptyTier(2, true);
         }
+        // 할 일이 눈에 보이게: 뜯지 않은 담배 보루, 갈아 끼울 신문 묶음, 분리할 쓰레기, 택배 더미
+        foreach (var s in spots)
+            switch (s.Key)
+            {
+                case "restock.cig": cigCarton = CigCarton(); break;
+                case "restock.news": newsStack = NewsBundle(StoreLayout.MagazineRack + new Vector3(0.62f, 0, -0.05f), false); break;
+                case "trash.recycle": recycleRoot = RecycleSacks(false); break;
+                case "parcel.check": case "parcel.stack": if (parcelRoot == null) parcelRoot = ParcelPile(ParcelAt, 12f); break;
+            }
+        var aisles = new[] { new Vector3(StoreLayout.LeftAisleX + 0.1f, 0, Random.Range(4.0f, 7.0f)), new Vector3(0.05f, 0, Random.Range(5.5f, 7.5f)), new Vector3(StoreLayout.RightAisleX - 0.1f, 0, Random.Range(3.5f, 6.5f)) };
+        parcelAislePos = aisles[Random.Range(0, aisles.Length)];
     }
 
     public void EndChores()
@@ -71,6 +98,8 @@ public partial class StoreWorld
         foreach (var o in choreObjects) if (o != null) Destroy(o);
         choreObjects.Clear();
         basketBento = null;
+        recycleRoot = parcelRoot = cigCarton = newsStack = null;
+        parcels.Clear();
         ChoreAim = ChoreAimVerb = null;
         EmptyTier(0, false);
         EmptyTier(2, false);
@@ -137,6 +166,8 @@ public partial class StoreWorld
         {
             case "waste.pull": if (fridgeDoor != null) AudioSource.PlayClipAtPoint(fridgeDoor, at, 0.45f); break;
             case "waste.register": ScanBeep(); break;
+            case "trash.bag": case "trash.recycle": case "trash.soup": PlayAt(Rustle(0), at, 0.45f); break;
+            case "restock.ice": PlayAt(FreezerSlideClip(), at, 0.4f); break;
             default: if (putDown != null) AudioSource.PlayClipAtPoint(putDown, at, 0.4f); break;
         }
     }
@@ -175,6 +206,39 @@ public partial class StoreWorld
             case "walkin.milk":
                 EmptyTier(key == "walkin.beer" ? 0 : 2, false);   // 채웠다
                 if (fridgeDoor != null) AudioSource.PlayClipAtPoint(fridgeDoor, at, 0.3f);
+                break;
+            case "trash.bag":   // 묶은 봉투를 쓰레기통 옆에
+            {
+                var bag = Prop("Chore_TrashBag", StoreLayout.HotwaterStation + new Vector3(-1.5f, 0, 0.35f), Random.Range(0f, 360f));
+                RoundPart(bag, new Vector3(0, 0.22f, 0), new Vector3(0.36f, 0.44f, 0.32f), 0.15f, Quaternion.Euler(0, 0, 6f), new Color(0.07f, 0.07f, 0.08f));
+                RoundPart(bag, new Vector3(0.02f, 0.47f, 0), new Vector3(0.08f, 0.09f, 0.06f), 0.03f, Quaternion.Euler(0, 0, -20f), new Color(0.07f, 0.07f, 0.08f));   // 묶은 매듭
+                PlayAt(Rustle(3), bag.position, 0.4f);
+                break;
+            }
+            case "trash.recycle":   // 흩어진 캔·병이 사라지고 자루 셋이 묶였다
+                if (recycleRoot != null) Destroy(recycleRoot.gameObject);
+                recycleRoot = RecycleSacks(true);
+                PlayAt(Rustle(3), at, 0.4f);
+                break;
+            case "restock.cig":
+                if (cigCarton != null) Destroy(cigCarton.gameObject);
+                if (putDown != null) AudioSource.PlayClipAtPoint(putDown, at, 0.3f);
+                break;
+            case "restock.news":   // 지난 신문은 끈으로 묶어 진열대 옆 바닥에
+                if (newsStack != null) Destroy(newsStack.gameObject);
+                newsStack = NewsBundle(StoreLayout.MagazineRack + new Vector3(0.62f, 0, -0.05f), true);
+                break;
+            case "parcel.check":   // 확인한 상자에는 노란 확인 딱지
+                foreach (var p in parcels)
+                    if (p != null) { var tag = p.Find("Check"); if (tag != null) tag.gameObject.SetActive(true); }
+                break;
+            case "parcel.stack":   // 계산대 끝에서 창고 문 옆으로 옮겨 쌓았다
+                if (parcelRoot != null)
+                {
+                    parcelRoot.position = ParcelShelfAt;
+                    parcelRoot.rotation = Quaternion.Euler(0, 92f, 0);
+                }
+                if (putDown != null) AudioSource.PlayClipAtPoint(putDown, at, 0.45f);
                 break;
             case "clean.mop":
             {
@@ -243,11 +307,70 @@ public partial class StoreWorld
                 EmptyTier(door, true);
                 float z = StoreLayout.FridgeDoorZ(door) + Random.Range(-0.2f, 0.2f);
                 var p = new Vector3(StoreLayout.FridgeFrontX - 0.42f, 0, z);
-                Figure(root, p, 90f, new Color(0.16f, 0.17f, 0.2f), 0);   // 냉장고(+x) 쪽을 본다
+                var fig = Figure(root, p, 90f, new Color(0.16f, 0.17f, 0.2f), 0);   // 냉장고(+x) 쪽을 본다
                 // 판정 영역: 그 사람과, 그 문의 냉장고 칸 전체 (워크인 안에서 칸 너머로 겨눠도, 매장에서 겨눠도)
                 float x0 = p.x - 0.35f, x1 = StoreLayout.HalfWidth + 0.1f;
-                Target(kind, a, root, new Vector3((x0 + x1) / 2f, 1.05f, z), new Vector3(x1 - x0, 2.0f, 1.0f), "냉장고 너머 사람");
+                var box = Target(kind, a, root, new Vector3((x0 + x1) / 2f, 1.05f, z), new Vector3(x1 - x0, 2.0f, 1.0f), "냉장고 너머 사람");
                 where[kind] = "워크인 냉장고 유리문 너머 (" + (door == 0 ? "맥주" : "우유") + " 칸)";
+                BeginWalkInWatcher(fig, box, kind);   // 안 보는 사이 자리를 옮긴다 (StoreWorld.WalkIn.cs)
+                return true;
+            }
+            case "recycle_shoes":   // 분리수거 자루 옆에 젖은 운동화 한 켤레가 가지런히 (누가 벗어 두고 맨발로 서 있는 것처럼, 앞코가 매장 쪽)
+            {
+                var at = RecycleAt + new Vector3(0.55f, 0, 0.62f);
+                var pair = new GameObject("Odd_Shoes").transform;
+                pair.SetParent(root, false);
+                pair.position = at;
+                pair.rotation = Quaternion.Euler(0, 90f + Random.Range(-7f, 7f), 0);
+                foreach (float sx in new[] { -1f, 1f }) Shoe(pair, new Vector3(sx * 0.07f, 0, sx * 0.012f));
+                Puddle(pair, new Vector3(0.01f, 0.002f, 0.03f), 0.2f, 0.25f, new Color(0.4f, 0.41f, 0.39f));   // 신발에서 흘러 고인 물 (바닥보다 어둡고 번들거린다) (모양이 고르지 않은 얼룩)
+                Target(kind, a, root, at + new Vector3(0, 0.12f, 0), new Vector3(0.6f, 0.4f, 0.6f), "신발");
+                where[kind] = "창고 문 옆 분리수거 자루 옆 바닥";
+                return true;
+            }
+            case "freezer_hands":   // 아이스크림 냉동고 유리 뚜껑 안쪽에 하얗게 서린 손자국 (안에서 밀어 올린 듯)
+            {
+                var f = StoreLayout.Freezer;
+                int n = Random.Range(3, 6);
+                for (int i = 0; i < n; i++)
+                {
+                    var hp = f + new Vector3(Random.Range(-0.42f, 0.42f), 0.857f, Random.Range(-0.24f, 0.24f));
+                    var hand = new GameObject("Odd_Hand");
+                    hand.transform.SetParent(root, false);
+                    hand.transform.position = hp;
+                    hand.transform.rotation = Quaternion.Euler(0, Random.Range(-40f, 40f) + (i % 2 == 0 ? 0f : 180f), 0);
+                    hand.transform.localScale = Vector3.one * Random.Range(0.9f, 1.1f);
+                    hand.AddComponent<MeshFilter>().sharedMesh = HandMesh();
+                    var hr = hand.AddComponent<MeshRenderer>();
+                    hr.sharedMaterial = itemMaterial;
+                    var block = new MaterialPropertyBlock();
+                    block.SetColor("_Color", new Color(0.92f, 0.95f, 0.97f));
+                    block.SetColor("_BaseColor", new Color(0.92f, 0.95f, 0.97f));
+                    hr.SetPropertyBlock(block);
+                    hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                Target(kind, a, root, f + new Vector3(0, 0.85f, 0), new Vector3(1.25f, 0.35f, 0.85f), "아이스크림 냉동고");
+                where[kind] = "아이스크림 냉동고 유리 뚜껑 안쪽";
+                return true;
+            }
+            case "parcel_moved":   // 보관 자리에 쌓아 둔 택배 상자 하나가 통로 한가운데 나와 있다
+            {
+                Transform box = null;
+                for (int i = parcels.Count - 1; i >= 0; i--) if (parcels[i] != null && parcels[i].gameObject.activeSelf) { box = parcels[i]; break; }
+                var p = parcelAislePos;
+                Transform moved;
+                if (box != null)
+                {
+                    moved = Instantiate(box.gameObject, root).transform;
+                    var hidden = box.gameObject;
+                    hidden.SetActive(false);
+                    a.undo = () => { if (hidden != null) hidden.SetActive(true); };
+                }
+                else moved = ParcelBox(root, Vector3.zero, new Vector3(0.42f, 0.28f, 0.32f), 0f, 3);
+                moved.position = p;
+                moved.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+                Target(kind, a, root, p + new Vector3(0, 0.2f, 0), new Vector3(0.75f, 0.5f, 0.75f), "택배 상자");
+                where[kind] = Area(p) + " 통로 한가운데";
                 return true;
             }
             case "mop_prints":   // 방금 닦은 출입문 앞 바닥에 젖은 맨발 자국이 다시 찍혀 있다
@@ -274,4 +397,251 @@ public partial class StoreWorld
 
     // 잡무의 이상 변형을 지금 켠다 (일을 마친 뒤에 나타난다)
     public void ActivateOdd(string kind) { Activate(kind); }
+
+    // 등을 돌린 사이에 생기는 이상 변형: 그 자리가 지금 화면에 보이는지 (보이면 GameController 가 미룬다)
+    public bool OddSpotInView(string kind)
+    {
+        var spots = new List<Vector3>();
+        switch (kind)
+        {
+            case "recycle_shoes": spots.Add(RecycleAt + new Vector3(0.55f, 0.1f, 0.62f)); break;
+            case "freezer_hands": spots.Add(StoreLayout.Freezer + new Vector3(0, 0.86f, 0)); break;
+            case "parcel_moved":
+                spots.Add(parcelAislePos + new Vector3(0, 0.25f, 0));
+                if (parcelRoot != null) spots.Add(parcelRoot.position + new Vector3(0, 0.3f, 0));
+                break;
+            default: return false;
+        }
+        var cam = Camera.main;
+        if (cam == null) return false;
+        foreach (var p in spots)
+        {
+            var v = cam.WorldToViewportPoint(p);
+            if (v.z > 0f && v.z < 14f && v.x > -0.1f && v.x < 1.1f && v.y > -0.1f && v.y < 1.1f) return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------ 잡무 소품 (모서리가 둥글고 조금씩 비뚤다)
+
+    Transform Prop(string name, Vector3 pos, float yaw)
+    {
+        var t = new GameObject(name).transform;
+        t.position = pos;
+        t.rotation = Quaternion.Euler(0, yaw, 0);
+        choreObjects.Add(t.gameObject);
+        return t;
+    }
+
+    static readonly Dictionary<string, Mesh> roundParts = new Dictionary<string, Mesh>();
+
+    // 둥근 상자 하나 (같은 크기는 메시를 같이 쓴다)
+    GameObject RoundPart(Transform parent, Vector3 local, Vector3 size, float r, Quaternion rot, Color color)
+    {
+        string key = size.x.ToString("F3") + "," + size.y.ToString("F3") + "," + size.z.ToString("F3") + "," + r.ToString("F3");
+        Mesh m;
+        if (!roundParts.TryGetValue(key, out m) || m == null)
+        {
+            var b = new RoundMesh.Builder();
+            RoundMesh.Box(b, Vector3.zero, size, r, 3, null, f => 0, (f, p) => new Vector2(p.x + p.z, p.y));
+            roundParts[key] = m = b.ToMesh("RoundPart");
+        }
+        var go = new GameObject("RoundPart");
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = local;
+        go.transform.localRotation = rot;
+        go.AddComponent<MeshFilter>().sharedMesh = m;
+        var rend = go.AddComponent<MeshRenderer>();
+        rend.sharedMaterial = itemMaterial;
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_Color", itemMaterial.color * color);
+        block.SetColor("_BaseColor", itemMaterial.color * color);
+        rend.SetPropertyBlock(block);
+        return go;
+    }
+
+    // 바닥에 고인 물: 가장자리가 고르지 않은 납작한 얼룩 하나와 곁에 작은 물방울 몇. 반지름 rx·rz, 매번 모양이 다르다.
+    GameObject Puddle(Transform parent, Vector3 local, float rx, float rz, Color color)
+    {
+        var b = new RoundMesh.Builder();
+        System.Action<Vector2, Vector2> blob = (c, r) =>
+        {
+            const int n = 28;
+            float p1 = Random.value * 6.28f, p2 = Random.value * 6.28f, p3 = Random.value * 6.28f;
+            int ci = b.Add(new Vector3(c.x, 0, c.y), Vector3.up, Vector2.zero, 0f);
+            var rim = new int[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i * Mathf.PI * 2f / n;
+                float k = 1f + 0.16f * Mathf.Sin(2f * t + p1) + 0.09f * Mathf.Sin(3f * t + p2) + 0.05f * Mathf.Sin(5f * t + p3);
+                rim[i] = b.Add(new Vector3(c.x + Mathf.Cos(t) * r.x * k, 0, c.y + Mathf.Sin(t) * r.y * k), Vector3.up, Vector2.zero, 0f);
+            }
+            for (int i = 0; i < n; i++) b.Tri(0, ci, rim[(i + 1) % n], rim[i]);
+        };
+        blob(Vector2.zero, new Vector2(rx, rz));
+        int drops = Random.Range(2, 4);
+        for (int i = 0; i < drops; i++)
+        {
+            float t = Random.Range(0f, Mathf.PI * 2f), d = Random.Range(1.15f, 1.45f), s = Random.Range(0.025f, 0.05f);
+            blob(new Vector2(Mathf.Cos(t) * rx * d, Mathf.Sin(t) * rz * d), new Vector2(s, s * Random.Range(0.7f, 1.2f)));
+        }
+        var go = new GameObject("Puddle");
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = local;
+        go.transform.localRotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+        go.AddComponent<MeshFilter>().sharedMesh = b.ToMesh("Puddle");
+        var rend = go.AddComponent<MeshRenderer>();
+        rend.sharedMaterial = itemMaterial;
+        rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_Color", color);
+        block.SetColor("_BaseColor", color);
+        block.SetFloat("_Smoothness", 0.88f);   // 젖은 바닥: 천장 불이 비친다 (바닥 0.62보다 매끈)
+        rend.SetPropertyBlock(block);
+        return go;
+    }
+
+    static Color Cardboard(int k)
+    {
+        float t = (k * 37 % 10) / 10f;
+        return new Color(0.56f + 0.08f * t, 0.43f + 0.05f * t, 0.29f + 0.03f * t);
+    }
+
+    // 택배 상자 하나: 골판지, 테이프, 송장, (확인하면 켜지는) 노란 딱지. 원점은 바닥 가운데.
+    Transform ParcelBox(Transform parent, Vector3 local, Vector3 size, float yaw, int k)
+    {
+        var t = new GameObject("Parcel").transform;
+        t.SetParent(parent, false);
+        t.localPosition = local;
+        t.localRotation = Quaternion.Euler(0, yaw, 0);
+        RoundPart(t, new Vector3(0, size.y / 2f, 0), size, 0.012f, Quaternion.identity, Cardboard(k));
+        RoundPart(t, new Vector3(0, size.y + 0.001f, 0), new Vector3(size.x + 0.004f, 0.003f, 0.05f), 0.001f, Quaternion.identity, new Color(0.72f, 0.6f, 0.42f));   // 테이프
+        RoundPart(t, new Vector3(-size.x * 0.2f, size.y + 0.003f, size.z * 0.22f), new Vector3(0.14f, 0.002f, 0.09f), 0.001f, Quaternion.Euler(0, 4f, 0), new Color(0.9f, 0.9f, 0.88f));   // 송장
+        var check = RoundPart(t, new Vector3(size.x * 0.25f, size.y + 0.004f, -size.z * 0.2f), new Vector3(0.06f, 0.003f, 0.05f), 0.001f, Quaternion.identity, new Color(0.95f, 0.78f, 0.12f));
+        check.name = "Check";
+        check.SetActive(false);
+        parcels.Add(t);
+        return t;
+    }
+
+    Transform ParcelPile(Vector3 at, float yaw)
+    {
+        var root = Prop("Chore_Parcels", at, yaw);
+        ParcelBox(root, new Vector3(0, 0, 0), new Vector3(0.5f, 0.32f, 0.38f), 3f, 1);
+        ParcelBox(root, new Vector3(0.02f, 0.32f, 0.01f), new Vector3(0.4f, 0.26f, 0.32f), -7f, 2);
+        ParcelBox(root, new Vector3(0.05f, 0.58f, -0.02f), new Vector3(0.28f, 0.16f, 0.22f), 14f, 3);
+        ParcelBox(root, new Vector3(0.02f, 0, 0.42f), new Vector3(0.36f, 0.22f, 0.3f), -4f, 4);
+        return root;
+    }
+
+    // 계산대 뒤 바닥: 뜯은 골판지 상자 안에 담배 보루
+    Transform CigCarton()
+    {
+        var t = Prop("Chore_CigBox", new Vector3(0.75f, 0, -1.5f), 8f);
+        RoundPart(t, new Vector3(0, 0.15f, 0), new Vector3(0.48f, 0.3f, 0.34f), 0.012f, Quaternion.identity, Cardboard(5));
+        for (int k = 0; k < 3; k++)
+            RoundPart(t, new Vector3(-0.13f + k * 0.13f, 0.31f, 0), new Vector3(0.11f, 0.06f, 0.27f), 0.006f, Quaternion.Euler(0, 0, k * 3f - 3f),
+                      k == 1 ? new Color(0.85f, 0.85f, 0.82f) : new Color(0.25f, 0.32f, 0.55f));
+        foreach (float sx in new[] { -1f, 1f })   // 벌어진 뚜껑 날개
+            RoundPart(t, new Vector3(sx * 0.3f, 0.29f, 0), new Vector3(0.14f, 0.006f, 0.33f), 0.002f, Quaternion.Euler(0, 0, sx * -35f), Cardboard(6));
+        return t;
+    }
+
+    // 신문 묶음: 새 신문(노란 끈) / 빼 둔 지난 신문(누렇고 노끈으로 묶음)
+    Transform NewsBundle(Vector3 at, bool old)
+    {
+        var t = Prop(old ? "Chore_OldNews" : "Chore_NewNews", at, old ? -12f : 6f);
+        var paper = old ? new Color(0.78f, 0.74f, 0.62f) : new Color(0.86f, 0.86f, 0.84f);
+        for (int k = 0; k < 4; k++)
+            RoundPart(t, new Vector3(Random.Range(-0.01f, 0.01f), 0.025f + k * 0.045f, Random.Range(-0.01f, 0.01f)), new Vector3(0.38f, 0.045f, 0.28f), 0.008f, Quaternion.Euler(0, Random.Range(-3f, 3f), 0), paper * (0.95f + 0.05f * k));
+        var band = old ? new Color(0.55f, 0.45f, 0.3f) : new Color(0.95f, 0.78f, 0.1f);
+        foreach (float z in new[] { -0.07f, 0.07f })
+            RoundPart(t, new Vector3(0, 0.1f, z), new Vector3(0.39f, 0.2f, 0.012f), 0.004f, Quaternion.identity, band);
+        return t;
+    }
+
+    // 분리수거 자루 셋 (캔·페트·종이). 아직이면 낮고 앞에 캔·병이 흩어져 있고, 하고 나면 불룩하게 묶였다.
+    Transform RecycleSacks(bool tied)
+    {
+        var t = Prop("Chore_Recycle", RecycleAt, 0f);
+        Color[] cols = { new Color(0.36f, 0.5f, 0.72f), new Color(0.78f, 0.8f, 0.82f), new Color(0.56f, 0.43f, 0.29f) };
+        for (int k = 0; k < 3; k++)
+        {
+            float h = tied ? 0.6f : 0.42f;
+            var z = (k - 1) * 0.44f;
+            if (k == 2) RoundPart(t, new Vector3(0, h / 2f, z), new Vector3(0.4f, h, 0.36f), 0.02f, Quaternion.Euler(0, 5f, 0), cols[k]);   // 종이: 골판지 상자
+            else RoundPart(t, new Vector3(0, h / 2f, z), new Vector3(0.42f, h, 0.4f), 0.17f, Quaternion.Euler(0, k * 20f, tied ? 3f : -4f), cols[k]);
+            if (tied && k < 2) RoundPart(t, new Vector3(0, h + 0.04f, z), new Vector3(0.1f, 0.1f, 0.08f), 0.04f, Quaternion.Euler(0, 0, 15f), cols[k]);
+        }
+        if (!tied)
+        {
+            string[] loose = { "cn_be1", "cn_cof", "pt_wat", "cn_gra", "pt_col" };
+            for (int k = 0; k < loose.Length; k++)
+                Good(t, loose[k], new Vector3(0.38f + (k % 2) * 0.12f, 0.03f, -0.45f + k * 0.22f), Quaternion.Euler(90f, k * 47f, 0));
+        }
+        return t;
+    }
+
+    // 젖은 운동화 한 짝 (원점은 바닥, 앞이 +z)
+    void Shoe(Transform parent, Vector3 local)
+    {
+        var t = new GameObject("Shoe").transform;
+        t.SetParent(parent, false);
+        t.localPosition = local;
+        RoundPart(t, new Vector3(0, 0.017f, 0), new Vector3(0.1f, 0.034f, 0.27f), 0.014f, Quaternion.identity, new Color(0.62f, 0.6f, 0.56f));
+        RoundPart(t, new Vector3(0, 0.07f, -0.03f), new Vector3(0.092f, 0.08f, 0.2f), 0.036f, Quaternion.identity, new Color(0.1f, 0.11f, 0.13f));
+        RoundPart(t, new Vector3(0, 0.05f, 0.085f), new Vector3(0.086f, 0.05f, 0.09f), 0.03f, Quaternion.identity, new Color(0.12f, 0.13f, 0.15f));
+        RoundPart(t, new Vector3(0, 0.1f, -0.09f), new Vector3(0.07f, 0.03f, 0.05f), 0.012f, Quaternion.identity, new Color(0.03f, 0.03f, 0.035f));   // 발 넣는 구멍
+    }
+
+    // 손바닥 자국 (위를 보는 평면): 손바닥 타원 + 손가락 넷 + 엄지
+    static Mesh handMesh;
+    static Mesh HandMesh()
+    {
+        if (handMesh != null) return handMesh;
+        var b = new RoundMesh.Builder();
+        System.Action<Vector2, Vector2, float> blob = (c, r, ang) =>
+        {
+            const int n = 18;
+            int ci = b.Add(new Vector3(c.x, 0, c.y), Vector3.up, Vector2.zero, 0f);
+            var rim = new int[n];
+            float cs = Mathf.Cos(ang), sn = Mathf.Sin(ang);
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * Mathf.PI * 2f / n;
+                var p = new Vector2(Mathf.Cos(a) * r.x, Mathf.Sin(a) * r.y);
+                p = new Vector2(p.x * cs - p.y * sn, p.x * sn + p.y * cs) + c;
+                rim[i] = b.Add(new Vector3(p.x, 0, p.y), Vector3.up, Vector2.zero, 0f);
+            }
+            for (int i = 0; i < n; i++) b.Tri(0, ci, rim[i], rim[(i + 1) % n]);
+        };
+        blob(new Vector2(0, 0), new Vector2(0.043f, 0.05f), 0f);
+        float[] xs = { -0.03f, -0.01f, 0.012f, 0.032f }, lens = { 0.032f, 0.04f, 0.038f, 0.03f }, angs = { 0.12f, 0.03f, -0.04f, -0.14f };
+        for (int k = 0; k < 4; k++) blob(new Vector2(xs[k] + Mathf.Sin(-angs[k]) * lens[k], 0.05f + lens[k]), new Vector2(0.0085f, lens[k]), angs[k]);
+        blob(new Vector2(-0.052f, 0.006f), new Vector2(0.01f, 0.03f), 0.75f);
+        handMesh = b.ToMesh("HandPrint");
+        return handMesh;
+    }
+
+    // 냉동고 유리 뚜껑을 미는 소리 (드르륵)
+    static AudioClip freezerSlide;
+    static AudioClip FreezerSlideClip()
+    {
+        if (freezerSlide != null) return freezerSlide;
+        const int rate = 44100;
+        int n = (int)(rate * 0.7f);
+        var d = new float[n];
+        var rng = new System.Random(23);
+        float lp = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)n;
+            lp += ((float)(rng.NextDouble() * 2 - 1) - lp) * 0.25f;
+            float rattle = 0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * 38f * i / rate) * Mathf.Sin(2f * Mathf.PI * 7f * i / rate);
+            d[i] = lp * rattle * Mathf.Clamp01(t * 12f) * Mathf.Clamp01((1f - t) * 6f) * 0.8f;
+        }
+        freezerSlide = AudioClip.Create("freezer_slide", n, 1, rate, false);
+        freezerSlide.SetData(d, 0);
+        return freezerSlide;
+    }
 }

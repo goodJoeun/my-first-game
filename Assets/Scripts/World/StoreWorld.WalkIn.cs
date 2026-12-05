@@ -50,6 +50,91 @@ public partial class StoreWorld
         }
     }
 
+    // ------------------------------------------------------------ 들여다보는 사람 (잡무 이상 변형 walkin_watcher)
+    // 처음엔 빈 칸 너머 매장 쪽에서 냉장고를 들여다본다(0). 한 번 보고 나서 눈을 떼면, 워크인 안에 있는 동안
+    // 계산대 앞 손님 자리로 옮겨 서서 워크인 쪽을 본다(1). 거기서도 보고 눈을 떼면 워크인 문 바로 앞에 와 있다(2).
+    // 옮기는 것은 지금 자리도 새 자리도 화면에 보이지 않을 때뿐이다. 판정 영역이 같이 옮겨 가고, 어디서든 신고하면 사라진다.
+    Transform wwFigure;
+    BoxCollider wwTarget;
+    string wwKind;
+    int wwStage;
+    float wwSince, wwSeenFor, wwUnseenFor;
+
+    public int WalkInWatcherStage { get { return wwFigure != null ? wwStage : -1; } }
+
+    void BeginWalkInWatcher(Transform fig, BoxCollider box, string kind)
+    {
+        wwFigure = fig;
+        wwTarget = box;
+        wwKind = kind;
+        wwStage = 0;
+        wwSince = Time.time;
+        wwSeenFor = wwUnseenFor = 0f;
+    }
+
+    static Vector3 WatcherCounterSpot { get { return StoreLayout.CounterSpot + new Vector3(0.12f, 0, 0.06f); } }
+    static Vector3 WatcherDoorSpot { get { return new Vector3(StoreLayout.HalfWidth - 0.72f, 0, (StoreLayout.WalkInDoorZ0 + StoreLayout.WalkInDoorZ1) / 2f); } }
+
+    // UpdatePatrol 에서
+    void UpdateWalkInWatcher(Vector3 player)
+    {
+        if (wwFigure == null) return;
+        bool seen = SeenThroughFridge(wwFigure.position);
+        if (seen) { wwSeenFor += Time.deltaTime; wwUnseenFor = 0f; }
+        else wwUnseenFor += Time.deltaTime;
+        bool looked = wwSeenFor >= 0.8f || (wwStage == 0 && Time.time - wwSince > 15f);
+        if (!looked || wwUnseenFor < 0.4f || !StoreLayout.InWalkIn(player)) return;
+        if (wwStage == 0 && !SeenThroughFridge(WatcherCounterSpot))
+        {
+            var to = player - WatcherCounterSpot;
+            MoveWalkInWatcher(1, WatcherCounterSpot, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, "계산대 앞 손님 자리");
+        }
+        else if (wwStage == 1 && !SeenThroughFridge(WatcherDoorSpot))
+            MoveWalkInWatcher(2, WatcherDoorSpot, 90f, "워크인 냉장고 문 바로 앞");
+    }
+
+    void MoveWalkInWatcher(int stage, Vector3 at, float yaw, string place)
+    {
+        wwStage = stage;
+        wwSeenFor = wwUnseenFor = 0f;
+        wwFigure.position = at;
+        wwFigure.rotation = Quaternion.Euler(0, yaw + Random.Range(-5f, 5f), 0);
+        if (wwTarget != null)
+        {
+            wwTarget.transform.position = at + Vector3.up * 0.95f;
+            wwTarget.size = new Vector3(0.8f, 1.9f, 0.8f);
+            targetInfo[wwTarget] = new KeyValuePair<string, string>(wwKind, "사람");
+        }
+        where[wwKind] = place;
+    }
+
+    // 사람 하나가 지금 화면에 보이는지. 냉장고 유리·뒤 막은 투명하게 본다 (워크인 안에서 칸 너머로 보이므로).
+    bool SeenThroughFridge(Vector3 pos)
+    {
+        var cam = Camera.main;
+        if (cam == null) return false;
+        var from = cam.transform.position;
+        for (int i = 0; i < 2; i++)
+        {
+            var p = pos + Vector3.up * (i == 0 ? 1.55f : 1.0f);
+            var v = cam.WorldToViewportPoint(p);
+            if (v.z <= 0.1f || v.x < -0.03f || v.x > 1.03f || v.y < -0.05f || v.y > 1.05f) continue;
+            var dir = p - from;
+            float len = dir.magnitude;
+            bool blocked = false;
+            foreach (var h in Physics.RaycastAll(from, dir / len, len - 0.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (h.collider == walker) continue;
+                string n = h.collider.name;
+                if (n.StartsWith("Fridge") || (h.collider.transform.parent != null && h.collider.transform.parent.name.StartsWith("Fridge"))) continue;
+                blocked = true;
+                break;
+            }
+            if (!blocked) return true;
+        }
+        return false;
+    }
+
     // 매장 쪽 출입문 차임 (워크인 안에서 듣는다: 멀고 작게)
     public void DoorChimeFar()
     {

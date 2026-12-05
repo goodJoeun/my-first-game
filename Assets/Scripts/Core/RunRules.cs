@@ -59,9 +59,16 @@ public static class RunRules
     public const int WasteEatPay = 500;          // 폐기 삼각김밥으로 저녁을 때웠다 (식비)
     public const int WasteOddRisk = 1;           // 유통기한이 10년 전인 것을 먹었다
     // 잡무의 이상 변형 중 순찰 신고로 찾는 것 (StoreWorld.Chores 에 연출이 있는 것). 놓치면 순찰 이상현상과 같이 위험도.
-    public static readonly string[] ChoreOddKinds = { "waste_back", "mop_prints", "walkin_watcher" };
+    public static readonly string[] ChoreOddKinds = { "waste_back", "mop_prints", "walkin_watcher", "recycle_shoes", "freezer_hands", "parcel_moved" };
     // 같은 날 함께 나오면 헷갈리는 짝 (잡무 이상 변형, 순찰 이상현상): 그 날은 그 이상 변형을 고르지 않는다
-    public static readonly string[][] ChoreOddClash = { new[] { "mop_prints", "wet_footprints" }, new[] { "walkin_watcher", "standing_figure" } };
+    public static readonly string[][] ChoreOddClash =
+    {
+        new[] { "mop_prints", "wet_footprints" }, new[] { "walkin_watcher", "standing_figure" }, new[] { "freezer_hands", "handprints" },
+        new[] { "recycle_shoes", "wet_footprints" }, new[] { "parcel_moved", "counter_object" },
+    };
+    // 회차 배치의 잡무 한 줄: "잡무[:이상 변형][|단계,단계]" (단계를 고르는 잡무만 | 뒤가 있다). 예: "clean:prints|mop,tray"
+    public static string ChoreHead(string entry) { int i = entry.IndexOf('|'); return i < 0 ? entry : entry.Substring(0, i); }
+    public static string[] ChoreStepIds(string entry) { int i = entry.IndexOf('|'); return i < 0 ? null : entry.Substring(i + 1).Split(','); }
     // 워크인 냉장고: 안에서 출입문 차임이 울리면 이 시간 안에 계산대로 돌아가야 한다 (늦으면 위험도)
     public const float WalkInChimeSec = 20f;
     public const int WalkInChimeRisk = 1;
@@ -78,6 +85,37 @@ public static class RunRules
     public const string StalkerKind = "stalker";
     // 위험도에 따라 매장이 변한다 (StoreWorld.Watchers.cs): 창밖에 선 새카만 사람 수. 형광등은 건드리지 않는다.
     public static int RiskWatchers(int risk) { return risk >= 9 ? 4 : risk >= 7 ? 3 : risk >= 5 ? 2 : risk >= 3 ? 1 : 0; }
+    // 창밖 사람은 한자리에 오래 있지 않는다: 이만큼 보다가 떠나고(보이지 않을 때), 잠시 뒤 다른 자리로 다시 온다 (StoreWorld.Watchers.cs)
+    public const float WatcherStayMin = 25f, WatcherStayMax = 70f, WatcherAwayMin = 8f, WatcherAwayMax = 22f;
+
+    // 가끔 놀라는 일 (GameController.Scares.cs, StoreWorld.Scares.cs). 이상현상이 아니라 신고할 것도, 급여·위험도도 없다.
+    // 소리와 잠깐의 움직임뿐이고 달라진 채로 남는 것은 없다(구르던 캔도 멈춘 뒤 안 보는 사이 없어진다. 충돌체가 없어 신고하면 "너무 멀다").
+    // 순찰(매장·바깥) 한 번에 평균 ScarePerPatrol[day] 번, 날이 갈수록 조금씩 는다. 첫 ScareFirstSec 초는 비우고 ScareGapSec 초 넘게 띄운다.
+    // 호출벨·워크인 차임이 울리는 동안, 등 뒤의 형체가 있는 동안은 미룬다.
+    // 계산대: 손님이 판단을 받고 나가는 동안(Reaction)에만, 하루 많아야 한 번 CounterScareChance[day]% (판단 단서와 겹치지 않게).
+    public static readonly float[] ScarePerPatrol = { 0f, 0f, 0.35f, 0.6f, 1.2f, 1.45f, 1.8f, 2.3f };
+    public static readonly int[] CounterScareChance = { 0, 0, 0, 30, 45, 60, 75, 85 };
+    public const float ScareFirstSec = 10f, ScareGapSec = 25f;
+    // 종류와 나오는 날 (매장 / 바깥 / 계산대). 잡무 중에만 나는 것(breath)은 잡무를 하는 동안만.
+    public static readonly string[] ScareInside = { "can_fall:2", "ceiling:2", "storage_knock:3", "freezer:3", "curtain:3", "breath:4", "music_dip:5" };
+    public static readonly string[] ScareOutside = { "out_can:2", "out_car:2", "out_trash:3", "out_steps:4", "out_glass:5" };
+    public static readonly string[] ScareCounter = { "ceiling:3", "storage_knock:3", "can_fall:4", "freezer:4", "music_dip:5" };
+    public static int ScareCount(int day, double roll)
+    {
+        float e = ScarePerPatrol[System.Math.Max(0, System.Math.Min(day, ScarePerPatrol.Length - 1))];
+        int n = (int)System.Math.Floor(e);
+        return n + (roll < e - n ? 1 : 0);
+    }
+    public static List<string> ScareKinds(string[] table, int day)
+    {
+        var list = new List<string>();
+        foreach (var k in table)
+        {
+            int c = k.IndexOf(':');
+            if (int.Parse(k.Substring(c + 1)) <= day) list.Add(k.Substring(0, c));
+        }
+        return list;
+    }
 
     // 그날 매장 순찰의 위협: "stalker" / "bell" / "". 회차 시드와 날로 정해서 그 날을 다시 해도 같다.
     // 사람이 서 있는 이상현상('통로에 선 사람', 워크인 '들여다보는 사람')이 있는 날은 형체를, 워크인 차임이 있는 날은 호출벨을 고르지 않는다.
@@ -90,8 +128,8 @@ public static class RunRules
         if (chores != null)
             foreach (var c in chores)
             {
-                if (c == "walkin:watcher") watcher = true;
-                if (c == "walkin:chime") chime = true;
+                if (ChoreHead(c) == "walkin:watcher") watcher = true;
+                if (ChoreHead(c) == "walkin:chime") chime = true;
             }
         if (day >= StalkerFromDay && a < StalkerChance && !person && !watcher) return "stalker";
         if (day >= BellFromDay && b < BellChance && !chime) return "bell";

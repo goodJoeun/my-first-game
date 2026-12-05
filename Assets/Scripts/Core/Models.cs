@@ -83,6 +83,8 @@ public class ChoreData
     public int from_day;
     public string where;        // patrol: 매장 순찰 중
     public int skip_pay;        // 순찰을 끝낼 때 다 못 했으면
+    public int pick;            // 날마다 steps 중 이만큼만 고른다 (0 이면 모두). 같은 잡무라도 날마다 하는 일이 다르다
+    public bool ordered;        // 단계를 순서대로만 할 수 있다 (폐기: 빼야 등록, 택배: 확인해야 옮김)
     public ChoreStep[] steps;
     public ChoreOdd[] odds;
 }
@@ -95,6 +97,7 @@ public class ChoreStep
     public string verb;         // 겨눴을 때 보이는 동작 (F: …)
     public float sec;
     public string busy;         // 하는 동안 보이는 글
+    public int from_day;        // 이 날부터 고를 수 있다 (0 이면 잡무와 같이)
 }
 
 [Serializable]
@@ -105,6 +108,7 @@ public class ChoreOdd
     public string kind;         // 순찰 신고로 찾는 이상 변형 (StoreWorld.Activate). 비어 있으면 다른 방식 (폐기의 유통기한)
     public string label;        // 신고했을 때 보이는 이름
     public string text;         // 놓쳤을 때 정산 문구
+    public string[] needs;      // 이 변형이 나오려면 그날 골라야 하는 단계 (pick 이 있는 잡무)
 }
 
 // 시재 점검·교대 (Data/chores/handover.json, PLAN_NEXT 4단계, 수칙 R15). 출근하면 금고 지폐를 권종마다 세어 인수인계 메모와 맞춘다.

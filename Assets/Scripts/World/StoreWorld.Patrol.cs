@@ -132,6 +132,7 @@ public partial class StoreWorld
         var missed = new List<string>(anomalies.Keys);
         foreach (var k in missed) Deactivate(k);
         EndChores();
+        EndScares();
         patrolling = false;
         aimLabel = null;
         if (outsideMode) ExitOutside();
@@ -260,6 +261,7 @@ public partial class StoreWorld
             walked = 0;
             playerStep ^= 1;
             PlayFoot("casual", t.position, run ? 0.6f : 0.42f);   // 점원의 운동화
+            if (outsideMode) ScarePlayerStep(t.position);         // 따라오는 발소리 (StoreWorld.Scares.cs)
         }
         if (outsideMode) UpdateOutside();
         // CCTV 속 점원도 나를 따라 걷고 뛴다.
@@ -272,7 +274,9 @@ public partial class StoreWorld
         aimLabel = Aim().label;
         UpdateChoreAim();   // 잡무 자리 (StoreWorld.Chores.cs)
         UpdateWalkIn(t.position);   // 비닐 커튼 (StoreWorld.WalkIn.cs)
+        UpdateWalkInWatcher(t.position);   // 들여다보는 사람이 안 보는 사이 옮긴다 (StoreWorld.WalkIn.cs)
         UpdateStalker();            // 등 뒤의 형체 (StoreWorld.Stalker.cs)
+        UpdateScares(t.position);   // 가끔 놀라는 일 (StoreWorld.Scares.cs)
     }
 
     // ------------------------------------------------------------ 이상현상
@@ -628,7 +632,7 @@ public partial class StoreWorld
         return go.transform;
     }
 
-    void Figure(Transform parent, Vector3 pos, float yaw, Color clothes, int layer)
+    Transform Figure(Transform parent, Vector3 pos, float yaw, Color clothes, int layer)
     {
         var f = new GameObject("Figure").transform;
         f.SetParent(parent, false);
@@ -661,5 +665,6 @@ public partial class StoreWorld
             r.gameObject.layer = layer;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
         }
+        return f;
     }
 }

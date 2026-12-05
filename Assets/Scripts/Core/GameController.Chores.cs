@@ -13,17 +13,20 @@ public partial class GameController
     {
         public ChoreData data;
         public ChoreOdd odd;      // 오늘의 이상 변형 (없으면 null)
+        public ChoreStep[] steps; // 오늘 할 단계 (단계를 고르는 잡무는 그 중 몇 개, 데이터 순서)
         public bool[] done;
         public bool AllDone { get { foreach (var d in done) if (!d) return false; return true; } }
-        public string Key(int i) { return data.id + "." + data.steps[i].id; }
+        public string Key(int i) { return data.id + "." + steps[i].id; }
+        public bool Has(string step) { foreach (var s in steps) if (s.id == step) return true; return false; }
     }
 
     readonly List<ChoreRun> choresToday = new List<ChoreRun>();
     ChoreRun choreRun;           // 지금 하는 일
     int choreStep = -1;
     float choreFrom, choreSec;
-    float oddAt;                 // 이 때 이상 변형이 나타난다 (0 이면 없음)
-    string oddKind;
+    // 늦게 나타나는 이상 변형들 (잡무 둘이 다 이상 변형이면 둘 다 기다린다)
+    class PendingOdd { public string kind; public float at; public bool unseen; }   // unseen: 그 자리를 안 보고 있을 때만 나타난다
+    readonly List<PendingOdd> oddsPending = new List<PendingOdd>();
     bool eatOpen, eatOdd;        // 폐기 삼각김밥: 먹을지 고르는 중
     int dayChoreSkipped, dayChoreSkipPay, dayWastePay;
     // 워크인 냉장고의 차임 변형: 안에 들어가면 조금 뒤 매장 쪽 차임이 울리고, 그때부터 RunRules.WalkInChimeSec 안에 계산대로 돌아가야 한다
@@ -40,8 +43,7 @@ public partial class GameController
         choresToday.Clear();
         choreRun = null;
         choreStep = -1;
-        oddAt = 0f;
-        oddKind = null;
+        oddsPending.Clear();
         eatOpen = eatOdd = false;
         dayChoreSkipped = dayChoreSkipPay = dayWastePay = 0;
         chimeToday = chimeRung = chimeLate = false;
@@ -56,10 +58,15 @@ public partial class GameController
         if (list == null) return;
         foreach (var entry in list)
         {
-            var parts = entry.Split(':');
+            var parts = RunRules.ChoreHead(entry).Split(':');
             ChoreData c;
             if (!repo.Chores.TryGetValue(parts[0], out c) || c.steps == null || c.steps.Length == 0) continue;
-            var run = new ChoreRun { data = c, done = new bool[c.steps.Length] };
+            // 그날 할 단계 ("|mop,tray"). 없으면(예전 저장 파일·단계를 고르지 않는 잡무) 모든 단계
+            var ids = RunRules.ChoreStepIds(entry);
+            var steps = new List<ChoreStep>();
+            foreach (var st in c.steps) if (st != null && (ids == null || System.Array.IndexOf(ids, st.id) >= 0)) steps.Add(st);
+            if (steps.Count == 0) continue;
+            var run = new ChoreRun { data = c, steps = steps.ToArray(), done = new bool[steps.Count] };
             if (parts.Length > 1 && c.odds != null)
                 foreach (var o in c.odds) if (o.id == parts[1]) run.odd = o;
             choresToday.Add(run);
@@ -82,7 +89,7 @@ public partial class GameController
         var spots = new List<KeyValuePair<string, string>>();
         foreach (var run in choresToday)
             for (int i = 0; i < run.done.Length; i++)
-                if (!run.done[i]) spots.Add(new KeyValuePair<string, string>(run.Key(i), run.data.steps[i].verb));
+                if (!run.done[i]) spots.Add(new KeyValuePair<string, string>(run.Key(i), run.steps[i].verb));
         world.BeginChores(spots);
         if (choresToday.Count > 0)
             patrolMessage = "매장을 한 바퀴 돈다. 할 일은 왼쪽 위 목록대로 (F). 평소와 다른 것은 바라보고 신고하자.";
@@ -97,7 +104,15 @@ public partial class GameController
             if (Time.time - choreFrom >= choreSec) FinishChoreStep();
             return;
         }
-        if (oddAt > 0f && Time.time >= oddAt) { oddAt = 0f; ShowOdd(oddKind); }
+        for (int i = oddsPending.Count - 1; i >= 0; i--)
+        {
+            var o = oddsPending[i];
+            if (Time.time < o.at) continue;
+            // 보는 앞에서 생기지 않게: 그 자리가 화면에 보이면 조금씩 미룬다 (20초가 넘으면 그냥 생긴다)
+            if (o.unseen && world.OddSpotInView(o.kind) && Time.time < o.at + 20f) continue;
+            oddsPending.RemoveAt(i);
+            ShowOdd(o.kind);
+        }
         UpdateWalkInChime();
         if (!notesOpen && !eatOpen && Input.GetKeyDown(KeyCode.F)) TryChore();
     }
@@ -131,16 +146,16 @@ public partial class GameController
             for (int i = 0; i < run.done.Length; i++)
             {
                 if (run.done[i] || run.Key(i) != key) continue;
-                // 폐기는 순서대로: 빼야 등록한다
-                if (run.data.id == "waste" && i > 0 && !run.done[i - 1])
+                // 순서가 있는 잡무 (폐기: 빼야 등록한다, 택배: 송장을 확인해야 옮긴다)
+                if (run.data.ordered && i > 0 && !run.done[i - 1])
                 {
-                    patrolMessage = "먼저 도시락 냉장고에서 폐기할 것을 빼야 한다.";
+                    patrolMessage = "먼저 해야 한다: " + run.steps[i - 1].label + ".";
                     return;
                 }
                 choreRun = run;
                 choreStep = i;
                 choreFrom = Time.time;
-                choreSec = Mathf.Max(0.5f, run.data.steps[i].sec);
+                choreSec = Mathf.Max(0.5f, run.steps[i].sec);
                 world.ChoreWork(key);
                 return;
             }
@@ -158,7 +173,7 @@ public partial class GameController
         run.done[i] = true;
         string key = run.Key(i);
         world.ChoreDone(key);
-        patrolMessage = "했다: " + run.data.steps[i].label + "." + (run.AllDone ? " (" + run.data.label + " 끝)" : "");
+        patrolMessage = "했다: " + run.steps[i].label + "." + (run.AllDone ? " (" + run.data.label + " 끝)" : "");
         string odd = run.odd != null ? run.odd.kind : null;
         switch (key)
         {
@@ -168,14 +183,30 @@ public partial class GameController
                 eatOdd = run.odd != null && run.odd.id == "date";
                 break;
             case "clean.mop":
-                if (odd == "mop_prints") { oddKind = odd; oddAt = Time.time + 9f; }   // 등을 돌린 사이에
+                if (odd == "mop_prints") QueueOdd(odd, 9f, false);   // 등을 돌린 사이에
                 break;
             case "walkin.beer":
             case "walkin.milk":
                 // 한 칸을 채우고 나면 아직 빈 다른 칸 너머에 누가 와 있다
-                if (odd == "walkin_watcher" && !oddShown.Contains(odd)) { oddKind = odd; oddAt = Time.time + 2.5f; }
+                if (odd == "walkin_watcher" && !oddShown.Contains(odd)) QueueOdd(odd, 2.5f, false);
+                break;
+            // 등을 돌린 사이에 생긴다: 그 자리를 보고 있으면 눈을 뗄 때까지 미룬다 (UpdateChores)
+            case "trash.recycle":
+                if (odd == "recycle_shoes") QueueOdd(odd, 6f, true);
+                break;
+            case "restock.ice":
+                if (odd == "freezer_hands") QueueOdd(odd, 5f, true);
+                break;
+            case "parcel.stack":
+                if (odd == "parcel_moved") QueueOdd(odd, 7f, true);
                 break;
         }
+    }
+
+    void QueueOdd(string kind, float delay, bool unseen)
+    {
+        oddsPending.RemoveAll(o => o.kind == kind);
+        oddsPending.Add(new PendingOdd { kind = kind, at = Time.time + delay, unseen = unseen });
     }
 
     // 잡무의 이상 변형을 켠다: 순찰 이상현상과 같이 신고로 찾고, 놓치면 위험도
@@ -222,7 +253,7 @@ public partial class GameController
     {
         if (patrolOutside) return;
         choreRun = null;
-        oddAt = 0f;
+        oddsPending.Clear();
         if (chimeRung && !chimeLate) chimeLate = true;   // 제때 돌아왔다 (더 울리지 않는다)
         if (eatOpen) eatOpen = false;   // 고르지 않고 돌아가면 버린 것
         foreach (var run in choresToday)

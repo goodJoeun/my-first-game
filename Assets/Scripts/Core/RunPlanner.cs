@@ -135,7 +135,8 @@ public class RunPlanner
     // ------------------------------------------------------------ 잡무
 
     // 날마다 순찰 잡무를 고른다 (이상현상처럼 회차마다). 손님·이상현상 배치와 따로 섞어서 그 배치를 바꾸지 않는다.
-    // 고른 잡무마다 그 날 나올 수 있는 이상 변형을 ChoreOddChance 로 하나 켠다 ("waste:back").
+    // 어제 한 잡무는 되도록 빼고 고른다. 고른 잡무마다 그 날 나올 수 있는 이상 변형을 ChoreOddChance 로 하나 켜고 ("waste:back"),
+    // 단계를 고르는 잡무(pick)는 그날 할 단계도 고른다 ("clean:prints|mop,tray": 이상 변형이 필요로 하는 단계는 꼭 넣는다).
     // 예전 저장 파일(잡무가 없는 배치)은 GameController 가 회차 시드로 같은 함수를 부른다.
     // 날마다 물류 입고 하나를 고른다 (3일차부터, 손님 배치와 따로 섞는다). 첫날(3일차)은 평범한 입고만.
     // 4일차부터는 평범 45%, 송장에 없는 상자 30%, 사람이 아닌 기사 25% (그 날 쓸 수 있는 것 가운데).
@@ -164,18 +165,13 @@ public class RunPlanner
     {
         var list = new List<string>();
         if (src == null || src.chores == null) return list;
-        var r = new System.Random(unchecked(seed * 397 + day * 7919 + 131));
         var todayKinds = new HashSet<string>();
         if (anomalyIds != null && src.anomalies != null)
             foreach (var id in anomalyIds) { AnomalyData a; if (src.anomalies.TryGetValue(id, out a)) todayKinds.Add(a.kind); }
-        var ids = new List<string>(src.chores.Keys);
-        ids.Sort(System.StringComparer.Ordinal);
-        var cand = new List<ChoreData>();
-        foreach (var id in ids) { var c = src.chores[id]; if (c != null && c.from_day <= day && c.where == "patrol") cand.Add(c); }
-        for (int n = 0; n < RunRules.ChoresPerDay && cand.Count > 0; n++)
+        // 잡무 고르기와 그 안의 단계·이상 변형 고르기는 난수를 따로 쓴다: 어제 고른 잡무를 다시 셈할 때 그날 이상현상과 상관없이 같다
+        var r = new System.Random(unchecked(seed * 577 + day * 3011 + 59));
+        foreach (var c in PickChoreIds(src, seed, day))
         {
-            var c = cand[r.Next(cand.Count)];
-            cand.Remove(c);
             var odds = new List<ChoreOdd>();
             if (c.odds != null)
                 foreach (var o in c.odds)
@@ -183,13 +179,67 @@ public class RunPlanner
                     if (o == null || o.from_day > day) continue;
                     bool clash = false;
                     foreach (var pair in RunRules.ChoreOddClash) if (pair[0] == o.kind && todayKinds.Contains(pair[1])) clash = true;
+                    if (o.needs != null) foreach (var need in o.needs) if (!StepOpen(c, need, day)) clash = true;
                     if (!clash) odds.Add(o);
                 }
-            string entry = c.id;
-            if (odds.Count > 0 && r.NextDouble() < RunRules.ChoreOddChance) entry += ":" + odds[r.Next(odds.Count)].id;
+            ChoreOdd odd = null;
+            if (odds.Count > 0 && r.NextDouble() < RunRules.ChoreOddChance) odd = odds[r.Next(odds.Count)];
+            string entry = c.id + (odd != null ? ":" + odd.id : "");
+            var steps = PickSteps(c, day, odd, r);
+            if (steps != null) entry += "|" + string.Join(",", steps.ToArray());
             list.Add(entry);
         }
         return list;
+    }
+
+    // 그날 할 잡무 (RunRules.ChoresPerDay 개). 어제 한 잡무는 고를 것이 남아 있으면 빼서, 날마다 다른 일을 한다.
+    public static List<ChoreData> PickChoreIds(Source src, int seed, int day)
+    {
+        var picked = new List<ChoreData>();
+        if (src == null || src.chores == null || day < 1) return picked;
+        var ids = new List<string>(src.chores.Keys);
+        ids.Sort(System.StringComparer.Ordinal);
+        var cand = new List<ChoreData>();
+        foreach (var id in ids) { var c = src.chores[id]; if (c != null && c.from_day <= day && c.where == "patrol") cand.Add(c); }
+        var yesterday = new HashSet<string>();
+        if (day > 2) foreach (var c in PickChoreIds(src, seed, day - 1)) yesterday.Add(c.id);
+        var fresh = cand.FindAll(c => !yesterday.Contains(c.id));
+        var r = new System.Random(unchecked(seed * 397 + day * 7919 + 131));
+        for (int n = 0; n < RunRules.ChoresPerDay && cand.Count > 0; n++)
+        {
+            var from = fresh.Count > 0 ? fresh : cand;
+            var c = from[r.Next(from.Count)];
+            cand.Remove(c);
+            fresh.Remove(c);
+            picked.Add(c);
+        }
+        return picked;
+    }
+
+    static bool StepOpen(ChoreData c, string step, int day)
+    {
+        if (c.steps == null) return false;
+        foreach (var s in c.steps) if (s != null && s.id == step) return s.from_day <= day;
+        return false;
+    }
+
+    // 단계를 고르는 잡무(pick)면 그날 할 단계 id 들 (데이터 순서), 아니면 null (모든 단계). 이상 변형이 필요로 하는 단계는 꼭 넣는다.
+    static List<string> PickSteps(ChoreData c, int day, ChoreOdd odd, System.Random r)
+    {
+        if (c.pick <= 0 || c.steps == null) return null;
+        var open = new List<string>();
+        foreach (var s in c.steps) if (s != null && s.from_day <= day) open.Add(s.id);
+        if (c.pick >= open.Count) return null;
+        var chosen = new HashSet<string>();
+        if (odd != null && odd.needs != null) foreach (var need in odd.needs) if (open.Contains(need)) chosen.Add(need);
+        var rest = open.FindAll(id => !chosen.Contains(id));
+        while (chosen.Count < c.pick && rest.Count > 0)
+        {
+            var id = rest[r.Next(rest.Count)];
+            rest.Remove(id);
+            chosen.Add(id);
+        }
+        return open.FindAll(id => chosen.Contains(id));
     }
 
     // ------------------------------------------------------------ 한 번 시도

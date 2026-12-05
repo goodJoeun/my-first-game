@@ -75,6 +75,7 @@ public partial class StoreWorld
         var other = cur == musicA ? musicB : musicA;
         float target = mood != null ? musicLevel * duck * patrolLevel : 0f;
         cur.volume = Mathf.MoveTowards(cur.volume, target, Time.deltaTime / MusicFade);
+        cur.pitch = other.pitch = MusicBend;   // 가끔 늘어지며 낮아진다 (StoreWorld.Scares.cs)
         other.volume = Mathf.MoveTowards(other.volume, 0f, Time.deltaTime / MusicFade);
         if (other.volume <= 0f && other.isPlaying && other.clip != cur.clip) other.Stop();
     }
