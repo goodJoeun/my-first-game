@@ -11,7 +11,7 @@
   "condition": { "day": 1 },
   "tags": ["tutorial"],
   "appearance": { "face": "f_11", "outfit": "hoodie_02", "prop": "backpack_tag", "steps": "plain", "sex": "m", "age": 17, "fx": [] },
-  "look": ["후드티를 입었고, 후드 아래로 교복 바지가 보인다.", "백팩에 학교 이름표가 달려 있다."],
+  "look": ["후드티를 입었고, 후드 아래로 교복 바지가 보인다.", "후드티 주머니에서 학생증 목걸이 끈이 삐져나와 있다."],
   "items": [ { "id": "beer", "name": "캔맥주", "qty": 2, "restricted": true }, { "id": "snack", "name": "과자", "qty": 1 } ],
   "payment": "card",
   "dialogue": {
@@ -25,7 +25,7 @@
     "on_alarm": "(당황해서 뛰쳐나간다) 에? 왜요?!"
   },
   "clues": [
-    { "kind": "appearance", "target": "school_uniform", "rule": "R00", "visibility": 3, "text": "옷차림: 교복 바지와 학교 이름표." },
+    { "kind": "appearance", "target": "school_uniform", "rule": "R00", "visibility": 3, "text": "옷차림: 후드 아래 교복 바지, 주머니에 학생증 끈." },
     { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 그림자가 있다." }
   ],
   "choices": ["sell", "refuse", "alarm"],

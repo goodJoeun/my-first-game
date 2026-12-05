@@ -17,7 +17,7 @@
     "marks": ["mole_left_cheek"],
     "fx": []
   },
-  "look": ["양복 상의를 어깨에 걸쳤다. 혀가 꼬였다.", "계산대에 팔꿈치를 대고 기댄다."],
+  "look": ["양복 단추를 엇갈려 채웠다. 혀가 꼬였다.", "계산대에 팔꿈치를 대고 기댄다."],
   "items": [
     { "id": "soju", "name": "소주", "qty": 2, "restricted": true },
     { "id": "hangover", "name": "숙취해소제", "qty": 1 }

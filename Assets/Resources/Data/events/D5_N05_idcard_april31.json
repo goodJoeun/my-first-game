@@ -6,7 +6,7 @@
   "npc": "idcard",
   "condition": { "day": 5 },
   "appearance": { "face": "f_28", "outfit": "knit", "prop": "", "steps": "plain", "sex": "m", "age": 40, "fx": [] },
-  "look": ["말끔한 니트를 입은 청년.", "말투가 공손하다."],
+  "look": ["말끔한 니트를 입은 남성.", "말투가 공손하다."],
   "items": [
     { "id": "beer", "name": "캔맥주", "qty": 1, "restricted": true },
     { "id": "snack", "name": "과자", "qty": 1 }

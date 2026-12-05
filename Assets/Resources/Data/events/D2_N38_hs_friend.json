@@ -15,7 +15,7 @@
     "age": 17,
     "fx": []
   },
-  "look": ["롱패딩을 목까지 잠갔다. 친구 하나가 유리문 밖에서 휴대폰을 보며 기다린다.", "가방에 작은 배지가 달려 있다."],
+  "look": ["패딩 점퍼를 목까지 잠갔다. 친구 하나가 유리문 밖에서 휴대폰을 보며 기다린다.", "점퍼 지퍼 고리에 작은 배지가 달려 있다."],
   "items": [ { "id": "beer", "name": "캔맥주", "qty": 4, "restricted": true } ],
   "payment": "card",
   "no_id": true,
@@ -39,6 +39,6 @@
     "refuse": { "correct": true },
     "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
   },
-  "replay": { "focus": "id_none", "text": "신분증이 없었습니다(\"형한테 있다\"). 롱패딩 아래는 교복, 가방 배지는 고등학교 배지였습니다." },
+  "replay": { "focus": "id_none", "text": "신분증이 없었습니다(\"형한테 있다\"). 패딩 점퍼 아래는 교복, 지퍼 고리의 배지는 고등학교 배지였습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

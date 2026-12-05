@@ -14,7 +14,7 @@
     "age": 30,
     "fx": ["no_footprints"]
   },
-  "look": ["음식 봉투를 든 패딩 차림의 남성.", "평범하다."],
+  "look": ["음식 봉투를 든 야상 점퍼 차림의 남성.", "평범하다."],
   "items": [ { "id": "cola", "name": "콜라", "qty": 2 } ],
   "payment": "card",
   "dialogue": {

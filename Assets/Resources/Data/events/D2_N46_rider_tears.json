@@ -15,7 +15,7 @@
     "age": 28,
     "fx": []
   },
-  "look": ["배달 헬멧을 쓴 채 눈이 퉁퉁 부었다.", "우비가 젖어 있고 소매에 진흙이 묻었다."],
+  "look": ["검은 라이더 재킷 차림. 눈이 퉁퉁 부었다.", "재킷이 젖어 있고 소매에 진흙이 묻었다."],
   "items": [ { "id": "bananamilk", "name": "바나나우유", "qty": 1 }, { "id": "tissue", "name": "휴지", "qty": 1 } ],
   "payment": "card",
   "card": { "birth": "1998.01.23" },
@@ -27,7 +27,7 @@
     "idle_10s": "휴지 먼저 좀 써도 돼요?",
     "on_sell": "고마워요… 진짜로.",
     "on_refuse": "…오늘 진짜 왜 이러지.",
-    "on_alarm": "(헬멧을 끌어안고 운다) 저 배달기사예요…"
+    "on_alarm": "(주저앉아 운다) 저 배달기사예요…"
   },
   "clues": [
     { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },

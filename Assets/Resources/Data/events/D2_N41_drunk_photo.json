@@ -17,7 +17,7 @@
     "marks": ["mole_left_brow"],
     "fx": []
   },
-  "look": ["넥타이를 손목에 감은 정장 차림. 얼굴이 벌겋다.", "트로트를 흥얼거리며 비틀거린다."],
+  "look": ["넥타이가 비뚤어진 정장 차림. 얼굴이 벌겋다.", "트로트를 흥얼거리며 비틀거린다."],
   "items": [
     { "id": "soju", "name": "소주", "qty": 1, "restricted": true },
     { "id": "cupramen", "name": "컵라면", "qty": 1 }
