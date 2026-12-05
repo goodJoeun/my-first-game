@@ -156,7 +156,7 @@ public partial class GameController
                 choreStep = i;
                 choreFrom = Time.time;
                 choreSec = Mathf.Max(0.5f, run.steps[i].sec);
-                world.ChoreWork(key);
+                world.ChoreWork(key, choreSec);
                 return;
             }
     }

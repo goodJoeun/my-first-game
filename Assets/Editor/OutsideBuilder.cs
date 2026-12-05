@@ -96,23 +96,25 @@ public static class OutsideBuilder
         signFace.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         SceneBuilder.NewLight(root, "SignLight", LightType.Point, new Vector3(0, 3.0f, front + 1.2f), new Color(0.9f, 0.97f, 1f), 0.35f, 6f, LightShadows.None);
 
-        // 창문 (어두운 유리, 두 곳은 불이 켜져 있다)
+        // 창문 (어두운 유리, 두 곳은 불이 켜져 있다). 벽에서 튀어나온 창 둘레(인방·창대·옆틀) 안쪽에 유리가 들어가 깊이가 보인다 (PLAN_POLISH 4-4)
+        var trim = SceneBuilder.Mat("Window_Trim", new Color(0.52f, 0.51f, 0.48f), 0.25f);
         for (int i = 0; i < OutsideLayout.Windows.Length; i++)
         {
-            var n = OutsideLayout.WindowNormals[i];
-            var w = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            w.name = "Window_" + i;
-            Object.DestroyImmediate(w.GetComponent<Collider>());
-            w.transform.SetParent(root, false);
-            w.transform.SetPositionAndRotation(OutsideLayout.Windows[i] + n * 0.03f, Quaternion.LookRotation(-n));
-            w.transform.localScale = new Vector3(1.5f, 1.2f, 1f);
             bool lit = System.Array.IndexOf(OutsideLayout.LitWindows, i) >= 0;
-            w.GetComponent<Renderer>().sharedMaterial = lit ? windowLit : windowDark;
-            // 창틀
-            var frame = SceneBuilder.Box(root, "Window_Frame_" + i, OutsideLayout.Windows[i] + n * 0.015f,
-                Mathf.Abs(n.x) > 0.5f ? new Vector3(0.03f, 1.36f, 1.66f) : new Vector3(1.66f, 1.36f, 0.03f), metal);
-            frame.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Window(root, "Window_" + i, "Window_Frame_" + i, OutsideLayout.Windows[i], OutsideLayout.WindowNormals[i], lit ? windowLit : windowDark, metal, trim);
         }
+        // 건너편 건물의 다른 창: 대개 어둡고 몇은 불이 켜져 있다 (커튼·블라인드·텔레비전 빛). 이상현상 '창문의 얼굴' 은 쓰지 않는다 (Window_i 만).
+        var curtain = WindowPic("Window_Curtain", 0.9f);
+        var blind = WindowPic("Window_Blind", 0.75f);
+        var tv = WindowPic("Window_Tv", 1.1f);
+        var extras = new[]
+        {
+            new Vector3(-12f, 4.2f, ff), new Vector3(4f, 4.2f, ff), new Vector3(18f, 4.2f, ff),
+            new Vector3(-12f, 7f, ff), new Vector3(-2f, 7f, ff), new Vector3(3f, 7f, ff), new Vector3(13f, 7f, ff), new Vector3(18f, 7f, ff),
+        };
+        var extraMats = new[] { curtain, windowDark, windowDark, windowDark, blind, windowDark, tv, windowDark };
+        for (int k = 0; k < extras.Length; k++)
+            Window(root, "Window_Extra_" + k, "Window_Frame_Extra_" + k, extras[k], Vector3.back, extraMats[k], metal, trim);
 
         // --- 가로등: 기둥, 팔, 등갓, 빛나는 등 (Lamp), 주황 나트륨 빛
         var lampMat = SceneBuilder.Mat("Streetlamp", new Color(1f, 0.8f, 0.55f), 0.3f, new Color(1f, 0.55f, 0.2f) * 2.2f);
@@ -148,7 +150,7 @@ public static class OutsideBuilder
         StoreProps.Place(props, "rollershutter_door", "Shutter_1", OutsideLayout.Shutters[1] + new Vector3(0, 0, -0.06f), 180f);
         for (int i = 0; i < OutsideLayout.Manholes.Length; i++)
             StoreProps.Place(props, "water_manhole_cover", "Manhole_" + i, OutsideLayout.Manholes[i], 30f * i);
-        StoreProps.Place(props, "covered_car", "Car", OutsideLayout.CoveredCar, 90f);
+        // 뒷마당 차는 StoreWorld.Car 가 둥근 모서리로 짓는다 (PLAN_POLISH 4-4. 예전 덮개 씌운 차 모델은 상자처럼 보였다)
         StoreProps.Place(props, "utility_box_01", "UtilityBox", new Vector3(9.05f, 0, 7.2f), -90f);
         var tp = OutsideLayout.TrashPiles;
         StoreProps.Place(props, "trashbag", "Trash", tp[0], 20f);
@@ -164,6 +166,39 @@ public static class OutsideBuilder
         // --- 보이지 않는 벽: 앞쪽 인도·도로 양 끝
         Bound(root, new Vector3(OutsideLayout.LeftEnd - 0.15f, 2f, (front + ff) / 2f), new Vector3(0.3f, 4f, ff - front));
         Bound(root, new Vector3(OutsideLayout.RightEnd + 0.15f, 2f, (front + ff) / 2f), new Vector3(0.3f, 4f, ff - front));
+    }
+
+    // 창 하나: 유리(name), 안쪽 금속 틀과 위쪽 가로살(frameName), 벽에서 0.14m 튀어나온 둘레. 유리는 벽에서 0.025m.
+    // '창문의 얼굴'(StoreWorld.Outside)은 유리 앞 0.01~0.13m 에 붙는다: 가로살은 얼굴보다 위(+0.38m)에 둔다.
+    static void Window(Transform root, string name, string frameName, Vector3 c, Vector3 n, Material glass, Material metal, Material trim)
+    {
+        var r = Vector3.Cross(Vector3.up, n);
+        System.Func<float, float, float, Vector3> sz = (w, h, d) => Mathf.Abs(n.x) > 0.5f ? new Vector3(d, h, w) : new Vector3(w, h, d);
+        var pane = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        pane.name = name;
+        Object.DestroyImmediate(pane.GetComponent<Collider>());
+        pane.transform.SetParent(root, false);
+        pane.transform.SetPositionAndRotation(c + n * 0.025f, Quaternion.LookRotation(-n));
+        pane.transform.localScale = new Vector3(1.5f, 1.2f, 1f);
+        pane.GetComponent<Renderer>().sharedMaterial = glass;
+        System.Action<Vector3, Vector3, Material> part = (p, s, m) =>
+            SceneBuilder.Box(root, frameName, p, s, m).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        part(c + n * 0.01f, sz(1.62f, 1.32f, 0.02f), metal);                          // 유리 뒤 금속 틀
+        part(c + Vector3.up * 0.38f + n * 0.035f, sz(1.5f, 0.04f, 0.02f), metal);     // 위쪽 가로살 (여닫이 위 붙박이 칸)
+        part(c + Vector3.up * 0.66f + n * 0.07f, sz(1.76f, 0.12f, 0.14f), trim);     // 인방
+        part(c - Vector3.up * 0.64f + n * 0.10f, sz(1.86f, 0.08f, 0.20f), trim);     // 창대 (조금 더 나온다)
+        foreach (float s in new[] { -1f, 1f })
+            part(c + r * s * 0.82f + n * 0.07f, sz(0.12f, 1.2f, 0.14f), trim);       // 옆틀
+    }
+
+    // 불 켜진 창 그림 (Tools/story/outside_pics.py)
+    static Material WindowPic(string file, float glow)
+    {
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/Outside/" + file + ".png");
+        var m = SceneBuilder.Mat("Window_" + file.Replace("Window_", "Lit_"), Color.white, 0.5f, Color.white * glow);
+        if (tex != null) { m.SetTexture("_BaseMap", tex); m.SetTexture("_EmissionMap", tex); }
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     static Material Textured(string name, Color tint, string set, float tile, float bump, float smooth)

@@ -32,6 +32,9 @@ public partial class GameController : MonoBehaviour
 
     static string Who(Record r) { return r.time + " " + r.ev.label; }
 
+    // 매장 이름: 간판(Tools/story/store_sign.py)·영수증·인수인계·송장·포스기 화면·통장 입금 (PLAN_POLISH 4-5). 게임 제목 "새벽 3시 편의점"과 다르다.
+    public const string StoreName = "새벽편의점 24";
+
     static readonly Dictionary<string, string> ChoiceLabels = new Dictionary<string, string>
     {
         { "sell", "계산해 주기" },

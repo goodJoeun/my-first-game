@@ -84,6 +84,7 @@ public partial class GameController
             Ui.Click();
             commuteLine++;
             commuteLineAt = now;
+            world.CommuteMeetLine = commuteLine;   // 첫 말에서 든 손을 내린다
             if (commuteLine == commuteToday.give) world.CommuteGiveNotebook();
             if (commuteToday.lines == null || commuteLine >= commuteToday.lines.Length) world.CommuteMeetDone();
             return;

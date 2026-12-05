@@ -20,6 +20,7 @@ Shader "Night/Character"
         _Cull("Cull", Float) = 2
         _Smoothness("Smoothness", Float) = 0.2
         _Metallic("Metallic", Float) = 0
+        _Gloss("Gloss scale", Float) = 1
     }
     SubShader
     {
@@ -53,7 +54,7 @@ Shader "Night/Character"
             TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
             TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
             float4 _BaseColor, _LidColor;
-            float _Bump, _HasMaps, _Blink;
+            float _Bump, _HasMaps, _Blink, _Gloss;   // _Gloss: 윤기 배율 (어두운 형체는 낮춰 마네킹처럼 번들거리지 않게, StoreWorld.Patrol.Figure)
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; };
             struct Varyings
@@ -128,7 +129,7 @@ Shader "Night/Character"
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = albedo;
                 s.metallic = 0;
-                s.smoothness = lerp(0.12, cloth * 0.15 + hair * 0.14 + skin * 0.40, _HasMaps);
+                s.smoothness = lerp(0.12, cloth * 0.15 + hair * 0.14 + skin * 0.40, _HasMaps) * _Gloss;
                 s.normalTS = nts;
                 s.occlusion = ao;
                 s.alpha = 1;

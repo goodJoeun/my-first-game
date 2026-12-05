@@ -93,7 +93,7 @@ public partial class StoreWorld
     IEnumerator StayRamen(Stayer s)
     {
         var c = s.body;
-        yield return TakeBack(c);
+        yield return TakeAll(c, true);   // 산 물건과 계산대에 내려놓은 소품 (StoreWorld.Props.cs)
         if (c == null) yield break;
         var w = c.GetComponentInChildren<ProceduralWalk>();
         var hw = StoreLayout.HotwaterStation;
@@ -213,7 +213,7 @@ public partial class StoreWorld
     IEnumerator StayParasol(Stayer s)
     {
         var c = s.body;
-        yield return TakeBack(c);
+        yield return TakeAll(c, true);   // 산 물건과 계산대에 내려놓은 소품 (StoreWorld.Props.cs)
         if (c == null) yield break;
         var w = c.GetComponentInChildren<ProceduralWalk>();
         var seat = OutsideLayout.ParasolSeat;

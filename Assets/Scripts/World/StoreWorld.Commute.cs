@@ -287,6 +287,27 @@ public partial class StoreWorld
         commuteRoutines.Add(StartCoroutine(FaceSlow(commuteManager, Flat(cam.position))));
         var w = commuteManager.GetComponentInChildren<ProceduralWalk>();
         if (w != null) w.lookAt = cam.position;
+        CommuteMeetLine = 0;
+        if (w != null && w.HasHands) commuteRoutines.Add(StartCoroutine(RaiseHand(w)));
+    }
+
+    public int CommuteMeetLine;   // 점장의 몇 번째 말이 떠 있나 (GameController.CommuteEnter 가 넘길 때마다 올린다)
+
+    // 첫 말 "(문 앞에 서 있던 중년 남자가 손을 든다)" 에 맞춰 노트를 쥐지 않은 왼손을 얼굴 옆으로 든다 (PLAN_POLISH 4-6).
+    // 처음 1.6초는 살짝 흔들고, 그 말이 떠 있는 동안(길어도 8초)은 든 채로 있다가 다음 말로 넘어가면 내린다.
+    IEnumerator RaiseHand(ProceduralWalk w)
+    {
+        var m = commuteManager;
+        float tall = w.height > 0.5f ? w.height : 1.7f;
+        for (float s = 0f; s < 8f && m != null && commuteStage == CommuteStage.Meet && CommuteMeetLine == 0; s += Time.deltaTime)
+        {
+            float wave = Mathf.Sin(s * 9f) * 0.035f * Mathf.Clamp01(s / 0.3f) * (1f - Mathf.Clamp01((s - 1.3f) / 0.3f));   // 손을 살짝 흔든다
+            float rest = Mathf.Clamp01((s - 1.6f) / 0.6f) * 0.06f;                                                           // 흔든 뒤에는 조금 내려 든 채로
+            // 손바닥이 머리 위·바깥에 오게 (관자놀이 높이면 머리를 긁는 것처럼 보였다)
+            w.Reach(true, m.position + Vector3.up * (tall * 1.07f - rest) - m.right * (0.33f + wave) + m.forward * 0.13f, 0.11f);
+            yield return null;
+        }
+        if (m != null) FreeHand(w, true, 0.25f);
     }
 
     // 노트를 내민다: 손을 뻗고, 노트가 내 손(화면 아래)으로 온다

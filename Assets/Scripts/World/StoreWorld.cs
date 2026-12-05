@@ -470,6 +470,7 @@ public partial class StoreWorld : MonoBehaviour
         c.transform.position = approach[0];
         var carryIn = e.items != null && System.Array.Exists(e.items, i => i.id == "parcel") ? MakeGoods(e.items) : null;
         if (carryIn != null) BringIn(c, carryIn);   // 택배는 밖에서 들고 온다
+        GiveProp(e, c);                             // 헬멧·우산·동물 상자 (StoreWorld.Props.cs)
         float pace = Pace(c.transform);
         bool runs = runners.Contains(c.transform);
         float walkOutside = runs ? Random.Range(3.1f, 3.7f) * (pace < 1.4f ? 0.9f : 1f)   // 뛰어온다
@@ -560,6 +561,8 @@ public partial class StoreWorld : MonoBehaviour
         if (goods.Count > 0) yield return PutDown(c, goods);   // 손으로 내려놓아야 계산대에 물건이 놓인다
         else if (delivery) yield return UnloadBoxes(c);       // 입고 상자를 계산대에 올린다
         else if (body == null || !body.HasHands) ShowItems(e.items);
+        if (Gone(c)) yield break;
+        yield return SetPropDown(c);                          // 든 소품은 계산대 왼쪽 끝에 (StoreWorld.Props.cs)
         if (Gone(c)) yield break;
         var eye = Camera.main;
         if (body != null && eye != null) body.lookAt = eye.transform.position;   // 점원을 본다
@@ -870,7 +873,7 @@ public partial class StoreWorld : MonoBehaviour
         customer = null;
         if (c == null) yield break;
         leavers.Add(c);
-        if (takes) yield return TakeBack(c);
+        yield return TakeAll(c, takes);   // 산 물건과 계산대에 내려놓은 소품 (StoreWorld.Props.cs)
         if (c == null) yield break;
         yield return FaceSlow(c.transform, doorOutside.position);   // 돌아선 다음 걷는다
         if (c == null) yield break;
@@ -1070,6 +1073,8 @@ public partial class StoreWorld : MonoBehaviour
         customer = null; // 더 이상 계산대 손님이 아님
         dayObjects.Add(c);
         float pace = Pace(c.transform) * 0.85f;   // 천천히
+        yield return TakePropBack(c);   // 계산대에 내려놓은 우산은 챙겨 간다 (StoreWorld.Props.cs)
+        if (c == null) yield break;
         yield return FaceSlow(c.transform, doorOutside.position);
         if (c == null) yield break;
         // 창밖에 서는 자리도 매번 다르다 (왼쪽·오른쪽 유리창 앞). 먼저 서 있는 것과 1m 넘게 떨어진 자리.
@@ -1125,6 +1130,7 @@ public partial class StoreWorld : MonoBehaviour
         if (customer != null) Destroy(customer);
         customer = null;
         ClearItems();
+        TidyProps();
     }
 
     // ------------------------------------------------------------ 물건

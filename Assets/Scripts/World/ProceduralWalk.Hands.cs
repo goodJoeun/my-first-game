@@ -46,6 +46,10 @@ public partial class ProceduralWalk
         public Vector3 hangTip, hangPrev;     // 무게중심 (세계 좌표, 흔들림)
         public Vector3 hangPivot;             // 지난 프레임의 손잡이 자리
         public bool hangSet;
+        public float caneLen;                 // 0 보다 크면 지팡이: 빈손으로 걸을 때 끝을 바닥에 짚는다 (손잡이에서 끝까지 길이)
+        public bool caneOn;                   // 지난 프레임에 짚고 있었다
+        public Vector3 canePlant, caneFrom;   // 짚은 자리 (세계 좌표), 옮겨 짚기 시작한 자리
+        public float caneSwing = 1f;          // 옮겨 짚는 중 (0→1)
         public float clench;                  // 빈손이어도 이만큼 쥔다 (봉투 손잡이를 잡고 있을 때)
         public Transform bar;                 // 쥐고 미는 손잡이 (수레). 손은 bar 의 barLocal 을 따라간다
         public Vector3 barLocal;
@@ -223,9 +227,21 @@ public partial class ProceduralWalk
         var h = Hand(left);
         if (h == null) return;
         h.hang = item; h.hangLen = len; h.hangClear = clear; h.hangSet = false;
+        h.caneLen = 0f; h.caneOn = false;
         h.clench = 0f;
         h.curlWant = 64f;
     }
+
+    // 지팡이 삼아 짚는 것 (할아버지의 접은 우산). 빈손으로 걸을 때는 손을 옆구리 조금 앞에 두고 끝을 바닥에 짚었다가
+    // 몸이 나아가면 들어서 앞에 다시 짚는다. 물건을 집거나 안을 때는 Hang 처럼 늘어뜨린다. shaft: 손잡이에서 끝까지
+    public void Cane(bool left, Transform item, float len, float clear, float shaft)
+    {
+        Hang(left, item, len, clear);
+        var h = Hand(left);
+        if (h != null) h.caneLen = shaft;
+    }
+
+    bool Caning(HandState h) { return h.hang != null && h.caneLen > 0f && h.pose == Pose.Free && h.item == null && h.bar == null; }
 
     public Transform HangIn(bool left) { var h = Hand(left); return h != null ? h.hang : null; }
 
@@ -235,6 +251,7 @@ public partial class ProceduralWalk
         if (h == null) return null;
         var t = h.hang;
         h.hang = null;
+        h.caneLen = 0f; h.caneOn = false;
         h.clench = 0f;
         if (h.item == null) h.curlWant = h.pose == Pose.Reach ? 8f : 16f;
         return t;
@@ -469,7 +486,8 @@ public partial class ProceduralWalk
         h.curl = Mathf.Lerp(h.curl, h.curlWant, 1f - Mathf.Exp(-dt * 11f));
         h.topNow = Mathf.MoveTowards(h.topNow, h.top && h.pose != Pose.Cradle && h.pose != Pose.Both && h.pose != Pose.Free ? 1f : 0f, dt * 5f);
         h.hug = Mathf.MoveTowards(h.hug, h.pose == Pose.Cradle ? 1f : 0f, dt * 3.5f);
-        bool on = h.pose != Pose.Free;
+        bool caning = Caning(h);
+        bool on = h.pose != Pose.Free || caning;
         // 기준이 되는 손목 자리를 모델 공간에서 부드럽게 옮긴다
         var now = transform.InverseTransformPoint(l.end.position);
         if (h.w <= 0.001f) { h.at = now; h.vel = Vector3.zero; }
@@ -479,6 +497,8 @@ public partial class ProceduralWalk
         Vector3 want = h.at;
         float belly = Mathf.Max(front, 0.10f * k);
         float bob = Mathf.Sin(cycle * Mathf.PI * 4f) * 0.008f * k * amount;
+        if (caning)   // 지팡이 손잡이를 쥐고 팔꿈치를 조금 굽힌다. 옮겨 짚을 때 손이 조금 들린다
+            want = shoulder + new Vector3(l.side * 0.045f, -0.43f + 0.03f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(h.caneSwing)), 0.13f) * k + Vector3.up * bob;
         switch (h.pose)
         {
             case Pose.Front:
@@ -576,6 +596,10 @@ public partial class ProceduralWalk
     {
         if (h.hang == null) return;
         var pivot = h.limb.end.TransformPoint(GripLocal(h, 0.004f));
+        if (Caning(h)) { PlaceCane(h, pivot, dt); return; }
+        if (h.caneOn) { h.caneOn = false; h.hangSet = false; }   // 짚다가 물건을 집으면 지금 기울기에서 흔들리기 시작한다
+        // 그 팔로 물건을 안고 있으면 끈을 팔뚝(팔꿈치 가까이)에 걸친다: 헬멧·우산이 가슴 앞에 들려 있지 않고 옆구리 아래로 늘어진다 (PLAN_POLISH 4-2)
+        if (h.pose == Pose.Cradle && h.limb.low != null) pivot = Vector3.Lerp(h.limb.low.position, pivot, 0.25f);
         if (!h.hangSet)
         {
             h.hangTip = h.hangPrev = pivot - h.hang.up * h.hangLen;
@@ -599,6 +623,43 @@ public partial class ProceduralWalk
             h.hangTip = pivot + (transform.TransformPoint(local) - pivot).normalized * h.hangLen;
         }
         var up = (pivot - h.hangTip).normalized;
+        var along = Vector3.ProjectOnPlane(transform.forward, up);
+        if (along.sqrMagnitude < 1e-5f) along = Vector3.ProjectOnPlane(transform.right, up);
+        h.hang.SetPositionAndRotation(pivot, Quaternion.LookRotation(Vector3.Cross(along.normalized, up), up));
+    }
+
+    // 짚는 지팡이: 손잡이는 손에, 끝은 바닥의 짚은 자리. 짚은 자리가 손 아래 알맞은 자리에서 22cm 넘게 뒤처지면 들어서 앞으로 옮겨 짚는다.
+    void PlaceCane(HandState h, Vector3 pivot, float dt)
+    {
+        float floor = transform.position.y;
+        float drop = Mathf.Clamp(pivot.y - floor, 0.2f, h.caneLen * 0.985f);
+        float reach = Mathf.Sqrt(h.caneLen * h.caneLen - drop * drop);
+        var flat = (transform.forward * 0.6f + transform.right * (h.limb.side * 0.4f)).normalized;   // 발 앞 바깥쪽
+        var ideal = new Vector3(pivot.x, floor, pivot.z) + flat * reach;
+        if (!h.caneOn)
+        {
+            var tip = h.hang.position - h.hang.up * h.caneLen;
+            h.caneFrom = new Vector3(tip.x, Mathf.Max(floor, tip.y), tip.z);
+            h.canePlant = h.caneFrom;
+            h.caneSwing = 0f;
+            h.caneOn = true;
+        }
+        else if (h.caneSwing >= 1f && (ideal - h.canePlant).sqrMagnitude > 0.22f * 0.22f)
+        {
+            h.caneFrom = h.canePlant;
+            h.caneSwing = 0f;
+        }
+        var at = h.canePlant;
+        if (h.caneSwing < 1f)
+        {
+            h.caneSwing = Mathf.Min(1f, h.caneSwing + Mathf.Clamp(dt, 0f, 0.05f) / 0.28f);
+            float u = Mathf.SmoothStep(0f, 1f, h.caneSwing);
+            var ahead = ideal - h.caneFrom; ahead.y = 0f;
+            var to = ideal + (ahead.sqrMagnitude > 1e-4f ? ahead.normalized * 0.08f : Vector3.zero);
+            h.canePlant = Vector3.Lerp(h.caneFrom, to, u);
+            at = h.canePlant + Vector3.up * (Mathf.Sin(Mathf.PI * u) * 0.07f);
+        }
+        var up = (pivot - at).normalized;
         var along = Vector3.ProjectOnPlane(transform.forward, up);
         if (along.sqrMagnitude < 1e-5f) along = Vector3.ProjectOnPlane(transform.right, up);
         h.hang.SetPositionAndRotation(pivot, Quaternion.LookRotation(Vector3.Cross(along.normalized, up), up));

@@ -128,7 +128,7 @@ public partial class StoreWorld
         customer = null;
         if (c == null) yield break;
         leavers.Add(c);
-        if (takes) yield return TakeBack(c);
+        yield return TakeAll(c, takes);   // 산 물건과 계산대에 내려놓은 소품 (StoreWorld.Props.cs)
         if (c == null) yield break;
         yield return FaceSlow(c.transform, doorOutside.position);
         if (c == null) yield break;

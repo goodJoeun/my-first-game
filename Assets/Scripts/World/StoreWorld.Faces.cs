@@ -67,7 +67,8 @@ public partial class StoreWorld
     void AddGlassesFrame(Transform model, Transform frame)
     {
         var c = new Color(0.08f, 0.08f, 0.09f);
-        const float h = CharacterModels.LensH, t = 0.003f, inner = CharacterModels.LensInner, cut = CharacterModels.LensCut;
+        // 가는 테(1.8mm)에 둥근 렌즈 (PLAN_POLISH 4-6: 굵은 네모 테가 고글처럼 보였다). 깊이(zi·zo)는 예전 렌즈 자리를 그대로 쓴다.
+        const float t = 0.0018f, inner = CharacterModels.LensInner;
         var bridge = new Vector3[2];
         foreach (int s in new[] { -1, 1 })
         {
@@ -83,12 +84,19 @@ public partial class StoreWorld
             float zi = li != null ? frame.InverseTransformPoint(li.position).z : CharacterModels.LensZ;
             float zo = lo != null ? frame.InverseTransformPoint(lo.position).z : CharacterModels.LensZ;
             System.Func<float, float, Vector3> at = (x, y) => new Vector3(s * x, y, Mathf.Lerp(zi, zo, (x - inner) / (outer - inner)));
-            // 렌즈 테: 코 쪽 아래 모서리는 비스듬히 깎아 콧대 옆을 비켜 간다
-            var rim = new[] { at(inner, h / 2), at(outer, h / 2), at(outer, -h / 2), at(inner + cut, -h / 2), at(inner, -h / 2 + cut) };
+            // 렌즈 테: 둥근 테 (가로 4.4cm 안팎, 세로 3.6cm). 아래쪽 코 옆은 둥글게 비켜 간다
+            float cx = (inner + outer) / 2f, rx = Mathf.Min((outer - inner) / 2f, 0.022f), ry = 0.018f;
+            const int seg = 16;
+            var rim = new Vector3[seg];
+            for (int i = 0; i < seg; i++)
+            {
+                float a = i / (float)seg * Mathf.PI * 2f;
+                rim[i] = at(cx + Mathf.Cos(a) * rx, 0.001f + Mathf.Sin(a) * ry);
+            }
             for (int i = 0; i < rim.Length; i++) Bar(frame, rim[i], rim[(i + 1) % rim.Length], t, c);
-            bridge[s < 0 ? 0 : 1] = at(inner, CharacterModels.BridgeY);
+            bridge[s < 0 ? 0 : 1] = at(cx - rx, CharacterModels.BridgeY);
             // 다리: 테 끝의 경첩에서 관자놀이 옆을 지나 귀 위로 (머리 면에서 1.5mm 떨어져)
-            var end = at(outer, 0.008f);
+            var end = at(cx + rx, 0.008f);
             var hinge = end - new Vector3(0, 0, 0.008f);
             var by = new Vector3(s * Mathf.Max(Mathf.Abs(temple.x) + 0.0015f, outer), 0.006f, temple.z);
             // 귀 위 끝: 귀가 바깥으로 벌어져 있어도 다리는 귀가 머리에 붙은 자리에 걸친다 (앞에서 날개처럼 벌어져 보이지 않게)

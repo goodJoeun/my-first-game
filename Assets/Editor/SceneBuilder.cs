@@ -77,6 +77,7 @@ public static class SceneBuilder
         var glassR = Box(store, "Glass_Right", new Vector3(glassX, 1.45f, front + 0.05f), new Vector3(glassW, 2.3f, 0.04f), glassMat);
         glassL.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         glassR.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        StoreFront.Build(store, frame);   // 유리 창살·붙인 포스터 (PLAN_POLISH 4-4)
         // 바깥(인도·도로·골목·뒷마당)은 소품을 놓은 뒤 OutsideBuilder 가 짓는다.
 
         // --- 창고 문 (왼쪽 벽 안쪽 구석)

@@ -1,0 +1,54 @@
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+// 매장 앞 유리 (PLAN_POLISH 4-4): 투명한 판만 있어서 밖에서 보면 유리가 없는 것 같았다.
+//  - 알루미늄 세로 창살: 유리를 칸으로 나눈다. 왼쪽 유리는 지켜보는 것들(StoreWorld.Watchers)이 서는 자리 앞(x -0.85~-4.2)을 비운다.
+//  - 유리에 붙인 포스터 (Tools/story/outside_pics.py): 밖으로 인쇄면, 안에서는 종이 너머로 비친 뒤집힌 그림이 어둡게 보인다.
+//    지켜보는 것들·창가에 선 미믹(StoreLayout.WindowSpot)·출입문 앞 형체를 가리지 않게 오른쪽 유리와 왼쪽 끝, 맨 위 띠에만.
+//    이름이 Glass_ 로 시작해서 굽지 않고(StoreLighting) 조준 보조에는 '유리창'이다. 이상현상 '유리창 손자국'은 흰 손바닥이라 헷갈리지 않는다.
+public static class StoreFront
+{
+    public static void Build(Transform store, Material frame)
+    {
+        float front = StoreLayout.FrontZ;
+        foreach (float x in new[] { -4.75f, 2.6f, 4.4f })
+            SceneBuilder.Box(store, "Front_Mullion", new Vector3(x, 1.45f, front + 0.05f), new Vector3(0.07f, 2.3f, 0.13f), frame);
+
+        Poster(store, "Promo", new Vector3(2.05f, 1.0f, front), 0.52f, 0.715f);
+        Poster(store, "Parcel", new Vector3(5.15f, 1.0f, front), 0.5f, 0.586f);
+        Poster(store, "Job", new Vector3(-5.3f, 1.1f, front), 0.44f, 0.59f);
+        Poster(store, "Open24", new Vector3(3.5f, 2.36f, front), 0.9f, 0.176f);
+    }
+
+    // 유리 바깥면(front+0.07)에 인쇄면, 안쪽면(front+0.03)에 비친 뒷면
+    static void Poster(Transform store, string name, Vector3 at, float w, float h)
+    {
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/Outside/Poster_" + name + ".png");
+        var outside = SceneBuilder.Mat("Glass_Poster_" + name, Color.white, 0.25f, new Color(0.22f, 0.22f, 0.22f));   // 매장 불빛이 뒤에서 비친다
+        var inside = SceneBuilder.Mat("Glass_PosterBack_" + name, new Color(0.62f, 0.6f, 0.56f), 0.15f);
+        if (tex != null)
+        {
+            outside.SetTexture("_BaseMap", tex);
+            outside.SetTexture("_EmissionMap", tex);
+            inside.SetTexture("_BaseMap", tex);
+            EditorUtility.SetDirty(outside);
+            EditorUtility.SetDirty(inside);
+        }
+        Quad(store, "Glass_Poster_" + name, new Vector3(at.x, at.y, at.z + 0.072f), Quaternion.Euler(0, 180f, 0), new Vector3(w, h, 1f), outside);
+        Quad(store, "Glass_Poster_" + name, new Vector3(at.x, at.y, at.z + 0.028f), Quaternion.identity, new Vector3(-w, h, 1f), inside);   // 거울처럼 뒤집힌 뒷면
+    }
+
+    static void Quad(Transform parent, string name, Vector3 pos, Quaternion rot, Vector3 scale, Material m)
+    {
+        var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        q.name = name;
+        Object.DestroyImmediate(q.GetComponent<Collider>());
+        q.transform.SetParent(parent, false);
+        q.transform.SetPositionAndRotation(pos, rot);
+        q.transform.localScale = scale;
+        var r = q.GetComponent<Renderer>();
+        r.sharedMaterial = m;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+    }
+}

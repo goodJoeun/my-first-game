@@ -79,6 +79,8 @@ public partial class StoreWorld
         if (goods.Count > 0) yield return PutDown(c, goods);
         else if (body == null || !body.HasHands) ShowItems(e.items);
         if (Gone(c)) yield break;
+        yield return SetPropDown(c);   // StoreWorld.Props.cs
+        if (Gone(c)) yield break;
         var eye = Camera.main;
         if (body != null && eye != null) body.lookAt = eye.transform.position;
         CustomerArrived = true;

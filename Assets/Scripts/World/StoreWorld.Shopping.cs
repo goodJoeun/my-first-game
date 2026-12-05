@@ -242,6 +242,7 @@ public partial class StoreWorld
             g.t = new GameObject("Item_" + g.id).transform;
             g.t.SetParent(parent, false);
             SoftBox(g.t, g.size, color);
+            if (g.id == "parcel") ParcelDress(g.t, g.size);   // 테이프와 송장 (StoreWorld.Props.cs)
         }
         // 들고 있는 동안은 손님과 똑같이: 그림자 없는 손님의 물건만 그림자를 드리우거나 CCTV 에 물건만 떠다니지 않게
         if (owner != null) WearLook(owner, g);
@@ -578,14 +579,17 @@ public partial class StoreWorld
             // 하나만(또는 팔이 다 차서 남은 것): 그냥 손에 든다 (작은 것은 팔을 내리고, 큰 것이나 버릇이면 팔꿈치를 굽혀 앞에)
             w.GripFrom(hand, false);
             bool small = g.r < 0.05f && g.h < 0.24f;
-            w.SetPose(hand, habit.carry != 0 && small ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.18f);
+            bool beside = w.Cradled > 0 && hand != w.cradleLeft;   // 다른 팔에 안은 것이 있으면 몸 옆에 (X자로 엇갈리지 않게, PLAN_POLISH 4-1)
+            w.SetPose(hand, beside || (habit.carry != 0 && small) ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.18f);
         }
     }
 
-    // 안지 않은 손: 든 것이 있으면 앞에, 없으면 걸음에 맞춰 흔든다
+    // 안지 않은 손: 든 것이 있으면 앞에, 없으면 걸음에 맞춰 흔든다.
+    // 다른 팔에 안은 것이 있으면 든 것도 몸 옆에 내려 든다: 앞으로 들면 안은 팔과 X자로 엇갈렸다 (PLAN_POLISH 4-1)
     static void FreeHand(ProceduralWalk w, bool left, float settle)
     {
-        w.SetPose(left, w.ItemIn(left) != null ? ProceduralWalk.Pose.Front : ProceduralWalk.Pose.Free, settle);
+        bool front = w.ItemIn(left) != null && !(w.Cradled > 0 && left != w.cradleLeft);
+        w.SetPose(left, front ? ProceduralWalk.Pose.Front : ProceduralWalk.Pose.Free, settle);
     }
 
     static void DestroyUnit(Unit u) { foreach (var g in u.goods) if (g.t != null) Destroy(g.t.gameObject); }

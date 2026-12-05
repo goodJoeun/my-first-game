@@ -1114,7 +1114,7 @@ public partial class GameController
         var center = Ui.St(14, false, TextAnchor.MiddleCenter, false, false);
         if (draw)
         {
-            Ui.Label(new Rect(0, y, w, 26), "새벽 3시 편의점", Ui.St(20, true, TextAnchor.MiddleCenter, false, false), Ui.Ink);
+            Ui.Label(new Rect(0, y, w, 26), StoreName, Ui.St(20, true, TextAnchor.MiddleCenter, false, false), Ui.Ink);   // 게임 제목이 아니라 매장 이름 (PLAN_POLISH 4-5)
             Ui.Label(new Rect(0, y + 28, w, 18), "야간 근무 정산서", center, Ui.InkSoft);
             Ui.Label(new Rect(0, y + 47, w, 18), day.day + "일차  ·  " + currentTime, center, Ui.InkSoft);
         }
@@ -1241,7 +1241,7 @@ public partial class GameController
 
         Ui.HLine(r.x + 28, r.yMax - 34, r.width - 56, Ui.A(Ui.Ink, 0.25f));
         var foot = Ui.St(13, false, TextAnchor.UpperLeft, false, false);
-        Ui.Label(new Rect(r.x + 28, r.yMax - 27, 520, 18), "새벽 3시 편의점  ·  야간 근무 수칙  ·  무단 반출 금지", foot, Ui.A(Ui.InkSoft, 0.8f));
+        Ui.Label(new Rect(r.x + 28, r.yMax - 27, 520, 18), StoreName + "  ·  야간 근무 수칙  ·  무단 반출 금지", foot, Ui.A(Ui.InkSoft, 0.8f));
         if (h > view.height)
             Ui.Label(new Rect(r.xMax - 328, r.yMax - 27, 300, 18), "마우스 휠로 넘겨 보기", Ui.St(13, false, TextAnchor.UpperRight, false, false), Ui.A(Ui.InkSoft, 0.8f));
         GUI.color = Color.white;

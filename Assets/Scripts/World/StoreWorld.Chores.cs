@@ -88,6 +88,7 @@ public partial class StoreWorld
                 case "trash.recycle": recycleRoot = RecycleSacks(false); break;
                 case "parcel.check": case "parcel.stack": if (parcelRoot == null) parcelRoot = ParcelPile(ParcelAt, 12f); break;
             }
+        foreach (var s in spots) ChoreToolsBegin(s.Key);   // 대걸레·흙 자국, 넘친 쓰레기통, 담배 빈 칸 (StoreWorld.ChoreTools.cs)
         var aisles = new[] { new Vector3(StoreLayout.LeftAisleX + 0.1f, 0, Random.Range(4.0f, 7.0f)), new Vector3(0.05f, 0, Random.Range(5.5f, 7.5f)), new Vector3(StoreLayout.RightAisleX - 0.1f, 0, Random.Range(3.5f, 6.5f)) };
         parcelAislePos = aisles[Random.Range(0, aisles.Length)];
     }
@@ -95,6 +96,7 @@ public partial class StoreWorld
     public void EndChores()
     {
         choreSpots.Clear();
+        ChoreToolsEnd();
         foreach (var o in choreObjects) if (o != null) Destroy(o);
         choreObjects.Clear();
         basketBento = null;
@@ -159,9 +161,10 @@ public partial class StoreWorld
     }
 
     // 일을 시작한다 (소리)
-    public void ChoreWork(string key)
+    public void ChoreWork(string key, float sec = 0f)
     {
         var at = ChoreSpotAt(key);
+        ChoreToolWork(key, sec);   // 하는 동안 도구가 움직인다 (대걸레)
         switch (key)
         {
             case "waste.pull": if (fridgeDoor != null) AudioSource.PlayClipAtPoint(fridgeDoor, at, 0.45f); break;
@@ -177,6 +180,7 @@ public partial class StoreWorld
     {
         foreach (var s in choreSpots) if (s.key == key) s.done = true;
         var at = ChoreSpotAt(key);
+        ChoreToolDone(key);   // 자국이 지워지고, 쓰레기통이 비고, 빈 칸이 찬다 (StoreWorld.ChoreTools.cs)
         switch (key)
         {
             case "waste.pull":

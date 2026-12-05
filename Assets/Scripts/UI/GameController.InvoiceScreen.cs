@@ -48,7 +48,7 @@ public partial class GameController
         Ui.Label(new Rect(ix, ly, iw, 26), "물류 입고 송장", head, Ui.Ink);
         Ui.Label(new Rect(ix, ly, iw, 26), currentTime, Ui.St(14, true, TextAnchor.MiddleRight, false, false), Ui.InkSoft);
         ly += 26;
-        Ui.Label(new Rect(ix, ly, iw, 18), "새벽편의점 24  ·  야간 정기 배송", small, Ui.InkSoft);
+        Ui.Label(new Rect(ix, ly, iw, 18), StoreName + "  ·  야간 정기 배송", small, Ui.InkSoft);
         ly += 18 + 6;
         Ui.HLine(ix, ly, iw, Ui.A(Ui.Ink, 0.35f));
         ly += 8;

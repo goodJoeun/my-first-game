@@ -38,6 +38,7 @@ public partial class StoreWorld
         outsideRoot = storeRoot.Find("Outside");
         propsRoot = storeRoot.Find("Props");
         if (outsideRoot == null) return;
+        BuildParkedCar();   // 뒷마당 차 (StoreWorld.Car.cs)
         for (int i = 0; ; i++)
         {
             var sl = outsideRoot.Find("Streetlight_" + i);
@@ -166,7 +167,7 @@ public partial class StoreWorld
                     new KeyValuePair<Vector3, string>(new Vector3(8.6f, 0, -1.6f), "매장 오른쪽 골목 안쪽"),
                     new KeyValuePair<Vector3, string>(new Vector3(-5.2f, 0, -7.3f), "뒷마당 왼쪽 구석"),
                     new KeyValuePair<Vector3, string>(new Vector3(Random.Range(-6f, 14f), 0, OutsideLayout.FarFacade - 0.7f), "길 건너편 건물 앞"),
-                    new KeyValuePair<Vector3, string>(new Vector3(car.max.x + 0.55f, 0, car.center.z - 0.3f), "뒷마당 덮개 씌운 차 옆"),
+                    new KeyValuePair<Vector3, string>(new Vector3(car.max.x + 0.55f, 0, car.center.z - 0.3f), "뒷마당에 세워 둔 차 옆"),
                     new KeyValuePair<Vector3, string>(new Vector3(-9.2f, 0, 12.9f), "매장 왼쪽 인도 끝"),
                 };
                 var s = spots[Random.Range(0, spots.Length)];
@@ -342,7 +343,7 @@ public partial class StoreWorld
                 {
                     new KeyValuePair<Vector3, string>(new Vector3(9.3f, 1.15f, -1.0f), "매장 오른쪽 골목 안쪽 어둠"),
                     new KeyValuePair<Vector3, string>(new Vector3(-5.95f, 0.45f, -7.75f), "뒷마당 왼쪽 구석 바닥"),
-                    new KeyValuePair<Vector3, string>(new Vector3(car.min.x + 0.02f, 0.28f, car.center.z + 0.3f), "뒷마당 덮개 씌운 차 밑"),
+                    new KeyValuePair<Vector3, string>(new Vector3(car.min.x + 0.02f, 0.28f, car.center.z + 0.3f), "뒷마당에 세워 둔 차 밑"),
                     new KeyValuePair<Vector3, string>(new Vector3(9.35f, 0.5f, 7.9f), "골목 입구 전기함 옆"),
                 };
                 var s = spots[Random.Range(0, spots.Length)];
@@ -382,7 +383,7 @@ public partial class StoreWorld
         if (n.StartsWith("Prop_Manhole")) return "맨홀";
         if (n.StartsWith("Prop_Trash")) return "쓰레기봉투";
         if (n == "Prop_Tyre") return "폐타이어";
-        if (n == "Prop_Car") return "덮개 씌운 차";
+        if (n == "Prop_Car") return "세워 둔 차";
         if (n == "Prop_UtilityBox") return "전기함";
         if (n == "Prop_Crate") return "우유 상자";
         if (n == "Prop_Box") return "골판지 상자";
@@ -402,7 +403,7 @@ public partial class StoreWorld
         return null;
     }
 
-    // 덮개 씌운 차가 차지하는 곳 (그 옆·밑에 이상현상을 둘 때)
+    // 뒷마당 차가 차지하는 곳 (그 옆·밑에 이상현상을 둘 때)
     Bounds CarBounds()
     {
         var car = propsRoot != null ? propsRoot.Find("Prop_Car") : null;

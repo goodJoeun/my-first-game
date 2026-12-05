@@ -70,7 +70,7 @@ public partial class GameController
         // 은행 알림
         int bal = HomeBalance;
         int balBeforeLoan = bal + (HomeLoanToday ? h.loan : 0);
-        if (t >= HomeItemAt(j++)) y = HomeCard(x, y, w, "새벽은행", "입금 " + Won(homePay) + "  새벽마트(주) 일당\n잔액 " + Won(balBeforeLoan), bs);
+        if (t >= HomeItemAt(j++)) y = HomeCard(x, y, w, "새벽은행", "입금 " + Won(homePay) + "  " + StoreName + " 일당\n잔액 " + Won(balBeforeLoan), bs);
         if (HomeLoanToday && t >= HomeItemAt(j++)) y = HomeCard(x, y, w, "새벽은행", "출금 " + Won(h.loan) + "  한국장학재단 학자금 상환\n잔액 " + Won(bal), bs);
         if (t >= HomeItemAt(j++))
         {

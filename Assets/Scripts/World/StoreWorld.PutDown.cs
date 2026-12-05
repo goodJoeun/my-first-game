@@ -395,8 +395,10 @@ public partial class StoreWorld
                 else
                 {
                     // 하나(또는 팔이 다 차서 남은 것): 그냥 손에 든다. 작은 것은 팔을 내려 걷고, 큰 것이나 소중히 드는 버릇이면 앞에.
+                    // 팔이 다 차서 남은 것은 몸 옆에 내려 든다: 앞으로 들면 안은 팔과 X자로 엇갈렸다 (PLAN_POLISH 4-1)
                     bool small = g.r < 0.05f && g.h < 0.24f;
-                    w.SetPose(hand, small && habit.carry != 0 && total == 1 ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.2f);
+                    bool beside = w.Cradled > 0 && hand != w.cradleLeft;
+                    w.SetPose(hand, beside || (small && habit.carry != 0 && total == 1) ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.2f);
                 }
                 taken++;
             }

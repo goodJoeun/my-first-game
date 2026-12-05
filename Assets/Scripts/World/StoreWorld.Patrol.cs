@@ -651,6 +651,8 @@ public partial class StoreWorld
                 r.GetPropertyBlock(tint);
                 tint.SetColor("_BaseColor", clothes * 1.6f);
                 tint.SetColor("_HairColor", Color.black);
+                tint.SetFloat("_Gloss", 0.12f);   // 윤기를 거의 없앤다: 어두운 살갗이 번들거려 플라스틱 마네킹 같았다 (PLAN_POLISH 4-6)
+                tint.SetFloat("_Bump", 0.35f);    // 얼굴 굴곡도 흐리게: 불빛 아래 윤곽만 보이게
                 r.SetPropertyBlock(tint);
             }
         }
