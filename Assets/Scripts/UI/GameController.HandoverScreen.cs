@@ -52,7 +52,8 @@ public partial class GameController
         var r = new Rect(x, y0, pw, Mathf.Min(bodyY - y0 + Mathf.Max(leftH, rightH) + 16f, H - 112f - y0));
 
         Ui.Panel(r);
-        if (!done) Ui.Outline(r, Ui.A(Ui.Accent, notesRead ? 0.25f + 0.25f * Ui.Pulse(3f) : 0.12f), 1.5f, 8f);
+        bool turn = notesRead || FirstDayStep == 1;   // 1일차는 노트보다 시재가 먼저다 (PLAN_POLISH 3-1)
+        if (!done) Ui.Outline(r, Ui.A(Ui.Accent, turn ? 0.25f + 0.25f * Ui.Pulse(3f) : 0.12f), 1.5f, 8f);
         Ui.Label(new Rect(lx, y0 + 14f, 300, 22), "인수인계 · 시재 점검", Ui.St(15, true, TextAnchor.MiddleLeft, false, false), Ui.Accent);
         Ui.Label(new Rect(x, y0 + 14f, pw - pad, 22), done ? "서명 끝" : "근무 시작 전에", Ui.St(13, true, TextAnchor.MiddleRight, false, false), done ? Ui.Calm : Ui.Dim);
 
@@ -129,7 +130,7 @@ public partial class GameController
         }
         bool was = GUI.enabled;
         GUI.enabled = was && all && !notesOpen;
-        if (Ui.Button(new Rect(rx, ry, rw, 38), "시재 맞음 · 서명", notesRead && all ? Ui.Look.Primary : Ui.Look.Secondary)) SignHandover(true);
+        if (Ui.Button(new Rect(rx, ry, rw, 38), "시재 맞음 · 서명", turn && all ? Ui.Look.Primary : Ui.Look.Secondary)) SignHandover(true);
         if (Ui.Button(new Rect(rx, ry + 44f, rw, 38), "차액 있음 · 메모에 적기", Ui.Look.Secondary)) SignHandover(false);
         GUI.enabled = was;
     }

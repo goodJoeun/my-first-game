@@ -2,7 +2,7 @@ using UnityEngine;
 
 // 포스기 화면과 계산대 위 물건 찍기 (그리기·입력). 계산 규칙은 Core/GameController.Register.cs.
 // 포스기 화면은 왼쪽 위(신분증·진열장·지폐 창과 같은 자리)에 뜨고, 그 창들이 열리면 잠깐 숨는다.
-// 계산대 위 물건은 대화창 뒤에 있어서 Q(계산대 보기)로 고개를 숙여야 잘 보인다. 찍을 물건에 마우스를 올리면 테두리가 생긴다.
+// 계산대 위 물건은 가운데(대화창은 왼쪽 가장자리)에 보이고, Q(계산대 보기)로 고개를 숙이면 크게 보인다. 찍을 물건에 마우스를 올리면 테두리가 생긴다.
 public partial class GameController
 {
     const float PosW = 400f;
@@ -39,8 +39,16 @@ public partial class GameController
         const float rowH = 24f;
         bool cash = IsCash(current.payment);
         bool promo = promoKey != null && !toldPromo;
-        float listH = Mathf.Clamp(rows, 1, 6) * rowH;
-        float h = Mathf.Min(maxH, 52f + 26f + listH + 14f + 46f + 30f + 50f + (transitOpen ? 40f : 0f));
+        // 1일차 첫 손님의 첫 물건을 찍으면 한 번만: 포스기 쓰는 법 (PLAN_POLISH 3-1). 묻기 단추 아래에 붙인다.
+        // 패널은 대화창 위까지만 자랄 수 있어 메모 자리만큼 품목 줄을 줄인다 (720p 기준 두 줄, 새로 찍은 것이 보인다).
+        // 188 = 테두리·머리줄·합계·남은 물건·묻기 단추까지의 높이 (품목 줄 제외), 메모 98 = 사이 10 + 메모 82 + 아래 6
+        bool guide = posGuide && !transitOpen;
+        const float guideH = 98f;
+        int maxRows = guide ? Mathf.Clamp(Mathf.FloorToInt((maxH - 188f - guideH) / rowH), 1, 3) : 6;
+        float listH = Mathf.Clamp(rows, 1, maxRows) * rowH;
+        float h = guide
+            ? Mathf.Min(maxH, 188f + listH + guideH)
+            : Mathf.Min(maxH, 52f + 26f + listH + 14f + 46f + 30f + 50f + (transitOpen ? 40f : 0f));
         var r = new Rect(x, y, PosW, h);
         posRect = r;
 
@@ -65,7 +73,7 @@ public partial class GameController
         Ui.HLine(s.x + 10, ly, s.width - 20, new Color(1f, 1f, 1f, 0.12f));
         ly += 4;
         // 넘치면 마지막 여섯 줄만 (새로 찍은 것이 보이게)
-        int first = Mathf.Max(0, posLines.Count - 6 + (PosDiscount() > 0 ? 1 : 0));
+        int first = Mathf.Max(0, posLines.Count - maxRows + (PosDiscount() > 0 ? 1 : 0));
         if (posLines.Count == 0)
             Ui.Label(new Rect(s.x + 12, ly, s.width - 24, rowH), "찍은 상품이 없습니다", lineSt, soft);
         for (int i = first; i < posLines.Count; i++)
@@ -110,6 +118,7 @@ public partial class GameController
         else { status = "모두 찍었습니다  ·  계산할 수 있습니다"; sc = Ui.Calm; }
         Ui.Label(new Rect(s.x + 12, ly, s.width - 24, 22), status, Ui.St(13, true, TextAnchor.MiddleLeft, false, false), sc);
         ly += 26;
+        if (guide) DrawPosGuide(new Rect(s.x + 8, ly + 42, s.width - 16, 82f));   // 묻기 단추(높이 32) 아래 10
 
         // 묻기 (최종 판단이 아니다)
         float bx = s.x + 10;
@@ -150,6 +159,25 @@ public partial class GameController
         if (promo && Chip(promoTag + " 안내", false)) TellPromo();
     }
 
+    // 포스기 쓰는 법 (1일차 첫 손님 한 번만). 하은이 포스기 테두리에 붙여 둔 메모처럼 보인다. 손님이 나가면 사라진다.
+    void DrawPosGuide(Rect r)
+    {
+        var ink = new Color(0.12f, 0.17f, 0.38f);
+        Ui.Box(r, new Color(0.97f, 0.88f, 0.52f), 3f);
+        Ui.Grain(r, new Color(0.55f, 0.42f, 0.10f, 0.14f));
+        Ui.Tape(new Rect(r.xMax - 64, r.y - 6, 52, 14), 4f);
+        Ui.Label(new Rect(r.x + 12, r.y + 5, r.width - 24, 16), "포스기 쓰는 법 · 하은", Ui.St(12, true, TextAnchor.UpperLeft, false, false), Ui.A(Ui.Ink, 0.6f));
+        string[] lines =
+        {
+            "① 계산대 위 물건을 하나씩 눌러 다 찍기",
+            "② 봉투·할인·적립·현금영수증은 손님한테 물어보기",
+            "③ 다 됐으면 오른쪽 아래 「계산해 주기」",
+        };
+        var st = Ui.St(14, false, TextAnchor.UpperLeft, false, false);
+        float y = r.y + 22;
+        foreach (var l in lines) { Ui.Label(new Rect(r.x + 12, y, r.width - 20, 20), l, st, ink); y += 19f; }
+    }
+
     // 계산대 위 물건: 마우스를 올리면 테두리, 누르면 찍는다. UI 패널 위는 제외.
     void CounterPicking()
     {
@@ -186,7 +214,7 @@ public partial class GameController
         if (posRect.width > 0 && posRect.Contains(v)) return true;
         if (obsRect.width > 0 && obsRect.Contains(v)) return true;
         if (phoneOpen && phoneRect.width > 0 && phoneRect.Contains(v)) return true;
-        if (v.y >= DialogY - 20f) return true;                                   // 대화창·판단 버튼·도구 줄
+        if (dialogRect.Contains(v) || choiceRect.Contains(v) || v.y >= ToolY - 8f) return true;   // 대화창·판단 버튼·도구 줄 (가운데 계산대 위는 열어 둔다)
         if (v.y < 74f && (v.x < 600f || v.x > W - 240f)) return true;           // 위쪽 정보·수칙 노트 버튼
         return false;
     }

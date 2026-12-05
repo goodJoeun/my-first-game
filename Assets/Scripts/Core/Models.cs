@@ -156,6 +156,18 @@ public class CommuteDay
     public int give;            // 이 번호의 말이 나올 때 노트를 내민다
 }
 
+// 응대 누락 불평 (Data/story/grumbles.json, PLAN_POLISH 3-3). kind(봉투·할인·적립·현금영수증·행사)와 손님 나이대(who)마다 몇 줄.
+[Serializable]
+public class GrumbleData { public GrumbleSet[] sets; }
+
+[Serializable]
+public class GrumbleSet
+{
+    public string kind;         // bag / discount / point / receipt / promo
+    public string who;          // young / adult / elder
+    public string[] lines;      // promo 는 {promo} 자리에 1+1·2+1
+}
+
 // 퇴근길·집 (Data/story/home.json, PLAN_NEXT 5단계). 정산 뒤 1~6일차의 짧은 장면. 급여·위험도·엔딩과 상관없다.
 [Serializable]
 public class HomeData

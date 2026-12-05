@@ -328,6 +328,7 @@ public static class DataCheck
         bad += CheckCommuteData(repo);
         bad += CheckSeniorData(repo);
         bad += CheckHomeData(repo);
+        bad += CheckGrumbles(repo);
 
         // 신분증: 카드 내용이 판별 규칙과 맞아야 한다.
         var regularCards = new Dictionary<string, string>();
@@ -654,6 +655,29 @@ public static class DataCheck
         }
         if (ramen == 0 || parasol == 0) bad += Fail("머무는 손님: 컵라면 " + ramen + ", 파라솔 " + parasol + " (종류마다 하나 이상)");
         Debug.Log("DATACHECK stay ramen=" + ramen + " parasol=" + parasol);
+        return bad;
+    }
+
+    // 응대 누락 불평 (Data/story/grumbles.json, PLAN_POLISH 3-3): 다섯 가지 × 나이대 셋마다 두 줄 이상. promo 줄만 {promo} 를 쓴다.
+    static int CheckGrumbles(DataRepository repo)
+    {
+        var g = repo.Grumbles;
+        if (g == null || g.sets == null) return Fail("불평: Data/story/grumbles.json 이 없음");
+        int bad = 0, lines = 0;
+        foreach (var kind in new[] { "bag", "discount", "point", "receipt", "promo" })
+            foreach (var who in new[] { "young", "adult", "elder" })
+            {
+                GrumbleSet hit = null;
+                foreach (var s in g.sets) if (s != null && s.kind == kind && s.who == who) { if (hit != null) bad += Fail("불평 " + kind + "/" + who + " 이 두 번"); hit = s; }
+                if (hit == null || hit.lines == null || hit.lines.Length < 2) { bad += Fail("불평 " + kind + "/" + who + " 줄이 두 개 미만"); continue; }
+                foreach (var l in hit.lines)
+                {
+                    lines++;
+                    if (string.IsNullOrWhiteSpace(l)) bad += Fail("불평 " + kind + "/" + who + " 빈 줄");
+                    else if (kind != "promo" && l.Contains("{promo}")) bad += Fail("불평 " + kind + "/" + who + " 에 {promo}: " + l);
+                }
+            }
+        Debug.Log("DATACHECK grumbles sets=" + g.sets.Length + " lines=" + lines);
         return bad;
     }
 

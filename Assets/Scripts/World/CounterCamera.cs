@@ -28,9 +28,25 @@ public class CounterCamera : MonoBehaviour
     public float Pitch { get { return pitch; } }
     public bool LookingDown { get { return (easing ? easePitch : pitch) > CounterPitch * 0.6f; } }
 
+    // 계산대 뒤 눈높이. 1.62m 에서는 키 1.74m 손님의 정수리가 출입문 위 벽시계(2.62m)에 닿아 시계(단서)를 가렸다 (PLAN_POLISH 3-2).
+    // 눈을 조금 올리면 가까운 머리는 많이, 먼 시계는 조금 내려가서 둘 사이가 1.5도쯤 벌어진다. 계산대 위도 더 잘 보인다.
+    public const float EyeY = 1.68f;
+    public static readonly Vector3 Home = new Vector3(0f, EyeY, -0.9f);
+    public static readonly Vector3 HomeLook = new Vector3(0f, 1.08f, 2.4f);
+
     // Awake: 컴포넌트가 꺼져 있어도 장면을 불러올 때 한 번 불린다. 첫 출근길(1일차)이 Start 전에 이 컴포넌트를 꺼 두므로
     // Start 에서 재면 출근길 전에 카메라가 있던 회전을 기준으로 삼게 된다.
-    void Awake() { baseRot = transform.localRotation; }
+    void Awake()
+    {
+        // 예전에 지은 장면(눈높이 1.62m)도 같은 시점이 되게 (SceneBuilder 와 같은 값)
+        var p = transform.position;
+        if (transform.parent == null && Mathf.Abs(p.x) < 0.01f && Mathf.Abs(p.z - Home.z) < 0.01f)
+        {
+            transform.position = Home;
+            transform.rotation = Quaternion.LookRotation(HomeLook - Home);
+        }
+        baseRot = transform.localRotation;
+    }
 
     // 정한 방향으로 부드럽게 돌아본다. 마우스로 돌리면 멈춘다.
     public void LookAt(float toYaw, float toPitch)

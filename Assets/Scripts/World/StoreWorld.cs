@@ -473,7 +473,8 @@ public partial class StoreWorld : MonoBehaviour
         float pace = Pace(c.transform);
         bool runs = runners.Contains(c.transform);
         float walkOutside = runs ? Random.Range(3.1f, 3.7f) * (pace < 1.4f ? 0.9f : 1f)   // 뛰어온다
-            : pace * Random.Range(1.0f, 1.08f);                                             // 바깥에서는 조금 더 서두른다
+            : pace * Random.Range(1.0f, 1.08f) * (QuickShopping ? 1.25f : 1f);              // 바깥에서는 조금 더 서두른다 (1~4일차는 더, PLAN_POLISH 3-4)
+        bool straight = QuickShopping && !runs && Random.value < 0.65f;                      // 1~4일차: 대개 문 옆에 멈추지 않고 곧장 돌아 들어온다
         var door = approach[approach.Count - 1];
         // 문 바로 앞이 아니라 문 옆(걸어온 쪽)에서 잠깐 멈춘다. 나가는 사람이 있으면 먼저 지나가게 기다린다.
         float side = approach[approach.Count - 2].x - door.x;
@@ -484,10 +485,13 @@ public partial class StoreWorld : MonoBehaviour
             yield return Walk(c.transform, approach[i], walkOutside, false, i < approach.Count - 2 ? approach[i + 1] : beside);
             if (Gone(c)) yield break;
         }
-        yield return Walk(c.transform, beside, walkOutside, false);
+        yield return Walk(c.transform, beside, walkOutside, false, straight ? (Vector3?)door : null);
         if (Gone(c)) yield break;
-        yield return FaceSlow(c.transform, counterSpot.position);
-        yield return new WaitForSeconds(runs ? Random.Range(0.05f, 0.25f) : Random.Range(0.2f, 1.0f));   // 문 앞에서 잠깐 (뛰어온 사람은 곧장 들어온다)
+        if (!straight || LeaverNear(door, 2.6f))
+        {
+            yield return FaceSlow(c.transform, counterSpot.position);
+            yield return new WaitForSeconds(runs ? Random.Range(0.05f, 0.25f) : QuickShopping ? Random.Range(0.1f, 0.45f) : Random.Range(0.2f, 1.0f));   // 문 앞에서 잠깐 (뛰어온 사람은 곧장 들어온다)
+        }
         for (float waited = 0; waited < 8f && LeaverNear(door, 2.6f); waited += Time.deltaTime) yield return null;
         if (Gone(c)) yield break;
         yield return Walk(c.transform, door, runs ? 2.8f : walkOutside, false, door + Vector3.back * 2f);   // 문으로 돌아 들어간다
@@ -823,14 +827,17 @@ public partial class StoreWorld : MonoBehaviour
         var door = doorOutside.position;
         float lane = Random.Range(11.75f, 12.9f);   // 인도 위 걷는 줄 (유리 쪽은 파라솔 탁자)
         float roll = Random.value;
+        // 1~4일차는 길을 건너오지 않고, 유리 끝(계산대에서 보이는 끝은 x 7.6 안팎)을 막 벗어난 곳에서 걸어온다 (PLAN_POLISH 3-4)
+        float from0 = QuickShopping ? 7.95f : 9f, from1 = QuickShopping ? 8.6f : 10.5f;
+        if (QuickShopping) roll *= 0.8f;
         if (roll < 0.4f)
         {
-            route.Add(new Vector3(Random.Range(-10.5f, -9f), 0, lane));
+            route.Add(new Vector3(-Random.Range(from0, from1), 0, lane));
             route.Add(new Vector3(door.x - Random.Range(0.8f, 1.6f), 0, lane));
         }
         else if (roll < 0.8f)
         {
-            route.Add(new Vector3(Random.Range(9f, 10.5f), 0, lane));
+            route.Add(new Vector3(Random.Range(from0, from1), 0, lane));
             route.Add(new Vector3(door.x + Random.Range(0.8f, 1.6f), 0, lane));
         }
         else
@@ -912,7 +919,7 @@ public partial class StoreWorld : MonoBehaviour
         {
             float side = Random.value < 0.5f ? -1f : 1f;
             var p = new Vector3(side * 1.35f, 0, Random.Range(3.0f, 8.0f));
-            route.Add(new RouteStep { point = p, pause = Random.Range(0.8f, 2.2f), look = p + new Vector3(side, 0, 0) });
+            route.Add(new RouteStep { point = p, pause = Random.Range(0.8f, 2.2f) * (QuickShopping ? 0.5f : 1f), look = p + new Vector3(side, 0, 0) });
             return route;
         }
         float ax = roll < 0.875f ? StoreLayout.LeftAisleX : StoreLayout.RightAisleX;
@@ -920,7 +927,7 @@ public partial class StoreWorld : MonoBehaviour
         route.Add(new RouteStep { point = new Vector3(ax, 0, front - 0.8f) });
         var b = new Vector3(ax + Random.Range(-0.25f, 0.25f), 0, Random.Range(3.0f, 8.0f));   // 통로 한가운데만 걷지 않는다
         float toShelf = (ax < 0 ? -1f : 1f) * (Random.value < 0.5f ? 1f : -1f);   // 벽 쪽 또는 가운데 진열대 쪽
-        route.Add(new RouteStep { point = b, pause = Random.Range(1.0f, 2.5f), look = b + new Vector3(toShelf, 0, 0) });
+        route.Add(new RouteStep { point = b, pause = Random.Range(1.0f, 2.5f) * (QuickShopping ? 0.5f : 1f), look = b + new Vector3(toShelf, 0, 0) });
         route.Add(new RouteStep { point = new Vector3(ax + Random.Range(-0.2f, 0.2f), 0, 2.1f) });
         if (ax > 0f) route.Add(new RouteStep { point = new Vector3(0.6f, 0, 2.5f) });
         route.Add(new RouteStep { point = new Vector3(-1.20f, 0, 2.9f) });   // 마지막 발자국이 계산대나 관찰 패널에 가리지 않게

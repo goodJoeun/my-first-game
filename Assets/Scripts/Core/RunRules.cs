@@ -164,6 +164,11 @@ public static class RunRules
     public static bool IsCustomer(EventData e) { return e != null && (e.truth == "human" || e.truth == "mimic"); }
     public static bool IsMonster(EventData e) { return e != null && e.truth == "mimic"; }
     public static bool IsDelivery(EventData e) { return e != null && e.type == "delivery"; }
+
+    // 손님 사이 기다림 (PLAN_POLISH 3-4). 손님이 장 보는 동안 볼 것(CCTV 수칙 R07 5일차, 시계 수칙 R08 6일차)이 생기기 전에는
+    // 손님이 바깥에서 조금 서둘러 오고, 여러 개를 살수록 먼 냉장고·옆 통로 대신 계산대 가까운 행사 매대에서 집는다.
+    public const int WatchFromDay = 5;
+    public static bool QuickShopping(int day) { return day < WatchFromDay; }
     public static bool IsDisguise(EventData e) { return e != null && e.type == "disguise"; }
     // 전 타임 알바(하은)를 흉내 낸 것 (6일차 고정, type "senior"). 단골이 아니라 단골 집계·위장 수에는 넣지 않지만,
     // 판별은 위장 단골과 같다(R05: 보여 준 모습과 다른 말, 거꾸로 찍힌 발자국 → 조용히 거절).

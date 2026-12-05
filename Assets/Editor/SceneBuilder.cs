@@ -207,8 +207,8 @@ public static class SceneBuilder
         cam.backgroundColor = new Color(0.01f, 0.01f, 0.02f);
         cam.fieldOfView = 60f;
         cam.nearClipPlane = 0.05f;
-        camGo.transform.position = new Vector3(0, 1.62f, -0.9f);
-        camGo.transform.rotation = Quaternion.LookRotation(new Vector3(0, 1.05f, 2.4f) - camGo.transform.position);
+        camGo.transform.position = CounterCamera.Home;   // 눈높이 1.68m (PLAN_POLISH 3-2: 키 큰 손님 머리와 벽시계가 겹치지 않게)
+        camGo.transform.rotation = Quaternion.LookRotation(CounterCamera.HomeLook - CounterCamera.Home);
         camGo.AddComponent<CounterCamera>();
         camGo.AddComponent<AudioListener>();
         if (RenderSetup.Active) RenderSetup.AddPostProcessing(cam, store);

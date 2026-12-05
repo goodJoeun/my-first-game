@@ -172,6 +172,7 @@ public partial class GameController : MonoBehaviour
         if (world != null)
         {
             world.ResetDay();
+            world.QuickShopping = RunRules.QuickShopping(state.day);   // 1~4일차: 손님 사이 기다림을 줄인다 (PLAN_POLISH 3-4)
             world.SetClock(currentTime);
             world.SetMood(briefing != null && briefing.direction != null ? briefing.direction.bgm : null);   // 그 밤의 배경 소리 (StoreWorld.Music.cs)
         }
@@ -571,7 +572,7 @@ public partial class GameController : MonoBehaviour
         if (dayWastePay != 0) sb.AppendLine("폐기로 저녁을 때움  " + Won(dayWastePay, true));
         if (dayMsgIgnored > 0) sb.AppendLine("점장 문자에 답 안 함 " + dayMsgIgnored + "번  " + Won(MessengerIgnorePay * dayMsgIgnored, true));
         if (dayPhonePay != 0) sb.AppendLine("손님 앞에서 휴대폰  " + Won(dayPhonePay, true));
-        if (dayServiceMiss > 0) sb.AppendLine("응대 누락(봉투·적립·영수증·행사) " + dayServiceMiss + "번  " + Won(dayServicePay, true));
+        if (dayServiceMiss > 0) sb.AppendLine("응대 누락(봉투·적립·영수증·행사) " + dayServiceMiss + "번  " + (dayServicePay != 0 ? Won(dayServicePay, true) : "첫날이라 감점 없음"));
         HandoverSettle(sb);
         sb.AppendLine("합계  <b>" + Won(total) + "</b>").AppendLine();
 

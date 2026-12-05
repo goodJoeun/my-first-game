@@ -30,6 +30,7 @@ public partial class GameController
     bool posClue;                // 포스기 단서가 이미 나왔다 (0원·두 번 찍힘은 첫 물건에서 한 번)
     int posFallbackScanned;      // 3D 매장이 없을 때 찍은 수
     int dayServiceMiss, dayServicePay;
+    bool posGuide;               // 이 손님 동안 포스기 쓰는 법을 띄운다 (1일차 첫 손님, 한 번만)
     string posMessage;           // 포스기 화면 아래 한 줄 (방금 찍은 것)
     float posMessageAt;
 
@@ -49,6 +50,7 @@ public partial class GameController
         posClue = false;
         posFallbackScanned = 0;
         posMessage = null;
+        posGuide = false;
         // 손님의 바람은 이벤트마다 늘 같다 (그 날을 다시 해도 같다). 많이 살수록 봉투를 원한다.
         var rng = new System.Random((ev.id + "/pos").GetHashCode());
         int units = 0;
@@ -127,6 +129,7 @@ public partial class GameController
         else
             AddPosLine(display, unit, qty, price != null ? price.promo : null);
         if (world != null) world.ScanItem(index, beeps);
+        if (state.day == 1 && !state.Has("tut_pos")) { state.Add("tut_pos"); posGuide = true; }   // 포스기 쓰는 법은 첫 물건을 찍을 때 한 번 (PLAN_POLISH 3-1)
         posMessage = display + (qty > 1 ? " x" + qty : "") + "  " + Won(unit * qty);
         posMessageAt = Time.unscaledTime;
 
@@ -250,21 +253,47 @@ public partial class GameController
         else posFallbackScanned--;   // 3D 가 없으면 하나 더 찍어야 한다
     }
 
+    // 손님 나이대: 24세 이하·미성년자 young, 55세 이상 elder, 그 사이(나이를 모르면) adult
+    string GrumbleWho()
+    {
+        var a = current.appearance;
+        int age = a != null ? a.age : 0;
+        if (current.minor || (age > 0 && age <= 24)) return "young";
+        return age >= 55 ? "elder" : "adult";
+    }
+
+    // 불평 한 줄. 이 손님에게는 늘 같은 줄 (손님 id 로 고른다)
+    string Grumble(string kind, string fallback)
+    {
+        var g = repo.Grumbles;
+        if (g == null || g.sets == null) return fallback;
+        string who = GrumbleWho();
+        foreach (var s in g.sets)
+        {
+            if (s == null || s.kind != kind || s.who != who || s.lines == null || s.lines.Length == 0) continue;
+            int h = (current.id + "/" + kind).GetHashCode() & 0x7fffffff;
+            return s.lines[h % s.lines.Length];
+        }
+        return fallback;
+    }
+
     string Pick(string[] lines)
     {
         int h = (current.id + "/" + log.Count).GetHashCode();
         return lines[(h & 0x7fffffff) % lines.Length];
     }
 
-    // 계산해 줄 때: 원했는데 묻지 않은 것만큼 깎인다. 사람 손님은 한마디 한다.
+    // 계산해 줄 때: 원했는데 묻지 않은 것만큼 깎인다. 사람 손님은 한마디 한다 (나이대마다 다른 말, Data/story/grumbles.json).
+    // 1일차는 봉투·적립·현금영수증을 묻지 않아도 깎지 않고 손님의 말로만 알려 준다 (PLAN_POLISH 3-3). 행사 안내는 그대로.
     string ServiceCheck()
     {
         int miss = 0, pay = 0;
+        int svc = state.day == 1 ? 0 : ServiceMissPay;
         string said = null;
-        if (wantsBag && !askedBag) { miss++; pay += ServiceMissPay; said = said ?? "(물건을 품에 한 아름 안는다) …봉투 좀 물어봐 주시지."; }
-        if (hasPoint && !askedPoint) { miss++; pay += ServiceMissPay; said = said ?? (pointDiscount ? "아, 통신사 할인 받으려고 했는데… 됐어요." : "적립하려고 했는데. 됐어요."); }
-        if (wantsReceipt && !askedReceipt) { miss++; pay += ServiceMissPay; said = said ?? "현금영수증 해 달라고 하려 했는데. 다음엔 물어봐 주세요."; }
-        if (promoKey != null && !toldPromo) { miss++; pay += PromoMissPay; said = "이거 " + promoTag + "였네? 말 좀 해 주지."; }
+        if (wantsBag && !askedBag) { miss++; pay += svc; said = said ?? Grumble("bag", "(물건을 품에 한 아름 안는다) …봉투 좀 물어봐 주시지."); }
+        if (hasPoint && !askedPoint) { miss++; pay += svc; said = said ?? (pointDiscount ? Grumble("discount", "아, 통신사 할인 받으려고 했는데… 됐어요.") : Grumble("point", "적립하려고 했는데. 됐어요.")); }
+        if (wantsReceipt && !askedReceipt) { miss++; pay += svc; said = said ?? Grumble("receipt", "현금영수증 해 달라고 하려 했는데. 다음엔 물어봐 주세요."); }
+        if (promoKey != null && !toldPromo) { miss++; pay += PromoMissPay; said = Grumble("promo", "이거 {promo}이었네? 말 좀 해 주지.").Replace("{promo}", promoTag); }
         if (miss == 0) return null;
         dayServiceMiss += miss;
         dayServicePay += pay;

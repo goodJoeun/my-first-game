@@ -10,6 +10,11 @@ public partial class GameController
     const float ChoiceW = 290f;                      // 오른쪽 최종 판단 버튼 너비
     const float DialogY = 446f, DialogH = 168f;      // 대화창
     const float ToolY = 630f, HintY = 688f;          // 도구 버튼 줄, 맨 아래 조작 안내 줄
+    // 손님 응대 화면의 가운데 세로 띠(손님 몸·계산대 위 물건·발치 그림자)는 비워 둔다 (PLAN_POLISH 3-2).
+    // 포스기·대화창은 왼쪽, 관찰·판단 버튼은 오른쪽 가장자리에 붙인다.
+    const float CenterHalf = 180f;
+    static float SideW(float W) { return Mathf.Clamp(W / 2f - CenterHalf - 40f, 380f, 560f); }
+    Rect dialogRect, choiceRect;     // 이번 프레임에 그린 대화창·판단 버튼 (그 위를 누르면 물건을 찍지 않는다)
 
     Phase shownPhase = (Phase)(-1);
     float phaseAt;            // 지금 화면이 뜬 시각 (나타나기 효과)
@@ -217,6 +222,7 @@ public partial class GameController
         Ui.LabelShadow(new Rect(162, y + 20, 200, 30), Won(pay), Ui.St(22, true, TextAnchor.UpperLeft, false, false), Ui.Text);
         Ui.VLine(318, y + 4, 44, new Color(1f, 1f, 1f, 0.16f));
 
+        if (FirstDayStep != 0) return;   // 1일차 출근 화면: 위험도는 첫 손님을 받을 때부터 (아직 쓸 데가 없다)
         Ui.LabelShadow(new Rect(338, y, 160, 18), "위험도", cap, Ui.Mute);
         RiskMeter(338, y + 27, state.risk);
     }
@@ -248,7 +254,7 @@ public partial class GameController
     void DrawNotesButton(float W)
     {
         var r = new Rect(W - 214, 16, 190, 42);
-        bool nudge = phase == Phase.Briefing && !notesRead && !SeniorTalking;
+        bool nudge = phase == Phase.Briefing && !notesRead && !SeniorTalking && FirstDayStep != 1;   // 1일차는 시재를 센 뒤에 노트를 권한다
         if (nudge) Ui.Shadow(r, 16f, Ui.A(Ui.Accent, 0.2f + 0.35f * Ui.Pulse(4f)));
         if (Ui.Button(r, "수칙 노트", nudge ? Ui.Look.Primary : Ui.Look.Secondary, "Tab")) ToggleNotes();
         if (nudge)
@@ -390,9 +396,10 @@ public partial class GameController
     {
         if (briefing == null) return;
         if (SeniorTalking) { DrawSeniorTalk(W, H); return; }   // 하은이 계산대 건너편에서 인수인계를 한다 (UI/GameController.HandoverScreen.cs)
+        int step = FirstDayStep;
         float y = Narration(86, briefing.narration + dayNote, W), top = y;
-        y = Memo(new Rect(54, y + 16, 500, 0), briefing.memo);
-        Radio(new Rect(54, y + 22, 500, 0), briefing.radio);
+        if (step != 1) y = Memo(new Rect(54, y + 16, 500, 0), briefing.memo);
+        if (step == 0 || step == 3) Radio(new Rect(54, y + 22, 500, 0), briefing.radio);
         DrawHandover(W, H, top);   // 시재 점검·교대 (UI/GameController.HandoverScreen.cs)
 
         var st = Ui.St(16, false, TextAnchor.MiddleLeft, false, false);
@@ -401,11 +408,26 @@ public partial class GameController
             Ui.Circle(new Vector2(46, H - 56), 4f, Ui.Calm);
             Ui.LabelShadow(new Rect(58, H - 68, 500, 24), handoverToday != null ? "수칙을 확인했고 인수인계를 받았다." : "수칙을 확인했다.", st, Ui.Calm);
         }
+        else if (step == 1) Ui.LabelShadow(new Rect(40, H - 68, 640, 24), "하은이 알려 준 대로 금고 시재를 세고 인수인계에 서명한다.", st, Ui.Text);
         else if (!notesRead) Ui.LabelShadow(new Rect(40, H - 68, 600, 24), "수칙 노트를 먼저 읽어야 근무를 시작할 수 있다.", st, Ui.Text);
         else Ui.LabelShadow(new Rect(40, H - 68, 640, 24), "금고 시재를 세고 인수인계에 서명해야 근무를 시작할 수 있다.", st, Ui.Text);
+        if (step == 1 || step == 2) return;   // 1일차: 근무 시작 단추는 수칙까지 읽은 뒤에 나온다
         GUI.enabled = notesRead && !notesOpen && !HandoverPending;
         if (Ui.Button(new Rect(W - 40 - 260, H - 40 - 56, 260, 56), "근무 시작", Ui.Look.Primary, "Enter")) StartWork();
         GUI.enabled = true;
+    }
+
+    // 1일차 출근은 한꺼번에 띄우지 않고 차례로 연다 (PLAN_POLISH 3-1): 하은의 말 → 금고 시재 → 수칙 노트 → 근무 시작.
+    // 0 = 차례 없음(2일차부터·출근 화면 밖), 1 = 시재를 세는 중, 2 = 수칙을 읽을 차례, 3 = 근무를 시작할 수 있다.
+    // 수칙이 공개되는 날은 그대로다. 보여 주는 차례만 바꾼다.
+    int FirstDayStep
+    {
+        get
+        {
+            if (state == null || state.day != 1 || phase != Phase.Briefing) return 0;
+            if (HandoverPending) return 1;
+            return notesRead ? 3 : 2;
+        }
     }
 
     // 계산대에 붙은 노란 메모지. 아래 끝 y 를 돌려준다.
@@ -457,6 +479,7 @@ public partial class GameController
     {
         bool customer = current.truth == "human" || current.truth == "mimic";
         var baseColor = GUI.color;
+        dialogRect = choiceRect = new Rect();
         float show = arrived ? Ui.Appear(Time.unscaledTime - arrivedAt, 0.4f) : 0f;
 
         // 손님 정보(관찰)는 손님이 들어와 계산대 앞에 선 뒤에 보여 준다.
@@ -500,7 +523,8 @@ public partial class GameController
         // 손님 이름(박 대리 등)이 미리 드러나지 않게, 손님이 계산대 앞에 선 뒤에 뜬다.
         GUI.color = new Color(1f, 1f, 1f, baseColor.a * show);
         float slide = (1f - show) * 14f;
-        var dbox = new Rect(40, DialogY + slide, W - 80 - ChoiceW - 16, DialogH);
+        var dbox = new Rect(40, DialogY + slide, SideW(W), DialogH);
+        dialogRect = new Rect(dbox.x, DialogY - 20f, dbox.width, DialogH + 20f);
         bool toBottom = log.Count != dialogLines;
         dialogLines = log.Count;
         string speaker = customer || current.type == "event" ? current.label : null;
@@ -606,6 +630,7 @@ public partial class GameController
             const float gap = 8f;
             float bh = Mathf.Min(52f, (DialogH - gap * (n - 1)) / n);
             float cx = W - 40 - ChoiceW, cy = dbox.y + (DialogH - (bh * n + gap * (n - 1))) / 2f;
+            choiceRect = new Rect(cx, DialogY, ChoiceW, DialogH);
             for (int i = 0; i < n; i++)
             {
                 bool needCig = NeedCigarette(choices[i]), needScan = !needCig && NeedScan(choices[i]), needCount = NeedCount(choices[i]);
@@ -687,7 +712,7 @@ public partial class GameController
 
     void DrawObservation(float W)
     {
-        float pw = 440, px = W - pw - 40, py = 86, maxH = DialogY - 34 - py;
+        float pw = Mathf.Min(440f, SideW(W)), px = W - pw - 40, py = 86, maxH = DialogY - 34 - py;
         if (world == null) { px = 40; pw = W - 80; }
 
         var looks = new List<string>();
@@ -1267,7 +1292,8 @@ public partial class GameController
                 }
                 y += 44;
             }
-            bool names = act != "patrol", fresh = rule.day == state.day;
+            // 형광펜은 오늘 새로 생긴 수칙에만. 1일차 교대·시재(R15)는 하은과 함께 이미 끝냈으니 칠하지 않는다 (PLAN_POLISH 3-1)
+            bool names = act != "patrol", fresh = rule.day == state.day && !(state.day == 1 && act == "note" && handoverToday != null && handoverDone);
             float tx = names ? x + 10 + NameW : x + 10, tw = x + w - tx - 8, top = y;
             y += 4;
             float titleH = Ui.Height(rule.title, nameSt, NameW - 10);

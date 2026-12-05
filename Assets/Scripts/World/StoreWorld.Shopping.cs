@@ -51,6 +51,9 @@ public partial class StoreWorld
 
     enum Down { Careful, Plain, Slide, Drop, Together, Straighten }
 
+    // 1~4일차 (RunRules.QuickShopping): 플레이어가 장보기 동안 볼 것(CCTV·시계)이 없는 날. 여러 개를 사는 손님일수록 가까운 곳에서 집고 덜 망설인다.
+    public bool QuickShopping;
+
     readonly Dictionary<Transform, List<Goods>> carrying = new Dictionary<Transform, List<Goods>>();
     readonly Dictionary<Transform, Habit> habits = new Dictionary<Transform, Habit>();
     readonly Dictionary<int, Transform> fridgeDoors = new Dictionary<int, Transform>();
@@ -118,7 +121,8 @@ public partial class StoreWorld
         return null;
     }
 
-    Spot SpotFor(string id, string key, bool far, int prefer)
+    // nearChance: 먼 곳에 들를 수 있어도 행사 매대에 있으면 거기서 집을 확률
+    Spot SpotFor(string id, string key, bool far, int prefer, float nearChance = 0.35f)
     {
         float ff = StoreLayout.FridgeFrontX, z0 = StoreLayout.FridgeCenter.z - StoreLayout.FridgeLength / 2f + 0.1f;
         string[][] doors =
@@ -128,7 +132,7 @@ public partial class StoreWorld
         };
         if (id == "parcel") return new Spot { zone = 3 };
         if (id == "cigarette") return null;                     // 점원이 뒤에서 꺼내 준다
-        if (!far || Random.value < 0.35f || prefer >= 4)
+        if (!far || Random.value < nearChance || prefer >= 4)
         {
             var end = EndSpot(key, prefer);
             if (end != null) return end;
@@ -181,13 +185,15 @@ public partial class StoreWorld
         int kinds = 0;
         foreach (var it in items) if (it.id != "cigarette") kinds++;
         // 먼 곳(냉장고·옆 통로)에는 많아야 한 번만 들른다. 나머지는 가까운 행사 매대나 가운데 통로에서.
-        bool far = Random.value < (kinds <= 1 ? 0.45f : 0.28f);
+        // 1~4일차는 여러 개를 살수록 먼 곳에 덜 간다 (PLAN_POLISH 3-4)
+        bool far = Random.value < (QuickShopping ? (kinds <= 1 ? 0.2f : 0.08f) : (kinds <= 1 ? 0.45f : 0.28f));
+        float nearChance = QuickShopping ? Mathf.Min(0.88f, 0.55f + 0.15f * kinds) : 0.35f;
         int prefer = -1;
         foreach (var it in items)
         {
             if (it.id == "cigarette") continue;
             string key = GoodsKey(it.id, it.name);
-            var spot = SpotFor(it.id, key, far, prefer);
+            var spot = SpotFor(it.id, key, far, prefer, nearChance);
             if (spot == null) continue;
             if (spot.zone == 1 || spot.zone == -1) far = false;
             if (spot.zone >= 4) prefer = spot.zone;                       // 한 매대에서 다 집는다
@@ -289,7 +295,13 @@ public partial class StoreWorld
         var w = c.GetComponentInChildren<ProceduralWalk>();
         var t = c.transform;
         var habit = HabitFor(t);
-        speed = Mathf.Min(2.2f, Mathf.Max(speed, 1.45f) * 1.28f);   // 살 것을 알고 온 손님: 기다림이 길어지지 않게 조금 서두른다
+        speed = Mathf.Min(2.2f, Mathf.Max(speed, 1.45f) * (QuickShopping ? 1.36f : 1.28f));   // 살 것을 알고 온 손님: 기다림이 길어지지 않게 조금 서두른다 (1~4일차는 더)
+        if (QuickShopping)   // 1~4일차: 덜 살펴보고 덜 망설인다. 여럿을 사는 손님은 손도 빠르다 (PLAN_POLISH 3-4)
+        {
+            habit.inspect *= 0.4f;
+            habit.hesitate *= 0.4f;
+            habit.tempo = Mathf.Max(habit.tempo, list.Count >= 2 ? 1.25f : 1.15f);
+        }
         w.handTempo = habit.tempo;
         w.cradleLeft = !habit.left;
         w.elbowOut = Mathf.Lerp(0.25f, 0.8f, Random.value);
