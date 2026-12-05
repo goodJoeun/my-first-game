@@ -391,68 +391,11 @@ public partial class StoreWorld
             v = Mathf.Min(9.5f, v + 1.7f * Time.deltaTime);
             bus.position += Vector3.left * v * Time.deltaTime;
             src.pitch = 0.8f + v * 0.045f;
-            foreach (Transform wheel in bus)
-                if (wheel.name == "Bus_Wheel") wheel.Rotate(Vector3.up, -v / 0.48f * Mathf.Rad2Deg * Time.deltaTime, Space.Self);
+            foreach (Transform wheel in bus)   // 굴러가는 쪽으로 (윗부분이 앞으로)
+                if (wheel.name == "Bus_Wheel") wheel.Rotate(Vector3.forward, v / BusWheelR * Mathf.Rad2Deg * Time.deltaTime, Space.World);
             yield return null;
         }
         if (bus != null) Destroy(bus.gameObject);
-    }
-
-    // 초록 지선 버스 (앞이 -x: 건너편 차로를 따라 왼쪽으로 간다)
-    Transform BuildBus()
-    {
-        var bus = new GameObject("Commute_Bus").transform;
-        bus.SetParent(transform, false);
-        bus.position = new Vector3(OutsideLayout.CommuteStart.x - 2.0f, OutsideLayout.RoadY, OutsideLayout.BusLaneZ + 0.55f);   // 막 내린 버스가 눈앞에 서 있다가 떠나며 길 건너 매장이 드러난다
-        var green = new Color(0.16f, 0.5f, 0.27f);
-        Part(PrimitiveType.Cube, bus, new Vector3(0, 1.75f, 0), new Vector3(10.6f, 2.3f, 2.48f), LitBase(), green);
-        Part(PrimitiveType.Cube, bus, new Vector3(0, 3.0f, 0), new Vector3(10.4f, 0.22f, 2.38f), LitBase(), new Color(0.82f, 0.84f, 0.82f));
-        Part(PrimitiveType.Cube, bus, new Vector3(0, 0.55f, 0), new Vector3(10.5f, 0.32f, 2.46f), LitBase(), new Color(0.12f, 0.13f, 0.14f));
-        // 창은 실내등 빛이 비치는 정도로만 밝다 (너무 밝으면 흰 판으로 보인다). 창틀 기둥으로 칸을 나눈다.
-        var glass = BusWindowMaterial(7f);
-        var frame = new Color(0.08f, 0.09f, 0.1f);
-        foreach (float s in new[] { -1f, 1f })
-        {
-            var band = Part(PrimitiveType.Cube, bus, new Vector3(0.35f, 2.05f, s * 1.245f), new Vector3(8.6f, 1.0f, 0.02f), glass, Color.white);
-            band.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            for (int k = 0; k <= 7; k++)
-                Part(PrimitiveType.Cube, bus, new Vector3(-3.95f + k * 1.228f, 2.05f, s * 1.258f), new Vector3(0.09f, 1.04f, 0.02f), LitBase(), frame);
-            Part(PrimitiveType.Cube, bus, new Vector3(0.35f, 2.57f, s * 1.258f), new Vector3(8.7f, 0.06f, 0.02f), LitBase(), frame);
-            Part(PrimitiveType.Cube, bus, new Vector3(0.35f, 1.53f, s * 1.258f), new Vector3(8.7f, 0.06f, 0.02f), LitBase(), frame);
-        }
-        Part(PrimitiveType.Cube, bus, new Vector3(-5.31f, 2.0f, 0), new Vector3(0.02f, 1.5f, 2.2f), Glow(new Color(0.5f, 0.55f, 0.5f), 0.4f), Color.white);   // 앞 유리
-        Part(PrimitiveType.Cube, bus, new Vector3(-5.32f, 2.86f, 0), new Vector3(0.03f, 0.22f, 1.5f), Glow(new Color(1f, 0.55f, 0.1f), 2.2f), Color.white);  // 행선지 판
-        Part(PrimitiveType.Cube, bus, new Vector3(5.31f, 2.15f, 0), new Vector3(0.02f, 0.8f, 1.7f), BusWindowMaterial(1.4f), Color.white);   // 뒷유리
-        Part(PrimitiveType.Cube, bus, new Vector3(5.32f, 2.15f, 0), new Vector3(0.02f, 0.84f, 0.07f), LitBase(), frame);
-        foreach (float s in new[] { -1f, 1f })
-        {
-            Part(PrimitiveType.Cube, bus, new Vector3(-5.31f, 0.9f, s * 0.95f), new Vector3(0.03f, 0.16f, 0.32f), Glow(new Color(1f, 0.97f, 0.85f), 3f), Color.white);   // 전조등
-            Part(PrimitiveType.Cube, bus, new Vector3(5.31f, 1.0f, s * 1.0f), new Vector3(0.03f, 0.32f, 0.14f), Glow(new Color(1f, 0.08f, 0.05f), 3.5f), Color.white);  // 미등
-            foreach (float x in new[] { -3.3f, 3.4f })
-            {
-                var wheel = Part(PrimitiveType.Cylinder, bus, new Vector3(x, 0.48f, s * 1.08f), new Vector3(0.96f, 0.16f, 0.96f), LitBase(), new Color(0.06f, 0.06f, 0.07f));
-                wheel.name = "Bus_Wheel";
-                wheel.transform.localRotation = Quaternion.Euler(90f, 0, 0);
-            }
-        }
-        var inside = new GameObject("Bus_Inside").AddComponent<Light>();
-        inside.transform.SetParent(bus, false);
-        inside.transform.localPosition = new Vector3(0, 2.2f, 0);
-        inside.type = LightType.Point;
-        inside.range = 6f;
-        inside.intensity = 1.6f;
-        inside.color = new Color(1f, 0.92f, 0.75f);
-        inside.shadows = LightShadows.None;
-        var head = new GameObject("Bus_Headlight").AddComponent<Light>();
-        head.transform.SetParent(bus, false);
-        head.transform.localPosition = new Vector3(-5.5f, 1.0f, 0);
-        head.transform.localRotation = Quaternion.Euler(8f, -90f, 0);
-        head.type = LightType.Spot;
-        head.spotAngle = 70f;
-        head.range = 22f;
-        head.intensity = 5f;
-        head.shadows = LightShadows.None;
-        return bus;
     }
 
     // 버스 창: 불 켜진 실내 (천장 등, 의자 등받이, 손잡이 봉). 한 칸이 그림 한 장이고 panes 칸을 잇는다.
@@ -461,26 +404,18 @@ public partial class StoreWorld
     {
         if (busWindowTex == null)
         {
-            const int w = 128, h = 64;
+            const int w = 256, h = 128;
             busWindowTex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, name = "Commute_BusWindow" };
             var px = new Color[w * h];
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
-                    float u = (x + 0.5f) / w, v = (y + 0.5f) / h;
-                    float c = Mathf.Lerp(0.1f, 0.3f, v);                                    // 맞은편 벽·창: 위로 갈수록 밝다
-                    if (v > 0.86f) c = 0.42f;                                                // 천장
-                    if (v > 0.9f && v < 0.95f) c = 1f;                                       // 천장 등
-                    if (Mathf.Abs(v - 0.76f) < 0.018f) c = 0.5f;                             // 가로 손잡이 봉
-                    if (Mathf.Abs(u - 0.5f) < 0.012f && v < 0.86f) c = 0.45f;                // 세로 봉
-                    foreach (float s0 in new[] { 0.1f, 0.56f })                              // 의자 등받이 둘
-                    {
-                        float su = (u - s0) / 0.34f, top = 0.44f - 0.05f * Mathf.Pow(Mathf.Abs(su * 2f - 1f), 3f);
-                        if (su >= 0f && su <= 1f && v < top) c = v > top - 0.035f ? 0.26f : 0.045f;
-                    }
-                    float edge = Mathf.Min(Mathf.Min(u, 1f - u) * 6f, 1f) * Mathf.Min(Mathf.Min(v, 1f - v) * 8f, 1f);
-                    c *= Mathf.Lerp(0.55f, 1f, edge);                                        // 칸 가장자리는 조금 어둡다
-                    px[y * w + x] = new Color(c, c * 0.95f, c * 0.8f, 1f);
+                    // 2x2 로 나눠 찍어 평균 (의자 윤곽이 계단지지 않게)
+                    var sum = Color.black;
+                    for (int sy = 0; sy < 2; sy++)
+                        for (int sx = 0; sx < 2; sx++)
+                            sum += BusWindowPixel((x + 0.25f + 0.5f * sx) / w, (y + 0.25f + 0.5f * sy) / h);
+                    px[y * w + x] = sum * 0.25f;
                 }
             busWindowTex.SetPixels(px);
             busWindowTex.Apply(false, true);
@@ -491,7 +426,42 @@ public partial class StoreWorld
         m.SetTexture("_EmissionMap", busWindowTex);
         m.SetTextureScale("_BaseMap", new Vector2(panes, 1f));
         m.SetColor("_EmissionColor", new Color(1f, 0.93f, 0.8f) * 0.85f);
+        m.SetFloat("_Smoothness", 0.9f);   // 유리: 가로등이 비친다
         return m;
+    }
+
+    // 버스 창 안쪽 한 점: 맞은편 벽과 창(밖은 깜깜), 천장 등, 노란 손잡이 봉, 짙은 남색 천 의자 등받이 둘(위에 은색 손잡이).
+    // 한국 시내버스 창: 위 1/3 은 옆으로 여는 미닫이 창 (가로 틀, 가운데 세로 틀), 둘레는 검은 고무
+    static Color BusWindowPixel(float u, float v)
+    {
+        float g = Mathf.Lerp(0.1f, 0.27f, v);                                      // 맞은편 벽: 위로 갈수록 밝다
+        var c = new Color(g, g * 0.95f, g * 0.82f);
+        if (v > 0.5f && v < 0.8f && Mathf.Repeat(u * 2f, 1f) > 0.12f) c = new Color(0.035f, 0.04f, 0.05f);   // 맞은편 창 (밖은 밤)
+        if (v > 0.86f) c = new Color(0.4f, 0.39f, 0.35f);                          // 천장
+        if (v > 0.9f && v < 0.95f) c = new Color(1f, 0.97f, 0.9f);                  // 천장 등
+        if (Mathf.Abs(v - 0.8f) < 0.014f) c = new Color(0.46f, 0.46f, 0.44f);       // 가로 손잡이 봉
+        if (Mathf.Abs(u - 0.5f) < 0.011f && v < 0.86f) c = new Color(0.62f, 0.47f, 0.1f);   // 세로 봉 (노랗게 칠한)
+        foreach (float s0 in new[] { 0.08f, 0.55f })                                 // 의자 등받이 둘
+        {
+            float su = (u - s0) / 0.36f;
+            if (su < 0f || su > 1f) continue;
+            float a = Mathf.Abs(su * 2f - 1f);
+            float top = 0.43f - 0.06f * a * a * a * a;
+            if (v < top)
+            {
+                float k = Mathf.Clamp01((v - (top - 0.12f)) / 0.12f);               // 위쪽 둥근 어깨만 조금 밝게
+                float side = 1f - 0.35f * a * a;
+                c = new Color(0.05f, 0.075f, 0.12f) * side + new Color(0.06f, 0.07f, 0.08f) * k * side;
+            }
+            else if (v < top + 0.035f && a < 0.45f && v > top + 0.018f) c = new Color(0.36f, 0.37f, 0.38f);   // 등받이 위 손잡이
+        }
+        float edge = Mathf.Min(Mathf.Min(u, 1f - u) * 6f, 1f) * Mathf.Min(Mathf.Min(v, 1f - v) * 8f, 1f);
+        c *= Mathf.Lerp(0.55f, 1f, edge);                                            // 칸 가장자리는 조금 어둡다
+        if (Mathf.Abs(v - 0.69f) < 0.02f) c = new Color(0.025f, 0.025f, 0.025f);
+        if (v > 0.69f && Mathf.Abs(u - 0.5f) < 0.011f) c = new Color(0.025f, 0.025f, 0.025f);
+        if (u < 0.016f || u > 0.984f || v < 0.028f || v > 0.972f) c = new Color(0.02f, 0.02f, 0.02f);
+        c.a = 1f;
+        return c;
     }
 
     Material Glow(Color c, float power)
