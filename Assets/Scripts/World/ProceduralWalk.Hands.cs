@@ -9,11 +9,10 @@ public partial class ProceduralWalk
     {
         Free,     // 걸음에 맞춰 흔든다
         Front,    // 물건을 들고 팔꿈치를 굽혀 몸 앞에
-        Cradle,   // 아래팔로 배 앞에 여러 개를 안는다
+        Cradle,   // 아래팔로 배 앞에 여러 개를 안는다: 물건은 아래팔과 배 사이에, 손은 맨 끝 것을 감싼다
         Reach,    // reachAt(세계 좌표)으로 손을 뻗는다
         Both,     // 두 손으로 큰 물건을 앞에 든다
         Face,     // 물건을 얼굴 앞으로 들어 살펴본다
-        Tuck,     // 옆구리에 낀다
     }
 
     public float front = 0.12f;               // 가슴·배의 앞면 (모델 공간 z)
@@ -50,12 +49,32 @@ public partial class ProceduralWalk
         public float clench;                  // 빈손이어도 이만큼 쥔다 (봉투 손잡이를 잡고 있을 때)
         public Transform bar;                 // 쥐고 미는 손잡이 (수레). 손은 bar 의 barLocal 을 따라간다
         public Vector3 barLocal;
+        public float hug;                     // 안는 자세로 들어선 정도 (팔꿈치를 앞으로 모은다)
     }
 
-    class Held { public Transform t; public Vector3 at; public float h; public Quaternion turn; }
+    // 팔에 안은 물건 하나. 자리는 아래팔을 따라 손 쪽 끝에서 s 만큼 팔꿈치 쪽, 아래팔에서 몸 쪽으로 off, 밑면은 아래팔 높이에서 lift.
+    class Held
+    {
+        public Transform t;
+        public Vector3 size;
+        public Quaternion turn;
+        public int layer;                     // 0 아래팔 바로 안쪽, 1 그 안쪽 (가슴에 닿는 줄: 첫 줄이 다 찼을 때)
+        public float s, off, lift;
+        public bool along;                    // 긴 것(우산): 아래팔을 따라 눕힌다
+        public float tilt, yaw, roll;         // 하나하나 조금씩 비뚤게 (윗부분은 몸에 기댄다)
+        public Vector3 local;                 // 아래팔 뼈 기준 자리: 안는 자세가 아닐 때(쏟아 놓을 때)는 그대로 붙어 간다
+        public Quaternion localRot;
+        public bool placed;
+        public Vector3 fromPos;               // 손에서 팔로 옮겨 오는 동안
+        public Quaternion fromRot;
+        public float blend;
+    }
 
     HandState handL, handR;
     readonly List<Held> cradled = new List<Held>();
+    float cradleDepth = 0.11f, cradleWidth = 0.08f;   // 안은 더미의 두께(아래팔 굵기 포함)·길이 (모델 공간, 키 1.7m 기준)
+    const float ForearmR = 0.036f;                     // 아래팔(소매 포함)의 반지름
+    const float CradleSpan = 0.25f;                    // 아래팔과 손바닥을 따라 나란히 안을 수 있는 길이
     float reachLean, reachTwist, lookYaw, lookPitch, blinkAt = -1f, glanceAt, glanceYaw;
     MaterialPropertyBlock block;
     static readonly int BlinkId = Shader.PropertyToID("_Blink");
@@ -81,7 +100,7 @@ public partial class ProceduralWalk
         if (h == null) return;
         h.pose = pose;
         h.settle = settle;
-        if (h.item == null && h.hang == null) h.curlWant = h.clench > 0f ? h.clench : pose == Pose.Reach ? 8f : pose == Pose.Cradle ? 30f : 16f;
+        if (h.item == null && h.hang == null) h.curlWant = h.clench > 0f ? h.clench : pose == Pose.Reach ? 8f : pose == Pose.Cradle ? 46f : 16f;
     }
 
     // 빈손으로 무언가(봉투 손잡이)를 쥔다. 0 이면 놓는다.
@@ -221,32 +240,91 @@ public partial class ProceduralWalk
         return t;
     }
 
-    // 왼팔에 안은 물건. slot 순서대로 팔꿈치 안쪽에서 손 쪽으로, 둘째 줄은 그 앞·위에.
-    public void Cradle(Transform item, float h, Quaternion turn)
+    // 팔에 안는다 (cradleLeft 쪽 팔). size: 물건의 크기 (밑면 가운데가 원점). 지금 자리에서 안길 자리로 옮겨 온다.
+    public void Cradle(Transform item, Vector3 size, Quaternion turn)
     {
-        float k = height / 1.7f;
-        int slot = cradled.Count;
-        float side = cradleLeft ? 1f : -1f;
-        var shoulder = ShoulderRest(cradleLeft ? handL : handR);
-        int col = slot % 3, row = slot / 3;
-        var at = new Vector3(shoulder.x + side * (0.075f + col * 0.085f) * k, shoulder.y - 0.305f * k + row * 0.05f * k, Mathf.Max(front, 0.10f) + (0.055f + row * 0.055f) * k);
-        cradled.Add(new Held { t = item, at = at, h = h, turn = turn * Quaternion.Euler(-6f + col * 4f, col * 13f - 10f, 5f - col * 5f) });
+        if (!ready) Init();
+        cradled.Add(new Held
+        {
+            t = item, size = size, turn = turn,
+            tilt = UnityEngine.Random.Range(6f, 12f), yaw = UnityEngine.Random.Range(-7f, 7f), roll = UnityEngine.Random.Range(-4f, 4f),
+            fromPos = item.position, fromRot = item.rotation,
+        });
+        Layout();
         SetPose(cradleLeft, Pose.Cradle);
     }
+
+    public void Cradle(Transform item, float h, Quaternion turn) { Cradle(item, new Vector3(0.07f, h, 0.07f), turn); }
 
     public Transform Uncradle(int i)
     {
         var t = cradled[i].t;
         cradled.RemoveAt(i);
+        Layout();
         return t;
     }
 
-    // 물건이 안길 자리 (오른손이 여기로 가져간다)
-    public Vector3 CradleMouth()
+    // 안은 물건의 자리를 정한다: 아래팔 바로 안쪽에 한 줄로, 두꺼운 것(캔·병)은 틈이 넓은 손 쪽에, 납작한 것(과자 봉지)은
+    // 팔꿈치 쪽에. 한 줄이 차면 가슴에 붙는 안쪽 줄로. 물건은 아래팔에 얹혀 가슴에 기대고, 아래팔이 아랫부분 앞을 가로지른다.
+    void Layout()
+    {
+        float k = height / 1.7f, span = CradleSpan * k, arm = ForearmR * k;
+        var used = new float[2];
+        var depth = new float[2];
+        var order = new List<Held>(cradled);
+        order.Sort((a, b) => b.size.z.CompareTo(a.size.z) != 0 ? b.size.z.CompareTo(a.size.z) : cradled.IndexOf(a).CompareTo(cradled.IndexOf(b)));
+        foreach (var c in order)
+        {
+            c.along = c.size.y > 0.30f;
+            if (c.along) continue;
+            int layer = used[0] > 0f && used[0] + c.size.x > span ? 1 : 0;
+            c.layer = layer;
+            c.s = used[layer] + c.size.x * 0.5f;
+            used[layer] += c.size.x + 0.004f;
+            depth[layer] = Mathf.Max(depth[layer], c.size.z);
+        }
+        foreach (var c in cradled)
+        {
+            if (c.along) { c.s = span * 0.45f; c.off = arm * 0.4f + c.size.x * 0.5f; c.lift = arm * 0.6f; continue; }
+            if (c.layer == 0) { c.off = arm + c.size.z * 0.5f; c.lift = -c.size.y * 0.18f; }
+            else { c.off = arm + depth[0] + 0.004f + c.size.z * 0.5f; c.lift = -c.size.y * 0.12f + 0.012f * k; }
+            if (c.blend >= 1f) { c.fromPos = c.t != null ? c.t.position : Vector3.zero; c.fromRot = c.t != null ? c.t.rotation : Quaternion.identity; c.blend = 0f; }
+        }
+        cradleDepth = (arm + Mathf.Max(0.05f, depth[0] + (depth[1] > 0f ? depth[1] + 0.004f : 0f))) / k;
+        cradleWidth = Mathf.Max(0.06f * k, Mathf.Max(used[0], used[1])) / k;
+    }
+
+    // 이것까지 안으면 두 줄 모두 넘치는지 (넘치면 마지막 것은 다른 손에 든다)
+    public bool CradleFull(Vector3 size)
+    {
+        if (size.y > 0.30f) return false;
+        float k = height / 1.7f, span = CradleSpan * k, used = size.x;
+        foreach (var c in cradled) if (!c.along) used += c.size.x + 0.004f;
+        return used > span * 2f;
+    }
+
+    // 안는 자세에서 손목이 갈 곳 (모델 공간): 팔꿈치를 옆구리 앞으로 모으고, 아래팔이 명치 아래에서 더미 앞을 가로질러
+    // 몸 가운데를 조금 넘어간다.
+    Vector3 CradleWrist(Vector3 shoulder, HandState h)
     {
         float k = height / 1.7f;
-        var s = ShoulderRest(cradleLeft ? handL : handR);
-        return transform.TransformPoint(new Vector3(s.x + (cradleLeft ? 0.19f : -0.19f) * k, s.y - 0.20f * k, Mathf.Max(front, 0.10f) + 0.09f * k));
+        float across = Mathf.Clamp(0.22f + cradleWidth * 0.3f, 0.24f, 0.30f);
+        var want = shoulder + new Vector3(-h.limb.side * across, -0.19f, 0f) * k;
+        want.z = Mathf.Max(front, 0.10f * k) + (cradleDepth + 0.006f) * k;
+        return want;
+    }
+
+    // 다음 물건이 안길 자리 (다른 손이 여기로 가져간다). 팔이 아직 안는 자세가 아니어도 그 자세를 기준으로.
+    public Vector3 CradleMouth()
+    {
+        if (!ready) Init();
+        float k = height / 1.7f;
+        var h = cradleLeft ? handL : handR;
+        var wrist = CradleWrist(ShoulderRest(h), h);
+        float used = 0f;
+        foreach (var c in cradled) if (!c.along && c.layer == 0) used = Mathf.Max(used, c.s + c.size.x * 0.5f);
+        var toElbow = new Vector3(h.limb.side * 0.92f, 0.08f, -0.38f).normalized;
+        return transform.TransformPoint(wrist + toElbow * (used + 0.06f * k) + new Vector3(0, 0.05f * k, -(ForearmR + 0.035f) * k));
     }
 
     public void DropAll()
@@ -260,6 +338,7 @@ public partial class ProceduralWalk
         if (handR != null) { handR.hang = null; handR.clench = 0f; handR.bar = null; }
         bothItem = null;
         cradled.Clear();
+        Layout();
     }
 
     // ------------------------------------------------------------ 자세
@@ -308,14 +387,70 @@ public partial class ProceduralWalk
             var rot = transform.rotation * bothTurn;
             bothItem.SetPositionAndRotation(BothPalm - rot * Vector3.up * (bothH * 0.5f), rot);
         }
+        PlaceCradled(dt);
+    }
+
+    // 안은 물건: 안는 자세면 아래팔과 배 사이에 (아래팔이 앞을 가로지른다), 아니면 아래팔에 붙은 채로 따라간다
+    void PlaceCradled(float dt)
+    {
+        if (cradled.Count == 0) return;
+        var hs = cradleLeft ? handL : handR;
+        var l = hs.limb;
+        float k = height / 1.7f;
+        bool hugging = hs.pose == Pose.Cradle && hs.w > 0.5f;
+        Vector3 elbow = l.low.position, wrist = l.end.position;
+        var f = wrist - elbow;
+        if (f.sqrMagnitude < 1e-6f) return;
+        f.Normalize();
+        var up = transform.up;
+        var tip = wrist + f * (0.028f * height);                 // 손바닥 가운데쯤: 맨 끝 것은 손이 감싼다
+        var n = Vector3.Cross(up, f);                            // 아래팔에서 몸 쪽 (수평)
+        if (Vector3.Dot(n, -transform.forward) < 0f) n = -n;
+        if (n.sqrMagnitude < 1e-4f) n = -transform.forward;
+        n.Normalize();
+        // 배의 앞면 (가슴뼈를 따라 기운다). 뼈는 돌지 않은 기준 자세에서 모델 공간과 축이 같다.
+        var rest = hipsBase + spine.localPosition + chest.localPosition;
+        var belly = chest.TransformPoint(new Vector3(-rest.x, 0f, Mathf.Max(front, 0.10f * k) - rest.z));
+        var bellyN = chest.TransformDirection(Vector3.forward).normalized;
         for (int i = 0; i < cradled.Count; i++)
         {
             var c = cradled[i];
             if (c.t == null) continue;
-            // 가슴을 따라 움직인다
-            var rest = hipsBase + spine.localPosition + chest.localPosition;   // 안은 자리는 선 자세에서 잰 값
-            var p = chest.TransformPoint(c.at - rest);
-            c.t.SetPositionAndRotation(Vector3.Lerp(c.t.position, p, 1f - Mathf.Exp(-dt * 16f)), Quaternion.Slerp(c.t.rotation, transform.rotation * c.turn, 1f - Mathf.Exp(-dt * 14f)));
+            Vector3 pos;
+            Quaternion rot;
+            if (hugging || !c.placed)
+            {
+                var along = tip - f * c.s;
+                if (c.along)
+                {
+                    rot = Quaternion.LookRotation(-n, f);
+                    pos = along + n * c.off + up * c.lift - f * (c.size.y * 0.5f);
+                }
+                else
+                {
+                    rot = Quaternion.LookRotation(-n, up) * Quaternion.Euler(-c.tilt, c.yaw, c.roll) * c.turn;
+                    pos = along + n * c.off + up * c.lift;
+                    // 몸을 뚫지 않게: 뒷면이 배 앞에 오도록 앞으로 민다
+                    float gap = Vector3.Dot(pos - belly, bellyN) - c.size.z * 0.5f - 0.004f;
+                    if (gap < 0f) pos -= bellyN * gap;
+                }
+                c.local = l.low.InverseTransformPoint(pos);
+                c.localRot = Quaternion.Inverse(l.low.rotation) * rot;
+                c.placed = true;
+            }
+            else
+            {
+                pos = l.low.TransformPoint(c.local);
+                rot = l.low.rotation * c.localRot;
+            }
+            if (c.blend < 1f)
+            {
+                c.blend = Mathf.Min(1f, c.blend + dt / 0.22f);
+                float e = c.blend * c.blend * (3f - 2f * c.blend);
+                pos = Vector3.Lerp(c.fromPos, pos, e);
+                rot = Quaternion.Slerp(c.fromRot, rot, e);
+            }
+            c.t.SetPositionAndRotation(pos, rot);
         }
     }
 
@@ -333,6 +468,7 @@ public partial class ProceduralWalk
         float k = height / 1.7f;
         h.curl = Mathf.Lerp(h.curl, h.curlWant, 1f - Mathf.Exp(-dt * 11f));
         h.topNow = Mathf.MoveTowards(h.topNow, h.top && h.pose != Pose.Cradle && h.pose != Pose.Both && h.pose != Pose.Free ? 1f : 0f, dt * 5f);
+        h.hug = Mathf.MoveTowards(h.hug, h.pose == Pose.Cradle ? 1f : 0f, dt * 3.5f);
         bool on = h.pose != Pose.Free;
         // 기준이 되는 손목 자리를 모델 공간에서 부드럽게 옮긴다
         var now = transform.InverseTransformPoint(l.end.position);
@@ -352,8 +488,7 @@ public partial class ProceduralWalk
                 want.y += bob;
                 break;
             case Pose.Cradle:
-                want = shoulder + new Vector3(-l.side * 0.235f, -0.320f, 0f) * k;
-                want.z = Mathf.Max(shoulder.z + 0.15f * k, belly + 0.055f * k);
+                want = CradleWrist(shoulder, h);
                 want.y += bob;
                 break;
             case Pose.Both:
@@ -363,10 +498,6 @@ public partial class ProceduralWalk
                 break;
             case Pose.Face:
                 want = shoulder + new Vector3(-l.side * 0.115f, -0.115f, 0.265f) * k;
-                break;
-            case Pose.Tuck:
-                want = shoulder + new Vector3(l.side * 0.015f, -0.335f, 0.175f) * k;
-                want.y += bob;
                 break;
             case Pose.Reach:
             {
@@ -395,6 +526,7 @@ public partial class ProceduralWalk
         var dir = d.normalized;
         float cosA = Mathf.Clamp((l.la * l.la + len * len - l.lb * l.lb) / (2f * l.la * len), -1f, 1f);
         var hint = new Vector3(l.side * Mathf.Lerp(elbowOut, 1.1f, h.topNow), -1f, -0.45f);
+        hint = Vector3.Lerp(hint, new Vector3(l.side * 0.74f, -0.47f, 0.46f), h.hug);   // 안을 때는 팔꿈치가 옆구리 앞으로: 아래팔이 가슴과 나란히
         var pole = (hint - dir * Vector3.Dot(hint, dir)).normalized;
         var elbow = dir * (l.la * cosA) + pole * (l.la * Mathf.Sqrt(1f - cosA * cosA));
         Vector3 u = elbow.normalized, f = (dir * len - elbow).normalized;
@@ -409,7 +541,7 @@ public partial class ProceduralWalk
         l.up.localRotation = Quaternion.Slerp(l.up.localRotation, up, w);
         l.low.localRotation = Quaternion.Slerp(l.low.localRotation, Quaternion.Inverse(up) * low, w);
         // 손목: 쥐고 있으면 손바닥을 세우고, 안을 때는 손바닥이 위를 보게 조금 돌린다
-        float rollWant = h.pose == Pose.Cradle ? l.side * -38f : h.pose == Pose.Reach ? l.side * 8f : h.pose == Pose.Face ? l.side * -16f : h.pose == Pose.Tuck ? l.side * -20f : 0f;
+        float rollWant = h.pose == Pose.Cradle ? l.side * -14f : h.pose == Pose.Reach ? l.side * 8f : h.pose == Pose.Face ? l.side * -16f : 0f;
         rollWant = Mathf.Lerp(rollWant, l.side * 78f, h.topNow);
         float tiltWant = h.pose == Pose.Reach ? -14f : h.pose == Pose.Face ? -24f : -6f;
         float mix = 1f - Mathf.Exp(-Time.deltaTime * 9f);

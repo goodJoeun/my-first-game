@@ -369,24 +369,37 @@ public partial class StoreWorld
             for (float s = 0f; s < 0.36f && c != null; s += Time.deltaTime) { w.ReachBoth(mid, g.size.x * 0.5f + 0.012f, 0.10f); yield return null; }
             if (c != null && g.t != null) { Track(c.transform, g); WearLook(c.transform, g); w.GripBoth(g.t, g.h, g.size.x * 0.5f, Quaternion.identity); taken++; }
         }
-        else foreach (var g in goods)
+        else
         {
-            if (c == null || g.t == null) break;
-            bool hand = HandFor(taken, total, habit);
-            w.lookAt = g.t.position;
-            yield return Reach(w, hand, g.t.position + Vector3.up * (g.h * 0.5f), (taken == 0 ? 0.40f : 0.24f) / habit.tempo, 0.07f);
-            if (c == null || g.t == null) break;
-            Track(c.transform, g);
-            WearLook(c.transform, g);
-            if (total >= 3 && taken < total - 1) w.Cradle(g.t, g.h, Quaternion.identity);   // 쓸어 담듯 팔에 안는다
-            else
+            w.cradleLeft = !habit.left;
+            if (total >= 2) w.SetPose(w.cradleLeft, ProceduralWalk.Pose.Cradle, 0.2f);
+            foreach (var g in goods)
             {
+                if (c == null || g.t == null) break;
+                bool hand = HandFor(taken, total, habit);
+                w.lookAt = g.t.position;
+                yield return Reach(w, hand, g.t.position + Vector3.up * (g.h * 0.5f), (taken == 0 ? 0.40f : 0.24f) / habit.tempo, 0.07f);
+                if (c == null || g.t == null) break;
+                Track(c.transform, g);
+                WearLook(c.transform, g);
                 w.Grip(hand, g.t, g.h, g.r, Quaternion.identity);
-                // 작은 것은 손에 쥐고 팔을 내려 걷는다 (두 손에 하나씩이어도). 큰 것, 또는 하나를 소중히 드는 버릇이면 앞에 든다.
-                bool small = g.r < 0.05f && g.h < 0.24f;
-                w.SetPose(hand, small && !(total == 1 && habit.carry == 0) ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.2f);
+                if (total >= 2 && !(taken == total - 1 && w.CradleFull(g.size)))   // 팔이 다 찼으면 마지막 것은 손에
+                {
+                    // 여럿: 하나씩 집어 다른 팔에 안는다
+                    yield return Reach(w, hand, w.CradleMouth(), 0.22f / habit.tempo, 0.07f);
+                    if (c == null || w == null) break;
+                    w.Release(hand);
+                    w.Cradle(g.t, g.size, Quaternion.identity);
+                    FreeHand(w, hand, 0.2f);
+                }
+                else
+                {
+                    // 하나(또는 팔이 다 차서 남은 것): 그냥 손에 든다. 작은 것은 팔을 내려 걷고, 큰 것이나 소중히 드는 버릇이면 앞에.
+                    bool small = g.r < 0.05f && g.h < 0.24f;
+                    w.SetPose(hand, small && habit.carry != 0 && total == 1 ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.2f);
+                }
+                taken++;
             }
-            taken++;
         }
         // 다음 손님이 와서 손님이 먼저 사라졌으면 남은 물건도 치운다
         for (int i = taken; i < goods.Count; i++) if (goods[i].t != null && (c == null || goods[i].t.parent != c.transform)) Destroy(goods[i].t.gameObject);
