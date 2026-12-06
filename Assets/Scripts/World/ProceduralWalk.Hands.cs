@@ -54,6 +54,7 @@ public partial class ProceduralWalk
         public Transform bar;                 // 쥐고 미는 손잡이 (수레). 손은 bar 의 barLocal 을 따라간다
         public Vector3 barLocal;
         public float hug;                     // 안는 자세로 들어선 정도 (팔꿈치를 앞으로 모은다)
+        public float cross;                   // 뻗는 손이 몸 가운데를 넘어 반대쪽으로 간 정도 (0~1)
     }
 
     // 팔에 안은 물건 하나. 자리는 아래팔을 따라 손 쪽 끝에서 s 만큼 팔꿈치 쪽, 아래팔에서 몸 쪽으로 off, 밑면은 아래팔 높이에서 lift.
@@ -375,17 +376,26 @@ public partial class ProceduralWalk
         float lean = 0f, twist = 0f;
         FollowBar(handL);
         FollowBar(handR);
+        float f = 1f - Mathf.Exp(-dt * 6.5f), k = height / 1.7f;
         for (int i = 0; i < 2; i++)
         {
             var h = i == 0 ? handL : handR;
-            if (h == null || h.limb == null || h.pose != Pose.Reach) continue;
-            var s = ShoulderRest(h);
-            var to = transform.InverseTransformPoint(h.reachAt) - s;
-            float need = to.magnitude - ArmReach * 0.90f, arm = Mathf.Max(0.3f, s.y - hipsBase.y);
-            lean = Mathf.Max(lean, Mathf.Clamp(need / arm * Mathf.Rad2Deg * 1.15f, 0f, 38f) + 3f);
-            twist += -h.limb.side * Mathf.Clamp(6f + need * 40f, 4f, 16f);
+            if (h == null || h.limb == null) continue;
+            float cross = 0f;
+            if (h.pose == Pose.Reach)
+            {
+                var s = ShoulderRest(h);
+                var at = transform.InverseTransformPoint(h.reachAt);
+                var to = at - s;
+                float need = to.magnitude - ArmReach * 0.90f, arm = Mathf.Max(0.3f, s.y - hipsBase.y);
+                lean = Mathf.Max(lean, Mathf.Clamp(need / arm * Mathf.Rad2Deg * 1.15f, 0f, 38f) + 3f);
+                // 몸 가운데를 넘어 반대쪽으로 뻗을수록 가슴을 그쪽으로 더 돌리고(뻗는 어깨가 앞으로 나온다) 팔꿈치를 앞·바깥으로 든다.
+                // 그러지 않으면 팔꿈치가 옆구리에 남고 아래팔이 가슴을 뚫고 지나갔다 (봉투에 담기, 안은 것 꺼내기)
+                cross = Mathf.Clamp01((-h.limb.side * (at.x - hipsBase.x) + 0.06f * k) / (0.30f * k));
+                twist += -h.limb.side * (Mathf.Clamp(6f + need * 40f, 4f, 16f) + cross * 18f);
+            }
+            h.cross = Mathf.Lerp(h.cross, cross, f);
         }
-        float f = 1f - Mathf.Exp(-dt * 6.5f);
         reachLean = Mathf.Lerp(reachLean, lean, f);
         reachTwist = Mathf.Lerp(reachTwist, twist, f);
     }
@@ -546,6 +556,7 @@ public partial class ProceduralWalk
         var dir = d.normalized;
         float cosA = Mathf.Clamp((l.la * l.la + len * len - l.lb * l.lb) / (2f * l.la * len), -1f, 1f);
         var hint = new Vector3(l.side * Mathf.Lerp(elbowOut, 1.1f, h.topNow), -1f, -0.45f);
+        hint = Vector3.Lerp(hint, new Vector3(l.side * 0.85f, -0.30f, 0.60f), h.cross * (1f - h.hug));   // 반대쪽으로 뻗을 때: 팔꿈치를 앞·바깥으로 (아래팔이 가슴 앞을 지난다)
         hint = Vector3.Lerp(hint, new Vector3(l.side * 0.74f, -0.47f, 0.46f), h.hug);   // 안을 때는 팔꿈치가 옆구리 앞으로: 아래팔이 가슴과 나란히
         var pole = (hint - dir * Vector3.Dot(hint, dir)).normalized;
         var elbow = dir * (l.la * cosA) + pole * (l.la * Mathf.Sqrt(1f - cosA * cosA));
@@ -600,6 +611,7 @@ public partial class ProceduralWalk
         if (h.caneOn) { h.caneOn = false; h.hangSet = false; }   // 짚다가 물건을 집으면 지금 기울기에서 흔들리기 시작한다
         // 그 팔로 물건을 안고 있으면 끈을 팔뚝(팔꿈치 가까이)에 걸친다: 헬멧·우산이 가슴 앞에 들려 있지 않고 옆구리 아래로 늘어진다 (PLAN_POLISH 4-2)
         if (h.pose == Pose.Cradle && h.limb.low != null) pivot = Vector3.Lerp(h.limb.low.position, pivot, 0.25f);
+        else if (h.item != null && h.limb.low != null) pivot = Vector3.Lerp(h.limb.low.position, h.limb.end.position, 0.9f);   // 같은 손에 산 물건을 쥐면 끈을 손목에 건다
         if (!h.hangSet)
         {
             h.hangTip = h.hangPrev = pivot - h.hang.up * h.hangLen;

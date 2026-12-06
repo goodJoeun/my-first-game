@@ -219,7 +219,7 @@ public partial class StoreWorld
         foreach (var g in list)
         {
             var last = units.Count > 0 ? units[units.Count - 1] : null;
-            bool pair = last != null && last.goods.Count == 1 && last.First.id == g.id && last.First.name == g.name && g.r < 0.036f && g.size.x < 0.12f && g.spot.zone != 3;
+            bool pair = list.Count >= HugFrom && last != null && last.goods.Count == 1 && last.First.id == g.id && last.First.name == g.name && g.r < 0.036f && g.size.x < 0.12f && g.spot.zone != 3;
             if (pair && Random.value < 0.8f) last.goods.Add(g);
             else { var u = new Unit(); u.goods.Add(g); units.Add(u); }
         }
@@ -308,7 +308,7 @@ public partial class StoreWorld
         w.elbowOut = Mathf.Lerp(0.25f, 0.8f, Random.value);
 
         var units = Units(list);
-        int total = list.Count, taken = 0;   // 물건 수: 둘 이상이면 모두 팔에 안는다
+        int total = list.Count, taken = 0;   // 물건 수: 셋 이상이면 모두 팔에 안는다 (HugFrom). 하나·둘은 손에 든다
         // 같은 자리끼리 묶는다
         var stops = new List<List<Unit>>();
         foreach (var u in units)
@@ -433,7 +433,7 @@ public partial class StoreWorld
 
         if (spot.door >= 0)
         {
-            bool hand = HandFor(taken, total, habit);
+            bool hand = PickHand(w, taken, total, habit);
             yield return Reach(w, hand, DoorHandle(spot.door), 0.40f, 0.10f);
             if (Gone(c)) yield break;
             if (fridgeDoor != null) AudioSource.PlayClipAtPoint(fridgeDoor, new Vector3(StoreLayout.FridgeFrontX, 1.2f, spot.item.z), 0.5f);
@@ -454,7 +454,7 @@ public partial class StoreWorld
         foreach (var u in units)
         {
             if (Gone(c)) yield break;
-            yield return Grab(c, w, u, taken, total, total >= 2, habit);
+            yield return Grab(c, w, u, taken, total, total >= HugFrom, habit);
             taken += u.goods.Count;
         }
         if (turn != null) StopCoroutine(turn);
@@ -482,7 +482,7 @@ public partial class StoreWorld
         var t = c.transform;
         var g = u.First;
         var at = g.spot.item;
-        bool hand = HandFor(taken, total, habit);
+        bool hand = PickHand(w, taken, total, habit);
         bool both = !cradle && total == 1 && (u.Big || (u.goods.Count == 1 && Random.value < habit.twoHands && g.size.x > 0.06f));
         bool topGrip = !both && (g.h < 0.075f || (g.key != null && g.key.StartsWith("tr_") && Random.value < 0.6f));
         w.GripFrom(hand, topGrip);
@@ -576,7 +576,7 @@ public partial class StoreWorld
         }
         else
         {
-            // 하나만(또는 팔이 다 차서 남은 것): 그냥 손에 든다 (작은 것은 팔을 내리고, 큰 것이나 버릇이면 팔꿈치를 굽혀 앞에)
+            // 하나·둘(둘이면 한 손에 하나씩), 또는 팔이 다 차서 남은 것: 그냥 손에 든다 (작은 것은 팔을 내리고, 큰 것이나 버릇이면 팔꿈치를 굽혀 앞에)
             w.GripFrom(hand, false);
             bool small = g.r < 0.05f && g.h < 0.24f;
             bool beside = w.Cradled > 0 && hand != w.cradleLeft;   // 다른 팔에 안은 것이 있으면 몸 옆에 (X자로 엇갈리지 않게, PLAN_POLISH 4-1)
@@ -594,8 +594,22 @@ public partial class StoreWorld
 
     static void DestroyUnit(Unit u) { foreach (var g in u.goods) if (g.t != null) Destroy(g.t.gameObject); }
 
-    // 집는 손: 늘 쓰는 손 (true = 왼손). 둘 이상이면 다른 팔에 안는다 (cradleLeft = 쓰지 않는 손).
-    static bool HandFor(int taken, int total, Habit habit) { return habit.left; }
+    // 이만큼 이상 사면 모두 한 팔에 안는다. 하나·둘은 그냥 집어 손에 들고 온다 (둘이면 한 손에 하나씩)
+    public const int HugFrom = 3;
+
+    // 집는 손: 늘 쓰는 손 (true = 왼손). 둘이면 두 번째는 다른 손. 셋 이상이면 쓰는 손으로 집어 다른 팔에 안는다 (cradleLeft = 쓰지 않는 손).
+    static bool HandFor(int taken, int total, Habit habit) { return total == 2 && taken >= 1 ? !habit.left : habit.left; }
+
+    // 둘을 사는 손님: 빈손으로 집는다. 두 손이 다 비었으면 소품(헬멧·우산)을 들지 않은 손으로
+    static bool PickHand(ProceduralWalk w, int taken, int total, Habit habit)
+    {
+        bool hand = HandFor(taken, total, habit);
+        if (total != 2 || w == null) return hand;
+        bool freeA = w.ItemIn(hand) == null, freeB = w.ItemIn(!hand) == null;
+        if (!freeA && freeB) return !hand;
+        if (freeA && freeB && w.HangIn(hand) != null && w.HangIn(!hand) == null) return !hand;
+        return hand;
+    }
 
     static void Rest(ProceduralWalk w, bool left)
     {
@@ -637,7 +651,7 @@ public partial class StoreWorld
             Spawn(g, null, c.transform);
             Track(c.transform, g);
             if (list.Count == 1 && g.size.x > 0.17f) w.GripBoth(g.t, g.h, g.size.x * 0.5f, Quaternion.identity);
-            else if (list.Count >= 2) w.Cradle(g.t, g.size, Quaternion.identity);
+            else if (list.Count >= HugFrom) w.Cradle(g.t, g.size, Quaternion.identity);
             else
             {
                 bool hand = HandFor(taken, list.Count, habit);

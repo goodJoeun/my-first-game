@@ -103,6 +103,7 @@ public partial class StoreWorld
         }
 
         // 하나씩
+        bool presented = false;
         while (!Gone(c))
         {
             bool left;
@@ -112,6 +113,21 @@ public partial class StoreWorld
             {
                 // 안은 것을 다른 손으로 꺼낸다
                 left = !w.cradleLeft;
+                if (!presented)
+                {
+                    // 먼저 안은 팔을 계산대 위로 조금 내민다: 가슴에 안은 채로 꺼내면 다른 손이 가슴 앞을 가로질러 아래팔이 가슴을 뚫었다
+                    presented = true;
+                    float kk = w.height / 1.7f;
+                    var hugAt = t.position + t.forward * (0.38f * kk) + t.right * ((w.cradleLeft ? -1f : 1f) * 0.06f * kk);
+                    hugAt.y = itemsAnchor.position.y + 0.14f;
+                    for (float s = 0f; s < 0.32f / habit.tempo; s += Time.deltaTime)
+                    {
+                        if (Gone(c)) yield break;
+                        w.Reach(w.cradleLeft, hugAt, 0.12f);
+                        yield return null;
+                    }
+                    if (Gone(c)) yield break;
+                }
                 int top = w.Cradled - 1;
                 var item = w.CradledAt(top);
                 var cg = Find(t, item);
@@ -372,18 +388,21 @@ public partial class StoreWorld
         else
         {
             w.cradleLeft = !habit.left;
-            if (total >= 2) w.SetPose(w.cradleLeft, ProceduralWalk.Pose.Cradle, 0.2f);
+            if (total >= HugFrom) w.SetPose(w.cradleLeft, ProceduralWalk.Pose.Cradle, 0.2f);
+            // 둘이면 한 손에 하나씩: 쓰는 손 쪽에 놓인 것을 쓰는 손으로 먼저 (두 팔이 엇갈려 뻗지 않게)
+            if (total == 2 && goods[0].t != null && goods[1].t != null && Vector3.Dot(goods[0].t.position - goods[1].t.position, c.transform.right) * (habit.left ? -1f : 1f) < 0f)
+                goods.Reverse();
             foreach (var g in goods)
             {
                 if (c == null || g.t == null) break;
-                bool hand = HandFor(taken, total, habit);
+                bool hand = PickHand(w, taken, total, habit);
                 w.lookAt = g.t.position;
                 yield return Reach(w, hand, g.t.position + Vector3.up * (g.h * 0.5f), (taken == 0 ? 0.40f : 0.24f) / habit.tempo, 0.07f);
                 if (c == null || g.t == null) break;
                 Track(c.transform, g);
                 WearLook(c.transform, g);
                 w.Grip(hand, g.t, g.h, g.r, Quaternion.identity);
-                if (total >= 2 && !(taken == total - 1 && w.CradleFull(g.size)))   // 팔이 다 찼으면 마지막 것은 손에
+                if (total >= HugFrom && !(taken == total - 1 && w.CradleFull(g.size)))   // 팔이 다 찼으면 마지막 것은 손에
                 {
                     // 여럿: 하나씩 집어 다른 팔에 안는다
                     yield return Reach(w, hand, w.CradleMouth(), 0.22f / habit.tempo, 0.07f);
@@ -394,11 +413,11 @@ public partial class StoreWorld
                 }
                 else
                 {
-                    // 하나(또는 팔이 다 차서 남은 것): 그냥 손에 든다. 작은 것은 팔을 내려 걷고, 큰 것이나 소중히 드는 버릇이면 앞에.
+                    // 하나·둘(한 손에 하나씩), 또는 팔이 다 차서 남은 것: 그냥 손에 든다. 작은 것은 팔을 내려 걷고, 큰 것이나 소중히 드는 버릇이면 앞에.
                     // 팔이 다 차서 남은 것은 몸 옆에 내려 든다: 앞으로 들면 안은 팔과 X자로 엇갈렸다 (PLAN_POLISH 4-1)
                     bool small = g.r < 0.05f && g.h < 0.24f;
                     bool beside = w.Cradled > 0 && hand != w.cradleLeft;
-                    w.SetPose(hand, beside || (small && habit.carry != 0 && total == 1) ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.2f);
+                    w.SetPose(hand, beside || (small && habit.carry != 0 && total <= 2) ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.2f);
                 }
                 taken++;
             }

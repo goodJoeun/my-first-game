@@ -88,8 +88,10 @@ public partial class StoreWorld : MonoBehaviour
     float clockMinutes;      // SetClock 으로 받은 게임 시각 (자정부터 분)
     float clockSince;        // 그 시각을 받은 실제 시간
     bool clockStopped;
-    Material windowMat;
+    Material windowMat;      // 정면 유리 두 장(왼쪽·오른쪽)이 함께 쓰는 재질 (실행 중에 만든 사본)
     Color windowNight;
+    float dawnAt = -1f;      // 날이 밝기 시작한 때 (Morning). 유리가 몇 초에 걸쳐 새벽빛으로 옅어진다
+    static readonly Color WindowDawn = new Color(0.28f, 0.34f, 0.44f, 0.26f);   // 푸르스름한 새벽: 옅게 (가운데 문은 유리가 없어 진하면 그 자리만 검게 뚫려 보인다)
 
     void Awake()
     {
@@ -123,8 +125,13 @@ public partial class StoreWorld : MonoBehaviour
 
         if (windowGlass != null)
         {
-            windowMat = windowGlass.material;
+            // 왼쪽 유리의 사본만 바꾸면 아침에 그 한 장만 불투명한 하늘색 판이 됐다: 같은 재질을 쓰는 유리를 모두 한 사본으로 묶는다
+            var shared = windowGlass.sharedMaterial;
+            windowMat = new Material(shared);
             windowNight = windowMat.color;
+            var root = windowGlass.transform.parent != null ? windowGlass.transform.parent : windowGlass.transform;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                if (r.sharedMaterial == shared) r.sharedMaterial = windowMat;
         }
 
         if (cctvCamera != null && cctvMonitor != null)
@@ -169,6 +176,7 @@ public partial class StoreWorld : MonoBehaviour
         foreach (var h in hums) if (h != null && !h.isPlaying) h.Play();
         RingPhone(false);
         SetLights(1f);
+        dawnAt = -1f;
         if (windowMat != null) windowMat.color = windowNight;
         RenderSettings.ambientLight = new Color(0.12f, 0.12f, 0.14f);
     }
@@ -181,7 +189,7 @@ public partial class StoreWorld : MonoBehaviour
         ClearLeavers();
         flicker = sway = false;
         RingPhone(false);
-        if (windowMat != null) windowMat.color = new Color(0.55f, 0.65f, 0.8f);
+        dawnAt = Time.time;   // 유리 두 장이 함께 천천히 (Update)
         RenderSettings.ambientLight = new Color(0.3f, 0.3f, 0.32f);
         SetMood("morning_birds");
     }
@@ -1284,6 +1292,8 @@ public partial class StoreWorld : MonoBehaviour
         UpdateFridgeDoors();
         UpdateDelivery();   // 송장에 없는 상자가 두드린다 (StoreWorld.Delivery.cs)
         UpdateMusic();      // 밤의 배경 소리 (StoreWorld.Music.cs)
+        if (dawnAt >= 0f && windowMat != null)
+            windowMat.color = Color.Lerp(windowNight, WindowDawn, Mathf.SmoothStep(0f, 1f, (Time.time - dawnAt) / 2.5f));
         // CCTV 속 점원은 내가 보는 방향으로 몸을 돌린다.
         var main = Camera.main;
         if (clerk != null && main != null) clerk.rotation = Quaternion.Euler(0, main.transform.eulerAngles.y, 0);

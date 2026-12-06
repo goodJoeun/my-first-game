@@ -7,6 +7,10 @@
 # 사용: python reshape.py <Characters 폴더> jaw f_23 f_02 f_09 f_34 f_45 f_26
 #       python reshape.py <Characters 폴더> jaw f_43 f_05 f_07 f_27 f_33 f_39 haeun     (목 앞이 상자처럼 두껍다)
 #       python reshape.py <Characters 폴더> torso f_43 f_05 f_07 f_27 f_33 f_39 haeun
+#   neck  <id> <폭 배율> <앞뒤 배율>  목: 턱선 아래부터 목 밑동(Neck 뼈 3cm 위)까지 목을 제 굵기의 배율로 가늘게 한다. 얼굴(턱선 위)·
+#                             머리카락·어깨는 그대로. 턱이 갸름한 얼굴에 어른 목이 붙어 목이 턱보다 넓어 보일 때 (2026-12-06 f_11, f_07)
+#       python reshape.py <Characters 폴더> neck f_11 0.84 0.90
+#       python reshape.py <Characters 폴더> jaw f_07 f_24 f_33 haeun   다음   neck f_07 0.86 0.92   (f_43 을 고친 뒤에: f_43 이 f_07 을 기준으로 쓴다)
 import os, sys, struct
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -174,6 +178,45 @@ def torso(D, fid, refs, loose=1.04):
     M.save(Q, lq)
 
 
+# ------------------------------------------------------------ 목 굵기
+
+def neck(D, fid, args):
+    sx, sz = float(args[0]), float(args[1])
+    M = Model(f"{D}/{fid}.bytes"); e = eye_frame(M.c); P = M.P - e; dy, z = P[:, 1], P[:, 2]
+    hn = M.weight(lambda n: n in ("Head", "Neck", "Chest")); arm = M.weight(lambda n: "Arm" in n or "Hand" in n)
+    skin = (1 - sm(M.hair, .15, .45)) * (1 - sm(arm, .05, .3)) * sm(hn, .3, .7)
+    mc = M.c.spots["mole_chin"] - e                     # 턱끝 (점 자리). 가운데 줄에서 가장 낮은 살은 브이넥의 가슴일 수 있어 쓰지 않는다
+    chin, zc = mc[1] - .012, mc[2]                      # 턱끝 아랫면
+    neckY = M.J["Neck"][1] - e[1]
+    # 턱선: 턱끝(앞, 낮다) → 턱 모서리(귀 밑, 눈 아래 7cm 안팎) → 목덜미(머리카락 끝). 이 선보다 2cm 아래부터 다 줄인다
+    top = np.interp(z, [zc - .16, zc - .075, zc + .01], [-.065, -.072, chin - .006])
+    wy = sm(top - dy, 0., .02) * sm(dy, neckY + .006, neckY + .036)   # 아래는 Neck 뼈 3.6cm 위부터 옷깃 쪽으로 줄어 0
+    w = np.clip(wy, 0, 1) * skin
+    # 높이마다 목의 가운데 (앞뒤는 그 높이 목의 앞·뒤 끝 가운데, 좌우는 Neck 뼈)
+    cx = M.J["Neck"][0] - e[0]
+    band = np.arange(neckY, chin + .02, .005); czb = np.full(len(band), np.nan)
+    core = (w > .5)
+    for i, b in enumerate(band):
+        m = core & (np.abs(dy - b) < .004)
+        if m.sum() > 6: czb[i] = (np.percentile(z[m], 97) + np.percentile(z[m], 3)) / 2
+    ok = ~np.isnan(czb); czb = np.interp(band, band[ok], czb[ok])
+    for _ in range(3): czb[1:-1] = czb[1:-1] * .5 + (czb[:-2] + czb[2:]) * .25
+    cz = np.interp(dy, band, czb)
+    Q = M.P.copy()
+    Q[:, 0] = M.P[:, 0] + (P[:, 0] - cx) * (sx - 1) * w
+    Q[:, 2] = M.P[:, 2] + (z - cz) * (sz - 1) * w
+    d = Q - M.P; mv = np.linalg.norm(d, axis=1) > 1e-5
+    d = smooth(M.F, d, 3, np.clip(smooth(M.F, mv.astype(float), 2) * 1.5, 0, 1) * .7); Q = M.P + d
+    lp = M.lock_points(); lq = None
+    if lp is not None:   # 머리 가닥은 가까운 몸 정점이 움직인 만큼 조금만 따라간다 (목에 붙은 끝만)
+        from scipy.spatial import cKDTree
+        dd, ii = cKDTree(M.P).query(lp, k=8); ww = 1 / (dd + .004) ** 2; ww /= ww.sum(1, keepdims=True)
+        lq = lp + (d[ii] * ww[..., None]).sum(1) * (1 - sm(dd[:, 0], .004, .02))[:, None]
+    mm = np.linalg.norm(d, axis=1)
+    print(fid, "neck: x%.2f z%.2f chin %.1fcm neckJ %.1fcm, moved %d verts, max %.1fmm" % (sx, sz, chin * 100, neckY * 100, (mm > .001).sum(), mm.max() * 1000))
+    M.save(Q, lq)
+
+
 if __name__ == "__main__":
     D, mode, fid, refs = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
-    {"jaw": jaw, "torso": torso}[mode](D, fid, refs)
+    {"jaw": jaw, "torso": torso, "neck": neck}[mode](D, fid, refs)

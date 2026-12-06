@@ -44,10 +44,6 @@ public partial class StoreWorld
         var right = Vector3.ProjectOnPlane(c.transform.right, up).normalized;
         var ahead = Vector3.ProjectOnPlane(c.transform.forward, up).normalized;   // 손님이 보는 쪽 (계산대 안쪽)
 
-        // 계산대에 반 걸음 다가선다 (봉투를 잡은 팔이 쭉 뻗지 않게)
-        yield return Walk(c.transform, c.transform.position + ahead * (0.14f * k), 0.7f, false);
-        if (c == null) yield break;
-
         // 물건들 옆, 봉투를 잡을 손 쪽, 계산대 앞 모서리 가까이에 세운다
         float lo = float.MaxValue, hi = float.MinValue, near = float.MaxValue, floorY = float.MaxValue;
         foreach (var g in goods)
@@ -58,8 +54,14 @@ public partial class StoreWorld
             near = Mathf.Min(near, Vector3.Dot(g.t.position, ahead));
             floorY = Mathf.Min(floorY, g.t.position.y);
         }
-        float me = Vector3.Dot(c.transform.position, right);
         float across = (side > 0f ? hi : lo) + side * (BagW * 0.5f + 0.04f);
+        // 계산대에 반 걸음 다가서며(봉투를 잡은 팔이 쭉 뻗지 않게) 옆으로도 옮겨 서서, 봉투가 몸 가운데에서 잡는 손 쪽으로 조금만 비켜 있게 한다.
+        // 봉투가 어깨 밖에 있으면 담는 손이 가슴 앞을 멀리 가로질러 아래팔이 가슴을 뚫고 지나갔다
+        float me = Vector3.Dot(c.transform.position, right);
+        float shift = Mathf.Clamp(across - side * (0.11f * k) - me, -0.32f, 0.32f);
+        yield return Shuffle(c.transform, c.transform.position + ahead * (0.14f * k) + right * shift, 0.55f);
+        if (c == null) yield break;
+        me = Vector3.Dot(c.transform.position, right);
         across = me + Mathf.Clamp(across - me, -0.34f * k, 0.34f * k);
         float depth = itemsAnchor != null ? Vector3.Dot(itemsAnchor.TransformPoint(new Vector3(0f, 0f, 0.255f)), ahead) : near - 0.10f;
         var spot = right * across + ahead * depth;
@@ -151,6 +153,23 @@ public partial class StoreWorld
         if (c == null || bag.t == null) yield break;
         w.Hang(hold, bag.t, BagLoop + BagH * 0.62f, 0.165f * k + Mathf.Lerp(0.02f, 0.07f, bag.fillWant));
         w.SetPose(hold, ProceduralWalk.Pose.Free, 0.3f);
+    }
+
+    // 보는 쪽은 그대로 두고 잔걸음으로 옮겨 선다 (계산대 앞에서 반 걸음 옆·앞으로)
+    IEnumerator Shuffle(Transform t, Vector3 to, float dur)
+    {
+        var from = t.position;
+        to.y = from.y;
+        if ((to - from).sqrMagnitude < 0.0004f) yield break;
+        for (float s = 0f; s < dur && t != null; s += Time.deltaTime)
+        {
+            SetSpeed(t, 0.45f);
+            t.position = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, s / dur));
+            yield return null;
+        }
+        if (t == null) yield break;
+        t.position = to;
+        SetSpeed(t, 0f);
     }
 
     // 봉투에 넣은 물건은 바닥으로 내려가며 사라진다 (봉투가 가린다)

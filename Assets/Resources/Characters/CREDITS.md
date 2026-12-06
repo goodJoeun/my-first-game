@@ -9,5 +9,7 @@
 - `clerk` 는 근무자(플레이어)다. 편의점 조끼·명찰을 단 알바생이며 CCTV 에만 비친다.
 - 다시 만들기 (D:\sdgen, 사본은 `Tools/portraits`): `gen_npc.py` → `cache_recon.py` (TripoSR 결과를 한 번만 만든다) → `body_eyes.py` (몸 사진의 턱 자리) → `build_npc.py <game>`. GPU 8GB 에서는 한 번에 하나만 돌린다.
 - 다듬기 순서: `build_npc.py` → `heads.py <원본> <출력>` → `reshape.py <출력> ...` → `maps.py <출력>`. reshape.py 는 다 만든 모델을 다른 손님들의 가운데값에 맞춘다:
-  `jaw f_23 f_02 f_09 f_34 f_45 f_26` (턱끝에서 목까지 벽처럼 내려온 옆모습), `jaw f_43 f_05 f_07 f_27 f_33 f_39 haeun` (상자 같은 목), `torso f_43 f_05 f_07 f_27 f_33 f_39 haeun` (자루처럼 부푼 카디건·풍선 소매).
+  `jaw f_23 f_02 f_09 f_34 f_45 f_26` (턱끝에서 목까지 벽처럼 내려온 옆모습), `jaw f_43 f_05 f_07 f_27 f_33 f_39 haeun` (상자 같은 목), `torso f_43 f_05 f_07 f_27 f_33 f_39 haeun` (자루처럼 부푼 카디건·풍선 소매),
+  `neck f_11 0.84 0.90` (갸름한 턱 아래 어른 목, 2026-12-06), `jaw f_07 f_24 f_33 haeun` 다음 `neck f_07 0.86 0.92` (긴 머리 아래 두꺼운 목, 2026-12-06).
+  이 차례대로 돌린다: f_43 이 f_07 을 기준으로 쓰므로 f_07 은 f_43 다음에 고친다.
 - 확인: `CharacterCheck.Run` → `Logs/characters.png`, `CharacterCheck.Gait` → `Logs/gait.png` (걷기·뛰기 한 주기, 발 미끄러짐).
