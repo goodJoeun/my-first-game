@@ -5,7 +5,9 @@ using UnityEngine;
 //  순찰(매장·바깥): 순찰을 시작할 때 이번에 놀랄 때를 정한다 (RunRules.ScareCount, 날이 갈수록 는다).
 //   그때가 와도 호출벨·워크인 차임이 울리는 중이거나 등 뒤의 형체가 있으면 미룬다. 종류는 그날 나올 수 있는 것 중
 //   이번 순찰에 아직 안 나온 것을 섞어서, 지금 조건이 맞는 것(볼 수 있는 자리, 거리 …)을 한다. 맞는 것이 없으면 조금 뒤 다시.
-//   숨소리(breath)는 잡무를 하는 동안에만: 잡무 중에 다음 놀랄 때가 가까우면 그것을 앞당겨 숨소리로 쓴다.
+//  잡무 중 (RunRules.ScareChore): 잡무 한 단계를 시작할 때 ChoreScareChance 로 정해, 하는 동안(고개를 못 돌린다) 한 번.
+//   순찰 한 번에 많아야 ChoreScareMax, 앞의 것과 ChoreScareGapSec 넘게 떨어져서. 물건이 쏟아진다, 형광등이 깜빡인다,
+//   전자레인지가 혼자 돈다, 등 뒤의 숨소리.
 //  계산대: 손님이 판단을 받고 나가는 동안(Reaction)에만, 하루 많아야 한 번 (판단 단서와 겹치지 않게).
 public partial class GameController
 {
@@ -16,6 +18,9 @@ public partial class GameController
     bool counterScareToday, counterScareDone;
     int counterScareSlot, reactionCount;
     float reactionSince = -1f;
+    // 잡무 중 놀람
+    float choreScareAt = -1f, choreRolledFrom = -1f, choreScareLast = -100f;
+    int choreScareCount;
 
     // StartDay 에서
     void ScaresStartDay()
@@ -36,6 +41,9 @@ public partial class GameController
         scareDone.Clear();
         scareLastAt = -100f;
         scareFailSince = -1f;
+        choreScareAt = choreRolledFrom = -1f;
+        choreScareLast = -100f;
+        choreScareCount = 0;
         if (world == null) return;
         world.EndScares();
         world.SetScareDay(state.day);
@@ -66,18 +74,13 @@ public partial class GameController
     // Update 의 순찰 단계에서 (UpdateThreats 다음)
     void UpdateScares()
     {
-        if (phase != Phase.Patrol || world == null || scareTimes.Count == 0) return;
+        if (phase != Phase.Patrol || world == null) return;
+        UpdateChoreScare();
+        if (scareTimes.Count == 0) return;
         var kinds = RunRules.ScareKinds(patrolOutside ? RunRules.ScareOutside : RunRules.ScareInside, state.day);
-        // 잡무 중 숨소리: 다음 놀랄 때가 30초 안이면 앞당긴다
-        if (ChoreBusy && kinds.Contains("breath") && !scareDone.Contains("breath") && scareTimes[0] - patrolElapsed < 30f
-            && patrolElapsed >= RunRules.ScareFirstSec && patrolElapsed - scareLastAt >= RunRules.ScareGapSec * 0.6f && !ScareBlocked
-            && Time.time - choreFrom >= 0.5f)
-        {
-            if (world.Scare("breath", true)) { Did("breath"); return; }
-        }
         if (patrolElapsed < scareTimes[0]) return;
         if (ScareBlocked || patrolElapsed - scareLastAt < RunRules.ScareGapSec * 0.6f) { scareTimes[0] = patrolElapsed + 3f; return; }
-        kinds.RemoveAll(k => scareDone.Contains(k) || k == "breath");
+        kinds.RemoveAll(k => scareDone.Contains(k));
         if (kinds.Count > 1) kinds.Remove(scareLast);
         Shuffle(kinds);
         foreach (var k in kinds)
@@ -86,6 +89,39 @@ public partial class GameController
         if (scareFailSince < 0f) scareFailSince = patrolElapsed;
         if (patrolElapsed - scareFailSince > 15f) { scareTimes.RemoveAt(0); scareFailSince = -1f; }
         else scareTimes[0] = patrolElapsed + 2.5f;
+    }
+
+    // 잡무 한 단계를 시작하면 한 번 정한다: 이번 단계에 놀랄지, 언제 (하는 도중)
+    void UpdateChoreScare()
+    {
+        if (patrolOutside) return;
+        if (ChoreBusy && choreRolledFrom != choreFrom)
+        {
+            choreRolledFrom = choreFrom;
+            int d = Mathf.Clamp(state.day, 0, RunRules.ChoreScareChance.Length - 1);
+            if (choreScareCount < RunRules.ChoreScareMax[d] && Time.time - choreScareLast >= RunRules.ChoreScareGapSec
+                && Random.Range(0, 100) < RunRules.ChoreScareChance[d])
+                choreScareAt = choreFrom + Random.Range(0.6f, Mathf.Max(0.8f, choreSec - 0.35f));
+        }
+        if (choreScareAt < 0f || Time.time < choreScareAt) return;
+        if (!ChoreBusy || Time.time > choreScareAt + 1.5f) { choreScareAt = -1f; return; }   // 단계가 끝났다: 이번엔 없다
+        if (ScareBlocked || patrolElapsed - scareLastAt < 6f) return;
+        var kinds = RunRules.ScareKinds(RunRules.ScareChore, state.day);
+        kinds.RemoveAll(k => scareDone.Contains(k));
+        Shuffle(kinds);
+        foreach (var k in kinds)
+            if (world.Scare(k, true))
+            {
+                choreScareAt = -1f;
+                choreScareCount++;
+                choreScareLast = Time.time;
+                scareDone.Add(k);
+                scareLast = k;
+                scareLastAt = patrolElapsed;
+                Debug.Log("[scare] D" + state.day + " chore " + k + " t=" + patrolElapsed.ToString("F0") + " " + world.LastScareNote);
+                return;
+            }
+        choreScareAt = -1f;
     }
 
     void Did(string kind)

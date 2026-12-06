@@ -8,6 +8,7 @@ using UnityEngine;
 //    워크인 차임(R13)과 같은 꼴이지만 매장 어디에 있든 울린다. 하던 잡무·못 찾은 이상현상을 두고 갈지 고르는 일이다.
 //  - 등 뒤의 형체(stalker, 5일차~): 보지 않을 때만 통로를 건너 다가온다(옮길 때 발소리). 바라보면 멈춘다.
 //    신고(E)하면 사라지고(찾은 이상현상), 붙잡히면 위험도 +1(놓친 것으로는 세지 않는다), 끝까지 두면 놓친 이상현상(+1).
+//  - 바깥: 달려오는 사람(out_figure, RunnerFromDay~)이 덮치면 위험도 +OutsideCatchRisk (놓친 것으로는 세지 않는다). StoreWorld.OutsideFear.cs
 // 하루 매장 순찰에 위협은 많아야 하나(RunRules.PatrolThreat). 엔딩 조건은 바꾸지 않는다.
 public partial class GameController
 {
@@ -16,7 +17,7 @@ public partial class GameController
     bool patrolWarned, patrolTimeUp;
     bool bellRung, bellLate;
     float bellAt, bellDeadline, bellAgainAt;
-    int dayBellRisk, dayStalkerRisk;
+    int dayBellRisk, dayStalkerRisk, dayOutsideRisk;
     bool dayTimeUp, dayStalkerCaught;
     float stalkerAt;              // 형체가 나타나는 때 (이번 순찰 시간 기준, 0 이면 없음)
     float catchFlashAt = -10f;    // 붙잡힌 때 (화면이 잠깐 검게 번쩍인다)
@@ -28,7 +29,7 @@ public partial class GameController
     void ThreatsStartDay()
     {
         threatToday = null;
-        dayBellRisk = dayStalkerRisk = 0;
+        dayBellRisk = dayStalkerRisk = dayOutsideRisk = 0;
         dayTimeUp = dayStalkerCaught = false;
         catchFlashAt = -10f;
     }
@@ -99,6 +100,17 @@ public partial class GameController
             patrolMessage = "차가운 손이 어깨에 얹혔다. 돌아보니 아무도 없다. 어깨가 젖어 있다. (위험도 +" + RunRules.StalkerRisk + ")";
         }
 
+        // 바깥: 달려온 것에 덮쳤다
+        string caughtBy;
+        if (world.TakeOutsideCatch(out caughtBy))
+        {
+            patrolActive.Remove(caughtBy);   // 덮쳤으면 놓친 것으로 또 세지는 않는다
+            dayOutsideRisk += RunRules.OutsideCatchRisk;
+            state.risk = Mathf.Clamp(state.risk + RunRules.OutsideCatchRisk, 0, RiskLimit);
+            catchFlashAt = Time.unscaledTime;
+            patrolMessage = "어둠 속에서 달려든 것이 나를 덮쳤다. 정신을 차리니 아무도 없다. 손전등이 바닥을 비추고 있다. (위험도 +" + RunRules.OutsideCatchRisk + ")";
+        }
+
         // 계산대 호출벨
         if (bellAt > 0f && !bellRung && patrolElapsed >= bellAt)
         {
@@ -153,6 +165,7 @@ public partial class GameController
         if (dayTimeUp) sb.AppendLine("  시간이 다 돼 순찰을 마치지 못하고 돌아옴");
         if (dayBellRisk > 0) sb.AppendLine("  계산대 호출벨을 듣고도 늦게 돌아옴  (위험도 +" + dayBellRisk + ")");
         if (dayStalkerRisk > 0) sb.AppendLine("  등 뒤에서 다가온 것에 붙잡힘  (위험도 +" + dayStalkerRisk + ")");
+        if (dayOutsideRisk > 0) sb.AppendLine("  바깥에서 달려든 것에 덮침  (위험도 +" + dayOutsideRisk + ")");
     }
 
     // 순찰 화면: 패널 머리의 남은 시간, 붙잡힌 순간의 검은 번쩍임

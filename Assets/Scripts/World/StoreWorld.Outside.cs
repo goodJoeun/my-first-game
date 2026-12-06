@@ -104,6 +104,7 @@ public partial class StoreWorld
         if (ambience != null && windClip != null) { ambience.clip = windClip; ambience.Play(); }
         nextAlleyFlicker = Time.time + Random.Range(2f, 6f);
         nextBlink = Time.time + Random.Range(2f, 4f);
+        EndFears();   // 이번 순찰의 바깥 이상현상 움직임 (Activate 가 다시 채운다)
     }
 
     void ExitOutside()
@@ -120,6 +121,7 @@ public partial class StoreWorld
         if (ambience != null) ambience.Stop();
         if (alleyLight != null) alleyLight.intensity = alleyBase;
         blinkers.Clear();
+        EndFears();
     }
 
     void UpdateOutside()
@@ -144,6 +146,8 @@ public partial class StoreWorld
             bool open = Time.time >= blinkUntil;
             foreach (var r in blinkers) if (r != null) r.enabled = open;
         }
+
+        UpdateFears();   // 다가가면 움직이는 바깥 이상현상 (StoreWorld.OutsideFear.cs)
     }
 
     bool FlashlightLit { get { return flashlight != null && flashlight.intensity > FlashlightOff * 2f; } }
@@ -173,8 +177,7 @@ public partial class StoreWorld
                 var s = spots[Random.Range(0, spots.Length)];
                 var look = OutsideLayout.Start - s.Key;
                 look.y = 0;
-                Figure(root, s.Key, Quaternion.LookRotation(look).eulerAngles.y, new Color(0.05f, 0.05f, 0.06f), 0);
-                Target(kind, a, root, s.Key + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), "사람");
+                FearRunner(kind, a, root, s.Key, Quaternion.LookRotation(look).eulerAngles.y);   // 나를 보면 달려온다 (StoreWorld.OutsideFear.cs)
                 where[kind] = s.Value;
                 break;
             }
@@ -263,80 +266,36 @@ public partial class StoreWorld
                 break;
             }
 
-            case "out_shutter_open":    // 내려져 있어야 할 셔터가 반쯤 올라가 있고, 안쪽 어둠에서 눈이 보인다
+            case "out_shutter_open":    // 내려져 있어야 할 셔터가 반쯤 올라가 있고, 밑으로 얼굴이 내다본다 (StoreWorld.OutsideFear.cs)
             {
                 int k = Random.Range(0, OutsideLayout.Shutters.Length);
-                var shutter = propsRoot != null ? propsRoot.Find("Prop_Shutter_" + k) : null;
-                if (shutter == null) return true;
-                var b = BoundsOf(shutter);
-                var pos = shutter.position;
-                float lift = Mathf.Min(1.0f, b.size.y * 0.45f);
-                shutter.position = pos + Vector3.up * lift;
-                float n = k == 0 ? 1f : -1f;   // 바깥을 향하는 방향 (z)
-                float face = OutsideLayout.Shutters[k].z;
-                float width = Mathf.Max(b.size.x, 1f) * 0.95f;
-                var dark = Part(PrimitiveType.Quad, root, new Vector3(b.center.x, lift / 2f, face + n * 0.012f), new Vector3(width, lift, 1f), glowMaterial, Color.black);
-                dark.transform.rotation = Quaternion.LookRotation(new Vector3(0, 0, -n));
-                float ex = b.center.x + Random.Range(-width / 3f, width / 3f);
-                foreach (float off in new[] { -0.045f, 0.045f })
-                {
-                    var eye = Part(PrimitiveType.Sphere, root, new Vector3(ex + off, Mathf.Min(0.55f, lift * 0.6f), face + n * 0.03f), Vector3.one * 0.022f, glowMaterial, new Color(1f, 0.9f, 0.55f) * 2.5f);
-                    eye.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                }
-                a.undo = () => { shutter.position = pos; };
-                Target(kind, a, root, new Vector3(b.center.x, 0.9f, face + n * 0.3f), new Vector3(width + 0.4f, 1.9f, 0.9f), "셔터");
+                FearShutter(kind, a, root, k);
                 where[kind] = OutsideLayout.ShutterWhere[k] + " (반쯤 열려 있었다)";
                 break;
             }
 
-            case "out_lying_figure":    // 쓰레기 더미 옆에 사람 같은 것이 누워 있다
+            case "out_lying_figure":    // 쓰레기 더미 옆에 사람이 반듯이 누워 있다 (StoreWorld.OutsideFear.cs)
             {
                 int k = Random.Range(0, OutsideLayout.TrashPiles.Length);
                 var p = OutsideLayout.TrashPiles[k] + (k == 0 ? new Vector3(-0.95f, 0, -0.7f) : new Vector3(-0.7f, 0, 1.0f));
                 float yaw = k == 0 ? Random.Range(-15f, 15f) : 90f + Random.Range(-15f, 15f);
-                var body = new GameObject("Lying").transform;
-                body.SetParent(root, false);
-                body.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
-                var torso = Part(PrimitiveType.Capsule, body, new Vector3(0, 0.17f, 0), new Vector3(0.42f, 0.8f, 0.3f), customerMaterial, new Color(0.11f, 0.12f, 0.1f));
-                torso.transform.localRotation = Quaternion.Euler(90f, 0, 0);
-                var head = Part(PrimitiveType.Sphere, body, new Vector3(0, 0.14f, 0.92f), new Vector3(0.24f, 0.22f, 0.27f), skinMaterial, new Color(0.7f, 0.68f, 0.66f));
-                foreach (var r in body.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                var tgt = Target(kind, a, root, p + new Vector3(0, 0.25f, 0), new Vector3(0.9f, 0.6f, 2.3f), "사람");
-                tgt.transform.rotation = Quaternion.Euler(0, yaw, 0);
-                tgt.transform.position = p + Quaternion.Euler(0, yaw, 0) * new Vector3(0, 0.25f, 0.2f);
+                FearLying(kind, a, root, p, yaw);
                 where[kind] = OutsideLayout.TrashWhere[k] + " 옆";
                 break;
             }
 
-            case "out_window_face":     // 불 꺼진 창문에 하얀 얼굴이 붙어 있다
+            case "out_window_face":     // 불 꺼진 창 안쪽에 하얀 사람이 서 있다 (StoreWorld.OutsideFear.cs)
             {
                 var dark = new List<int>();
                 for (int i = 0; i < OutsideLayout.Windows.Length; i++)
                     if (System.Array.IndexOf(OutsideLayout.LitWindows, i) < 0) dark.Add(i);
                 int w = dark[Random.Range(0, dark.Count)];
-                var c = OutsideLayout.Windows[w];
-                var nrm = OutsideLayout.WindowNormals[w];
-                var right = Vector3.Cross(Vector3.up, nrm);
-                var facePos = c + nrm * 0.07f + right * Random.Range(-0.35f, 0.35f) + Vector3.up * Random.Range(-0.15f, 0.15f);
-                var faceRot = Quaternion.LookRotation(nrm);
-                var head = Part(PrimitiveType.Sphere, root, facePos, new Vector3(0.24f, 0.3f, 0.12f), glowMaterial, new Color(0.62f, 0.62f, 0.6f));
-                head.transform.rotation = faceRot;
-                foreach (float off in new[] { -0.05f, 0.05f })
-                    Part(PrimitiveType.Sphere, root, facePos + right * off + Vector3.up * 0.04f + nrm * 0.055f, Vector3.one * 0.035f, glowMaterial, Color.black);
-                Part(PrimitiveType.Sphere, root, facePos - Vector3.up * 0.08f + nrm * 0.05f, new Vector3(0.06f, 0.025f, 0.02f), glowMaterial, Color.black);
-                foreach (float side in new[] { -1f, 1f })   // 유리에 댄 두 손
-                {
-                    var hand = Part(PrimitiveType.Quad, root, facePos + right * side * 0.26f + Vector3.up * 0.05f + nrm * 0.01f, new Vector3(0.12f, 0.16f, 1f), glowMaterial, new Color(0.55f, 0.55f, 0.53f));
-                    hand.transform.rotation = Quaternion.LookRotation(-nrm) * Quaternion.Euler(0, 0, side * 12f);
-                }
-                foreach (var r in root.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                var tgt = Target(kind, a, root, c + nrm * 0.15f, new Vector3(1.8f, 1.6f, 0.6f), "창문");
-                tgt.transform.rotation = faceRot;
+                FearWindow(kind, a, root, w);
                 where[kind] = WindowWhere(w) + " 창문";
                 break;
             }
 
-            case "out_eyes":            // 어둠 속에서 빛나는 눈 한 쌍이 이쪽을 본다 (가끔 깜빡인다)
+            case "out_eyes":            // 어둠 속에서 눈 한 쌍이 이쪽을 본다 (가끔 깜빡인다)
             {
                 var car = CarBounds();
                 var spots = new[]
@@ -347,17 +306,7 @@ public partial class StoreWorld
                     new KeyValuePair<Vector3, string>(new Vector3(9.35f, 0.5f, 7.9f), "골목 입구 전기함 옆"),
                 };
                 var s = spots[Random.Range(0, spots.Length)];
-                var toward = OutsideLayout.Start - s.Key;
-                toward.y = 0;
-                var side = Vector3.Cross(Vector3.up, toward.normalized);
-                foreach (float off in new[] { -0.04f, 0.04f })
-                {
-                    var eye = Part(PrimitiveType.Sphere, root, s.Key + side * off, Vector3.one * 0.026f, glowMaterial, new Color(0.85f, 1f, 0.35f) * 3f);
-                    var r = eye.GetComponent<Renderer>();
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    blinkers.Add(r);
-                }
-                Target(kind, a, root, s.Key, new Vector3(0.8f, 0.7f, 0.8f), "어둠 속");
+                FearEyes(kind, a, root, s.Key);   // 비추면 감았다가 더 가까이에서 뜬다 (StoreWorld.OutsideFear.cs)
                 where[kind] = s.Value;
                 break;
             }

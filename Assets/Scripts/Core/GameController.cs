@@ -503,7 +503,7 @@ public partial class GameController : MonoBehaviour
         {
             patrolActive.Remove(kind);
             patrolFound.Add(a);
-            patrolMessage = kind == RunRules.StalkerKind
+            patrolMessage = kind == RunRules.StalkerKind || kind == "out_figure"
                 ? "신고했다: " + a.label + ". 눈을 한 번 깜빡이자 아무도 없다. 발소리도 그쳤다."
                 : "신고했다: " + a.label + ". 다시 보니 원래대로 돌아와 있다.";
         }

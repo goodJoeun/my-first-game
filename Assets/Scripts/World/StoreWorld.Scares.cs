@@ -8,14 +8,18 @@ using UnityEngine;
 //        storage_knock 창고 문 안쪽에서 똑똑똑 … 똑
 //        freezer       안 보는 사이 아이스크림 냉동고 뚜껑이 혼자 밀렸다 닫히는 소리
 //        curtain       워크인 문간 비닐 커튼이 안에서 누가 나온 것처럼 매장 쪽으로 젖혀진다 (보고 있을 때)
-//        breath        잡무를 하는 동안 바로 등 뒤에서 숨소리
 //        music_dip     배경 소리가 늘어지며 낮아졌다가 돌아온다
+//  잡무 중 (RunRules.ScareChore: 하는 동안 고개를 돌릴 수 없다)
+//        breath        바로 등 뒤에서 숨소리
+//        shelf_spill · flicker · microwave   StoreWorld.Frights.cs
 //  바깥  out_can       등 뒤에서 캔이 굴러와 발 옆을 지나간다
 //        out_car       차 한 대가 지나간다 (5일차~ 가끔 매장 앞에서 걸음 속도로 늦췄다가 간다)
 //        out_trash     골목 쓰레기 더미가 바스락거리고 캔이 굴러 나온다
 //        out_steps     걸으면 뒤에서 한 박자 늦게 발소리가 따라온다. 멈추면 한 걸음 더 오고, 돌아보면 그친다
 //        out_glass     아무도 없는 매장 안에서 유리창을 두드린다
-// 형광등·전화·출입문 차임·사람 모습·문 열림은 쓰지 않는다 (이상현상·위협·수칙 단서와 헷갈리지 않게).
+//        out_store_dark 매장 안 불이 한꺼번에 꺼졌다 돌아온다 (StoreWorld.Frights.cs)
+// 전화·출입문 차임·문 열림은 쓰지 않는다 (이상현상·위협·수칙 단서와 헷갈리지 않게). 형광등은 '다 함께 잠깐'만,
+// 사람 모습은 '불이 깜빡이는 한순간'만 쓴다 (늘 꺼진 형광등 하나·가만히 선 사람인 이상현상과 다르다).
 public partial class StoreWorld
 {
     readonly List<GameObject> scareProps = new List<GameObject>();
@@ -95,6 +99,10 @@ public partial class StoreWorld
                 musicDipAt = Time.time;
                 LastScareNote = "music_dip";
                 return true;
+            case "shelf_spill": return !outsideMode && ScareShelfSpill(eye);   // StoreWorld.Frights.cs
+            case "flicker": return ScareFlicker(eye);
+            case "microwave": return ScareMicrowave(eye);
+            case "out_store_dark": return ScareStoreDark(eye);
             case "out_can": return outsideMode && ScareRollingCan(eye);
             case "out_car":
                 if (!outsideMode) return false;
@@ -146,6 +154,7 @@ public partial class StoreWorld
         following = false;
         followQueue.Clear();
         musicDipAt = -100f;
+        EndDarkScare();
         if (carBeam != null) { carBeam.intensity = CarBeamOff; carBeam.transform.position = new Vector3(0, -50f, 0); }
     }
 
@@ -257,7 +266,7 @@ public partial class StoreWorld
         foreach (var s in spots)
         {
             float d = Flat(eye, s.Key);
-            if (d < (counter ? 3f : 2.2f) || d > (counter ? 9f : 7.5f)) continue;
+            if (d < (counter ? 3f : 2.2f) || d > (counter ? 9f : 7.5f) || !FaceStocked(s.Key, s.Value)) continue;
             var floor = new Vector3(s.Key.x + s.Value.x * 0.5f, 0.3f, s.Key.z);
             if (ScareSeen(s.Key) || ScareSeen(floor)) continue;   // 떨어지는 것을 보지 못한 채 소리만 듣는다
             ok.Add(s);

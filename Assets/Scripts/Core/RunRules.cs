@@ -93,13 +93,35 @@ public static class RunRules
     // 순찰(매장·바깥) 한 번에 평균 ScarePerPatrol[day] 번, 날이 갈수록 조금씩 는다. 첫 ScareFirstSec 초는 비우고 ScareGapSec 초 넘게 띄운다.
     // 호출벨·워크인 차임이 울리는 동안, 등 뒤의 형체가 있는 동안은 미룬다.
     // 계산대: 손님이 판단을 받고 나가는 동안(Reaction)에만, 하루 많아야 한 번 CounterScareChance[day]% (판단 단서와 겹치지 않게).
-    public static readonly float[] ScarePerPatrol = { 0f, 0f, 0.35f, 0.6f, 1.2f, 1.45f, 1.8f, 2.3f };
+    public static readonly float[] ScarePerPatrol = { 0f, 0f, 0.6f, 1.0f, 1.5f, 1.8f, 2.2f, 2.7f };
     public static readonly int[] CounterScareChance = { 0, 0, 0, 30, 45, 60, 75, 85 };
-    public const float ScareFirstSec = 10f, ScareGapSec = 25f;
-    // 종류와 나오는 날 (매장 / 바깥 / 계산대). 잡무 중에만 나는 것(breath)은 잡무를 하는 동안만.
-    public static readonly string[] ScareInside = { "can_fall:2", "ceiling:2", "storage_knock:3", "freezer:3", "curtain:3", "breath:4", "music_dip:5" };
-    public static readonly string[] ScareOutside = { "out_can:2", "out_car:2", "out_trash:3", "out_steps:4", "out_glass:5" };
+    public const float ScareFirstSec = 10f, ScareGapSec = 22f;
+    // 종류와 나오는 날 (매장 / 바깥 / 계산대). 잡무 중에만 나는 것은 ScareChore 에 따로 둔다.
+    // flicker: 매장 형광등이 다 같이 잠깐 깜빡인다 (하나만 꺼진 채 남는 '꺼진 형광등' 이상현상과 다르다 — R10).
+    // out_store_dark: 바깥에서 볼 때 매장 불이 잠깐 다 꺼졌다 켜진다.
+    public static readonly string[] ScareInside = { "can_fall:2", "ceiling:2", "storage_knock:3", "freezer:3", "curtain:3", "flicker:3", "music_dip:5" };
+    public static readonly string[] ScareOutside = { "out_can:2", "out_car:2", "out_trash:3", "out_store_dark:3", "out_steps:4", "out_glass:5" };
     public static readonly string[] ScareCounter = { "ceiling:3", "storage_knock:3", "can_fall:4", "freezer:4", "music_dip:5" };
+    // 잡무를 하는 동안(F 를 누르고 일하는 몇 초) 바로 곁에서 나는 것: 잡무 한 단계를 시작할 때마다 ChoreScareChance[day]% 로
+    // 그 단계 도중에 하나 (한 순찰에 ChoreScareMax[day] 번까지, 다른 놀람과 ChoreScareGapSec 초 넘게 띄운다).
+    //  shelf_spill  가까운 진열대에서 물건이 우르르 떨어진다 (4일차부터는 반대쪽에서 밀어낸 듯 튀어나오고 건너편 통로에서 발소리)
+    //  flicker      형광등이 다 같이 떨리다 잠깐 꺼진다 (5일차부터는 꺼진 사이 바로 등 뒤에서 숨소리)
+    //  microwave    조리대 전자레인지가 혼자 삑삑 켜져 돌다가 띵
+    //  breath       바로 등 뒤에서 숨소리
+    public static readonly string[] ScareChore = { "shelf_spill:2", "flicker:3", "microwave:3", "breath:4" };
+    public static readonly int[] ChoreScareChance = { 0, 0, 22, 30, 38, 45, 52, 60 };
+    public static readonly int[] ChoreScareMax = { 0, 0, 1, 1, 2, 2, 2, 3 };
+    public const float ChoreScareGapSec = 14f;
+
+    // 바깥 이상현상이 다가가면 움직인다 (StoreWorld.OutsideFear.cs). 이상현상 자체·신고·놓친 것의 셈은 그대로다.
+    //  out_figure: RunnerFromDay 부터는 나를 보면 뛰어온다. 몇 m 앞에서 멈칫했다가 달려들고, 붙잡히면 위험도 +OutsideCatchRisk
+    //              (놓친 것으로는 세지 않는다 — 등 뒤의 형체와 같다). 그 전 날에는 고개를 돌려 나를 따라 보며 몇 걸음 다가온다.
+    //  out_window_face: 방 안쪽에 서 있다가 가까이 가면 유리로 달려들어 두 손바닥으로 친다.
+    //  out_shutter_open: 셔터 밑 얼굴이 어둠으로 물러나고, 셔터가 덜컹 흔들리며 손이 바닥을 긁고 뻗어 나왔다가 더 다가가면 들어간다.
+    //  out_eyes: 손전등으로 똑바로 비추면 감았다가 더 가까운 곳에서 다시 뜬다 (처음엔 바닥 가까이, 다음엔 눈높이).
+    //  out_lying_figure: 가까이 가면 고개를 홱 돌려 나를 보고 따라 본다. 6일차부터는 바로 곁에서 상체가 들린다.
+    public const int RunnerFromDay = 4, OutsideCatchRisk = 1;
+    public const float RunnerSpeed = 4.6f, RunnerHaltDist = 3.4f, RunnerHaltSec = 1.4f, RunnerSeeDist = 20f;
     public static int ScareCount(int day, double roll)
     {
         float e = ScarePerPatrol[System.Math.Max(0, System.Math.Min(day, ScarePerPatrol.Length - 1))];
