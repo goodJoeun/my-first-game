@@ -155,6 +155,7 @@ public partial class StoreWorld
         followQueue.Clear();
         musicDipAt = -100f;
         EndDarkScare();
+        RestoreCctvFeed();   // 호출벨 뒤 CCTV 지직거림 (StoreWorld.BellTrace.cs)
         if (carBeam != null) { carBeam.intensity = CarBeamOff; carBeam.transform.position = new Vector3(0, -50f, 0); }
     }
 

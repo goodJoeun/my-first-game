@@ -6,8 +6,10 @@ using UnityEngine;
 //    아무것도 신고하지 않고 시간 안에 돌아오면 '이상 없음' 보고다. 정말 없었으면 위험도 RunRules.EmptyReportRisk.
 //    (있었는데 '이상 없음'으로 돌아오면 놓친 것을 평소처럼 센다.)
 //  - 다시 나오는 이상현상: 놓친 이상현상은 다음 날 같은 순찰에, 순찰을 시작하는 곳 가까이 다시 나온다 (GameState.returning).
-//    자리는 StoreWorld.PickSpot 이 고른다.
+//    자리는 StoreWorld.PickSpot 이 고른다. 그날 그 순찰이 이상 없는 순찰이면 그다음 날로 미룬다 (이상 없는 밤이 먼저다).
 //  - 계산대 호출(호출벨 GameController.Threat.cs, 워크인 차임 GameController.Chores.cs)은 계산대까지 걸어가면 받은 것이다.
+//  - 기록만 되는 신고 (RunRules.BlindReports, 4일차~): 맞든 틀리든 "기록했다"로 같게 답하고 이상현상은 그대로 남는다.
+//    오인 신고 벌금은 순찰을 마칠 때 매기고(순찰 중 급여 칸이 정답을 알려 주지 않게), 하나하나가 맞았는지는 정산에서 보여 준다.
 public partial class GameController
 {
     bool patrolEmpty;                  // 이번 순찰엔 처음부터 이상현상이 하나도 없었다
@@ -16,6 +18,10 @@ public partial class GameController
     int dayEmptyCleared, dayEmptyMissed;   // '이상 없음' 보고가 맞은 수 / 이상 없는 순찰을 '이상 없음'으로 마치지 못한 수
     readonly List<AnomalyData> dayReturned = new List<AnomalyData>();   // 오늘 다시 나온 이상현상
     readonly HashSet<string> patrolReturning = new HashSet<string>();   // 이번 순찰에 다시 나온 종류
+    bool patrolBlind;                  // 이번 순찰은 신고가 기록만 된다
+    int patrolFalsePending;            // 이번 순찰에서 기록만 된 오인 신고 (벌금은 순찰을 마칠 때)
+    readonly HashSet<string> patrolLogged = new HashSet<string>();   // 이번 순찰에 기록한 곳 (StoreWorld.Report 의 spot)
+    readonly List<string> dayReportLog = new List<string>();         // 오늘 기록만 된 신고와 그 결과 (정산)
 
     // 이번 순찰에서 아무것도 신고하지 않았다 (돌아가기가 곧 '이상 없음' 보고)
     bool NothingReported { get { return patrolFound.Count == patrolFoundAt && patrolFalse == patrolFalseAt; } }
@@ -26,6 +32,66 @@ public partial class GameController
         dayEmptyCleared = dayEmptyMissed = 0;
         dayReturned.Clear();
         patrolReturning.Clear();
+        dayReportLog.Clear();
+        patrolLogged.Clear();
+        patrolFalsePending = 0;
+        patrolBlind = false;
+    }
+
+    // ---------------------------------------------------------------- 기록만 되는 신고
+
+    // BeginPatrol 에서 (잡무가 시작 문구를 정한 뒤)
+    void BlindBeginPatrol()
+    {
+        patrolBlind = RunRules.BlindReports(state.day);
+        patrolLogged.Clear();
+        patrolFalsePending = 0;
+        if (!patrolBlind) return;
+        patrolMessage += state.day == RunRules.BlindReportFromDay
+            ? " 오늘부터 신고하면 기록만 남는다. 맞았는지는 아침 정산에서 안다."
+            : " 신고는 기록만 남는다.";
+    }
+
+    // ReportAnomaly 에서. 처리했으면 true (맞서는 것을 맞게 신고했으면 false: 평소처럼 사라지고 바로 안다)
+    bool BlindReport(string kind, string what, string spot)
+    {
+        string place = string.IsNullOrEmpty(what) ? "그쪽" : what;
+        if (spot != null && patrolLogged.Contains(spot)) { patrolMessage = place + ": 이미 기록했다."; return true; }
+        AnomalyData a = null;
+        bool right = kind != "" && patrolActive.TryGetValue(kind, out a);
+        if (right && RunRules.VanishOnReport(kind)) return false;
+        if (spot != null) patrolLogged.Add(spot);
+        if (right)
+        {
+            patrolActive.Remove(kind);
+            patrolFound.Add(a);
+            dayReportLog.Add("  기록: " + place + "  — 맞음: " + a.label);
+        }
+        else
+        {
+            patrolFalse++;
+            patrolFalsePending++;
+            dayReportLog.Add("  기록: " + place + "  — 아무 이상 없었다  (" + Won(RunRules.FalseReportPay, true) + ")");
+        }
+        patrolMessage = "기록했다: " + place + ".";
+        return true;
+    }
+
+    // EndPatrol 에서
+    void BlindEndPatrol()
+    {
+        dayPay += patrolFalsePending * RunRules.FalseReportPay;
+        patrolFalsePending = 0;
+        patrolBlind = false;
+        patrolLogged.Clear();
+    }
+
+    // 정산 순찰 칸 (요약 줄 바로 밑)
+    void BlindSettleLines(System.Text.StringBuilder sb)
+    {
+        if (dayReportLog.Count == 0) return;
+        sb.AppendLine("  아침에 확인한 기록 " + dayReportLog.Count + "건");
+        foreach (var line in dayReportLog) sb.AppendLine(line);
     }
 
     bool PlanEmpty(bool outdoor)
@@ -34,11 +100,12 @@ public partial class GameController
         return p != null && (outdoor ? p.empty_outside : p.empty_store);
     }
 
-    // BeginPatrol 에서 (오늘 이상현상을 고른 뒤, 월드 순찰 전에): 어제 놓친 것을 오늘 순찰에 더한다
+    // BeginPatrol 에서 (오늘 이상현상을 고른 뒤, 월드 순찰 전에): 전에 놓친 것을 오늘 순찰에 더한다
     void AddReturning(bool outdoor)
     {
         patrolReturning.Clear();
         if (state.returning == null) state.returning = new List<string>();
+        if (PlanEmpty(outdoor)) return;   // 이상 없는 순찰이 먼저다: 자주 놓치는 사람일수록 '아무것도 없는 밤'을 겪어 봐야 한다. 다시 나올 것은 다음 날로 미룬다 (12-06)
         var keep = new List<string>();
         foreach (var id in state.returning)
         {
@@ -82,9 +149,9 @@ public partial class GameController
         for (int i = 0; i < dayEmptyCleared; i++) sb.AppendLine("  이상이 없던 순찰을 '이상 없음'으로 보고함  (위험도 " + RunRules.EmptyReportRisk + ")");
         for (int i = 0; i < dayEmptyMissed; i++) sb.AppendLine("  이상이 하나도 없던 순찰이었다");
         foreach (var a in dayReturned)
-            sb.AppendLine("  어제 놓친 것이 더 가까이 다시 나옴: " + a.label + (patrolMissed.Contains(a) ? "  (또 놓침)" : "  (이번엔 찾음)"));
+            sb.AppendLine("  전에 놓친 것이 더 가까이 다시 나옴: " + a.label + (patrolMissed.Contains(a) ? "  (또 놓침)" : "  (이번엔 찾음)"));
         int back = 0;
         foreach (var a in patrolMissed) if (a != null && state.returning != null && state.returning.Contains(a.id)) back++;
-        if (back > 0 && repo.HasDay(state.day + 1)) sb.AppendLine("  놓친 것 " + back + "개는 내일 순찰에 더 가까이 다시 나온다");
+        if (back > 0 && repo.HasDay(state.day + 1)) sb.AppendLine("  놓친 것 " + back + "개는 다음에 그곳을 돌 때 더 가까이 다시 나온다");
     }
 }

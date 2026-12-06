@@ -96,6 +96,16 @@ public static class RunRules
     // 놓친 이상현상은 다음 날 같은 순찰(매장/바깥)에 다시 나온다: 순찰을 시작하는 곳(계산대 / 출입문 밖)에서 가장 가까운 자리에.
     // 하루에 ReturnMax 개까지. 등 뒤의 형체·잡무 이상 변형은 다시 나오지 않는다. 또 놓치면 또 +1, 다음 날 또 나온다.
     public const int ReturnMax = 2;
+    // 4일차부터 신고는 '기록'만 된다 (12-06): 맞든 틀리든 "기록했다"로 같게 답하고, 이상현상은 그대로 남는다.
+    // 맞았는지와 오인 신고 벌금(FalseReportPay)은 순찰을 마칠 때 매기고 정산에서만 보여 준다. 같은 곳을 또 신고하면 "이미 기록했다"(벌금 없음).
+    // 맞서는 것(VanishOnReport)은 그래도 사라진다: 신고가 곧 돌아보고 맞서는 일이라서.
+    public const int BlindReportFromDay = 4;
+    // 호출벨을 받으러 계산대에 가면 가끔 무언가 있다 (StoreWorld.BellTrace.cs, 12-06): 놀라는 일일 뿐 위험도·신고와 상관없다.
+    // 호출벨 첫 날(3일차)은 늘 아무것도 없다. BellTraceFromDay~ BellTraceChance% 로 ring(벨이 한 번 더)·breath(내 자리에서 숨소리),
+    // BellCctvFromDay~ cctv(모니터 속 내 바로 뒤에 누가 서 있다) 중 하나.
+    public const int BellTraceFromDay = 4, BellTraceChance = 65, BellCctvFromDay = 5;
+    public static bool BlindReports(int day) { return day >= BlindReportFromDay; }
+    public static bool VanishOnReport(string kind) { return kind == StalkerKind || kind == "out_figure" || kind == "walkin_watcher"; }
     public const int StalkerFromDay = 5, StalkerChance = 40, StalkerRisk = 1;
     public const string StalkerKind = "stalker";
     // 위험도에 따라 매장이 변한다 (StoreWorld.Watchers.cs): 창밖에 선 새카만 사람 수. 형광등은 건드리지 않는다.

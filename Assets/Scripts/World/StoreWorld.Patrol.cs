@@ -26,6 +26,7 @@ public partial class StoreWorld
         public string label;   // 겨눈 물체 이름 (없으면 null)
         public string kind;    // 겨눈 이상현상 (없으면 null)
         public bool solid;     // 매장 물체를 겨눴는지
+        public Vector3 point;  // 겨눈 매장 물체에 닿은 곳 (대략)
     }
 
     readonly Dictionary<string, Anomaly> anomalies = new Dictionary<string, Anomaly>();
@@ -185,16 +186,28 @@ public partial class StoreWorld
     // 겨눈 곳을 신고한다. 이상현상이면 그 종류, 멀쩡한 물체면 "", 가까이 아무것도 없으면 null.
     public string Report(out string label)
     {
-        label = null;
+        string spot;
+        return Report(out label, out spot, false);
+    }
+
+    // keep: 맞게 신고해도 이상현상을 그대로 둔다 (4일차부터 신고는 기록만 된다, RunRules.BlindReports).
+    //       맞서는 것(RunRules.VanishOnReport: 등 뒤의 형체·뛰어오는 사람·워크인 너머 사람)은 그래도 사라진다.
+    // spot: 같은 곳을 두 번 신고했는지 알아보는 열쇠 (이상현상은 그 종류, 멀쩡한 물체는 이름과 1.2m 칸)
+    public string Report(out string label, out string spot, bool keep)
+    {
+        label = null; spot = null;
         if (!patrolling) return null;
         var aim = Aim();
         label = aim.label;
         if (aim.kind != null)
         {
-            Deactivate(aim.kind);
+            spot = aim.kind;
+            if (!keep || RunRules.VanishOnReport(aim.kind)) Deactivate(aim.kind);
             return aim.kind;
         }
-        return aim.solid ? "" : null;
+        if (!aim.solid) return null;
+        spot = aim.label + "@" + Mathf.RoundToInt(aim.point.x / 1.2f) + "," + Mathf.RoundToInt(aim.point.y / 1.2f) + "," + Mathf.RoundToInt(aim.point.z / 1.2f);
+        return "";
     }
 
     // 조준 보조: 굵은 광선으로 가장 가까운 매장 물체를 잡는다.
@@ -222,6 +235,7 @@ public partial class StoreWorld
                 result.label = info.Value;
             }
         }
+        if (solidCol != null) result.point = main.transform.position + main.transform.forward * solid;
         if (result.kind == null && solidCol != null)
         {
             result.solid = true;

@@ -476,6 +476,7 @@ public partial class GameController : MonoBehaviour
         world.SetClock(time);
         world.BeginPatrol(new List<string>(patrolActive.Keys), outdoor, patrolReturning);
         ChoresBeginPatrol();
+        BlindBeginPatrol();    // 4일차부터 신고는 기록만 된다 (GameController.PatrolJudge.cs)
         ThreatsBeginPatrol();  // 제한 시간·호출벨·등 뒤의 형체 (GameController.Threat.cs)
         ScaresBeginPatrol();   // 이번 순찰에 놀랄 때 (GameController.Scares.cs)
         patrolEmpty = patrolActive.Count == 0;   // 잡무 이상 변형까지 넣은 뒤 (등 뒤의 형체는 이상 없는 순찰엔 오지 않는다)
@@ -495,10 +496,11 @@ public partial class GameController : MonoBehaviour
 
     void ReportAnomaly()
     {
-        string what;
-        string kind = world.Report(out what);
+        string what, spot;
+        string kind = world.Report(out what, out spot, patrolBlind);
         AnomalyData a;
         if (kind == null) patrolMessage = "너무 멀다. 가까이 가서 확인하자.";
+        else if (patrolBlind && BlindReport(kind, what, spot)) { }   // 기록만 된다: 맞았는지는 정산에서 (GameController.PatrolJudge.cs)
         else if (kind == "" || !patrolActive.TryGetValue(kind, out a))
         {
             patrolFalse++;
@@ -521,6 +523,7 @@ public partial class GameController : MonoBehaviour
         ThreatsEndPatrol();  // 호출벨에 제때 돌아왔는지 (GameController.Threat.cs)
         ChoresEndPatrol();   // 못 한 잡무 (GameController.Chores.cs)
         var missed = world.EndPatrol();
+        BlindEndPatrol();    // 기록만 된 오인 신고의 벌금을 이제 매긴다
         int missedBefore = patrolMissed.Count;   // 하루에 순찰이 둘이라 목록에는 앞 순찰에서 놓친 것도 들어 있다
         foreach (var kind in missed)
         {
@@ -620,6 +623,7 @@ public partial class GameController : MonoBehaviour
         {
             sb.AppendLine("<b>순찰</b>");
             sb.AppendLine("찾은 이상현상 " + patrolFound.Count + "개, 놓친 이상현상 " + patrolMissed.Count + "개, 오인 신고 " + patrolFalse + "번");
+            BlindSettleLines(sb);   // 기록만 된 신고 하나하나가 맞았는지 (GameController.PatrolJudge.cs)
             for (int i = 0; i < patrolMissed.Count; i++)
             {
                 string at = patrolMissedWhere[i];

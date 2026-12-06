@@ -13,6 +13,27 @@ using UnityEngine;
 // 하루 매장 순찰에 위협은 많아야 하나(RunRules.PatrolThreat). 엔딩 조건은 바꾸지 않는다.
 public partial class GameController
 {
+    // 호출벨을 받았다: 가끔 무언가 있다 (RunRules.BellTrace*, StoreWorld.BellTrace.cs). 받았을 때의 문구를 돌려준다.
+    string BellAnswered()
+    {
+        const string plain = "계산대 앞에는 아무도 없다. 호출벨만 아직 조금 떨고 있다… 하던 순찰을 마저 하자.";
+        if (world == null || state.day < RunRules.BellTraceFromDay || Random.Range(0, 100) >= RunRules.BellTraceChance) return plain;
+        var kinds = new List<string> { "ring", "breath" };
+        if (state.day >= RunRules.BellCctvFromDay) { kinds.Add("cctv"); kinds.Add("cctv"); }
+        Shuffle(kinds);
+        foreach (var k in kinds)
+        {
+            if (!world.BellTrace(k)) continue;
+            scareLastAt = patrolElapsed;   // 바로 뒤에 다른 놀람이 겹치지 않게
+            bellTrace = k;
+            return k == "cctv"
+                ? "계산대 앞에는 아무도 없다. …계산대 안쪽 CCTV 모니터에서 지직거리는 소리가 난다."
+                : "계산대 앞에는 아무도 없다. 하던 순찰을 마저 하자.";
+        }
+        return plain;
+    }
+    string bellTrace;   // 봇·로그용: 이번에 호출벨을 받았을 때 있었던 것
+
     string threatToday;           // 오늘 매장 순찰의 위협 ("bell" / "stalker" / "")
     float patrolElapsed;          // 이번 순찰에서 흐른 시간 (노트를 보는 동안은 멈춘다)
     bool patrolWarned, patrolTimeUp;
@@ -125,7 +146,7 @@ public partial class GameController
         {
             bellLate = true;
             dayBellAnswered++;
-            patrolMessage = "계산대 앞에는 아무도 없다. 호출벨만 아직 조금 떨고 있다… 하던 순찰을 마저 하자.";
+            patrolMessage = BellAnswered();
         }
         if (bellRung && !bellLate)
         {
