@@ -515,6 +515,7 @@ public partial class GameController : MonoBehaviour
         ThreatsEndPatrol();  // 호출벨에 제때 돌아왔는지 (GameController.Threat.cs)
         ChoresEndPatrol();   // 못 한 잡무 (GameController.Chores.cs)
         var missed = world.EndPatrol();
+        int missedBefore = patrolMissed.Count;   // 하루에 순찰이 둘이라 목록에는 앞 순찰에서 놓친 것도 들어 있다
         foreach (var kind in missed)
         {
             AnomalyData a;
@@ -523,8 +524,8 @@ public partial class GameController : MonoBehaviour
         patrolActive.Clear();
         patrolDone = true;
         MessengerOn(patrolOutside ? "outside_end" : "patrol_end");
-        // 놓친 이상현상은 위험도로 돌아온다 (엔딩 조건은 바꾸지 않는다).
-        state.risk = Mathf.Clamp(state.risk + patrolMissed.Count * RunRules.MissedAnomalyRisk, 0, RiskLimit);
+        // 놓친 이상현상은 위험도로 돌아온다 (엔딩 조건은 바꾸지 않는다). 이번 순찰에서 놓친 것만 센다.
+        state.risk = Mathf.Clamp(state.risk + (patrolMissed.Count - missedBefore) * RunRules.MissedAnomalyRisk, 0, RiskLimit);
         if (state.risk >= RiskLimit)
         {
             world.Blackout();
