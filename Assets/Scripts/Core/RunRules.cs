@@ -75,12 +75,27 @@ public static class RunRules
     public const int FalseReportPay = -2000;     // 멀쩡한 곳을 신고하면
     // 순찰 위협 (PLAN_NEXT 작은 수정, GameController.Threat.cs, 수칙 R10).
     //  제한 시간: 매장 순찰 PatrolLimitSec, 바깥 순찰 OutsidePatrolLimitSec. 다 되면 계산대로 돌아간다 (놓친 것·못 한 일은 평소처럼 센다).
-    //  호출벨(bell): 3일차~ 매장 순찰 중 계산대 호출벨이 울린다. BellSec 안에 돌아가지 않으면 위험도 +BellRisk.
+    //  호출벨(bell): 3일차~ 매장 순찰 중 계산대 호출벨이 울린다. BellSec 안에 계산대까지 가거나 순찰을 끝내지 않으면 위험도 +BellRisk.
     //  등 뒤의 형체(stalker): 5일차~ 보지 않을 때만 다가온다. 붙잡히면 위험도 +StalkerRisk, 신고하면 사라진다, 놓치면 이상현상처럼 +1.
     // 하루 매장 순찰에 위협은 많아야 하나. 엔딩 조건은 바꾸지 않는다 (위험도에 작게 더할 뿐).
-    public const float PatrolLimitSec = 180f, OutsidePatrolLimitSec = 150f, PatrolWarnSec = 30f;
+    //  바깥은 길·골목·뒷마당을 왕복해야 해서 매장과 같은 3분이다 (2분 30초는 되돌아가면 늘 모자랐다, 12-06 평가).
+    public const float PatrolLimitSec = 180f, OutsidePatrolLimitSec = 180f, PatrolWarnSec = 30f;
     public const int BellFromDay = 3, BellChance = 35, BellRisk = 1;
     public const float BellSec = 20f;
+    //  호출벨·워크인 차임은 계산대(호출벨에서 CounterAnswerDist m 안)까지 걸어가면 받은 것이고, 순찰은 그대로 이어진다.
+    //  그래서 고르는 일이 된다: 걸어갔다 오는 시간 / 순찰을 끝내고 돌아가기(남은 것은 놓침) / 무시하기(위험도 +BellRisk).
+    public const float CounterAnswerDist = 2.2f;
+
+    // 이상 없는 순찰 (12-06 평가): 8번 출구처럼 '아무것도 없는' 순찰이 있어서, 없으면 없다고 판단해야 한다.
+    // 회차마다 EmptyFromDay~7일차 중 매장 순찰 하루, 바깥 순찰 하루(같은 날이 아니게), EmptyExtraChance 로 하나 더.
+    // 그날은 그 순찰의 이상현상·잡무 이상 변형·등 뒤의 형체가 없다(호출벨·놀람은 있다).
+    // 아무것도 신고하지 않고 시간 안에 돌아오면 '이상 없음' 보고다. 정말 없었으면 위험도 EmptyReportRisk.
+    public const int EmptyFromDay = 3;
+    public const double EmptyExtraChance = 0.4;
+    public const int EmptyReportRisk = -1;
+    // 놓친 이상현상은 다음 날 같은 순찰(매장/바깥)에 다시 나온다: 순찰을 시작하는 곳(계산대 / 출입문 밖)에서 가장 가까운 자리에.
+    // 하루에 ReturnMax 개까지. 등 뒤의 형체·잡무 이상 변형은 다시 나오지 않는다. 또 놓치면 또 +1, 다음 날 또 나온다.
+    public const int ReturnMax = 2;
     public const int StalkerFromDay = 5, StalkerChance = 40, StalkerRisk = 1;
     public const string StalkerKind = "stalker";
     // 위험도에 따라 매장이 변한다 (StoreWorld.Watchers.cs): 창밖에 선 새카만 사람 수. 형광등은 건드리지 않는다.
@@ -93,9 +108,10 @@ public static class RunRules
     // 순찰(매장·바깥) 한 번에 평균 ScarePerPatrol[day] 번, 날이 갈수록 조금씩 는다. 첫 ScareFirstSec 초는 비우고 ScareGapSec 초 넘게 띄운다.
     // 호출벨·워크인 차임이 울리는 동안, 등 뒤의 형체가 있는 동안은 미룬다.
     // 계산대: 손님이 판단을 받고 나가는 동안(Reaction)에만, 하루 많아야 한 번 CounterScareChance[day]% (판단 단서와 겹치지 않게).
-    public static readonly float[] ScarePerPatrol = { 0f, 0f, 0.6f, 1.0f, 1.5f, 1.8f, 2.2f, 2.7f };
+    // 6~7일차는 늘리지 않고 조용한 틈을 남긴다: 7일차 매장 순찰 128초에 6번(21초마다)이 되자 '소리 = 무시'로 익숙해졌다 (12-06 평가).
+    public static readonly float[] ScarePerPatrol = { 0f, 0f, 0.6f, 1.0f, 1.3f, 1.5f, 1.6f, 1.7f };
     public static readonly int[] CounterScareChance = { 0, 0, 0, 30, 45, 60, 75, 85 };
-    public const float ScareFirstSec = 10f, ScareGapSec = 22f;
+    public const float ScareFirstSec = 10f, ScareGapSec = 28f;
     // 종류와 나오는 날 (매장 / 바깥 / 계산대). 잡무 중에만 나는 것은 ScareChore 에 따로 둔다.
     // flicker: 매장 형광등이 다 같이 잠깐 깜빡인다 (하나만 꺼진 채 남는 '꺼진 형광등' 이상현상과 다르다 — R10).
     // out_store_dark: 바깥에서 볼 때 매장 불이 잠깐 다 꺼졌다 켜진다.
@@ -109,9 +125,9 @@ public static class RunRules
     //  microwave    조리대 전자레인지가 혼자 삑삑 켜져 돌다가 띵
     //  breath       바로 등 뒤에서 숨소리
     public static readonly string[] ScareChore = { "shelf_spill:2", "flicker:3", "microwave:3", "breath:4" };
-    public static readonly int[] ChoreScareChance = { 0, 0, 22, 30, 38, 45, 52, 60 };
-    public static readonly int[] ChoreScareMax = { 0, 0, 1, 1, 2, 2, 2, 3 };
-    public const float ChoreScareGapSec = 14f;
+    public static readonly int[] ChoreScareChance = { 0, 0, 22, 28, 32, 36, 40, 42 };
+    public static readonly int[] ChoreScareMax = { 0, 0, 1, 1, 1, 2, 2, 2 };
+    public const float ChoreScareGapSec = 18f;
 
     // 바깥 이상현상이 다가가면 움직인다 (StoreWorld.OutsideFear.cs). 이상현상 자체·신고·놓친 것의 셈은 그대로다.
     //  out_figure: RunnerFromDay 부터는 나를 보면 뛰어온다. 몇 m 앞에서 멈칫했다가 달려들고, 붙잡히면 위험도 +OutsideCatchRisk
@@ -141,7 +157,8 @@ public static class RunRules
 
     // 그날 매장 순찰의 위협: "stalker" / "bell" / "". 회차 시드와 날로 정해서 그 날을 다시 해도 같다.
     // 사람이 서 있는 이상현상('통로에 선 사람', 워크인 '들여다보는 사람')이 있는 날은 형체를, 워크인 차임이 있는 날은 호출벨을 고르지 않는다.
-    public static string PatrolThreat(int seed, int day, ICollection<string> anomalyKinds, IList<string> chores)
+    // 이상 없는 매장 순찰(empty)에는 형체가 없다 (형체도 신고할 이상현상이다). 호출벨은 있다.
+    public static string PatrolThreat(int seed, int day, ICollection<string> anomalyKinds, IList<string> chores, bool empty = false)
     {
         var rng = new System.Random(unchecked(seed * 31 + day * 7919 + 4421));
         int a = rng.Next(100), b = rng.Next(100);
@@ -153,7 +170,7 @@ public static class RunRules
                 if (ChoreHead(c) == "walkin:watcher") watcher = true;
                 if (ChoreHead(c) == "walkin:chime") chime = true;
             }
-        if (day >= StalkerFromDay && a < StalkerChance && !person && !watcher) return "stalker";
+        if (day >= StalkerFromDay && a < StalkerChance && !person && !watcher && !empty) return "stalker";
         if (day >= BellFromDay && b < BellChance && !chime) return "bell";
         return "";
     }

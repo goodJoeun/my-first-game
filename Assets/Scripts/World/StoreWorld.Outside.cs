@@ -174,7 +174,7 @@ public partial class StoreWorld
                     new KeyValuePair<Vector3, string>(new Vector3(car.max.x + 0.55f, 0, car.center.z - 0.3f), "뒷마당에 세워 둔 차 옆"),
                     new KeyValuePair<Vector3, string>(new Vector3(-9.2f, 0, 12.9f), "매장 왼쪽 인도 끝"),
                 };
-                var s = spots[Random.Range(0, spots.Length)];
+                var s = spots[PickSpot(kind, spots.Length, j => spots[j].Key)];
                 var look = OutsideLayout.Start - s.Key;
                 look.y = 0;
                 FearRunner(kind, a, root, s.Key, Quaternion.LookRotation(look).eulerAngles.y);   // 나를 보면 달려온다 (StoreWorld.OutsideFear.cs)
@@ -206,7 +206,7 @@ public partial class StoreWorld
             case "out_red_streetlight": // 가로등 하나가 붉은 빛이다
             {
                 if (streetLights.Count == 0) return true;
-                int i = Random.Range(0, streetLights.Count);
+                int i = PickSpot(kind, Mathf.Min(streetLights.Count, OutsideLayout.Streetlights.Length), j => OutsideLayout.Streetlights[j]);
                 var red = new Color(1f, 0.08f, 0.05f);
                 var l = streetLights[i];
                 var lamp = streetLamps[i];
@@ -228,7 +228,7 @@ public partial class StoreWorld
 
             case "out_manhole_open":    // 맨홀 뚜껑이 옆으로 밀려나 있고 구멍이 새카맣다
             {
-                int k = Random.Range(0, OutsideLayout.Manholes.Length);
+                int k = PickSpot(kind, OutsideLayout.Manholes.Length, j => OutsideLayout.Manholes[j]);
                 var cover = propsRoot != null ? propsRoot.Find("Prop_Manhole_" + k) : null;
                 if (cover == null) return true;
                 var b = BoundsOf(cover);
@@ -247,10 +247,12 @@ public partial class StoreWorld
 
             case "out_road_footprints": // 길 건너편에서 맨발 자국이 이어지다 도로 한가운데에서 끊긴다
             {
-                float x = Random.Range(-7f, 13f);
+                bool back = Returning(kind);   // 어제 놓쳤으면 도로를 다 건너 매장 앞 연석까지 온다
+                float x = back ? Random.Range(2.6f, 3.4f) : Random.Range(-7f, 13f);
                 if (Mathf.Abs(x) < 2.2f) x += 4.5f;   // 횡단보도 줄무늬와 겹치지 않게
                 var from = new Vector3(x + Random.Range(-1f, 1f), 0, OutsideLayout.FarFacade - 0.6f);
-                var to = new Vector3(x + Random.Range(-1.5f, 1.5f), 0, Random.Range(15.2f, 18.2f));
+                var to = back ? new Vector3(x + Random.Range(-0.4f, 0.4f), 0, OutsideLayout.SidewalkFar + 0.35f)
+                              : new Vector3(x + Random.Range(-1.5f, 1.5f), 0, Random.Range(15.2f, 18.2f));
                 int n = Mathf.Max(6, Mathf.RoundToInt(Vector3.Distance(from, to) / 0.42f));
                 var dir = (to - from).normalized;
                 for (int i = 0; i < n; i++)
@@ -268,7 +270,7 @@ public partial class StoreWorld
 
             case "out_shutter_open":    // 내려져 있어야 할 셔터가 반쯤 올라가 있고, 밑으로 얼굴이 내다본다 (StoreWorld.OutsideFear.cs)
             {
-                int k = Random.Range(0, OutsideLayout.Shutters.Length);
+                int k = PickSpot(kind, OutsideLayout.Shutters.Length, j => OutsideLayout.Shutters[j]);
                 FearShutter(kind, a, root, k);
                 where[kind] = OutsideLayout.ShutterWhere[k] + " (반쯤 열려 있었다)";
                 break;
@@ -276,7 +278,7 @@ public partial class StoreWorld
 
             case "out_lying_figure":    // 쓰레기 더미 옆에 사람이 반듯이 누워 있다 (StoreWorld.OutsideFear.cs)
             {
-                int k = Random.Range(0, OutsideLayout.TrashPiles.Length);
+                int k = PickSpot(kind, OutsideLayout.TrashPiles.Length, j => OutsideLayout.TrashPiles[j]);
                 var p = OutsideLayout.TrashPiles[k] + (k == 0 ? new Vector3(-0.95f, 0, -0.7f) : new Vector3(-0.7f, 0, 1.0f));
                 float yaw = k == 0 ? Random.Range(-15f, 15f) : 90f + Random.Range(-15f, 15f);
                 FearLying(kind, a, root, p, yaw);
@@ -289,7 +291,7 @@ public partial class StoreWorld
                 var dark = new List<int>();
                 for (int i = 0; i < OutsideLayout.Windows.Length; i++)
                     if (System.Array.IndexOf(OutsideLayout.LitWindows, i) < 0) dark.Add(i);
-                int w = dark[Random.Range(0, dark.Count)];
+                int w = dark[PickSpot(kind, dark.Count, j => OutsideLayout.Windows[dark[j]])];
                 FearWindow(kind, a, root, w);
                 where[kind] = WindowWhere(w) + " 창문";
                 break;
@@ -305,7 +307,7 @@ public partial class StoreWorld
                     new KeyValuePair<Vector3, string>(new Vector3(car.min.x + 0.02f, 0.28f, car.center.z + 0.3f), "뒷마당에 세워 둔 차 밑"),
                     new KeyValuePair<Vector3, string>(new Vector3(9.35f, 0.5f, 7.9f), "골목 입구 전기함 옆"),
                 };
-                var s = spots[Random.Range(0, spots.Length)];
+                var s = spots[PickSpot(kind, spots.Length, j => spots[j].Key)];
                 FearEyes(kind, a, root, s.Key);   // 비추면 감았다가 더 가까이에서 뜬다 (StoreWorld.OutsideFear.cs)
                 where[kind] = s.Value;
                 break;

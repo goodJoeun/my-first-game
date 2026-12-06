@@ -45,14 +45,28 @@ public static class PatrolCheck
         var cam = Camera.main;
         float lx = StoreLayout.LeftAisleX, rx = StoreLayout.RightAisleX, fz = StoreLayout.FrontZ;
         int checkedCount = 0, failed = 0;
-        // 매장 순찰을 Rounds 번, 바깥 순찰을 Rounds 번, 잡무의 이상 변형(매장)을 Rounds 번
-        for (int pass = 0; pass < 3; pass++)
-        for (int round = 0; round < Rounds; round++)
+        // 매장 순찰을 Rounds 번, 바깥 순찰을 Rounds 번, 잡무의 이상 변형(매장)을 Rounds 번,
+        // 그리고 '어제 놓친 것'으로 다시 나온 자리(순찰 시작점에서 가장 가까운 자리, StoreWorld.PickSpot)를 매장·바깥 2번씩
+        for (int pass = 0; pass < 5; pass++)
+        for (int round = 0; round < (pass >= 3 ? 2 : Rounds); round++)
         {
-            bool outdoor = pass == 1, chores = pass == 2;
-            world.BeginPatrol(outdoor ? RunRules.OutsideKinds : chores ? RunRules.ChoreOddKinds : RunRules.AnomalyKinds, outdoor);
+            bool outdoor = pass == 1 || pass == 4, chores = pass == 2, back = pass >= 3;
+            var kinds = outdoor ? RunRules.OutsideKinds : chores ? RunRules.ChoreOddKinds : RunRules.AnomalyKinds;
+            world.BeginPatrol(kinds, outdoor, back ? kinds : null);
             cam.GetComponent<CharacterController>().enabled = false;   // 카메라를 직접 옮긴다
-            if (round == 0 && outdoor)
+            if (round == 0 && back && !outdoor)
+            {
+                Shot(cam, "return_counter", new Vector3(0, 1.62f, -0.9f), new Vector3(0, 1.0f, 2.4f));
+                Shot(cam, "return_ceiling", new Vector3(0, 1.62f, -0.6f), new Vector3(0, 2.9f, 2.0f));
+                Shot(cam, "return_aisle", new Vector3(0, 1.62f, 0.9f), new Vector3(0, 1.2f, fz));
+                ShotCctv(world, "return_cctv");
+            }
+            if (round == 0 && back && outdoor)
+            {
+                Shot(cam, "return_outside_start", OutsideLayout.Start, OutsideLayout.Start + Quaternion.Euler(0, OutsideLayout.StartYaw, 0) * Vector3.forward * 5f);
+                Shot(cam, "return_outside_road", OutsideLayout.Start, new Vector3(2.5f, 0f, 17f));
+            }
+            if (round == 0 && outdoor && !back)
             {
                 float ry = OutsideLayout.RoadY;
                 Shot(cam, "outside_start", OutsideLayout.Start, OutsideLayout.Start + Quaternion.Euler(0, OutsideLayout.StartYaw, 0) * Vector3.forward * 5f);
@@ -80,7 +94,7 @@ public static class PatrolCheck
                 if (inside != "walkin_watcher") failed++;
                 Debug.Log("PATROLCHECK walkin_watcher from inside the walk-in -> " + (inside ?? "null") + (inside == "walkin_watcher" ? " OK" : " NOT REPORTABLE"));
             }
-            if (round == 0 && !outdoor && !chores)
+            if (round == 0 && !outdoor && !chores && !back)
             {
                 Shot(cam, "patrol_counter", new Vector3(0, 1.62f, -0.9f), new Vector3(0, 1.05f, 2.4f));
                 Shot(cam, "patrol_center", new Vector3(0, 1.62f, 1.5f), new Vector3(0, 1.3f, fz));
@@ -103,14 +117,14 @@ public static class PatrolCheck
                     if (world.DebugAimKind() == t.Key) { ok = true; from = vp; break; }
                 }
                 if (!ok) failed++;
-                Debug.Log("PATROLCHECK " + (outdoor ? "outside " : "") + "round " + round + " " + t.Key + " @" + t.Value.ToString("F1") + " (" + world.WhereOf(t.Key) + ") -> " + (ok ? "OK from " + from.ToString("F1") : "NOT REPORTABLE"));
+                Debug.Log("PATROLCHECK " + (back ? "return " : "") + (outdoor ? "outside " : "") + "round " + round + " " + t.Key + " @" + t.Value.ToString("F1") + " (" + world.WhereOf(t.Key) + ") -> " + (ok ? "OK from " + from.ToString("F1") : "NOT REPORTABLE"));
             }
-            if (round == 0 && outdoor)
+            if (round == 0 && outdoor && !back)
             {
                 Report(world, cam, "(road, should be false unless footprints)", new Vector3(-8f, 1.62f, 12.5f), new Vector3(-8f, OutsideLayout.RoadY, 15f));
                 Report(world, cam, "(back door, should be false)", new Vector3(-3f, 1.62f, -4.5f), OutsideLayout.BackDoor);
             }
-            if (round == 0 && !outdoor && !chores)
+            if (round == 0 && !outdoor && !chores && !back)
             {
                 // 실제 신고 한 번과 오인 신고 두 번
                 Report(world, cam, "(floor, should be false)", new Vector3(0, 1.62f, 1.5f), new Vector3(0, 0, 3.0f));

@@ -46,6 +46,36 @@ public partial class StoreWorld
 
     public bool Patrolling { get { return patrolling; } }
 
+    // ------------------------------------------------------------ 다시 나오는 이상현상 (어제 놓친 것)
+    readonly HashSet<string> returningKinds = new HashSet<string>();
+    bool Returning(string kind) { return returningKinds.Contains(kind); }
+    // 순찰을 시작하는 곳 (매장: 계산대 안 점원 자리, 바깥: 출입문 앞)
+    Vector3 PatrolStart { get { return outsideMode ? OutsideLayout.Start : counterPos; } }
+
+    // 자리 n 개 중 하나를 고른다. 어제 놓친 것이면 순찰을 시작하는 곳에서 가장 가까운 자리, 아니면 아무 자리나.
+    int PickSpot(string kind, int n, System.Func<int, Vector3> at)
+    {
+        if (n <= 1) return 0;
+        if (!Returning(kind)) return Random.Range(0, n);
+        var s = PatrolStart;
+        int best = 0;
+        float bd = float.MaxValue;
+        for (int i = 0; i < n; i++)
+        {
+            var p = at(i);
+            float d = (p.x - s.x) * (p.x - s.x) + (p.z - s.z) * (p.z - s.z);
+            if (d < bd) { bd = d; best = i; }
+        }
+        return best;
+    }
+
+    // 순찰을 시작하는 곳을 바라보는 방향 (어제 놓친 사람 형체는 이쪽을 보고 서 있다)
+    float YawToStart(Vector3 p)
+    {
+        var d = PatrolStart - p;
+        return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+    }
+
     // 지금 겨누고 있는 물체 이름 (순찰 중이 아니거나 아무것도 없으면 null)
     public string AimLabel { get { return patrolling ? aimLabel : null; } }
 
@@ -85,8 +115,11 @@ public partial class StoreWorld
     // ------------------------------------------------------------ 순찰 시작·끝
 
     // outside: 매장 밖 바깥 순찰 (출입문 밖에서 시작, 손전등, 짙은 안개 — StoreWorld.Outside)
-    public void BeginPatrol(IList<string> kinds, bool outside = false)
+    // returning: 어제 놓친 이상현상 종류. 순찰을 시작하는 곳에서 가장 가까운 자리에, 조금 더 심하게 나온다 (PickSpot, Docs/RULES.md 10-1).
+    public void BeginPatrol(IList<string> kinds, bool outside = false, ICollection<string> returning = null)
     {
+        returningKinds.Clear();
+        if (returning != null) returningKinds.UnionWith(returning);
         StowDelivery();       // 서명한 입고 상자는 계산대 뒤 바닥으로
         OpenSignedExtra();    // 받아 둔 '송장에 없는 상자'는 뜯겨 비어 있다 (StoreWorld.Delivery.cs)
         ClearQueue();
@@ -194,7 +227,15 @@ public partial class StoreWorld
             result.solid = true;
             result.label = ObjectLabel(solidCol.transform);
         }
+        else if (result.kind != null && HiddenLabel(result.label))
+            result.label = solidCol != null ? ObjectLabel(solidCol.transform) : null;   // 사람 형체는 이름으로 알려 주지 않는다: 뒤에 있는 물체 이름을 보여 준다
         return result;
+    }
+
+    // 조준 보조가 그대로 보여 주면 정답을 알려 주는 이름 (어두운 곳의 사람 형체·어둠 속 눈). 12-06 평가
+    static bool HiddenLabel(string label)
+    {
+        return label == "사람" || label == "냉장고 너머 사람" || label == "어둠 속";
     }
 
     // 매장 물체 이름 (조준 보조에 보여 준다)
@@ -295,7 +336,8 @@ public partial class StoreWorld
         {
             case "light_off":       // 매장 형광등 하나가 꺼짐
             {
-                int i = Random.Range(1, Mathf.Min(lights.Length, lightTubes.Length));   // [0] 계산대 등은 빼고 매장 등 중 하나
+                int nl = Mathf.Min(lights.Length, lightTubes.Length);
+                int i = 1 + PickSpot(kind, nl - 1, j => lightTubes[j + 1] != null ? lightTubes[j + 1].bounds.center : Vector3.one * 999f);   // [0] 계산대 등은 빼고 매장 등 중 하나
                 offLight = i;
                 SetLights(1f);
                 a.undo = () => { offLight = -1; SetLights(1f); };
@@ -310,9 +352,10 @@ public partial class StoreWorld
             case "fridge_open":     // 냉장고 문 하나가 열려 있음 (여섯 칸 중 하나)
             {
                 float fx = StoreLayout.FridgeFrontX;
-                int k = Random.Range(0, 6);
-                float hz = StoreLayout.FridgeCenter.z - StoreLayout.FridgeLength / 2f + 0.1f + 1.1f * k;   // 경첩
-                SetFridgeDoor(k, Random.Range(58f, 78f));
+                System.Func<int, float> hinge = j => StoreLayout.FridgeCenter.z - StoreLayout.FridgeLength / 2f + 0.1f + 1.1f * j;
+                int k = PickSpot(kind, 6, j => new Vector3(fx, 0, hinge(j)));
+                float hz = hinge(k);   // 경첩
+                SetFridgeDoor(k, Returning(kind) ? 88f : Random.Range(58f, 78f));   // 어제 놓쳤으면 활짝
                 a.undo = () => SetFridgeDoor(k, 0f);
                 var cold = new GameObject("ColdLight").AddComponent<Light>();
                 cold.transform.SetParent(root, false);
@@ -373,9 +416,9 @@ public partial class StoreWorld
             case "standing_figure": // 손님이 없는데 통로에 누군가 서 있음 (자리·방향이 매번 다르다)
             {
                 var spots = new[] { new Vector3(lx, 0, 7.8f), new Vector3(rx, 0, 7.8f), new Vector3(lx, 0, 3.0f), new Vector3(rx, 0, 3.4f), new Vector3(-1.2f, 0, 8.9f) };
-                var p = spots[Random.Range(0, spots.Length)];
+                var p = spots[PickSpot(kind, spots.Length, j => spots[j])];
                 var yaws = new[] { -90f, 90f, 180f, 0f };
-                Figure(root, p, yaws[Random.Range(0, yaws.Length)], new Color(0.18f, 0.2f, 0.24f), 0);
+                Figure(root, p, Returning(kind) ? YawToStart(p) : yaws[Random.Range(0, yaws.Length)], new Color(0.18f, 0.2f, 0.24f), 0);   // 어제 놓쳤으면 계산대 쪽을 보고 있다
                 Target(kind, a, root, p + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), "사람");
                 where[kind] = Area(p);
                 break;
@@ -383,7 +426,7 @@ public partial class StoreWorld
 
             case "products_reversed": // 진열대 한 면의 상품이 전부 뒤로 돌아섬 (뒷면만 보인다)
             {
-                string face = PickFace();
+                string face = PickFace(kind);
                 var items = ShelfFaceByKey(face);
                 var back = new MaterialPropertyBlock();
                 back.SetColor("_BaseColor", new Color(0.72f, 0.7f, 0.66f));
@@ -400,7 +443,9 @@ public partial class StoreWorld
             {
                 var from = new Vector3(Random.Range(-0.4f, 0.4f), 0, front - 0.4f);
                 var ends = new[] { new Vector3(lx, 0, front - 0.8f), new Vector3(rx, 0, front - 0.8f), new Vector3(Random.Range(-1.0f, 1.0f), 0, Random.Range(4.5f, 7.5f)) };
-                var to = ends[Random.Range(0, ends.Length)];
+                var to = Returning(kind)
+                    ? new Vector3(Random.Range(-0.3f, 0.3f), 0, 1.3f)   // 어제 놓쳤으면 계산대 바로 앞까지 온다
+                    : ends[Random.Range(0, ends.Length)];
                 int n = Mathf.Max(5, Mathf.RoundToInt(Vector3.Distance(from, to) / 0.45f));
                 var dir = (to - from).normalized;
                 for (int i = 0; i < n; i++)
@@ -435,8 +480,8 @@ public partial class StoreWorld
             case "cctv_figure":     // CCTV 화면에만 보이는 사람 (실제 매장엔 없다). CCTV 에 비치는 자리 중 하나
             {
                 var spots = new[] { new Vector3(rx, 0, 7.6f), new Vector3(rx, 0, 4.2f), new Vector3(0.9f, 0, 6.5f), new Vector3(-0.6f, 0, 3.2f) };
-                var p = spots[Random.Range(0, spots.Length)];
-                Figure(root, p, Random.Range(150f, 210f), new Color(0.1f, 0.1f, 0.12f), OnlyCctvLayer);
+                var p = Returning(kind) ? new Vector3(0.4f, 0, 1.1f) : spots[Random.Range(0, spots.Length)];   // 어제 놓쳤으면 계산대 바로 앞에 비친다
+                Figure(root, p, Returning(kind) ? YawToStart(p) : Random.Range(150f, 210f), new Color(0.1f, 0.1f, 0.12f), OnlyCctvLayer);
                 if (cctvMonitor != null) Target(kind, a, root, cctvMonitor.bounds.center, cctvMonitor.bounds.size + new Vector3(0.15f, 0.15f, 0.15f), "CCTV 모니터");
                 where[kind] = "CCTV 화면 속 " + Area(p);
                 break;
@@ -445,7 +490,7 @@ public partial class StoreWorld
             case "handprints":      // 유리창 안쪽에 손바닥 자국 (왼쪽 또는 오른쪽 유리창)
             {
                 float side = Random.value < 0.5f ? -1f : 1f;
-                int n = Random.Range(5, 11);
+                int n = Returning(kind) ? Random.Range(16, 22) : Random.Range(5, 11);   // 어제 놓쳤으면 유리창을 뒤덮는다
                 for (int i = 0; i < n; i++)
                 {
                     var hp = new Vector3(side * Random.Range(1.2f, StoreLayout.HalfWidth - 0.4f), Random.Range(0.8f, 2.2f), front - 0.02f);
@@ -460,7 +505,7 @@ public partial class StoreWorld
 
             case "empty_shelf":     // 진열대 한 면이 텅 빔
             {
-                string face = PickFace();
+                string face = PickFace(kind);
                 var items = ShelfFaceByKey(face);
                 foreach (var r in items) r.enabled = false;
                 a.undo = () => { foreach (var r in items) r.enabled = true; };
@@ -472,10 +517,11 @@ public partial class StoreWorld
             case "ceiling_stain":   // 천장에 검은 얼룩 (통로 위 어딘가)
             {
                 var xs = new[] { lx, rx, 0f };
-                var p = new Vector3(xs[Random.Range(0, xs.Length)], StoreLayout.Height - 0.005f, Random.Range(2.5f, 8.5f));
-                var stain = Part(PrimitiveType.Quad, root, p, new Vector3(Random.Range(0.8f, 1.5f), Random.Range(0.6f, 1.1f), 1f), itemMaterial, new Color(0.12f, 0.09f, 0.07f));
+                bool back = Returning(kind);   // 어제 놓쳤으면 계산대 바로 앞 천장에, 더 크게 번져 있다
+                var p = back ? new Vector3(0f, StoreLayout.Height - 0.005f, 1.6f) : new Vector3(xs[Random.Range(0, xs.Length)], StoreLayout.Height - 0.005f, Random.Range(2.5f, 8.5f));
+                var stain = Part(PrimitiveType.Quad, root, p, back ? new Vector3(Random.Range(1.5f, 1.8f), Random.Range(1.1f, 1.3f), 1f) : new Vector3(Random.Range(0.8f, 1.5f), Random.Range(0.6f, 1.1f), 1f), itemMaterial, new Color(0.12f, 0.09f, 0.07f));
                 stain.transform.rotation = Quaternion.Euler(-90f, Random.Range(0f, 180f), 0);
-                Target(kind, a, root, p + new Vector3(0, -0.1f, 0), new Vector3(1.6f, 0.3f, 1.6f), "천장");
+                Target(kind, a, root, p + new Vector3(0, -0.1f, 0), back ? new Vector3(2.0f, 0.3f, 1.9f) : new Vector3(1.6f, 0.3f, 1.6f), "천장");
                 where[kind] = Area(p) + " 천장";
                 break;
             }
@@ -485,7 +531,7 @@ public partial class StoreWorld
                 {
                     var pos = storageDoor.position;
                     var rot = storageDoor.rotation;
-                    storageDoor.RotateAround(pos + new Vector3(0, 0, 0.5f), Vector3.up, -Random.Range(35f, 80f));
+                    storageDoor.RotateAround(pos + new Vector3(0, 0, 0.5f), Vector3.up, Returning(kind) ? -95f : -Random.Range(35f, 80f));   // 어제 놓쳤으면 활짝
                     var dark = Part(PrimitiveType.Quad, root, new Vector3(-StoreLayout.HalfWidth + 0.01f, pos.y, pos.z), new Vector3(1.0f, 2.1f, 1f), itemMaterial, Color.black);
                     dark.transform.rotation = Quaternion.Euler(0, -90f, 0);
                     a.undo = () => { storageDoor.SetPositionAndRotation(pos, rot); };
@@ -526,14 +572,25 @@ public partial class StoreWorld
     }
 
     // 진열대 한 면을 고른다 (같은 순찰에서 두 이상현상이 같은 면을 쓰지 않게)
-    string PickFace()
+    string PickFace(string kind)
     {
         var keys = new List<string>(shelfFaces.Keys);
         keys.RemoveAll(k => usedFaces.Contains(k));
         if (keys.Count == 0) keys.AddRange(shelfFaces.Keys);
-        var key = keys[Random.Range(0, keys.Count)];
+        var key = keys[PickSpot(kind, keys.Count, j => FaceCenter(keys[j]))];
         usedFaces.Add(key);
         return key;
+    }
+
+    // 진열대 한 면의 가운데 (PickSpot 거리 재기용)
+    Vector3 FaceCenter(string key)
+    {
+        var parts = key.Split('/');
+        int i = System.Array.IndexOf(StoreLayout.ShelfNames, parts[0]);
+        if (i < 0) return Vector3.one * 999f;
+        var c = StoreLayout.ShelfCenters[i];
+        float f = parts[1] == "N" ? -1f : 1f;
+        return new Vector3(c.x + f * (StoreLayout.ShelfDepths[i] / 2f + 0.12f), 0, c.z);
     }
 
     List<Renderer> ShelfFaceByKey(string key)

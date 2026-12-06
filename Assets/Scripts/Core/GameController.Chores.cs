@@ -92,7 +92,7 @@ public partial class GameController
                 if (!run.done[i]) spots.Add(new KeyValuePair<string, string>(run.Key(i), run.steps[i].verb));
         world.BeginChores(spots);
         if (choresToday.Count > 0)
-            patrolMessage = "매장을 한 바퀴 돈다. 할 일은 왼쪽 위 목록대로 (F). 평소와 다른 것은 바라보고 신고하자.";
+            patrolMessage = "매장을 한 바퀴 돈다. 할 일은 왼쪽 위 목록대로 (F). 평소와 다른 것은 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다.";
     }
 
     // Update 의 순찰 단계에서 (F 키, 하는 중인 일, 늦게 나타나는 이상 변형)
@@ -128,7 +128,13 @@ public partial class GameController
             chimeRung = true;
             chimeDeadline = Time.time + RunRules.WalkInChimeSec;
             world.DoorChimeFar();
-            patrolMessage = "…매장 쪽에서 출입문 차임이 울렸다.";
+            patrolMessage = "…매장 쪽에서 출입문 차임이 울렸다. (" + (int)RunRules.WalkInChimeSec + "초 안에 계산대 앞으로)";
+            return;
+        }
+        if (Time.time >= chimeDeadline - RunRules.WalkInChimeSec + 1.5f && world.NearCounterDesk)   // 계산대까지 왔으면 받은 것이다. 순찰은 이어서 한다
+        {
+            chimeLate = true;
+            patrolMessage = "계산대 앞에는 아무도 없다. 출입문은 닫혀 있고 바닥도 말라 있다… 하던 일을 마저 하자.";
             return;
         }
         if (Time.time < chimeDeadline) return;

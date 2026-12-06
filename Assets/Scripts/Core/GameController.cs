@@ -165,6 +165,7 @@ public partial class GameController : MonoBehaviour
         MessengerStartDay();   // 점장 메신저 (GameController.Messenger.cs)
         ChoresStartDay();      // 잡무 (GameController.Chores.cs)
         ThreatsStartDay();     // 순찰 위협 (GameController.Threat.cs)
+        PatrolJudgeStartDay(); // '이상 없음' 보고·다시 나오는 이상현상 (GameController.PatrolJudge.cs)
         ScaresStartDay();      // 가끔 놀라는 일 (GameController.Scares.cs)
         HandoverStartDay();    // 시재 점검·교대 (GameController.Handover.cs)
         briefing = repo.Get(day.briefing);
@@ -459,20 +460,25 @@ public partial class GameController : MonoBehaviour
                 AnomalyData a;
                 if (repo.Anomalies.TryGetValue(id, out a) && RunRules.IsOutside(a) == outdoor) ids.Add(id);
             }
-        if (ids.Count == 0) ids = FallbackAnomalies(outdoor);
+        if (ids.Count == 0 && !PlanEmpty(outdoor)) ids = FallbackAnomalies(outdoor);   // 이상 없는 순찰은 배치가 정한다 (GameController.PatrolJudge.cs)
         foreach (var id in ids)
         {
             AnomalyData a;
             if (repo.Anomalies.TryGetValue(id, out a) && !patrolActive.ContainsKey(a.kind)) patrolActive[a.kind] = a;
         }
+        AddReturning(outdoor);   // 어제 놓친 것이 더 가까이 다시 나온다
+        patrolFoundAt = patrolFound.Count;
+        patrolFalseAt = patrolFalse;
+        patrolStartedAt = Time.unscaledTime;
         patrolMessage = outdoor
-            ? "손전등을 들고 매장 밖을 한 바퀴 돈다. 앞 인도와 도로, 오른쪽 골목, 뒷마당까지. 평소와 다른 것이 있으면 바라보고 신고하자. (F: 손전등)"
-            : "계산대를 떠나 매장을 한 바퀴 돈다. 평소와 다른 것이 있으면 바라보고 신고하자.";
+            ? "손전등을 들고 매장 밖을 한 바퀴 돈다. 앞 인도와 도로, 오른쪽 골목, 뒷마당까지. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다. (F: 손전등)"
+            : "계산대를 떠나 매장을 한 바퀴 돈다. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다.";
         world.SetClock(time);
-        world.BeginPatrol(new List<string>(patrolActive.Keys), outdoor);
+        world.BeginPatrol(new List<string>(patrolActive.Keys), outdoor, patrolReturning);
         ChoresBeginPatrol();
         ThreatsBeginPatrol();  // 제한 시간·호출벨·등 뒤의 형체 (GameController.Threat.cs)
         ScaresBeginPatrol();   // 이번 순찰에 놀랄 때 (GameController.Scares.cs)
+        patrolEmpty = patrolActive.Count == 0;   // 잡무 이상 변형까지 넣은 뒤 (등 뒤의 형체는 이상 없는 순찰엔 오지 않는다)
         phase = Phase.Patrol;
         MessengerOn(outdoor ? "outside" : "patrol");
     }
@@ -526,6 +532,8 @@ public partial class GameController : MonoBehaviour
         MessengerOn(patrolOutside ? "outside_end" : "patrol_end");
         // 놓친 이상현상은 위험도로 돌아온다 (엔딩 조건은 바꾸지 않는다). 이번 순찰에서 놓친 것만 센다.
         state.risk = Mathf.Clamp(state.risk + (patrolMissed.Count - missedBefore) * RunRules.MissedAnomalyRisk, 0, RiskLimit);
+        RememberMissed(missedBefore);                       // 놓친 것은 내일 더 가까이 다시 나온다 (GameController.PatrolJudge.cs)
+        JudgeEmpty(patrolMissed.Count > missedBefore);      // 이상 없는 순찰을 '이상 없음'으로 마쳤는지
         if (state.risk >= RiskLimit)
         {
             world.Blackout();
@@ -620,6 +628,7 @@ public partial class GameController : MonoBehaviour
             if (patrolFalse > 0) sb.AppendLine("  오인 신고  " + Won(RunRules.FalseReportPay * patrolFalse, true));
             if (dayChimeRisk > 0) sb.AppendLine("  워크인에서 차임을 듣고도 늦게 돌아옴  (위험도 +" + dayChimeRisk + ")");
             ThreatSettleLines(sb);   // 시간 초과·호출벨·등 뒤의 형체 (GameController.Threat.cs)
+            PatrolJudgeSettleLines(sb);   // '이상 없음' 보고·다시 나온 이상현상 (GameController.PatrolJudge.cs)
             sb.AppendLine();
         }
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // 잡무 화면 (순찰 중). 흐름은 Core/GameController.Chores.cs.
@@ -7,9 +8,13 @@ using UnityEngine;
 //  - 폐기 등록 뒤: 폐기 삼각김밥 포장지와 먹는다/버린다
 public partial class GameController
 {
+    // 순찰을 시작하고 ChoreListFullSec 동안과 커서를 꺼냈을 때(Alt)만 전체 목록, 나머지는 잡무마다 한 줄 (12-06: 화면을 덜 가린다)
+    const float ChoreListFullSec = 8f;
+
     void DrawChoreList()
     {
         if (patrolOutside || choresToday.Count == 0) return;
+        if (!PatrolCursor && Time.unscaledTime - patrolStartedAt >= ChoreListFullSec) { DrawChoreListCompact(); return; }
         var head = Ui.St(14, true, TextAnchor.MiddleLeft, false, false);
         var line = Ui.St(14, false, TextAnchor.MiddleLeft, false, false);
         int rows = 0;
@@ -34,6 +39,32 @@ public partial class GameController
                 y += 22;
             }
             y += 6;
+        }
+    }
+
+    // 잡무마다 한 줄: 이름, 한 단계 수, 다음에 할 일
+    void DrawChoreListCompact()
+    {
+        var line = Ui.St(13, false, TextAnchor.MiddleLeft, false, false);
+        var texts = new List<string>();
+        var left = new List<bool>();
+        float w = 0f;
+        foreach (var run in choresToday)
+        {
+            int done = 0, next = -1;
+            for (int i = 0; i < run.done.Length; i++) { if (run.done[i]) done++; else if (next < 0) next = i; }
+            string t = run.data.label + "  " + done + "/" + run.done.Length + (next >= 0 ? "  · " + run.steps[next].label : "");
+            texts.Add(t);
+            left.Add(next >= 0);
+            w = Mathf.Max(w, Ui.Width(t, line));
+        }
+        var r = new Rect(40, 86, Mathf.Min(w + 30f, 520f), 12 + texts.Count * 22);
+        Ui.Box(r, new Color(0f, 0f, 0f, 0.32f), 8f);
+        float y = r.y + 6;
+        for (int i = 0; i < texts.Count; i++)
+        {
+            Ui.Label(new Rect(r.x + 14, y, r.width - 20, 22), texts[i], line, left[i] ? Ui.A(Ui.Dim, 0.85f) : Ui.A(Ui.Calm, 0.6f));
+            y += 22;
         }
     }
 

@@ -13,6 +13,18 @@ public partial class StoreWorld
     // 순찰 중 플레이어가 워크인 냉장고 안에 있다
     public bool InWalkIn { get { return patrolling && walker != null && StoreLayout.InWalkIn(walker.transform.position); } }
 
+    // 계산대 앞까지 왔다 (호출벨·워크인 차임은 계산대까지 걸어가면 받은 것이다, Docs/RULES.md 10-2). 매장 순찰에서만.
+    public bool NearCounterDesk
+    {
+        get
+        {
+            if (!patrolling || outsideMode || walker == null) return false;
+            var p = walker.transform.position;
+            float dx = p.x - 0.35f, dz = p.z - 0.15f;   // 호출벨 자리 (CounterBell)
+            return dx * dx + dz * dz <= RunRules.CounterAnswerDist * RunRules.CounterAnswerDist;
+        }
+    }
+
     void SetupWalkIn()
     {
         if (storeRoot == null) return;

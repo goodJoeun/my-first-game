@@ -61,9 +61,12 @@ public partial class GameController
             Ui.Interactive = !covered;
             if (notesPhase)
             {
+                bool quiet = QuietPatrolHud;
+                if (quiet) GUI.color = new Color(1f, 1f, 1f, PatrolHudAlpha);   // 순찰 중 위쪽 HUD 는 흐리게
                 DrawHud(W);
-                // 맨 아래 조작 안내가 밝은 계산대 위에서도 읽히게 (손님 쪽 단서는 가리지 않도록 낮게)
-                Ui.FadeUp(new Rect(0, H - 110, W, 110), new Color(0f, 0f, 0f, 0.8f));
+                GUI.color = Color.white;
+                // 맨 아래 조작 안내가 밝은 계산대 위에서도 읽히게 (손님 쪽 단서는 가리지 않도록 낮게). 순찰은 안내가 보일 때만
+                if (phase != Phase.Patrol || PatrolHintsShown) Ui.FadeUp(new Rect(0, H - 110, W, 110), new Color(0f, 0f, 0f, 0.8f));
             }
             GUI.color = new Color(1f, 1f, 1f, Ui.Appear(now - phaseAt, 0.35f));
             switch (phase)
@@ -90,7 +93,14 @@ public partial class GameController
         if (notesPhase)
         {
             if (notesOpen) DrawNotes(W, H);
-            else { DrawNotesButton(W); DrawPhoneButton(W); }
+            else
+            {
+                if (QuietPatrolHud) GUI.color = new Color(1f, 1f, 1f, PatrolHudAlpha);
+                DrawNotesButton(W);
+                if (toastText != null && Time.unscaledTime - toastAt < ToastSec) GUI.color = Color.white;   // 점장 메신저 알림은 또렷하게
+                DrawPhoneButton(W);
+                GUI.color = Color.white;
+            }
         }
         HandleTalkClick();
         Ui.End();
@@ -938,6 +948,20 @@ public partial class GameController
 
     // ---------------------------------------------------------------- 순찰·반응
 
+    // 순찰 화면은 조용하게 (12-06 평가: 문구·버튼·조작 안내가 늘 화면 아래쪽을 가려 둘러볼 곳이 좁았다).
+    //  - 문구는 새로 뜨면 다 찍히고 PatrolMsgHoldSec 동안, 그리고 남은 시간 경고·호출벨·차임이 울리는 동안만. 나머지는 작은 남은 시간만.
+    //  - 버튼은 커서를 꺼냈을 때(Alt)만, 조작 안내는 순찰을 시작하고 잠깐(첫 순찰 날은 길게)과 커서를 꺼냈을 때만.
+    //  - 위쪽 HUD·노트·폰 단추는 흐리게 (PatrolHudAlpha). 키는 그대로 다 된다.
+    const float PatrolMsgHoldSec = 4f, PatrolHintSec = 10f, PatrolHintFirstSec = 22f, PatrolHudAlpha = 0.45f;
+
+    bool PatrolCursor { get { return world != null && !world.MouseLook; } }   // Alt 로 커서를 꺼냈다 (노트를 보는 중도)
+    bool PatrolUrgent { get { return PatrolLeft <= RunRules.PatrolWarnSec || (bellRung && !bellLate) || (chimeRung && !chimeLate); } }
+    bool PatrolHintsShown
+    {
+        get { return phase == Phase.Patrol && (PatrolCursor || Time.unscaledTime - patrolStartedAt < (state.day <= 2 ? PatrolHintFirstSec : PatrolHintSec)); }
+    }
+    bool QuietPatrolHud { get { return phase == Phase.Patrol && !PatrolCursor; } }
+
     void DrawPatrol(float W, float H)
     {
         DrawCrosshair(W, H, world != null ? world.AimLabel : null);
@@ -948,31 +972,73 @@ public partial class GameController
         // 신고 결과가 바뀌면 잠깐 테두리가 빛난다
         float now = Time.unscaledTime;
         if (patrolMessage != shownPatrolMessage) { shownPatrolMessage = patrolMessage; patrolMessageAt = now; }
-        var ms = Ui.St(18);
-        float th = Ui.Height(patrolMessage, ms, W - 124);
-        var panel = new Rect(40, 600 - th - 54, W - 80, th + 54);
-        Ui.Panel(panel);
-        Ui.Outline(panel, Ui.A(Ui.Accent, Mathf.Clamp01(1.2f - (now - patrolMessageAt)) * 0.8f), 1.5f, 8f);
-        Ui.Label(new Rect(panel.x + 22, panel.y + 15, 300, 18), patrolOutside ? "바깥 순찰" : "새벽 순찰", Ui.St(14, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
-        DrawPatrolTimer(panel);   // 남은 시간 (GameController.Threat.cs)
-        Ui.Label(new Rect(panel.x + 22, panel.y + 38, W - 124, th), Ui.Typed(patrolMessage, now - patrolMessageAt), ms, Ui.Text);
+        bool cursor = PatrolCursor, hints = PatrolHintsShown;
+        float age = now - patrolMessageAt;
+        float typed = string.IsNullOrEmpty(patrolMessage) ? 0f : patrolMessage.Length / Ui.TypeSpeed;
+        float msgAlpha = cursor || PatrolUrgent || eatOpen ? 1f : Mathf.Clamp01(1f - (age - typed - PatrolMsgHoldSec) / 0.8f);
+        float bottom = cursor ? 600f : hints ? 672f : 704f;
+        float pw = Mathf.Min(W - 80f, 860f);
+        if (msgAlpha > 0.01f && !string.IsNullOrEmpty(patrolMessage))
+        {
+            var ms = Ui.St(18);
+            float th = Ui.Height(patrolMessage, ms, pw - 44);
+            var panel = new Rect(W / 2 - pw / 2, bottom - th - 54, pw, th + 54);
+            var old = GUI.color;
+            GUI.color = new Color(old.r, old.g, old.b, old.a * msgAlpha);
+            Ui.Panel(panel);
+            Ui.Outline(panel, Ui.A(Ui.Accent, Mathf.Clamp01(1.2f - age) * 0.8f), 1.5f, 8f);
+            string call = PatrolCallTitle;   // 호출벨·차임이 울리는 동안은 머리에 할 일을 (문구는 잡무·신고 결과로 바뀔 수 있다)
+            Ui.Label(new Rect(panel.x + 22, panel.y + 15, 420, 18), call ?? (patrolOutside ? "바깥 순찰" : "새벽 순찰"), Ui.St(14, true, TextAnchor.UpperLeft, false, false),
+                call != null ? Ui.A(Ui.Danger, 0.7f + 0.3f * Ui.Pulse(4f)) : Ui.Accent);
+            DrawPatrolTimer(panel);   // 남은 시간 (GameController.Threat.cs)
+            Ui.Label(new Rect(panel.x + 22, panel.y + 38, pw - 44, th), Ui.Typed(patrolMessage, age), ms, Ui.Text);
+            GUI.color = old;
+        }
+        if (msgAlpha < 0.99f) DrawPatrolClock(W, bottom, 1f - msgAlpha);   // 문구가 없을 때는 작은 남은 시간만
 
-        GUI.enabled = !ChoreBusy && !eatOpen;
-        if (Ui.Button(new Rect(40, 614, 250, 50), "이상 신고", Ui.Look.Danger, "E")) ReportAnomaly();
-        if (Ui.Button(new Rect(W - 40 - 300, 614, 300, 50), patrolOutside ? "매장으로 돌아가기" : "계산대로 돌아가기", Ui.Look.Secondary, "R")) { GUI.enabled = true; EndPatrol(); return; }
-        GUI.enabled = true;
+        if (cursor)
+        {
+            GUI.enabled = !ChoreBusy && !eatOpen;
+            if (Ui.Button(new Rect(40, 614, 250, 50), "이상 신고", Ui.Look.Danger, "E")) ReportAnomaly();
+            if (Ui.Button(new Rect(W - 40 - 300, 614, 300, 50), ReturnLabel, Ui.Look.Secondary, "R")) { GUI.enabled = true; EndPatrol(); return; }
+            GUI.enabled = true;
+        }
         DrawEatWaste(W, H);
 
-        float hx = 40;
-        hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, "걷기");
-        hx = Ui.Hint(hx, HintY, "Shift", "빨리 걷기");
-        hx = Ui.Hint(hx, HintY, "마우스", "둘러보기");
-        hx = Ui.Hint(hx, HintY, "Alt", "커서");
-        hx = Ui.Hint(hx, HintY, "E", "바라보는 곳 신고");
-        hx = Ui.Hint(hx, HintY, "R", "돌아가기");
-        if (!patrolOutside && choresToday.Count > 0) hx = Ui.Hint(hx, HintY, "F", "잡무");
-        if (patrolOutside) Ui.Hint(hx, HintY, "F", "손전등");
+        if (hints)
+        {
+            float hx = 40;
+            hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, "걷기");
+            hx = Ui.Hint(hx, HintY, "Shift", "빨리 걷기");
+            hx = Ui.Hint(hx, HintY, "마우스", "둘러보기");
+            hx = Ui.Hint(hx, HintY, "Alt", "커서");
+            hx = Ui.Hint(hx, HintY, "E", "바라보는 곳 신고");
+            hx = Ui.Hint(hx, HintY, "R", NothingReported ? "이상 없음 보고" : "돌아가기");
+            if (!patrolOutside && choresToday.Count > 0) hx = Ui.Hint(hx, HintY, "F", "잡무");
+            if (patrolOutside) Ui.Hint(hx, HintY, "F", "손전등");
+        }
         DrawCatchFlash(W, H);   // 등 뒤의 형체에 붙잡힌 순간
+    }
+
+    // 호출벨·워크인 차임이 울리는 동안 패널 머리: "호출벨 — 계산대 앞으로 14초"
+    string PatrolCallTitle
+    {
+        get
+        {
+            if (bellRung && !bellLate) return "호출벨 — 계산대 앞으로  " + Mathf.CeilToInt(Mathf.Max(0f, bellDeadline - patrolElapsed)) + "초";
+            if (chimeRung && !chimeLate) return "출입문 차임 — 계산대 앞으로  " + Mathf.CeilToInt(Mathf.Max(0f, chimeDeadline - Time.time)) + "초";
+            return null;
+        }
+    }
+
+    // R: 아직 아무것도 신고하지 않았으면 돌아가는 것이 곧 '이상 없음' 보고다 (GameController.PatrolJudge.cs)
+    string ReturnLabel
+    {
+        get
+        {
+            if (NothingReported) return "이상 없음 — " + (patrolOutside ? "매장으로" : "계산대로");
+            return patrolOutside ? "매장으로 돌아가기" : "계산대로 돌아가기";
+        }
     }
 
     // 조준점 + 조준 보조: 겨눈 물체 이름을 보여 준다 (이상한지 아닌지는 알려 주지 않는다)

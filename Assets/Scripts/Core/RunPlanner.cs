@@ -29,6 +29,7 @@ public class RunPlanner
         public bool patrol;                                       // 순찰 슬롯이 있는 날
         public bool outside;                                      // 바깥 순찰 슬롯이 있는 날
         public List<string> anomalies = new List<string>();      // 순찰 때 나올 이상현상 ID (매장 + 바깥)
+        public bool emptyStore, emptyOutside;                     // 이상 없는 순찰 (RunRules.EmptyFromDay~): 그 순찰엔 이상현상이 하나도 없다
         public List<string> sequence = new List<string>();       // 슬롯을 채울 순서 (이벤트 ID, 순찰은 PatrolToken / OutsideToken)
     }
 
@@ -124,8 +125,10 @@ public class RunPlanner
             foreach (var e in ds.picked) p.customers.Add(e.id);
             if (ds.pickedPhones.Count > 0) p.phone = ds.pickedPhones[0].id;
             p.anomalies.AddRange(ds.anomalies);
+            p.empty_store = ds.emptyStore;
+            p.empty_outside = ds.emptyOutside;
             p.sequence.AddRange(ds.sequence);
-            if (ds.patrol) p.chores.AddRange(PickChores(src, seed, ds.day, ds.anomalies));
+            if (ds.patrol) p.chores.AddRange(PickChores(src, seed, ds.day, ds.anomalies, ds.emptyStore));
             p.delivery = PickDelivery(src, seed, ds.day);
             plan.Add(p);
         }
@@ -161,7 +164,8 @@ public class RunPlanner
         return pick.Count == 0 ? null : pick[r.Next(pick.Count)];
     }
 
-    public static List<string> PickChores(Source src, int seed, int day, IList<string> anomalyIds)
+    // noOdd: 이상 없는 매장 순찰 날은 잡무에도 이상 변형이 없다 (그것도 신고할 이상현상이다)
+    public static List<string> PickChores(Source src, int seed, int day, IList<string> anomalyIds, bool noOdd = false)
     {
         var list = new List<string>();
         if (src == null || src.chores == null) return list;
@@ -183,7 +187,7 @@ public class RunPlanner
                     if (!clash) odds.Add(o);
                 }
             ChoreOdd odd = null;
-            if (odds.Count > 0 && r.NextDouble() < RunRules.ChoreOddChance) odd = odds[r.Next(odds.Count)];
+            if (odds.Count > 0 && r.NextDouble() < RunRules.ChoreOddChance && !noOdd) odd = odds[r.Next(odds.Count)];
             string entry = c.id + (odd != null ? ":" + odd.id : "");
             var steps = PickSteps(c, day, odd, r);
             if (steps != null) entry += "|" + string.Join(",", steps.ToArray());
@@ -467,12 +471,14 @@ public class RunPlanner
         }
 
         // 7) 순찰: 그 날 나올 수 있는 이상현상 중 난이도 수만큼 (하루에 같은 종류는 한 번). 매장 순찰과 바깥 순찰을 따로 고른다.
+        //    먼저 이상 없는 순찰을 정한다 (그 순찰은 비워 둔다).
+        if (src.anomalies != null) PickEmpty(poolDays);
         foreach (var ds in poolDays)
         {
             if (src.anomalies == null) continue;
             var df = ds.data.difficulty;
-            if (ds.patrol) PickAnomalies(ds, false, Range(df.anomalies, System.Math.Max(df.anomalies, df.anomalies_max)));
-            if (ds.outside) PickAnomalies(ds, true, Range(df.outside, System.Math.Max(df.outside, df.outside_max)));
+            if (ds.patrol && !ds.emptyStore) PickAnomalies(ds, false, Range(df.anomalies, System.Math.Max(df.anomalies, df.anomalies_max)));
+            if (ds.outside && !ds.emptyOutside) PickAnomalies(ds, true, Range(df.outside, System.Math.Max(df.outside, df.outside_max)));
         }
 
         // 8) 하루 순서: 손님·전화·순찰이 매번 다른 순서로 온다 (시간대는 날짜 JSON 그대로).
@@ -632,6 +638,21 @@ public class RunPlanner
 
     // ------------------------------------------------------------ 검사
 
+    // 이상 없는 순찰: EmptyFromDay 부터 매장 순찰 하루, 바깥 순찰 하루 (같은 날이 아니게), EmptyExtraChance 로 하나 더 (아직 빈 순찰이 없는 날).
+    void PickEmpty(List<DaySchedule> days)
+    {
+        var store = days.FindAll(d => d.patrol && d.day >= RunRules.EmptyFromDay);
+        DaySchedule s = store.Count > 0 ? store[rng.Next(store.Count)] : null;
+        if (s != null) s.emptyStore = true;
+        var outdoor = days.FindAll(d => d.outside && d.day >= RunRules.EmptyFromDay && d != s);
+        if (outdoor.Count > 0) outdoor[rng.Next(outdoor.Count)].emptyOutside = true;
+        if (rng.NextDouble() >= RunRules.EmptyExtraChance) return;
+        var rest = days.FindAll(d => d.day > RunRules.EmptyFromDay && !d.emptyStore && !d.emptyOutside && (d.patrol || d.outside));
+        if (rest.Count == 0) return;
+        var x = rest[rng.Next(rest.Count)];
+        if (x.patrol && (!x.outside || rng.NextDouble() < 0.5)) x.emptyStore = true; else x.emptyOutside = true;
+    }
+
     // 매장(outside=false) 또는 바깥(outside=true) 이상현상을 n 개 고른다.
     void PickAnomalies(DaySchedule ds, bool outside, int n)
     {
@@ -660,6 +681,7 @@ public class RunPlanner
             DayPlan p = null;
             foreach (var x in plan) if (x.day == d) p = x;
             if (p != null && p.anomalies != null) ds.anomalies.AddRange(p.anomalies);
+            if (p != null) { ds.emptyStore = p.empty_store; ds.emptyOutside = p.empty_outside; }
             if (ds.data.slots != null)
                 foreach (var s in ds.data.slots)
                 {
@@ -781,10 +803,13 @@ public class RunPlanner
                     if (!kinds.Add(a.kind)) hard.Add(d + "일차 순찰에 " + a.kind + " 가 두 번 나옴");
                     if (RunRules.IsOutside(a)) outdoor++; else store++;
                 }
-                int aMin = ds.patrol ? df.anomalies : 0, aMax = ds.patrol ? System.Math.Max(df.anomalies, df.anomalies_max) : 0;
+                // 이상 없는 순찰은 0 개여야 한다
+                int aMin = ds.patrol && !ds.emptyStore ? df.anomalies : 0, aMax = ds.patrol && !ds.emptyStore ? System.Math.Max(df.anomalies, df.anomalies_max) : 0;
                 if (store < aMin || store > aMax) hard.Add(d + "일차 순찰 이상현상 " + store + " (" + aMin + "~" + aMax + "이어야 함)");
-                int oMin = ds.outside ? df.outside : 0, oMax = ds.outside ? System.Math.Max(df.outside, df.outside_max) : 0;
+                int oMin = ds.outside && !ds.emptyOutside ? df.outside : 0, oMax = ds.outside && !ds.emptyOutside ? System.Math.Max(df.outside, df.outside_max) : 0;
                 if (outdoor < oMin || outdoor > oMax) hard.Add(d + "일차 바깥 순찰 이상현상 " + outdoor + " (" + oMin + "~" + oMax + "이어야 함)");
+                if (ds.emptyStore && ds.emptyOutside) hard.Add(d + "일차 매장·바깥 순찰이 둘 다 비었음");
+                if ((ds.emptyStore || ds.emptyOutside) && d < RunRules.EmptyFromDay) hard.Add(d + "일차는 이상 없는 순찰이 나올 수 없음");
             }
             int mMax = System.Math.Max(df.mimics, df.mimics_max), tMax = System.Math.Max(df.traps, df.traps_max);
             if (mon < df.mimics || mon > mMax) soft.Add(d + "일차 닮은 것 " + mon + " (표: " + df.mimics + "~" + mMax + ")");

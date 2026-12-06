@@ -4,8 +4,9 @@ using UnityEngine;
 // 순찰 위협 (PLAN_NEXT 작은 수정 "순찰에 위협이 없다", 수칙 R10). 3D 연출은 World/StoreWorld.Stalker.cs.
 //  - 제한 시간: 매장 순찰 RunRules.PatrolLimitSec, 바깥 순찰 OutsidePatrolLimitSec. 수칙 노트를 보는 동안은 멈춘다.
 //    PatrolWarnSec 남으면 알리고, 다 되면 계산대로 돌아간다(못 찾은 이상현상·못 한 잡무는 평소처럼 센다).
-//  - 호출벨(bell, 3일차~): 매장 순찰 중 계산대 호출벨이 울린다. BellSec 안에 '계산대로 돌아가기'를 누르지 않으면 위험도 +1.
-//    워크인 차임(R13)과 같은 꼴이지만 매장 어디에 있든 울린다. 하던 잡무·못 찾은 이상현상을 두고 갈지 고르는 일이다.
+//  - 호출벨(bell, 3일차~): 매장 순찰 중 계산대 호출벨이 울린다. BellSec 안에 계산대 앞(RunRules.CounterAnswerDist)까지 가거나
+//    순찰을 마치지 않으면 위험도 +1. 계산대 앞에 가면 받은 것이고 순찰은 이어서 한다 (12-06: 전에는 순찰을 끝내야만 해서
+//    남은 것이 적으면 어느 쪽이든 +1 이라 고를 것이 없었다). 워크인 차임(R13)도 같다 (GameController.Chores.cs).
 //  - 등 뒤의 형체(stalker, 5일차~): 보지 않을 때만 통로를 건너 다가온다(옮길 때 발소리). 바라보면 멈춘다.
 //    신고(E)하면 사라지고(찾은 이상현상), 붙잡히면 위험도 +1(놓친 것으로는 세지 않는다), 끝까지 두면 놓친 이상현상(+1).
 //  - 바깥: 달려오는 사람(out_figure, RunnerFromDay~)이 덮치면 위험도 +OutsideCatchRisk (놓친 것으로는 세지 않는다). StoreWorld.OutsideFear.cs
@@ -17,7 +18,7 @@ public partial class GameController
     bool patrolWarned, patrolTimeUp;
     bool bellRung, bellLate;
     float bellAt, bellDeadline, bellAgainAt;
-    int dayBellRisk, dayStalkerRisk, dayOutsideRisk;
+    int dayBellRisk, dayStalkerRisk, dayOutsideRisk, dayBellAnswered;
     bool dayTimeUp, dayStalkerCaught;
     float stalkerAt;              // 형체가 나타나는 때 (이번 순찰 시간 기준, 0 이면 없음)
     float catchFlashAt = -10f;    // 붙잡힌 때 (화면이 잠깐 검게 번쩍인다)
@@ -29,7 +30,7 @@ public partial class GameController
     void ThreatsStartDay()
     {
         threatToday = null;
-        dayBellRisk = dayStalkerRisk = dayOutsideRisk = 0;
+        dayBellRisk = dayStalkerRisk = dayOutsideRisk = dayBellAnswered = 0;
         dayTimeUp = dayStalkerCaught = false;
         catchFlashAt = -10f;
     }
@@ -48,7 +49,7 @@ public partial class GameController
             }
         var chores = new List<string>();
         foreach (var run in choresToday) chores.Add(run.data.id + (run.odd != null ? ":" + run.odd.id : ""));
-        threatToday = RunRules.PatrolThreat(state.rackSeed, state.day, kinds, chores);
+        threatToday = RunRules.PatrolThreat(state.rackSeed, state.day, kinds, chores, p != null && p.empty_store);   // 이상 없는 순찰엔 등 뒤의 형체도 없다
         return threatToday;
     }
 
@@ -118,7 +119,13 @@ public partial class GameController
             bellDeadline = patrolElapsed + RunRules.BellSec;
             bellAgainAt = patrolElapsed + 8f;
             world.CounterBell(1);
-            patrolMessage = "…계산대 쪽에서 호출벨이 울렸다. 누가 계산대 앞에서 기다린다.";
+            patrolMessage = "…계산대 쪽에서 호출벨이 울렸다. 누가 계산대 앞에서 기다린다. (" + (int)RunRules.BellSec + "초 안에 계산대 앞으로)";
+        }
+        if (bellRung && !bellLate && patrolElapsed >= bellDeadline - RunRules.BellSec + 1.5f && world.NearCounterDesk)   // 계산대까지 왔으면 받은 것이다. 순찰은 이어서 한다 (울린 바로 그 순간은 빼고)
+        {
+            bellLate = true;
+            dayBellAnswered++;
+            patrolMessage = "계산대 앞에는 아무도 없다. 호출벨만 아직 조금 떨고 있다… 하던 순찰을 마저 하자.";
         }
         if (bellRung && !bellLate)
         {
@@ -164,6 +171,7 @@ public partial class GameController
     {
         if (dayTimeUp) sb.AppendLine("  시간이 다 돼 순찰을 마치지 못하고 돌아옴");
         if (dayBellRisk > 0) sb.AppendLine("  계산대 호출벨을 듣고도 늦게 돌아옴  (위험도 +" + dayBellRisk + ")");
+        if (dayBellAnswered > 0) sb.AppendLine("  호출벨을 듣고 계산대로 감 (아무도 없었다)");
         if (dayStalkerRisk > 0) sb.AppendLine("  등 뒤에서 다가온 것에 붙잡힘  (위험도 +" + dayStalkerRisk + ")");
         if (dayOutsideRisk > 0) sb.AppendLine("  바깥에서 달려든 것에 덮침  (위험도 +" + dayOutsideRisk + ")");
     }
@@ -178,6 +186,14 @@ public partial class GameController
         var st = Ui.St(14, true, TextAnchor.UpperRight, false, false);
         var col = warn ? Ui.A(Ui.Danger, 0.65f + 0.35f * Ui.Pulse(5f)) : Ui.Dim;
         Ui.Label(new Rect(panel.xMax - 222, panel.y + 15, 200, 18), txt, st, col);
+    }
+
+    // 문구 패널이 없을 때: 오른쪽 아래 작은 남은 시간
+    void DrawPatrolClock(float W, float bottom, float alpha)
+    {
+        int s = Mathf.CeilToInt(PatrolLeft);
+        var st = Ui.St(15, true, TextAnchor.LowerRight, false, false);
+        Ui.LabelShadow(new Rect(W - 40 - 200, bottom - 26, 200, 22), (s / 60) + ":" + (s % 60).ToString("00"), st, Ui.A(Ui.Dim, 0.75f * alpha));
     }
 
     void DrawCatchFlash(float W, float H)

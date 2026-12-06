@@ -510,6 +510,7 @@ public class DayPlan
     public List<string> customers = new List<string>();
     public string phone;
     public List<string> anomalies = new List<string>();   // 순찰 때 나올 이상현상 ID
+    public bool empty_store, empty_outside;               // 이상 없는 순찰 (그 순찰엔 이상현상이 없다. 예전 저장 파일은 false)
     public List<string> chores = new List<string>();      // 순찰 때 할 잡무 ID (이상 변형이 있으면 "waste:back")
     public string delivery;                               // 물류 입고 이벤트 ID (3일차부터 하루 한 번, 손님 슬롯과 따로)
     // 그 날 슬롯을 채울 순서 (이벤트 ID, 순찰은 "@patrol"). 시간대는 날짜 JSON 의 슬롯 시간을 순서대로 쓴다.
@@ -551,6 +552,7 @@ public class GameState
     public int regulars_wrong;
     public int yoon_affection;     // 화면에 표시하지 않는다
     public string ending;
+    public List<string> returning = new List<string>();   // 놓친 이상현상 ID: 다음 날 같은 순찰에 다시 나온다 (RunRules.ReturnMax)
     public int rackSeed;           // 담배 진열장 배치 (날마다 이 값과 날짜로 섞는다)
 
     public bool all_correct { get { return customers_met > 0 && customers_wrong == 0; } }

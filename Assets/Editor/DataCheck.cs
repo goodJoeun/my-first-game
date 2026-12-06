@@ -487,6 +487,10 @@ public static class DataCheck
         Debug.Log("DATACHECK threats patrol_days=" + (tb + ts + tn) + " bell=" + tb + " stalker=" + ts + " none=" + tn);
         if (tb == 0) choreBad += Fail("순찰 위협 호출벨이 어느 회차에도 안 나옴");
         if (ts == 0) choreBad += Fail("순찰 위협 등 뒤의 형체가 어느 회차에도 안 나옴");
+        int es = choreSeen.ContainsKey("empty:store") ? choreSeen["empty:store"] : 0;
+        int eo = choreSeen.ContainsKey("empty:outside") ? choreSeen["empty:outside"] : 0;
+        Debug.Log("DATACHECK empty patrols store=" + es + " outside=" + eo + " in " + seeds + " runs");
+        if (es == 0 || eo == 0) choreBad += Fail("이상 없는 순찰(매장·바깥)이 어느 회차에도 안 나옴");
         return bad + hardRuns + choreBad + finaleBad;
     }
 
@@ -519,10 +523,25 @@ public static class DataCheck
             if (!p.sequence.Contains(RunRules.PatrolToken)) continue;
             var kinds = new List<string>();
             foreach (var id in p.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a)) kinds.Add(a.kind); }
-            string t = RunRules.PatrolThreat(seed, p.day, kinds, p.chores);
+            string t = RunRules.PatrolThreat(seed, p.day, kinds, p.chores, p.empty_store);
             string key = "threat:" + (t == "" ? "none" : t);
             seen[key] = (seen.ContainsKey(key) ? seen[key] : 0) + 1;
-            if (t != RunRules.PatrolThreat(seed, p.day, kinds, p.chores) && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 순찰 위협이 부를 때마다 다름");
+            if (t != RunRules.PatrolThreat(seed, p.day, kinds, p.chores, p.empty_store) && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 순찰 위협이 부를 때마다 다름");
+            // 이상 없는 순찰 (12-06): 그 순찰엔 이상현상도, 잡무 이상 변형도, 등 뒤의 형체도 없다
+            int inStore = 0, outside = 0;
+            foreach (var id in p.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a)) { if (RunRules.IsOutside(a)) outside++; else inStore++; } }
+            if (p.empty_store)
+            {
+                seen["empty:store"] = (seen.ContainsKey("empty:store") ? seen["empty:store"] : 0) + 1;
+                if (inStore > 0 || t == RunRules.StalkerKind || p.chores.Exists(c => RunRules.ChoreHead(c).Contains(":"))) bad += Fail("seed " + seed + " " + p.day + "일차: 이상 없는 매장 순찰에 이상현상·이상 변형·형체가 있음");
+            }
+            if (p.empty_outside)
+            {
+                seen["empty:outside"] = (seen.ContainsKey("empty:outside") ? seen["empty:outside"] : 0) + 1;
+                if (outside > 0) bad += Fail("seed " + seed + " " + p.day + "일차: 이상 없는 바깥 순찰에 이상현상이 있음");
+            }
+            if ((p.empty_store || p.empty_outside) && p.day < RunRules.EmptyFromDay) bad += Fail("seed " + seed + " " + p.day + "일차: 이상 없는 순찰은 " + RunRules.EmptyFromDay + "일차부터");
+            if (p.empty_store && p.empty_outside) bad += Fail("seed " + seed + " " + p.day + "일차: 두 순찰이 모두 이상 없음");
             if (t == "bell")
             {
                 if (p.day < RunRules.BellFromDay) bad += Fail("seed " + seed + " " + p.day + "일차: 호출벨은 " + RunRules.BellFromDay + "일차부터");
