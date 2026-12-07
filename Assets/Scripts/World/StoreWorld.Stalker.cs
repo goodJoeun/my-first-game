@@ -109,6 +109,7 @@ public partial class StoreWorld
         Figure(root, best, 0f, StalkerColor, 0);
         Target(RunRules.StalkerKind, a, root, best + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), "사람");
         stalker = root;
+        StalkerDimAt(best);   // 그 통로의 형광등이 낮아진다 (StoreWorld.StalkerDim.cs)
         FaceStalker(me);
         where[RunRules.StalkerKind] = Area(best);
         stalkerMoveAt = Time.time + StalkerStepSec;
@@ -120,6 +121,7 @@ public partial class StoreWorld
     // 순찰이 끝날 때 (남아 있으면 EndPatrol 이 놓친 이상현상으로 치운다)
     public void EndStalker()
     {
+        StalkerDimClear();
         stalker = null;
         stalkerClose = false;
     }
@@ -142,6 +144,7 @@ public partial class StoreWorld
     void MoveStalker(Vector3 to, Vector3 me)
     {
         stalker.position = to;
+        StalkerDimAt(to);
         FaceStalker(me);
         where[RunRules.StalkerKind] = Area(to);
         PlayFoot("shuffle", to, stalkerClose ? 0.5f : 0.36f);   // 질질 끌리는 발소리: 돌아볼 단서
@@ -241,6 +244,8 @@ public partial class StoreWorld
     // 손으로 누르는 은색 호출벨: 높은 기본음과 어긋난 배음 둘, 짧은 '딱'
     static AudioClip DeskBellClip()
     {
+        var rec = Recorded("desk_bell");
+        if (rec != null) return rec;
         const int rate = 44100;
         int n = (int)(rate * 1.9f);
         var data = new float[n];
@@ -263,6 +268,8 @@ public partial class StoreWorld
     // 붙잡힐 때: 낮은 쿵과 숨 같은 잡음
     static AudioClip CatchHitClip()
     {
+        var rec = Recorded("stalker_catch");
+        if (rec != null) return rec;
         const int rate = 44100;
         int n = (int)(rate * 1.2f);
         var data = new float[n];

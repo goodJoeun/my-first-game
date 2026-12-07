@@ -5,6 +5,7 @@
 #   3) 목덜미 위 '헬멧'처럼 튀어나온 머리카락 밑단을 비스듬히, 정수리의 흰 얼룩과 뒤통수의 번들거리는 얼룩을 머릿결로
 #   4) 옷깃: 안쪽은 목 쪽으로 기울이고, 번진 살색·검은 얼룩·톱니를 없앤다
 #   5) 긴 머리: 어깨로 내려오는 머리 가닥을 만들어 잘린 자리를 덮는다
+#   5') 긴 머리의 턱 밑 선반: 목 기둥 바깥의 턱 밑을 사진의 그늘로 되돌린다 (SHELF)
 #   7) 얼굴 좌우의 이음매를 맞추고, 사진이 못 본 옆얼굴의 그늘·모난 조각을 앞얼굴 살빛으로 고른다. 삭발은 뒤통수도 그루터기로
 #   8) 어깨선: 목에서 팔까지 흘러내리는 어깨를 '비탈 + 둥근 어깨 끝'으로 (shoulders.py)
 #   6) 머리카락 덮개 (CharacterModels 의 잔머리 층): 정점마다 머리카락인 정도를 .bytes 끝에 붙인다 ("HAIR")
@@ -31,6 +32,7 @@ GRAY = {"f_20", "f_24", "f_30", "f_38", "f_41", "f_14", "f_25"}
 SEAM = {"f_45"}                                                     # 앞얼굴 한가운데에서 좌우 밝기가 뚝 갈린다
 TAN = {"f_30", "f_27", "f_36"}                                       # 살색과 닮은 옷
 BEARD = {"f_46", "f_28", "f_32"}                                     # 턱 옆까지 수염·구레나룻
+SHELF = {"f_07", "f_27", "f_31", "f_39", "f_43"}                     # 긴 머리 밑면이 턱 높이에서 목 쪽으로 말려 들어와 턱 밑에 선반이 생겼다 (PLAN_STEAM 4-3)
 COLLAR = {"f_09": None, "f_20": ((.40, .41, .42), .50, 0), "f_25": ((.10, .12, .20), .55, 1), "f_22": ("near", .50, 0, 3.0)}   # 옷깃 둘레의 얼룩: (밝게 번진 곳의 원래 색, 밝기 하한, 앞섶 안쪽만[, 목 둘레의 몇 배까지])
 #   원래 색 "near": 둘레의 어두운 옷 색 (몸 텍스처가 사진보다 밝게 구워진 옷)
 #   f_20 빨간 바람막이의 회색 안감·회색 티, f_25 회색 점퍼 안의 남색 폴로 (몸 사진). f_09 의 검은 깃 안감은 원래 있는 것
@@ -296,6 +298,22 @@ def build(fid):
     if fid in LONG - HOOD:
         sidez = sm(tth, 52, 74) * sm(ty, -.15, -.115) * (1 - sm(ty, -.012 + .030 * sm(tth, 62, 80), .010 + .030 * sm(tth, 62, 80))) * sm(tr, nh * 1.02, nh * 1.15) * (rb2 < .15); blk = np.maximum(sm(thw, .35, .6), 1 - sm(col @ LUM, .34, .46)) * sidez * (1 - (fid == "f_39") * (thw < .5)); ik = np.nonzero(blk > .03)[0]
         if len(ik): w = blk[ik][:, None]; col[ik] = col[ik] * (1 - w) + (hc * (1.05 + .25 * noise(p[ik] * [1, .15, 1], 300., 5.))[:, None] + .004) * w
+    # 1''') 긴 머리의 턱 밑 선반 (PLAN_STEAM 4-3, 2026-12-07): 머리카락 덩어리의 밑면이 턱 높이에서 목 쪽으로 말려 들어와 턱 밑에 선반이 있다.
+    #   1''(목 얼룩)·9-b(턱 밑)가 목 둘레의 1.45~1.6배까지 살빛으로 칠해 사진의 턱 밑 그늘·머리카락을 지우는 바람에, 선반이 넓고 각진 둘째 턱처럼 보였다.
+    #   목 기둥 바깥의 턱 밑은 사진의 밝기로 되돌린다: 사진보다 밝게 칠한 만큼만 낮추고(사진과 같은 곳은 그대로), 낮추는 비율은 6mm 둘레로 고른다.
+    #   목 기둥(목 둘레의 1.1배 안)과 몸(옷깃 아래)은 그대로라 목의 얼룩은 다시 생기지 않는다
+    if fid in SHELF:
+        lw = (thw > .45) * sm(rb2, nh * 1.10, nh * 1.24) * sm(ty, -.034, -.022) * (1 - sm(ty, .030, .050)) * (thand < .1); il = np.nonzero(lw > .01)[0]
+        if len(il) > 100:
+            ratio = np.clip((col0[il] @ LUM) / (col[il] @ LUM + 1e-3), .30, 1.0); sub = np.arange(0, len(il), 4); dd, jj = cKDTree(p[il][sub]).query(p[il], k=24, distance_upper_bound=.006, workers=-1); fin = np.isfinite(dd)
+            rs = np.where(fin, ratio[sub][np.where(fin, jj, 0)], 0).sum(1) / np.maximum(fin.sum(1), 1); ratio = np.where(fin.any(1), rs, ratio)
+            col[il] = col[il] * (1 - lw[il, None] * (1 - ratio[:, None])); slog.append("shelf %d" % int(((1 - ratio) * lw[il] > .15).sum()))
+        #   머리카락 덩어리의 아래 끝(턱보다 아래, 목 기둥 바깥의 머리 쪽 면)은 머리카락이다: 살빛으로 칠해져 옆모습에서 목 앞의 둘째 턱처럼 보였다
+        prof_ = nh * np.interp(ty, [-.12, -.085, -.060, -.040, -.015, .02, .04], [1.75, 1.30, 1.10, 1.02, 1.0, 1.04, 1.12])      # 1) 의 목 둘레 (높이마다)
+        tw = sm(thw, .40, .55) * sm(rb2, prof_ * 1.16, prof_ * 1.30) * (1 - sm(ty, -.022, -.010)) * sm(ty, -.17, -.15) * (thand < .1); it = np.nonzero(tw > .01)[0]
+        if len(it):
+            hcol = hc[None] * (1.05 + .25 * noise(p[it] * [1, .15, 1], 300., 5.))[:, None] + .004; hcol = np.where(((col[it] @ LUM) < (hcol @ LUM))[:, None], col[it], hcol)
+            col[it] = col[it] * (1 - tw[it, None]) + hcol * tw[it, None]; slog.append("tips %d" % int((tw > .5).sum()))
     img = np.zeros_like(tex); img[ok] = col; ix = distance_transform_edt(~ok, return_distances=False, return_indices=True); img = np.clip(img[ix[0], ix[1]], 0, 1)
     # ------------------------------------------------------------ 6) 머리카락 덮개: 정점마다
     vcol = np.zeros((nv, 3)); np.add.at(vcol, inv, img[np.clip(((1 - c.UV[:, 1]) * H).astype(int), 0, H - 1), np.clip((c.UV[:, 0] * W).astype(int), 0, W - 1)]); vcol /= cn[:, None]; vl = vcol @ LUM; vs = (1 - sm(np.abs(ch(vcol) - ch(sk[None])).sum(1), .10, .18)) * sm(vl, .42 * sl, .62 * sl)

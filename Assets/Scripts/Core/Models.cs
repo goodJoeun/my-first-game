@@ -156,18 +156,6 @@ public class CommuteDay
     public int give;            // 이 번호의 말이 나올 때 노트를 내민다
 }
 
-// 응대 누락 불평 (Data/story/grumbles.json, PLAN_POLISH 3-3). kind(봉투·할인·적립·현금영수증·행사)와 손님 나이대(who)마다 몇 줄.
-[Serializable]
-public class GrumbleData { public GrumbleSet[] sets; }
-
-[Serializable]
-public class GrumbleSet
-{
-    public string kind;         // bag / discount / point / receipt / promo
-    public string who;          // young / adult / elder
-    public string[] lines;      // promo 는 {promo} 자리에 1+1·2+1
-}
-
 // 퇴근길·집 (Data/story/home.json, PLAN_NEXT 5단계). 정산 뒤 1~6일차의 짧은 장면. 급여·위험도·엔딩과 상관없다.
 [Serializable]
 public class HomeData
@@ -431,6 +419,7 @@ public class RuleData
     public int day;
     public string title;      // 수칙 노트에 보이는 짧은 제목
     public string act;        // 무엇을 하는 수칙인지: alarm(비상벨) / refuse(벨 없이 거절) / nosale(판매 금지) / ignore(받지 않음) / patrol(순찰 기준) / note
+    public string kind;       // 수칙 노트의 쪽: rule(살아남는 수칙: 판별·전화·마지막 밤) / duty(하는 일: 순찰·잡무·물류·교대) (PLAN_STEAM 5-2)
     public string[] points;   // 짧은 항목들 (<b> 로 핵심 낱말을 굵게)
     public string text;       // 원문 (요약의 바탕, 화면에는 나오지 않는다)
     public bool hidden;

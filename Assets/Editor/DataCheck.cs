@@ -135,7 +135,25 @@ public static class DataCheck
             if (rule.hidden) continue;
             if (string.IsNullOrEmpty(rule.title) || rule.points == null || rule.points.Length == 0) bad += Fail(rule.id + ": 수칙 요약(title·points)이 없음");
             if (System.Array.IndexOf(new[] { "alarm", "refuse", "nosale", "ignore", "patrol", "note" }, rule.act) < 0) bad += Fail(rule.id + ": 모르는 수칙 종류 '" + rule.act + "'");
+            // 노트의 쪽 (PLAN_STEAM 5-2): 순찰 기준은 '업무', 비상벨·판매 금지·무시는 '수칙'
+            if (rule.kind != "rule" && rule.kind != "duty") bad += Fail(rule.id + ": 노트의 쪽(kind)이 rule·duty 가 아님 '" + rule.kind + "'");
+            else if (rule.act == "patrol" && rule.kind != "duty") bad += Fail(rule.id + ": 순찰 기준인데 '업무' 쪽(kind duty)이 아님");
+            else if ((rule.act == "alarm" || rule.act == "nosale" || rule.act == "ignore") && rule.kind != "rule") bad += Fail(rule.id + ": 판별 수칙인데 '수칙' 쪽(kind rule)이 아님");
         }
+        // 날마다 노트 두 쪽에 보이는 수와 새로 열리는 수 (PLAN_STEAM 5-2·5-3)
+        string seen = "", fresh = "";
+        for (int d = 1; d <= 7; d++)
+        {
+            int rs = 0, ds = 0, rn = 0, dn = 0;
+            foreach (var rule in repo.Rules)
+            {
+                if (rule.hidden || rule.day > d) continue;
+                if (rule.kind == "duty") { ds++; if (rule.day == d) dn++; } else { rs++; if (rule.day == d) rn++; }
+            }
+            seen += (d > 1 ? " · " : "") + rs + "/" + ds;
+            fresh += (d > 1 ? " · " : "") + (rn + dn);
+        }
+        Debug.Log("DATACHECK notes 수칙/업무 " + seen + "  새로 열림 " + fresh);
         var src = repo.PlannerSource();
         var variants = new Dictionary<string, List<EventData>>();
         foreach (var e in repo.Events.Values)
@@ -175,6 +193,12 @@ public static class DataCheck
             var kindsFor = RunRules.IsOutside(a) ? RunRules.OutsideKinds : RunRules.AnomalyKinds;
             if (System.Array.IndexOf(kindsFor, a.kind) < 0) bad += Fail(a.id + ": 연출이 없는 " + (RunRules.IsOutside(a) ? "바깥 " : "") + "이상현상 종류 '" + a.kind + "'");
         }
+        // 바깥 순찰 첫날 (PLAN_STEAM 5-3): R11 공개일·바깥 이상현상의 day·'outside' 칸이 모두 RunRules.OutsideFromDay 부터
+        foreach (var r in repo.Rules) if (r.id == "R11" && r.day != RunRules.OutsideFromDay) bad += Fail("R11(바깥 순찰) 공개일 " + r.day + " 이 RunRules.OutsideFromDay " + RunRules.OutsideFromDay + " 와 다름");
+        foreach (var a in repo.Anomalies.Values) if (RunRules.IsOutside(a) && a.day < RunRules.OutsideFromDay) bad += Fail(a.id + ": 바깥 이상현상이 바깥 순찰 첫날(" + RunRules.OutsideFromDay + "일차)보다 이른 " + a.day + "일차");
+        int firstOut = 99;
+        foreach (var day in repo.Days.Values) foreach (var s in day.slots) if (s.pool == "outside") firstOut = System.Math.Min(firstOut, day.day);
+        if (firstOut != RunRules.OutsideFromDay) bad += Fail("바깥 순찰 칸이 처음 있는 날 " + firstOut + " 이 RunRules.OutsideFromDay " + RunRules.OutsideFromDay + " 와 다름");
         foreach (var day in repo.Days.Values)
         {
             foreach (bool outdoor in new[] { false, true })
@@ -331,7 +355,6 @@ public static class DataCheck
         bad += CheckSeniorData(repo);
         bad += CheckPoliceData(repo);
         bad += CheckHomeData(repo);
-        bad += CheckGrumbles(repo);
 
         // 신분증: 카드 내용이 판별 규칙과 맞아야 한다.
         var regularCards = new Dictionary<string, string>();
@@ -514,7 +537,34 @@ public static class DataCheck
         // 창고 문 밑 내 사원증 (tag_door), 불 꺼진 버스 창 (out_bus): Tools/story/setpiece_art.py
         foreach (var art in new[] { "Anomaly/name_tag", "Vehicles/bus_pane_person_0", "Vehicles/bus_pane_person_1", "Vehicles/bus_pane_person_2", "Vehicles/bus_pane_me" })
             if (Resources.Load<Texture2D>(art) == null) choreBad += Fail("공포 연출 그림 " + art + " 이 없음");
+        choreBad += CheckSounds();
         return bad + hardRuns + choreBad + finaleBad;
+    }
+
+    // 녹음본 (PLAN_STEAM 3-1): Resources/Sounds 의 파일 이름이 게임이 찾는 이름인지(오타면 합성음이 그대로 난다),
+    // 합성음 가운데 몇 개가 녹음본으로 바뀌었는지 차례별로 센다.
+    static int CheckSounds()
+    {
+        int bad = 0;
+        var names = new HashSet<string>();
+        foreach (var f in System.IO.Directory.GetFiles("Assets/Resources/Sounds"))
+        {
+            string ext = System.IO.Path.GetExtension(f).ToLowerInvariant();
+            if (ext != ".wav" && ext != ".ogg" && ext != ".mp3") continue;
+            string n = System.IO.Path.GetFileNameWithoutExtension(f);
+            names.Add(n);
+            if (!StoreWorld.KnownSoundName(n)) bad += Fail("녹음본 " + n + ext + " 을 게임이 찾지 않음 (이름이 StoreWorld.SynthSoundTiers 에 없음)");
+        }
+        var sb = new System.Text.StringBuilder();
+        for (int t = 0; t < StoreWorld.SynthSoundTiers.Length; t++)
+        {
+            var tier = StoreWorld.SynthSoundTiers[t];
+            int have = 0;
+            foreach (var n in tier) if (names.Contains(n)) have++;
+            sb.Append(t + 1).Append("차 ").Append(have).Append('/').Append(tier.Length).Append("  ");
+        }
+        Debug.Log("DATACHECK sounds recorded: " + sb);
+        return bad;
     }
 
     // 7일차 마지막 손님 (day.finale, 회차 배치 밖): 게임처럼 그날 슬롯이 모두 끝난 뒤에 온다.
@@ -757,29 +807,6 @@ public static class DataCheck
         }
         if (ramen == 0 || parasol == 0) bad += Fail("머무는 손님: 컵라면 " + ramen + ", 파라솔 " + parasol + " (종류마다 하나 이상)");
         Debug.Log("DATACHECK stay ramen=" + ramen + " parasol=" + parasol);
-        return bad;
-    }
-
-    // 응대 누락 불평 (Data/story/grumbles.json, PLAN_POLISH 3-3): 다섯 가지 × 나이대 셋마다 두 줄 이상. promo 줄만 {promo} 를 쓴다.
-    static int CheckGrumbles(DataRepository repo)
-    {
-        var g = repo.Grumbles;
-        if (g == null || g.sets == null) return Fail("불평: Data/story/grumbles.json 이 없음");
-        int bad = 0, lines = 0;
-        foreach (var kind in new[] { "bag", "discount", "point", "receipt", "promo" })
-            foreach (var who in new[] { "young", "adult", "elder" })
-            {
-                GrumbleSet hit = null;
-                foreach (var s in g.sets) if (s != null && s.kind == kind && s.who == who) { if (hit != null) bad += Fail("불평 " + kind + "/" + who + " 이 두 번"); hit = s; }
-                if (hit == null || hit.lines == null || hit.lines.Length < 2) { bad += Fail("불평 " + kind + "/" + who + " 줄이 두 개 미만"); continue; }
-                foreach (var l in hit.lines)
-                {
-                    lines++;
-                    if (string.IsNullOrWhiteSpace(l)) bad += Fail("불평 " + kind + "/" + who + " 빈 줄");
-                    else if (kind != "promo" && l.Contains("{promo}")) bad += Fail("불평 " + kind + "/" + who + " 에 {promo}: " + l);
-                }
-            }
-        Debug.Log("DATACHECK grumbles sets=" + g.sets.Length + " lines=" + lines);
         return bad;
     }
 

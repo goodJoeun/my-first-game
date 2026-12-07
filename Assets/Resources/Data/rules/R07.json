@@ -3,6 +3,7 @@
   "day": 5,
   "title": "CCTV",
   "act": "alarm",
+  "kind": "rule",
   "points": [
     "계산대 앞인데 <b>CCTV에 안 비친다</b>",
     "<b>입구 카메라</b>에 들어온 모습이 없다"

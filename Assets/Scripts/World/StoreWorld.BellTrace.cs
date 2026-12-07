@@ -140,6 +140,7 @@ public partial class StoreWorld
     static AudioClip StaticClip()
     {
         if (staticClip != null) return staticClip;
+        if ((staticClip = Recorded("cctv_static")) != null) return staticClip;
         const int rate = 44100;
         int n = rate * 2;
         var d = new float[n];
@@ -152,7 +153,7 @@ public partial class StoreWorld
             float crack = rnd.NextDouble() < 0.0009 ? (float)(rnd.NextDouble() * 2.0 - 1.0) * 0.9f : 0f;
             d[i] = lp * 0.32f + crack;
         }
-        staticClip = AudioClip.Create("CctvStatic", n, 1, rate, false);
+        staticClip = AudioClip.Create("cctv_static", n, 1, rate, false);
         staticClip.SetData(d, 0);
         return staticClip;
     }

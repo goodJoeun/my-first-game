@@ -520,6 +520,8 @@ public partial class StoreWorld
     // 둔탁한 소리: 낮은 울림 + 짧은 잡음. knocks 번을 gap 초 간격으로.
     static AudioClip Thud(string name, int knocks, float gap, float freq, float noise, float amp)
     {
+        var rec = Recorded(name);
+        if (rec != null) return rec;
         const int rate = 44100;
         float len = gap * (knocks - 1) + 0.28f;
         var data = new float[(int)(rate * len)];

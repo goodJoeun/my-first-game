@@ -635,6 +635,7 @@ public partial class StoreWorld
     static AudioClip FreezerSlideClip()
     {
         if (freezerSlide != null) return freezerSlide;
+        if ((freezerSlide = Recorded("freezer_slide")) != null) return freezerSlide;
         const int rate = 44100;
         int n = (int)(rate * 0.7f);
         var d = new float[n];

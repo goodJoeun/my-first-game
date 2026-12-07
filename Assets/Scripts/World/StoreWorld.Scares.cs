@@ -663,6 +663,8 @@ public partial class StoreWorld
 
     static AudioClip MakeClip(string name, float[] data)
     {
+        var rec = Recorded(name);
+        if (rec != null) return rec;
         float peak = 1e-4f;
         foreach (var x in data) peak = Mathf.Max(peak, Mathf.Abs(x));
         for (int i = 0; i < data.Length; i++) data[i] = data[i] / peak * 0.8f;

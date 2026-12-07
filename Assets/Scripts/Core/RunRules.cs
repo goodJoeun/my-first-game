@@ -44,6 +44,9 @@ public static class RunRules
     };
     public const string PatrolToken = "@patrol";   // DayPlan.sequence 에서 순찰 자리
     public const string OutsideToken = "@outside"; // DayPlan.sequence 에서 바깥 순찰 자리
+    // 바깥 순찰이 처음 있는 날 (PLAN_STEAM 5-3, 12-07: 2일차에 몰린 것을 덜려고 2 → 3).
+    // 수칙 R11 의 공개일, 바깥 이상현상의 가장 이른 day, 'outside' 칸이 있는 첫날이 모두 이것과 같아야 한다 (DataCheck).
+    public const int OutsideFromDay = 3;
 
     public static bool IsOutside(AnomalyData a) { return a != null && a.area == "outside"; }
     public const int MissedAnomalyRisk = 1;      // 놓친 이상현상 하나당 위험도
@@ -165,7 +168,7 @@ public static class RunRules
     // 무서운 순간이 운에 달려 있지 않게 (FearCheck 시뮬레이션: 2·3일차 순찰엔 강한 순간이 거의 없었고, 4~7일차에도 매장 순찰의 15~48%,
     // 바깥 순찰의 21~35%가 강한 순간 없이 끝났다):
     //  SetPieceFromDay 부터는 그 순찰에 강한 것(StrongPlanned)이 배치되지 않았으면 반드시 하나, 배치돼 있어도 SetPieceExtraToDay 일차까지 SetPieceExtraChance%.
-    //  2일차는 매장 순찰에 SetPieceDay2Chance% 로 하나 (소리만 나는 약한 것).
+    //  2일차는 매장 순찰에 SetPieceDay2Chance% 로 하나 (소리만 나는 약한 것). 바깥 순찰이 3일차로 미뤄져(PLAN_STEAM 5-3) 60 → 80.
     //  어느 것이 나올지는 회차를 새로 시작할 때 7일치를 한 번에 정한다 (PlanSetPieces, PLAN_STEAM 2-1): 그 회차에 덜 나온 것부터,
     //  어제 나온 것은 다른 것이 있으면 피한다. 예전 저장 파일은 그날그날 SetPiece (회차마다 섞은 차례를 날마다 한 칸씩 민다).
     //  매장 (잡무를 하는 동안 시작한다. 하는 동안은 고개를 돌릴 수 없다)
@@ -190,7 +193,7 @@ public static class RunRules
     //  그 순찰의 이상현상과 같은 자리·같은 화면을 쓰는 연출은 고르지 않는다 (SetPieceClash)
     public static readonly string[] SetPieceStore = { "counter_me:2", "ice_knock:2", "parcel_me:3", "photo_me:4", "cctv_me:3", "tag_door:3" };
     public static readonly string[] SetPieceOutside = { "out_store_me:3", "out_glass_writing:4", "out_bus:3" };
-    public const int SetPieceFromDay = 3, SetPieceDay2Chance = 60, SetPieceExtraChance = 30, SetPieceExtraToDay = 5;
+    public const int SetPieceFromDay = 3, SetPieceDay2Chance = 80, SetPieceExtraChance = 30, SetPieceExtraToDay = 5;
     public const int CounterMeSeenFromDay = 4;   // counter_me 에서 내가 보이기 시작하는 날 (그 전엔 소리만): 단계 2 의 바닥
     public const int PhotoSomeoneFromDay = 6;    // photo_me 사진 속 내 뒤에 누가 서 있기 시작하는 날: 단계 2 의 바닥
 

@@ -35,20 +35,21 @@ public partial class GameController
         var numSt = Ui.St(15, false, TextAnchor.MiddleRight, false, false);
         var smallSt = Ui.St(12, true, TextAnchor.MiddleLeft, false, false);
 
-        int rows = posLines.Count + (PosDiscount() > 0 ? 1 : 0);
+        int rows = posLines.Count;
         const float rowH = 24f;
         bool cash = IsCash(current.payment);
-        bool promo = promoKey != null && !toldPromo;
+        bool chipRow = transitOpen || world == null;   // 단추 줄: 교통카드 충전, 3D 가 없을 때 '다음 물건 찍기'
         // 1일차 첫 손님의 첫 물건을 찍으면 한 번만: 포스기 쓰는 법 (PLAN_POLISH 3-1). 묻기 단추 아래에 붙인다.
         // 패널은 대화창 위까지만 자랄 수 있어 메모 자리만큼 품목 줄을 줄인다 (720p 기준 두 줄, 새로 찍은 것이 보인다).
-        // 188 = 테두리·머리줄·합계·남은 물건·묻기 단추까지의 높이 (품목 줄 제외), 메모 98 = 사이 10 + 메모 82 + 아래 6
+        // 188 = 테두리·머리줄·합계·남은 물건·단추 줄까지의 높이 (품목 줄 제외, 단추 줄이 없으면 42 덜), 메모 98 = 사이 10 + 메모 82 + 아래 6
         bool guide = posGuide && !transitOpen;
         const float guideH = 98f;
-        int maxRows = guide ? Mathf.Clamp(Mathf.FloorToInt((maxH - 188f - guideH) / rowH), 1, 3) : 6;
+        float baseH = chipRow ? 188f : 146f;
+        int maxRows = guide ? Mathf.Clamp(Mathf.FloorToInt((maxH - baseH - guideH) / rowH), 1, 3) : 6;
         float listH = Mathf.Clamp(rows, 1, maxRows) * rowH;
         float h = guide
-            ? Mathf.Min(maxH, 188f + listH + guideH)
-            : Mathf.Min(maxH, 52f + 26f + listH + 14f + 46f + 30f + 50f + (transitOpen ? 40f : 0f));
+            ? Mathf.Min(maxH, baseH + listH + guideH)
+            : Mathf.Min(maxH, 52f + 26f + listH + 14f + 46f + 30f + (chipRow ? 50f : 8f) + (transitOpen ? 40f : 0f));
         var r = new Rect(x, y, PosW, h);
         posRect = r;
 
@@ -73,7 +74,7 @@ public partial class GameController
         Ui.HLine(s.x + 10, ly, s.width - 20, new Color(1f, 1f, 1f, 0.12f));
         ly += 4;
         // 넘치면 마지막 여섯 줄만 (새로 찍은 것이 보이게)
-        int first = Mathf.Max(0, posLines.Count - maxRows + (PosDiscount() > 0 ? 1 : 0));
+        int first = Mathf.Max(0, posLines.Count - maxRows);
         if (posLines.Count == 0)
             Ui.Label(new Rect(s.x + 12, ly, s.width - 24, rowH), "찍은 상품이 없습니다", lineSt, soft);
         for (int i = first; i < posLines.Count; i++)
@@ -95,12 +96,6 @@ public partial class GameController
             Ui.Label(new Rect(s.xMax - 110, ly, 98, rowH), Won(l.Sum), numSt, l.price == 0 && l.tag != "증정" ? new Color(1f, 0.85f, 0.5f) : ink);
             ly += rowH;
         }
-        if (PosDiscount() > 0)
-        {
-            Ui.Label(new Rect(s.x + 12, ly, 190, rowH), "통신사 할인", lineSt, new Color(0.6f, 0.9f, 0.75f));
-            Ui.Label(new Rect(s.xMax - 110, ly, 98, rowH), Won(-PosDiscount()), numSt, new Color(0.6f, 0.9f, 0.75f));
-            ly += rowH;
-        }
         ly = Mathf.Max(ly, s.y + 60 + listH) + 6;
         Ui.HLine(s.x + 10, ly, s.width - 20, new Color(1f, 1f, 1f, 0.18f));
         ly += 6;
@@ -118,9 +113,9 @@ public partial class GameController
         else { status = "모두 찍었습니다  ·  계산할 수 있습니다"; sc = Ui.Calm; }
         Ui.Label(new Rect(s.x + 12, ly, s.width - 24, 22), status, Ui.St(13, true, TextAnchor.MiddleLeft, false, false), sc);
         ly += 26;
-        if (guide) DrawPosGuide(new Rect(s.x + 8, ly + 42, s.width - 16, 82f));   // 묻기 단추(높이 32) 아래 10
+        if (guide) DrawPosGuide(new Rect(s.x + 8, ly + (chipRow ? 42 : 0), s.width - 16, 82f));   // 단추 줄(높이 32) 아래 10
 
-        // 묻기 (최종 판단이 아니다)
+        // 단추 줄 (최종 판단이 아니다)
         float bx = s.x + 10;
         bool Chip(string text, bool done)
         {
@@ -153,10 +148,6 @@ public partial class GameController
             return;
         }
         if (world == null && left > 0 && Chip("다음 물건 찍기", false)) ScanItem(0);
-        if (Chip(askedBag ? "봉투 물음" : "봉투?", askedBag)) AskBag();
-        if (Chip(askedPoint ? "할인·적립 물음" : "할인·적립?", askedPoint)) AskPoint();
-        if (cash && Chip(askedReceipt ? "영수증 물음" : "현금영수증?", askedReceipt)) AskReceipt();
-        if (promo && Chip(promoTag + " 안내", false)) TellPromo();
     }
 
     // 포스기 쓰는 법 (1일차 첫 손님 한 번만). 하은이 포스기 테두리에 붙여 둔 메모처럼 보인다. 손님이 나가면 사라진다.
@@ -170,7 +161,7 @@ public partial class GameController
         string[] lines =
         {
             "① 계산대 위 물건을 하나씩 눌러 다 찍기",
-            "② 봉투·할인·적립·현금영수증은 손님한테 물어보기",
+            "② 수칙에 걸리는 손님이면 계산하지 말고 수칙대로",
             "③ 다 됐으면 오른쪽 아래 「계산해 주기」",
         };
         var st = Ui.St(14, false, TextAnchor.UpperLeft, false, false);

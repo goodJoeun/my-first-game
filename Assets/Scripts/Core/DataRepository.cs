@@ -18,7 +18,6 @@ public class DataRepository
     public HandoverData Handover;     // Data/chores/handover.json (없으면 null)
     public CommuteData Commute;       // Data/story/commute.json (없으면 null)
     public HomeData Home;             // Data/story/home.json (없으면 null)
-    public GrumbleData Grumbles;      // Data/story/grumbles.json (없으면 null: 기본 한 줄)
     public readonly Dictionary<string, ChoreData> Chores = new Dictionary<string, ChoreData>();   // Data/chores/*.json (메신저 빼고)
 
     public void Load()
@@ -77,8 +76,6 @@ public class DataRepository
         if (cm != null) Commute = Parse<CommuteData>(cm);
         var hm = Resources.Load<TextAsset>("Data/story/home");
         if (hm != null) Home = Parse<HomeData>(hm);
-        var gr = Resources.Load<TextAsset>("Data/story/grumbles");
-        if (gr != null) Grumbles = Parse<GrumbleData>(gr);
         Rules.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
         Validate();
     }

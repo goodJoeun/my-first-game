@@ -1212,6 +1212,7 @@ public partial class StoreWorld : MonoBehaviour
 
     void SetLights(float k)
     {
+        lightK = k;
         for (int i = 0; i < lights.Length; i++) lights[i].intensity = baseIntensity[i] * k;
         SetBakedLight(k > 0.5f);
         for (int i = 0; i < lightTubes.Length; i++)
@@ -1224,6 +1225,7 @@ public partial class StoreWorld : MonoBehaviour
             lights[offLight].intensity = 0f;
             TubeGlow(lightTubes[offLight], 0f);
         }
+        ApplyStalkerDim();   // 등 뒤의 형체가 서 있는 통로 (StoreWorld.StalkerDim.cs)
     }
 
     // 형광등 확산판. 저장된 재질은 빌드에서 _EMISSION 이 꺼져 있어 방출색을 바꿔도 보이지 않았고,
@@ -1506,6 +1508,41 @@ public partial class StoreWorld : MonoBehaviour
     }
 
     static AudioClip Sound(string name) { return Resources.Load<AudioClip>(SoundDir + name); }
+
+    // 합성음 대신 녹음본 (PLAN_STEAM 3-1): Resources/Sounds/<이름> 이 있으면 그것을 쓴다. 없으면 null 이고 합성한다.
+    // 이름은 합성음의 이름 그대로다 (breath, glass_slam, door_knock …). 녹음본은 합성본과 평균 크기(RMS)를 맞춰 넣는다
+    // (Tools/portraits/sounds.py, 기준은 SoundDump 가 꺼낸 합성본): 부르는 곳마다 준 볼륨이 그대로 맞는다.
+    static readonly Dictionary<string, AudioClip> recorded = new Dictionary<string, AudioClip>();
+    static AudioClip Recorded(string name)
+    {
+        if (SynthOnly) return null;
+        AudioClip c;
+        if (!recorded.TryGetValue(name, out c)) { c = Sound(name); recorded[name] = c; }
+        return c;
+    }
+    // SoundDump(에디터): 녹음본이 있어도 합성본을 만든다
+    public static bool SynthOnly;
+
+    // 녹음본으로 바꿀 수 있는 합성음 이름. PLAN_STEAM 3-3 의 차례(1차 가장 자주·가장 센 공포 소리, 2차 놀람·연출, 3차 일상 소리).
+    // DataCheck 가 Resources/Sounds 의 파일 이름을 이것과 맞춰 보고(오타 막기) 몇 개가 녹음본인지 센다. SoundDump 가 이 목록대로 꺼낸다.
+    public static readonly string[][] SynthSoundTiers =
+    {
+        new[] { "breath", "lunge_shriek", "glass_slam", "glass_knock", "door_knock", "door_knock1", "stalker_catch" },
+        new[] { "cctv_static", "ballast_buzz", "tube_tink", "nail_scratch", "nail_scrape", "glass_squeak", "bone_crack", "shutter_rattle",
+                "ceiling_drag", "ceiling_thud", "tag_slide", "tag_door_thud", "parcel_knock", "phone_buzz", "desk_bell", "paper_slap" },
+        new[] { "can_hit", "can_roll", "car_hum", "lid_thump", "goods_thud", "breaker_clunk", "freezer_slide", "keypad", "bus_engine", "bus_door",
+                "box_thud", "box_knock", "box_tick", "queue_cough", "stay_slurp", "stay_pour", "stay_clink", "microwave_hum", "put_down",
+                "bag_rustle_0", "bag_rustle_1", "bag_rustle_2", "bag_rustle_3" },
+    };
+    // 녹음본 이름 가운데 합성음 목록 밖의 것: 매장 소리(없으면 Tone·Wind 로 합성하는 것 포함), 앞자리 step_·cane_·bgm_
+    public static readonly string[] OtherSoundNames = { "alarm", "beep", "chime", "ring", "ding", "fridge_door", "fridge_hum", "neon_buzz", "vent", "outside_ambience", "payphone_ring" };
+    public static bool KnownSoundName(string n)
+    {
+        if (n.StartsWith("step_") || n.StartsWith("cane_") || n.StartsWith("bgm_")) return true;
+        if (System.Array.IndexOf(OtherSoundNames, n) >= 0) return true;
+        foreach (var t in SynthSoundTiers) if (System.Array.IndexOf(t, n) >= 0) return true;
+        return false;
+    }
 
     // 사운드 파일이 없을 때 쓰는 합성음
     static AudioClip Tone(string name, float[] notes, float noteLen, bool square)

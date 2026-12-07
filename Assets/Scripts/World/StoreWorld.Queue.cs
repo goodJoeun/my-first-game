@@ -144,6 +144,8 @@ public partial class StoreWorld
     // 헛기침: 걸걸한 잡음 두 번
     static AudioClip Cough()
     {
+        var rec = Recorded("queue_cough");
+        if (rec != null) return rec;
         const int rate = 22050;
         int n = (int)(rate * 0.62f);
         var data = new float[n];

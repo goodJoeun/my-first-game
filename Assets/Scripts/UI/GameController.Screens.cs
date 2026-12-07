@@ -26,7 +26,7 @@ public partial class GameController
     float reactionAt;
     string shownPatrolMessage;
     float patrolMessageAt;
-    bool notesPatrol;         // 노트의 순찰 쪽
+    bool notesDuty;           // 노트의 '업무' 쪽 (순찰·잡무·물류·교대, PLAN_STEAM 5-2)
     Vector2 obsScroll, reactionScroll;
     readonly List<string> reactionLines = new List<string>();
 
@@ -215,7 +215,7 @@ public partial class GameController
     void ToggleNotes()
     {
         notesOpen = !notesOpen;
-        if (notesOpen) { notesPatrol = phase == Phase.Patrol; notesScroll = Vector2.zero; }
+        if (notesOpen) { notesDuty = phase == Phase.Patrol; notesScroll = Vector2.zero; }
         else notesRead = true;
     }
 
@@ -972,8 +972,10 @@ public partial class GameController
     bool PatrolUrgent { get { return PatrolLeft <= RunRules.PatrolWarnSec || (bellRung && !bellLate) || (chimeRung && !chimeLate); } }
     bool PatrolHintsShown
     {
-        get { return phase == Phase.Patrol && (PatrolCursor || Time.unscaledTime - patrolStartedAt < (state.day <= 2 ? PatrolHintFirstSec : PatrolHintSec)); }
+        get { return phase == Phase.Patrol && (PatrolCursor || Time.unscaledTime - patrolStartedAt < (PatrolFirstDay ? PatrolHintFirstSec : PatrolHintSec)); }
     }
+    // 그 순찰을 처음 하는 날 (매장 2일차, 바깥 RunRules.OutsideFromDay): 도움말을 오래 띄운다
+    bool PatrolFirstDay { get { return state.day <= (patrolOutside ? RunRules.OutsideFromDay : 2); } }
     bool QuietPatrolHud { get { return phase == Phase.Patrol && !PatrolCursor; } }
 
     void DrawPatrol(float W, float H)
@@ -1264,6 +1266,8 @@ public partial class GameController
     // ---------------------------------------------------------------- 수칙 노트
     // 벽에 테이프로 붙인 인쇄물. 할 일(비상벨·거절·판매 금지·순찰)로 묶어 짧은 항목으로 보여 준다.
     // 오늘 처음 생긴 수칙에는 형광펜과 '새로' 도장.
+    // 두 쪽 (PLAN_STEAM 5-2, 12-07): '수칙'은 살아남는 규칙(kind rule: 판별·전화·마지막 밤), '업무'는 하는 일(kind duty: 순찰·잡무·물류·교대).
+    // 고르지 않은 쪽에 오늘 새로 생긴 것이 있으면 그 탭에 빨간 점.
 
     void DrawNotes(float W, float H)
     {
@@ -1275,15 +1279,27 @@ public partial class GameController
         float pw = Mathf.Min(1100f, W - 80f);
         var r = new Rect((W - pw) / 2, 82 + (1f - a) * 18f, pw, H - 82 - 24);
 
-        // 쪽: 손님 응대 / 순찰 기준 (순찰 중에 열면 순찰 쪽이 먼저)
-        bool hasPatrol = false;
-        foreach (var rule in repo.Rules) if (!rule.hidden && rule.day <= state.day && rule.act == "patrol") hasPatrol = true;
-        if (!hasPatrol) notesPatrol = false;
+        // 쪽: 수칙 / 업무 (순찰 중에 열면 업무 쪽이 먼저)
+        bool hasDuty = false, hasPatrol = false, freshRule = false, freshDuty = false;
+        foreach (var rule in repo.Rules)
+        {
+            if (rule.hidden || rule.day > state.day) continue;
+            if (rule.kind == "duty") hasDuty = true;
+            if (rule.act == "patrol") hasPatrol = true;
+            if (NoteFresh(rule)) { if (rule.kind == "duty") freshDuty = true; else freshRule = true; }
+        }
+        if (!hasDuty) notesDuty = false;
         var tabA = new Rect(r.x + 30, r.y - 38, 152, 42);
         var tabB = new Rect(r.x + 188, r.y - 38, 152, 42);
         // 고르지 않은 탭은 종이 뒤에, 고른 탭은 종이와 이어지게 앞에 그린다
-        if (notesPatrol && Ui.Tab(tabA, "손님 응대", false)) { notesPatrol = false; notesScroll = Vector2.zero; }
-        if (hasPatrol && !notesPatrol && Ui.Tab(tabB, "순찰 기준", false)) { notesPatrol = true; notesScroll = Vector2.zero; }
+        if (notesDuty && Ui.Tab(tabA, "수칙", false)) { notesDuty = false; notesScroll = Vector2.zero; }
+        if (hasDuty && !notesDuty && Ui.Tab(tabB, "업무", false)) { notesDuty = true; notesScroll = Vector2.zero; }
+        // 고르지 않은 쪽에 오늘 새로 생긴 것이 있으면 빨간 점
+        if (notesDuty ? freshRule : (hasDuty && freshDuty))
+        {
+            var t = notesDuty ? tabA : tabB;
+            Ui.Circle(new Vector2(t.xMax - 18, t.y + 13), 5f, new Color(0.80f, 0.16f, 0.12f, 0.6f + 0.4f * Ui.Pulse(3f)));
+        }
 
         Ui.Shadow(r, 26f, new Color(0f, 0f, 0f, 0.7f), 10f);
         Ui.Box(r, Ui.Paper);
@@ -1291,14 +1307,15 @@ public partial class GameController
         Ui.Vignette(r, new Color(0.45f, 0.33f, 0.16f, 0.32f));   // 바랜 가장자리
         Ui.Tape(new Rect(r.xMax - 70, r.y - 6, 110, 28), 36f);
         Ui.Tape(new Rect(r.x - 40, r.yMax - 22, 110, 28), 36f);
-        Ui.Tab(notesPatrol ? tabB : tabA, notesPatrol ? "순찰 기준" : "손님 응대", true);
+        Ui.Tab(notesDuty ? tabB : tabA, notesDuty ? "업무" : "수칙", true);
 
         // 머리글
         float x = r.x + 36, y = r.y + 22;
         var head = Ui.St(32, true, TextAnchor.MiddleLeft, true, false);
-        Ui.Label(new Rect(x, y, 400, 44), "근무 수칙", head, Ui.Ink);
-        float hw = Ui.Width("근무 수칙", head);
-        Ui.Label(new Rect(x + hw + 18, y + 13, 420, 22), notesPatrol ? "순찰 때 평소와 같은지 하나씩 확인할 것" : "야간 근무자 필독  ·  반드시 지킬 것",
+        string title = notesDuty ? "야간 업무" : "근무 수칙";
+        Ui.Label(new Rect(x, y, 400, 44), title, head, Ui.Ink);
+        float hw = Ui.Width(title, head);
+        Ui.Label(new Rect(x + hw + 18, y + 13, 420, 22), !notesDuty ? "야간 근무자 필독  ·  반드시 지킬 것" : hasPatrol ? "순찰 때 평소와 같은지 하나씩 확인할 것" : "교대할 때 순서대로 할 것",
             Ui.St(15, false, TextAnchor.MiddleLeft, false, false), Ui.InkSoft);
         var close = new Rect(r.xMax - 36 - 130, y + 3, 130, 38);
         Ui.Stamp(new Vector2(close.x - 58, y + 24), 64f, "점장\n확인", new Color(0.75f, 0.14f, 0.12f, 0.8f), -14f);
@@ -1322,7 +1339,7 @@ public partial class GameController
 
         Ui.HLine(r.x + 28, r.yMax - 34, r.width - 56, Ui.A(Ui.Ink, 0.25f));
         var foot = Ui.St(13, false, TextAnchor.UpperLeft, false, false);
-        Ui.Label(new Rect(r.x + 28, r.yMax - 27, 520, 18), StoreName + "  ·  야간 근무 수칙  ·  무단 반출 금지", foot, Ui.A(Ui.InkSoft, 0.8f));
+        Ui.Label(new Rect(r.x + 28, r.yMax - 27, 520, 18), StoreName + (notesDuty ? "  ·  야간 업무 안내  ·  무단 반출 금지" : "  ·  야간 근무 수칙  ·  무단 반출 금지"), foot, Ui.A(Ui.InkSoft, 0.8f));
         if (h > view.height)
             Ui.Label(new Rect(r.xMax - 328, r.yMax - 27, 300, 18), "마우스 휠로 넘겨 보기", Ui.St(13, false, TextAnchor.UpperRight, false, false), Ui.A(Ui.InkSoft, 0.8f));
         GUI.color = Color.white;
@@ -1331,10 +1348,16 @@ public partial class GameController
     // 한 단을 그리고 높이를 돌려준다 (draw 가 false 면 재기만 한다)
     float NoteColumn(float x, float y, float w, bool left, bool draw)
     {
-        if (notesPatrol)
+        if (notesDuty)
         {
+            // 왼쪽: 매장 순찰 → 물류 → 교대 (1일차에는 교대만), 오른쪽: 바깥 순찰 → 잡무
             var green = new Color(0.16f, 0.40f, 0.30f);
-            if (left) return NoteGroup(x, y, w, "patrol", "R10", "평소 매장 — 다르면 신고", green, "◎", draw);
+            if (left)
+            {
+                y = NoteGroup(x, y, w, "patrol", "R10", "평소 매장 — 다르면 신고", green, "◎", draw);
+                y = NoteGroup(x, y, w, "refuse", "R14", "물류 입고 — 송장과 맞춰 서명", new Color(0.28f, 0.34f, 0.40f), "□", draw);
+                return NoteGroup(x, y, w, "note", "R15", "교대 — 근무 시작 전에", new Color(0.30f, 0.22f, 0.36f), "⇔", draw);
+            }
             y = NoteGroup(x, y, w, "patrol", "R11", "평소 바깥 — 다르면 신고", green, "◎", draw);
             return NoteGroup(x, y, w, "patrol", "R12,R13", "잡무 — 요령과 평소 모습", new Color(0.36f, 0.30f, 0.18f), "F", draw);   // 잡무 (PLAN_NEXT 4단계), 워크인 냉장고
         }
@@ -1343,6 +1366,12 @@ public partial class GameController
         y = NoteGroup(x, y, w, "nosale", null, "판매 금지 — 거절하고 내보낸다", new Color(0.62f, 0.38f, 0.08f), null, draw);
         y = NoteGroup(x, y, w, "ignore", null, "무시", new Color(0.34f, 0.34f, 0.37f), "—", draw);
         return NoteGroup(x, y, w, "note", null, "기억할 것", new Color(0.30f, 0.22f, 0.36f), "※", draw);
+    }
+
+    // 오늘 새로 생긴 것 (형광펜·탭의 빨간 점). 1일차 교대·시재(R15)는 하은과 함께 이미 끝냈으니 빼낸다 (PLAN_POLISH 3-1)
+    bool NoteFresh(RuleData rule)
+    {
+        return rule.day == state.day && !(state.day == 1 && rule.act == "note" && handoverToday != null && handoverDone);
     }
 
     // icon 이 null 이면 금지 표시(원에 빗금)를 그린다
@@ -1354,7 +1383,7 @@ public partial class GameController
         bool any = false;
         foreach (var rule in repo.Rules)
         {
-            if (rule.hidden || rule.day > state.day || rule.act != act || rule.points == null || (only != null && ("," + only + ",").IndexOf("," + rule.id + ",") < 0)) continue;
+            if (rule.hidden || rule.day > state.day || rule.act != act || (rule.kind == "duty") != notesDuty || rule.points == null || (only != null && ("," + only + ",").IndexOf("," + rule.id + ",") < 0)) continue;
             if (!any)
             {
                 any = true;
@@ -1374,7 +1403,7 @@ public partial class GameController
                 y += 44;
             }
             // 형광펜은 오늘 새로 생긴 수칙에만. 1일차 교대·시재(R15)는 하은과 함께 이미 끝냈으니 칠하지 않는다 (PLAN_POLISH 3-1)
-            bool names = act != "patrol", fresh = rule.day == state.day && !(state.day == 1 && act == "note" && handoverToday != null && handoverDone);
+            bool names = act != "patrol", fresh = NoteFresh(rule);
             float tx = names ? x + 10 + NameW : x + 10, tw = x + w - tx - 8, top = y;
             y += 4;
             float titleH = Ui.Height(rule.title, nameSt, NameW - 10);

@@ -3,6 +3,7 @@
   "day": 7,
   "title": "마지막 밤",
   "act": "note",
+  "kind": "rule",
   "points": [
     "누가 와도, 무슨 말을 해도 <b>수칙은 똑같다</b>"
   ],

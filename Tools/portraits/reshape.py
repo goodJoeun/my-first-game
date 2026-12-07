@@ -11,6 +11,10 @@
 #                             머리카락·어깨는 그대로. 턱이 갸름한 얼굴에 어른 목이 붙어 목이 턱보다 넓어 보일 때 (2026-12-06 f_11, f_07)
 #       python reshape.py <Characters 폴더> neck f_11 0.84 0.90
 #       python reshape.py <Characters 폴더> jaw f_07 f_24 f_33 haeun   다음   neck f_07 0.86 0.92   (f_43 을 고친 뒤에: f_43 이 f_07 을 기준으로 쓴다)
+#   fin   <id>               목 밑 지느러미: 몸 사진에서 어깨에 걸친 긴 머리카락 때문에 몸 메시의 목둘레 앞쪽에 쐐기처럼 튀어나온 조각을,
+#                             둘레를 크게 부드럽게 한 면까지 눌러 편다 (1.4cm 넘게 튀어나온 곳만. 머리카락·팔·목 뒤쪽은 그대로).
+#                             옆모습에서 목 앞에 둘째 턱처럼 보였다 (2026-12-07 f_31, PLAN_STEAM 4-3)
+#       python reshape.py <Characters 폴더> fin f_31
 import os, sys, struct
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -217,6 +221,19 @@ def neck(D, fid, args):
     M.save(Q, lq)
 
 
+def fin(D, fid, args):
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; J = M.J; chin = M.c.spots["mole_chin"][1]
+    arm = M.weight(lambda n: "Arm" in n or "Hand" in n); ax = np.array([J["Neck"][0], J["Neck"][2]])
+    rb = np.hypot(P[:, 0] - ax[0], P[:, 2] - ax[1]); y = P[:, 1] - chin; th = np.degrees(np.arctan2(np.abs(P[:, 0] - ax[0]), P[:, 2] - ax[1]))    # 0 앞, 90 옆
+    # 목 밑 둘레(턱끝 2~15cm 아래, 목에서 15cm 안)의 앞쪽 몸만
+    reg = sm(y, -.15, -.13) * (1 - sm(y, -.035, -.02)) * (1 - sm(rb, .12, .15)) * (1 - sm(arm, .05, .3)) * (1 - sm(M.hair, .3, .6)) * (1 - sm(th, 80, 100))
+    d = smooth(M.F, P, 40, reg) - P; dl = np.linalg.norm(d, axis=1)                # 크게 부드럽게 한 면까지
+    w = np.clip(smooth(M.F, sm(dl, .006, .014) * reg, 3), 0, 1)                     # 둥근 어깨·쇄골은 조금만 움직이고, 쐐기 끝만 다 눌린다
+    Q = P + d * w[:, None]; mm = np.linalg.norm(Q - P, axis=1)
+    print(fid, "fin: moved %d verts > 3mm, max %.1fmm" % ((mm > .003).sum(), mm.max() * 1000))
+    M.save(Q)
+
+
 if __name__ == "__main__":
     D, mode, fid, refs = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
-    {"jaw": jaw, "torso": torso, "neck": neck}[mode](D, fid, refs)
+    {"jaw": jaw, "torso": torso, "neck": neck, "fin": fin}[mode](D, fid, refs)

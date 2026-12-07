@@ -153,7 +153,6 @@ public partial class GameController : MonoBehaviour
         patrolFalse = 0;
         patrolDone = false;
         dayCigWrong = 0;
-        dayServiceMiss = dayServicePay = 0;
         dayRequestRefused = dayRequestPay = dayRequestMonster = 0;
         dayTalkPay = dayTalkAngry = 0;
         if (state.rackSeed == 0) state.rackSeed = Random.Range(1, int.MaxValue);   // 예전 저장 파일
@@ -370,14 +369,12 @@ public partial class GameController : MonoBehaviour
         if (string.IsNullOrEmpty(reaction)) reaction = "…";
         if (choice == "sell")
         {
-            string grumble = ServiceCheck();   // 묻지 않은 봉투·적립·영수증·행사 (사람은 한마디 한다)
-            if (grumble != null) reaction = grumble + " " + reaction;
             if (!string.IsNullOrEmpty(reqGrumble)) reaction = reqGrumble + " " + reaction;
         }
         if (world != null)
         {
             world.posClockOffset = 0;   // 포스기 시계가 제자리로
-            world.BagWanted = choice == "sell" && askedBag && wantsBag;   // 봉투를 산 손님은 담아서 들고 간다
+            world.BagWanted = choice == "sell" && wantsBag;   // 물건이 많으면 봉투에 담아 들고 간다
             if (followed) world.FollowLeaving();   // Resolve 가 손님 자리를 비우기 전에
             world.Resolve(current, choice);
             if (current.id == ReturnEventId) world.ResolveDoorFigure(choice == "answer");
@@ -599,7 +596,6 @@ public partial class GameController : MonoBehaviour
         if (dayWastePay != 0) sb.AppendLine("폐기로 저녁을 때움  " + Won(dayWastePay, true));
         if (dayMsgIgnored > 0) sb.AppendLine("점장 문자에 답 안 함 " + dayMsgIgnored + "번  " + Won(MessengerIgnorePay * dayMsgIgnored, true));
         if (dayPhonePay != 0) sb.AppendLine("손님 앞에서 휴대폰  " + Won(dayPhonePay, true));
-        if (dayServiceMiss > 0) sb.AppendLine("응대 누락(봉투·적립·영수증·행사) " + dayServiceMiss + "번  " + (dayServicePay != 0 ? Won(dayServicePay, true) : "첫날이라 감점 없음"));
         HandoverSettle(sb);
         sb.AppendLine("합계  <b>" + Won(total) + "</b>").AppendLine();
 

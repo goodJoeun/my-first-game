@@ -39,6 +39,7 @@ public static class RenderSetup
         if (renderer.postProcessData == null) renderer.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>(DefaultPostProcessData);
         EnsureSsao(renderer);
         EnsureDecals(renderer);
+        EnsureVhs(renderer);
         EditorUtility.SetDirty(renderer);
 
         string assetPath = Dir + "/URP_Asset.asset";
@@ -78,6 +79,40 @@ public static class RenderSetup
         QualitySettings.SetQualityLevel(current, false);
         AssetDatabase.SaveAssets();
         return asset;
+    }
+
+    // 화면 질감 C 'VHS' (PLAN_STEAM 4-1): 셰이더 Night/Vhs 의 재질과 렌더러 기능. 켜고 끄는 것은 실행 중 NightLook 이 한다.
+    // Unity -batchmode -executeMethod RenderSetup.LookOnly : 씬을 다시 만들지 않고 이것만 붙인다.
+    [MenuItem("Tools/Setup Screen Looks (VHS pass)")]
+    public static void LookOnly()
+    {
+        var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Dir + "/URP_Renderer.asset");
+        if (renderer == null) { Debug.LogError("RENDERSETUP URP_Renderer 없음"); return; }
+        EnsureVhs(renderer);
+        EditorUtility.SetDirty(renderer);
+        AssetDatabase.SaveAssets();
+    }
+
+    static void EnsureVhs(UniversalRendererData renderer)
+    {
+        string matPath = Dir + "/NightVhs.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+        if (mat == null)
+        {
+            var sh = Shader.Find("Night/Vhs");
+            if (sh == null) { Debug.LogError("RENDERSETUP 셰이더 Night/Vhs 없음"); return; }
+            mat = new Material(sh);
+            AssetDatabase.CreateAsset(mat, matPath);
+        }
+        var feature = renderer.rendererFeatures.Find(f => f is NightVhsFeature) as NightVhsFeature;
+        if (feature == null)
+        {
+            feature = ScriptableObject.CreateInstance<NightVhsFeature>();
+            AddFeature(renderer, feature, "NightVhs");
+        }
+        feature.material = mat;
+        EditorUtility.SetDirty(feature);
+        Debug.Log("RENDERSETUP VHS pass ready");
     }
 
     // 데칼(바닥 때·자국)을 그리는 기능. 설정은 기본값(자동 방식)으로 둔다.

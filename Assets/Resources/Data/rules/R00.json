@@ -3,6 +3,7 @@
   "day": 1,
   "title": "미성년자",
   "act": "nosale",
+  "kind": "rule",
   "points": [
     "<b>술·담배</b> 판매 금지"
   ],

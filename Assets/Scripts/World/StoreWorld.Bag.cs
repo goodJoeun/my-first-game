@@ -327,6 +327,8 @@ public partial class StoreWorld
 
     static AudioClip RustleClip(string name, int seed, float len, int bursts)
     {
+        var rec = Recorded(name);
+        if (rec != null) return rec;
         const int rate = 44100;
         int n = (int)(rate * len);
         var data = new float[n];

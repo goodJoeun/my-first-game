@@ -684,6 +684,8 @@ public partial class StoreWorld
 
     static AudioClip BusEngine()
     {
+        var rec = Recorded("bus_engine");
+        if (rec != null) return rec;
         const int rate = 22050;
         int n = rate * 2;
         var d = new float[n];
@@ -704,6 +706,8 @@ public partial class StoreWorld
     // 문 닫히는 공기 소리 (치익)
     static AudioClip BusDoor()
     {
+        var rec = Recorded("bus_door");
+        if (rec != null) return rec;
         const int rate = 22050;
         int n = (int)(rate * 0.9f);
         var d = new float[n];

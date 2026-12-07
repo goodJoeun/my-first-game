@@ -332,6 +332,7 @@ public partial class StoreWorld
         UpdateWalkIn(t.position);   // 비닐 커튼 (StoreWorld.WalkIn.cs)
         UpdateWalkInWatcher(t.position);   // 들여다보는 사람이 안 보는 사이 옮긴다 (StoreWorld.WalkIn.cs)
         UpdateStalker();            // 등 뒤의 형체 (StoreWorld.Stalker.cs)
+        UpdateStalkerDim();         // 형체가 서 있는 통로의 형광등 (StoreWorld.StalkerDim.cs)
         UpdateScares(t.position);   // 가끔 놀라는 일 (StoreWorld.Scares.cs)
     }
 

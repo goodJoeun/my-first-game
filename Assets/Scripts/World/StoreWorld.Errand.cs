@@ -74,6 +74,8 @@ public partial class StoreWorld
     // 전자레인지 웅웅 소리 (2초, 120Hz 가 딱 맞아 떨어져서 이어 붙여도 튀지 않는다)
     static AudioClip Hum()
     {
+        var rec = Recorded("microwave_hum");
+        if (rec != null) return rec;
         const int rate = 22050;
         int n = rate * 2;
         var data = new float[n];

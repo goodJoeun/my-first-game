@@ -297,6 +297,7 @@ public partial class StoreWorld
     // (SetLights 는 라이트맵을 통째로 바꿔서 바깥 인도·도로까지 어두워진다)
     void StoreLightsFromOutside(float k)
     {
+        lightK = k;
         for (int i = 0; i < lights.Length; i++) lights[i].intensity = baseIntensity[i] * k;
         for (int i = 0; i < lightTubes.Length; i++) TubeGlow(lightTubes[i], k);
         if (otherTubes != null) foreach (var r in otherTubes) TubeGlow(r, k);
@@ -305,6 +306,7 @@ public partial class StoreWorld
             lights[offLight].intensity = 0f;
             TubeGlow(lightTubes[offLight], 0f);
         }
+        ApplyStalkerDim();
         bool off = k < 0.5f;
         if (off == insideBakedOff) return;
         if (insideBaked.Count == 0 && storeRoot != null)

@@ -357,6 +357,8 @@ public partial class StoreWorld
     // 후루룩: 높아지며 짧게 두세 번 빨아들이는 잡음
     static AudioClip Slurp()
     {
+        var rec = Recorded("stay_slurp");
+        if (rec != null) return rec;
         const int rate = 44100;
         var data = new float[(int)(rate * 0.9f)];
         var rng = new System.Random(11);
@@ -384,6 +386,8 @@ public partial class StoreWorld
     // 온수기 물 붓는 소리: 졸졸 흐르는 잡음, 컵이 차며 음이 올라간다
     static AudioClip Pour()
     {
+        var rec = Recorded("stay_pour");
+        if (rec != null) return rec;
         const int rate = 44100;
         float len = 2.6f;
         var data = new float[(int)(rate * len)];
@@ -406,6 +410,8 @@ public partial class StoreWorld
     // 병·컵을 내려놓는 소리
     static AudioClip Clink()
     {
+        var rec = Recorded("stay_clink");
+        if (rec != null) return rec;
         const int rate = 44100;
         var data = new float[(int)(rate * 0.25f)];
         for (int i = 0; i < data.Length; i++)
