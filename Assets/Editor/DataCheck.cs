@@ -494,6 +494,12 @@ public static class DataCheck
         int eo = choreSeen.ContainsKey("empty:outside") ? choreSeen["empty:outside"] : 0;
         Debug.Log("DATACHECK empty patrols store=" + es + " outside=" + eo + " in " + seeds + " runs");
         if (es == 0 || eo == 0) choreBad += Fail("이상 없는 순찰(매장·바깥)이 어느 회차에도 안 나옴");
+        var sps = new System.Text.StringBuilder();
+        foreach (var kv in choreSeen) if (kv.Key.StartsWith("setpiece:")) sps.Append(kv.Key.Substring(9)).Append('=').Append(kv.Value).Append(' ');
+        Debug.Log("DATACHECK set pieces (patrols): " + sps);
+        foreach (var k in RunRules.ScareKinds(RunRules.SetPieceStore, 7)) if (!choreSeen.ContainsKey("setpiece:" + k)) choreBad += Fail("공포 연출 " + k + " 가 어느 회차에도 안 나옴");
+        foreach (var k in RunRules.ScareKinds(RunRules.SetPieceOutside, 7)) if (!choreSeen.ContainsKey("setpiece:" + k)) choreBad += Fail("공포 연출 " + k + " 가 어느 회차에도 안 나옴");
+        for (int i = 0; i < 2; i++) if (Resources.Load<Texture2D>("Anomaly/glass_writing_" + i) == null) choreBad += Fail("김 서린 유리 글씨 그림 Anomaly/glass_writing_" + i + " 이 없음");
         return bad + hardRuns + choreBad + finaleBad;
     }
 
@@ -530,6 +536,29 @@ public static class DataCheck
             string key = "threat:" + (t == "" ? "none" : t);
             seen[key] = (seen.ContainsKey(key) ? seen[key] : 0) + 1;
             if (t != RunRules.PatrolThreat(seed, p.day, kinds, p.chores, p.empty_store) && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 순찰 위협이 부를 때마다 다름");
+            // 공포 연출 (RunRules.SetPiece, 12-07): 그날 나올 수 있는 것만, 잡무에 매인 것은 그 잡무가 있을 때만,
+            // 강한 순간이 배치되지 않은 순찰엔 SetPieceFromDay 부터 반드시 하나
+            foreach (bool outdoor in new[] { false, true })
+            {
+                if (outdoor && !p.sequence.Contains(RunRules.OutsideToken)) continue;
+                var ks = new List<string>();
+                foreach (var id in p.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a) && RunRules.IsOutside(a) == outdoor) ks.Add(a.kind); }
+                string th = outdoor ? "" : t;
+                string sp = RunRules.SetPiece(seed, p.day, outdoor, ks, p.chores, th);
+                Inc(seen, "setpiece:" + (sp == "" ? (outdoor ? "out_none" : "none") : sp));
+                if (sp != RunRules.SetPiece(seed, p.day, outdoor, ks, p.chores, th) && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 공포 연출이 부를 때마다 다름");
+                if (sp != "")
+                {
+                    if (!RunRules.ScareKinds(outdoor ? RunRules.SetPieceOutside : RunRules.SetPieceStore, p.day).Contains(sp)) bad += Fail("seed " + seed + " " + p.day + "일차: 공포 연출 " + sp + " 는 이 날·이 순찰에 나올 수 없음");
+                    if (sp == "parcel_me" && !p.chores.Exists(c => RunRules.ChoreHead(c).Split(':')[0] == "parcel")) bad += Fail("seed " + seed + " " + p.day + "일차: 택배 잡무가 없는데 parcel_me");
+                    if (sp == "ice_knock" && !p.chores.Exists(c => RunRules.ChoreHead(c) == "restock" || (RunRules.ChoreHead(c).StartsWith("restock:") && RunRules.ChoreHead(c) != "restock:hands")))
+                        bad += Fail("seed " + seed + " " + p.day + "일차: 냉동고 잡무가 없는데 ice_knock");
+                    if (sp == "ice_knock" && !p.chores.Exists(c => RunRules.ChoreStepIds(c) != null && System.Array.IndexOf(RunRules.ChoreStepIds(c), "ice") >= 0 && RunRules.ChoreHead(c).StartsWith("restock")))
+                        bad += Fail("seed " + seed + " " + p.day + "일차: 얼음 채우기 단계가 없는데 ice_knock");
+                }
+                else if (p.day >= RunRules.SetPieceFromDay && !RunRules.StrongPlanned(p.day, outdoor, ks, p.chores, th))
+                    bad += Fail("seed " + seed + " " + p.day + "일차: 강한 순간이 없는 " + (outdoor ? "바깥" : "매장") + " 순찰인데 공포 연출이 없음");
+            }
             // 이상 없는 순찰 (12-06): 그 순찰엔 이상현상도, 잡무 이상 변형도, 등 뒤의 형체도 없다
             int inStore = 0, outside = 0;
             foreach (var id in p.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a)) { if (RunRules.IsOutside(a)) outside++; else inStore++; } }

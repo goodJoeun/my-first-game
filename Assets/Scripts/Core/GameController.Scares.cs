@@ -80,7 +80,7 @@ public partial class GameController
         var kinds = RunRules.ScareKinds(patrolOutside ? RunRules.ScareOutside : RunRules.ScareInside, state.day);
         if (patrolElapsed < scareTimes[0]) return;
         if (ScareBlocked || patrolElapsed - scareLastAt < RunRules.ScareGapSec * 0.6f) { scareTimes[0] = patrolElapsed + 3f; return; }
-        kinds.RemoveAll(k => scareDone.Contains(k));
+        kinds.RemoveAll(k => scareDone.Contains(k) || SetPieceOverlaps(k));
         if (kinds.Count > 1) kinds.Remove(scareLast);
         Shuffle(kinds);
         foreach (var k in kinds)

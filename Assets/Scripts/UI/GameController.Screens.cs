@@ -1028,6 +1028,7 @@ public partial class GameController
             if (!patrolOutside && choresToday.Count > 0) hx = Ui.Hint(hx, HintY, "F", "잡무");
             if (patrolOutside) Ui.Hint(hx, HintY, "F", "손전등");
         }
+        DrawSetPiecePhoto(W, H);   // 모르는 번호가 보낸 내 뒷모습 (GameController.SetPiece.cs)
         DrawCatchFlash(W, H);   // 등 뒤의 형체에 붙잡힌 순간
     }
 

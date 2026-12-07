@@ -488,6 +488,7 @@ public partial class GameController : MonoBehaviour
         BlindBeginPatrol();    // 4일차부터 신고는 기록만 된다 (GameController.PatrolJudge.cs)
         ThreatsBeginPatrol();  // 제한 시간·호출벨·등 뒤의 형체 (GameController.Threat.cs)
         ScaresBeginPatrol();   // 이번 순찰에 놀랄 때 (GameController.Scares.cs)
+        SetPieceBeginPatrol(); // 이번 순찰의 공포 연출 (GameController.SetPiece.cs)
         patrolEmpty = patrolActive.Count == 0;   // 잡무 이상 변형까지 넣은 뒤 (등 뒤의 형체는 이상 없는 순찰엔 오지 않는다)
         phase = Phase.Patrol;
         MessengerOn(outdoor ? "outside" : "patrol");
@@ -714,6 +715,7 @@ public partial class GameController : MonoBehaviour
             UpdateChores();
             UpdateThreats();   // 시간이 다 되면 여기서 순찰이 끝난다
             UpdateScares();    // 가끔 놀라는 일 (GameController.Scares.cs)
+            UpdateSetPiece();  // 공포 연출 (GameController.SetPiece.cs)
             return;
         }
         UpdateCounterScare();   // 판단을 받은 손님이 나가는 동안 (GameController.Scares.cs)

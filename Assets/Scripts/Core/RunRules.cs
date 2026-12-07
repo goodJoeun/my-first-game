@@ -159,6 +159,91 @@ public static class RunRules
         return list;
     }
 
+    // 공포 연출 (12-07, GameController.SetPiece.cs, World/StoreWorld.SetPiece.cs). 놀람처럼 이상현상이 아니다:
+    // 신고할 것도, 급여·위험도도 없고, 달라진 채 남는 것도 없다 (보고 나면 사라진다). 엔딩 조건과 상관없다.
+    // 워크인 전단처럼 '안 보는 사이' 소리가 나고, 돌아보면 무언가 있다. 순찰 하나에 많아야 하나.
+    // 무서운 순간이 운에 달려 있지 않게 (FearCheck 시뮬레이션: 2·3일차 순찰엔 강한 순간이 거의 없었고, 4~7일차에도 매장 순찰의 15~48%,
+    // 바깥 순찰의 21~35%가 강한 순간 없이 끝났다):
+    //  SetPieceFromDay 부터는 그 순찰에 강한 것(StrongPlanned)이 배치되지 않았으면 반드시 하나, 배치돼 있어도 SetPieceExtraToDay 일차까지 SetPieceExtraChance%.
+    //  2일차는 매장 순찰에 SetPieceDay2Chance% 로 하나 (소리만 나는 약한 것).
+    //  같은 것이 이어지지 않게 회차마다 섞은 차례를 날마다 한 칸씩 민다.
+    //  매장 (잡무를 하는 동안 시작한다. 하는 동안은 고개를 돌릴 수 없다)
+    //   counter_me        아무도 없는 계산대에서 바코드 찍는 소리. 4일차부터는 계산대를 보는 순간 불이 깜빡이고, 그 한순간 계산대 안 내 자리에
+    //                     초록 조끼를 입은 내가 서서 나를 본다
+    //   ice_knock         냉동고에 얼음을 채우는 동안 얼음 봉지 밑, 냉동고 안쪽에서 두드린다 (4일차부터는 돌아서면 뚜껑을 안에서 한 번 더)
+    //   parcel_me         송장의 받는 사람이 내 이름, 보내는 곳이 이 매장, 보낸 날이 내일. 그리고 상자 안에서 두드린다
+    //   photo_me          일하는 동안 주머니 속 휴대폰이 떨고, 일을 마치면 모르는 번호가 보낸 사진: 방금 일하던 내 뒷모습 (매장 안, 내 뒤에서 찍었다).
+    //                     6일차부터는 사진 속 내 바로 뒤에 새카만 사람이 서 있다
+    //   잡무에 매인 것(ice_knock·parcel_me)은 그 잡무가 있는 날 먼저 고르고, 없으면 아무 잡무에나 되는 것(counter_me·photo_me)을 날마다 번갈아 고른다.
+    //  바깥
+    //   out_store_me      매장 불이 다 꺼졌다 깜빡이며 돌아오는 사이 유리문 바로 안쪽에 초록 조끼를 입은 내가 서서 나를 본다
+    //   out_glass_writing 매장 앞이 안 보이는 곳(골목·뒷마당)에 있는 동안 멀리서 유리를 손가락으로 문지르는 소리. 돌아와 보면
+    //                     출입문 왼쪽 유리 안쪽에 김이 서려 있고 손가락 글씨 '들어오지 마'(6일차~ '왜 나갔어'). 밖에서 읽히게 썼다
+    public static readonly string[] SetPieceStore = { "counter_me:2", "ice_knock:2", "parcel_me:3", "photo_me:4" };
+    public static readonly string[] SetPieceOutside = { "out_store_me:3", "out_glass_writing:4" };
+    public const int SetPieceFromDay = 3, SetPieceDay2Chance = 60, SetPieceExtraChance = 30, SetPieceExtraToDay = 5;
+    public const int CounterMeSeenFromDay = 4;   // counter_me 에서 내가 보이기 시작하는 날 (그 전엔 소리만)
+    public const int PhotoSomeoneFromDay = 6;    // photo_me 사진 속 내 뒤에 누가 서 있기 시작하는 날
+    // 바깥에서 다가가면 움직이는(덮치는) 이상현상: 이것이 있는 바깥 순찰은 강한 순간이 있다
+    public static readonly string[] StrongOutside = { "out_shutter_open", "out_lying_figure", "out_window_face", "out_eyes" };
+
+    // 그 순찰에 강한 순간이 배치돼 있는가 (회차 배치·순찰 위협만 본다. 그때그때 굴리는 놀람은 넣지 않는다)
+    public static bool StrongPlanned(int day, bool outside, ICollection<string> kinds, IList<string> chores, string threat)
+    {
+        if (outside)
+        {
+            if (kinds != null)
+                foreach (var k in kinds)
+                    if (System.Array.IndexOf(StrongOutside, k) >= 0 || (k == "out_figure" && day >= RunnerFromDay)) return true;
+            return false;
+        }
+        if (threat == StalkerKind) return true;
+        if (chores != null)
+            foreach (var c in chores)
+            {
+                var h = ChoreHead(c);
+                if (h == "walkin:watcher" || h == "walkin:posters") return true;
+            }
+        return false;
+    }
+
+    // 그날 그 순찰의 공포 연출 ("" 이면 없다). kinds: 그 순찰의 이상현상 종류, chores: 회차 배치의 잡무 줄(단계까지), threat: PatrolThreat.
+    // 회차 시드와 날로 정해서 그 날을 다시 해도 같다.
+    public static string SetPiece(int seed, int day, bool outside, ICollection<string> kinds, IList<string> chores, string threat)
+    {
+        if (day < 2) return "";
+        var rng = new System.Random(unchecked(seed * 613 + day * 7331 + (outside ? 977 : 0) + 29));
+        int roll = rng.Next(100);
+        if (day < SetPieceFromDay) { if (outside || roll >= SetPieceDay2Chance) return ""; }
+        else if (StrongPlanned(day, outside, kinds, chores, threat) && (day > SetPieceExtraToDay || roll >= SetPieceExtraChance)) return "";
+        var all = ScareKinds(outside ? SetPieceOutside : SetPieceStore, day);
+        var bound = all.FindAll(k => SetPieceBound(k) && SetPieceFits(k, chores));
+        var pick = bound.Count > 0 ? bound : all.FindAll(k => !SetPieceBound(k));
+        if (pick.Count == 0) return "";
+        int start = (int)(((long)seed * 2654435761L) & 0x7fffffff) % 101 + day;
+        return pick[start % pick.Count];
+    }
+
+    static bool SetPieceBound(string kind) { return kind == "ice_knock" || kind == "parcel_me"; }
+
+    // 그 연출을 시작할 잡무가 오늘 있는가
+    static bool SetPieceFits(string kind, IList<string> chores)
+    {
+        if (!SetPieceBound(kind)) return true;
+        if (chores == null) return false;
+        foreach (var c in chores)
+        {
+            var head = ChoreHead(c);
+            if (kind == "parcel_me" && head.Split(':')[0] == "parcel") return true;
+            if (kind == "ice_knock" && head.Split(':')[0] == "restock" && head != "restock:hands")   // 냉동고 손자국 날은 겹친다
+            {
+                var steps = ChoreStepIds(c);
+                if (steps != null && System.Array.IndexOf(steps, "ice") >= 0) return true;
+            }
+        }
+        return false;
+    }
+
     // 그날 매장 순찰의 위협: "stalker" / "bell" / "". 회차 시드와 날로 정해서 그 날을 다시 해도 같다.
     // 사람이 서 있는 이상현상('통로에 선 사람', 워크인 '들여다보는 사람')이 있는 날은 형체를, 워크인 차임이 있는 날은 호출벨을 고르지 않는다.
     // 이상 없는 매장 순찰(empty)에는 형체가 없다 (형체도 신고할 이상현상이다). 호출벨은 있다.
