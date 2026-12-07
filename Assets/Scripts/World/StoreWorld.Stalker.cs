@@ -200,15 +200,20 @@ public partial class StoreWorld
         if (found) MoveStalker(next, me);
     }
 
+    // 붙잡았다: 그 모습은 잡히는 장면(어깨 너머로 얼굴을 들이댄다, StoreWorld.Catch.cs)이 가져가고, 이상현상은 치운다
     void CatchByStalker()
     {
         stalkerCaught = true;
         if (catchHit == null) catchHit = CatchHitClip();
         audioSource.PlayOneShot(catchHit, 0.9f);
+        var fig = stalker;
+        Anomaly a;
+        if (fig != null && anomalies.TryGetValue(RunRules.StalkerKind, out a)) a.spawned.Remove(fig.gameObject);
         Deactivate(RunRules.StalkerKind);
         where.Remove(RunRules.StalkerKind);
         stalker = null;
         stalkerClose = false;
+        BeginCatchScene(fig, true);
     }
 
     // 계산대 호출벨: times 번 '띵'

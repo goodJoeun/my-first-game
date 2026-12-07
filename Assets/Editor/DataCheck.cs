@@ -39,6 +39,7 @@ public static class DataCheck
         }
 
         int problems = CheckContent(repo) + CheckRuns(repo, Seeds);
+        RiskCheck.Run(repo);   // 보통 플레이어의 위험도 분포 (PLAN_STEAM 1-3): 검사가 아니라 숫자만 남긴다 (RISK 줄)
         Debug.Log("DATACHECK done problems=" + problems);
     }
 
@@ -441,6 +442,14 @@ public static class DataCheck
             choreBad += CheckPlanChores(repo, plan, choreSeen, seed, choreBad);
             choreBad += CheckPlanDelivery(repo, plan, choreSeen, seed, choreBad);
             choreBad += CheckPlanYoon(repo, plan, choreSeen, seed, choreBad);   // 실종 전후의 윤 간호사 (GameController.Police.cs)
+            System.Func<DayPlan, bool, List<string>> kindsOf = (dp, outdoor) =>
+            {
+                var ks = new List<string>();
+                foreach (var id in dp.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a) && RunRules.IsOutside(a) == outdoor) ks.Add(a.kind); }
+                return ks;
+            };
+            RunRules.PlanSetPieces(seed, plan, kindsOf);   // 게임의 EnsurePlan 과 같다 (PLAN_STEAM 2-1)
+            choreBad += CheckSetPieceOrder(plan, seed, kindsOf, choreBad);
             choreBad += CheckPlanThreats(repo, plan, choreSeen, seed, choreBad);
 
             foreach (var target in RunRules.EndingOrder)
@@ -499,7 +508,12 @@ public static class DataCheck
         Debug.Log("DATACHECK set pieces (patrols): " + sps);
         foreach (var k in RunRules.ScareKinds(RunRules.SetPieceStore, 7)) if (!choreSeen.ContainsKey("setpiece:" + k)) choreBad += Fail("공포 연출 " + k + " 가 어느 회차에도 안 나옴");
         foreach (var k in RunRules.ScareKinds(RunRules.SetPieceOutside, 7)) if (!choreSeen.ContainsKey("setpiece:" + k)) choreBad += Fail("공포 연출 " + k + " 가 어느 회차에도 안 나옴");
-        for (int i = 0; i < 2; i++) if (Resources.Load<Texture2D>("Anomaly/glass_writing_" + i) == null) choreBad += Fail("김 서린 유리 글씨 그림 Anomaly/glass_writing_" + i + " 이 없음");
+        for (int lv = 1; lv <= RunRules.SetPieceMaxLevel("out_glass_writing"); lv++)   // 윗줄만 있는 장부터 보는 앞에서 써지는 아랫줄 글자 수만큼
+            for (int k = 0; k <= StoreWorld.GlassWritingLive(lv).Length; k++)
+                if (Resources.Load<Texture2D>(StoreWorld.GlassWritingArt(lv, k)) == null) choreBad += Fail("김 서린 유리 글씨 그림 " + StoreWorld.GlassWritingArt(lv, k) + " 이 없음");
+        // 창고 문 밑 내 사원증 (tag_door), 불 꺼진 버스 창 (out_bus): Tools/story/setpiece_art.py
+        foreach (var art in new[] { "Anomaly/name_tag", "Vehicles/bus_pane_person_0", "Vehicles/bus_pane_person_1", "Vehicles/bus_pane_person_2", "Vehicles/bus_pane_me" })
+            if (Resources.Load<Texture2D>(art) == null) choreBad += Fail("공포 연출 그림 " + art + " 이 없음");
         return bad + hardRuns + choreBad + finaleBad;
     }
 
@@ -521,6 +535,40 @@ public static class DataCheck
         return bad;
     }
 
+    // 회차 7일치 공포 연출 (RunRules.PlanSetPieces, 12-07 PLAN_STEAM 2-1): 다시 정해도 같은지, 다른 후보가 있는데 어제 것을 또 고르지 않았는지,
+    // 아직 안 나온 후보가 있는데 나온 것을 또 고르지 않았는지 (어제 것은 빼고 센다)
+    static int CheckSetPieceOrder(List<DayPlan> plan, int seed, System.Func<DayPlan, bool, List<string>> kindsOf, int already)
+    {
+        int bad = 0;
+        var before = plan.ConvertAll(p => p.setpiece_store + "/" + p.setpiece_outside);
+        RunRules.PlanSetPieces(seed, plan, kindsOf);
+        if (string.Join(",", before.ToArray()) != string.Join(",", plan.ConvertAll(p => p.setpiece_store + "/" + p.setpiece_outside).ToArray()) && already + bad < 5) bad += Fail("seed " + seed + ": 공포 연출 배치가 다시 정할 때마다 다름");
+        var used = new Dictionary<string, int>();
+        var yesterday = new HashSet<string>();
+        for (int day = 1; day <= 7; day++)
+        {
+            var p = plan.Find(x => x.day == day);
+            var today = new HashSet<string>();
+            if (p != null)
+                foreach (bool outdoor in new[] { false, true })
+                {
+                    string sp = outdoor ? p.setpiece_outside : p.setpiece_store;
+                    if (string.IsNullOrEmpty(sp)) continue;
+                    var ks = kindsOf(p, outdoor);
+                    string th = outdoor ? "" : RunRules.PatrolThreat(seed, day, ks, p.chores, p.empty_store);
+                    var cands = RunRules.SetPieceCandidates(seed, day, outdoor, ks, p.chores, th);
+                    if (!cands.Contains(sp) && already + bad < 5) bad += Fail("seed " + seed + " " + day + "일차: 공포 연출 " + sp + " 가 그 순찰의 후보가 아님");
+                    if (yesterday.Contains(sp) && cands.Exists(k => !yesterday.Contains(k)) && already + bad < 5) bad += Fail("seed " + seed + " " + day + "일차: 다른 후보가 있는데 어제 나온 " + sp + " 가 또 나옴");
+                    int u; used.TryGetValue(sp, out u);
+                    if (u > 0 && !yesterday.Contains(sp) && cands.Exists(k => !yesterday.Contains(k) && !used.ContainsKey(k)) && already + bad < 5) bad += Fail("seed " + seed + " " + day + "일차: 안 나온 후보가 있는데 " + sp + " 가 또 나옴");
+                    used[sp] = u + 1;
+                    today.Add(sp);
+                }
+            yesterday = today;
+        }
+        return bad;
+    }
+
     // 순찰 위협 (RunRules.PatrolThreat): 매장 순찰이 있는 날만, 호출벨은 BellFromDay·형체는 StalkerFromDay 부터,
     // 사람이 서 있는 이상현상·워크인 '들여다보는 사람'과 형체가, 워크인 차임과 호출벨이 같은 날 나오지 않는다.
     // 게임은 저장 파일의 rackSeed 로 고르지만 같은 함수라서 회차 시드로 확인한다.
@@ -536,20 +584,23 @@ public static class DataCheck
             string key = "threat:" + (t == "" ? "none" : t);
             seen[key] = (seen.ContainsKey(key) ? seen[key] : 0) + 1;
             if (t != RunRules.PatrolThreat(seed, p.day, kinds, p.chores, p.empty_store) && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 순찰 위협이 부를 때마다 다름");
-            // 공포 연출 (RunRules.SetPiece, 12-07): 그날 나올 수 있는 것만, 잡무에 매인 것은 그 잡무가 있을 때만,
-            // 강한 순간이 배치되지 않은 순찰엔 SetPieceFromDay 부터 반드시 하나
+            // 공포 연출 (12-07): 회차를 시작할 때 7일치를 정한 것(RunRules.PlanSetPieces, PLAN_STEAM 2-1). 그날 나올 수 있는 것만,
+            // 잡무에 매인 것은 그 잡무가 있을 때만, 강한 순간이 배치되지 않은 순찰엔 SetPieceFromDay 부터 반드시 하나
             foreach (bool outdoor in new[] { false, true })
             {
                 if (outdoor && !p.sequence.Contains(RunRules.OutsideToken)) continue;
                 var ks = new List<string>();
                 foreach (var id in p.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a) && RunRules.IsOutside(a) == outdoor) ks.Add(a.kind); }
                 string th = outdoor ? "" : t;
-                string sp = RunRules.SetPiece(seed, p.day, outdoor, ks, p.chores, th);
+                string sp = outdoor ? p.setpiece_outside : p.setpiece_store;
                 Inc(seen, "setpiece:" + (sp == "" ? (outdoor ? "out_none" : "none") : sp));
-                if (sp != RunRules.SetPiece(seed, p.day, outdoor, ks, p.chores, th) && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 공포 연출이 부를 때마다 다름");
+                if (!p.setpiece_planned) bad += Fail("seed " + seed + " " + p.day + "일차: 공포 연출이 회차 배치에 없음");
+                bool due = RunRules.SetPieceCandidates(seed, p.day, outdoor, ks, p.chores, th).Count > 0;
+                if ((sp != "") != due && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 공포 연출이 " + (due ? "나와야 하는데 없음" : "나오지 않을 순찰인데 있음"));
                 if (sp != "")
                 {
                     if (!RunRules.ScareKinds(outdoor ? RunRules.SetPieceOutside : RunRules.SetPieceStore, p.day).Contains(sp)) bad += Fail("seed " + seed + " " + p.day + "일차: 공포 연출 " + sp + " 는 이 날·이 순찰에 나올 수 없음");
+                    if (RunRules.SetPieceClash(sp, ks)) bad += Fail("seed " + seed + " " + p.day + "일차: 공포 연출 " + sp + " 가 그 순찰의 이상현상과 부딪침 (" + string.Join(",", ks.ToArray()) + ")");
                     if (sp == "parcel_me" && !p.chores.Exists(c => RunRules.ChoreHead(c).Split(':')[0] == "parcel")) bad += Fail("seed " + seed + " " + p.day + "일차: 택배 잡무가 없는데 parcel_me");
                     if (sp == "ice_knock" && !p.chores.Exists(c => RunRules.ChoreHead(c) == "restock" || (RunRules.ChoreHead(c).StartsWith("restock:") && RunRules.ChoreHead(c) != "restock:hands")))
                         bad += Fail("seed " + seed + " " + p.day + "일차: 냉동고 잡무가 없는데 ice_knock");

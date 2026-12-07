@@ -163,6 +163,7 @@ public partial class StoreWorld
     // 순찰을 끝낸다. 찾지 못한 이상현상 종류를 돌려준다.
     public List<string> EndPatrol()
     {
+        EndCatchScene();   // 붙잡혀 끝났으면 그 모습을 치운다 (StoreWorld.Catch.cs)
         var missed = new List<string>(anomalies.Keys);
         foreach (var k in missed) Deactivate(k);
         EndChores();
@@ -319,8 +320,8 @@ public partial class StoreWorld
             if (outsideMode) ScarePlayerStep(t.position);         // 따라오는 발소리 (StoreWorld.Scares.cs)
         }
         if (outsideMode) UpdateOutside();
-        // CCTV 속 점원도 나를 따라 걷고 뛴다.
-        if (clerk != null)
+        // CCTV 속 점원도 나를 따라 걷고 뛴다 (공포 연출 cctv_me 동안은 아니다, StoreWorld.SetPieceMore.cs).
+        if (clerk != null && !clerkHeld)
         {
             clerk.position = new Vector3(t.position.x, 0, t.position.z);
             clerkPace = Mathf.MoveTowards(clerkPace, Time.deltaTime > 0f ? d.magnitude / Time.deltaTime : 0f, 9f * Time.deltaTime);

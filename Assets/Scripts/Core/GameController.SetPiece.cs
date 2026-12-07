@@ -3,12 +3,15 @@ using UnityEngine;
 
 // 공포 연출 (RunRules.SetPiece, 3D 쪽 World/StoreWorld.SetPiece.cs). 12-07
 // 놀람(GameController.Scares.cs)처럼 이상현상이 아니다: 신고할 것도, 급여·위험도도 없고 남는 것도 없다.
-// 순찰을 시작할 때 이번 순찰의 연출을 정하고(회차 시드), 때가 되면 단계별로 진행한다:
+// 순찰을 시작할 때 이번 순찰의 연출(회차를 시작할 때 정해 둔 것)과 그 단계(RunRules.SetPieceLevel: 다시 나오면 하나 위)를 정하고,
+// 때가 되면 차례대로 진행한다:
 //  안 보는 사이 소리(신호) → 보러 오면 무언가 있다(드러남). 드러나지 않고 지나가도 된다 (그날은 소리만 난 것이다).
 // 글은 잡무를 하는 동안에는 미뤘다가 일을 마친 뒤에 띄운다 ("했다: …" 에 덮이지 않게).
 public partial class GameController
 {
     string setPiece = "";            // 이번 순찰의 연출 ("" 이면 없다)
+    int setPieceLevel = 1;           // 그 연출의 단계 (RunRules.SetPieceLevel, PLAN_STEAM 2-2)
+    bool setPieceMarked;             // 이번 순찰에 GameState.setPiecesShown 에 적었다
     int setPieceStage;               // 0 신호 전, 1 신호가 났다, 2 드러났다(또는 끝), 3 끝 (택배의 마지막 단계)
     float setPieceSince, setPieceAt, setPieceHidden, setPieceFreeSince;
     bool setPieceWasBusy;
@@ -31,22 +34,26 @@ public partial class GameController
         setPiecePhoto = null;
         setPiecePhotoAt = -100f;
         setPiece = TodaySetPiece(patrolOutside);
+        // 배치에 없던 이상현상(어제 놓쳐 다시 나온 것·대신 고른 것)과 부딪치면 이번 순찰엔 쉰다 (RunRules.SetPieceClash)
+        if (setPiece != "" && RunRules.SetPieceClash(setPiece, patrolActive.Keys))
+        {
+            Debug.Log("[setpiece] D" + state.day + " " + setPiece + " skipped: clashes with " + string.Join(",", new List<string>(patrolActive.Keys).ToArray()));
+            setPiece = "";
+        }
         if (!string.IsNullOrEmpty(setPieceForce)) { setPiece = setPieceForce; setPieceForce = null; }
+        setPieceLevel = RunRules.SetPieceLevel(setPiece, state.day, state.setPiecesShown);
+        setPieceMarked = false;
         if (world != null) world.TakeSetPieceNote();
-        if (setPiece != "") Debug.Log("[setpiece] D" + state.day + " " + (patrolOutside ? "outside " : "store ") + setPiece);
+        if (setPiece != "") Debug.Log("[setpiece] D" + state.day + " " + (patrolOutside ? "outside " : "store ") + setPiece + " level " + setPieceLevel);
     }
 
-    // 오늘 이 순찰의 연출 (회차 배치·잡무·순찰 위협으로 정한다: FearCheck 와 같은 함수)
+    // 오늘 이 순찰의 연출: 회차를 새로 시작할 때 7일치를 정해 둔 것 (RunRules.PlanSetPieces, PLAN_STEAM 2-1).
+    // 예전 저장 파일은 회차 배치·잡무·순찰 위협으로 그날 고른다 (RunRules.SetPiece)
     string TodaySetPiece(bool outside)
     {
         var p = state.PlanFor(state.day);
-        var kinds = new List<string>();
-        if (p != null && p.anomalies != null)
-            foreach (var id in p.anomalies)
-            {
-                AnomalyData a;
-                if (repo.Anomalies.TryGetValue(id, out a) && RunRules.IsOutside(a) == outside) kinds.Add(a.kind);
-            }
+        if (p != null && p.setpiece_planned) return (outside ? p.setpiece_outside : p.setpiece_store) ?? "";
+        var kinds = PatrolKinds(p, outside);
         var chores = new List<string>();
         foreach (var run in choresToday)
         {
@@ -57,6 +64,19 @@ public partial class GameController
         return RunRules.SetPiece(state.rackSeed, state.day, outside, kinds, chores, outside ? "" : TodayThreat());
     }
 
+    // 그날 그 순찰(매장/바깥)에 배치된 이상현상 종류
+    List<string> PatrolKinds(DayPlan p, bool outside)
+    {
+        var kinds = new List<string>();
+        if (p != null && p.anomalies != null)
+            foreach (var id in p.anomalies)
+            {
+                AnomalyData a;
+                if (repo.Anomalies.TryGetValue(id, out a) && RunRules.IsOutside(a) == outside) kinds.Add(a.kind);
+            }
+        return kinds;
+    }
+
     // 이번 순찰에 연출과 겹치는 놀람은 빼 둔다 (UpdateScares·UpdateChoreScare 가 부른다)
     bool SetPieceOverlaps(string scare)
     {
@@ -65,6 +85,8 @@ public partial class GameController
             case "ice_knock": return scare == "freezer";
             case "out_store_me": return scare == "out_store_dark";
             case "out_glass_writing": return scare == "out_glass";
+            case "tag_door": return scare == "storage_knock";   // 창고 문 안쪽 두드림
+            case "out_bus": return scare == "out_car";          // 지나가는 차
         }
         return false;
     }
@@ -75,15 +97,25 @@ public partial class GameController
     // 신호가 났다: 다른 놀람은 한동안 쉰다
     void SetPieceCue()
     {
+        MarkSetPieceShown();
         setPieceStage = 1;
         setPieceSince = Time.time;
         scareLastAt = patrolElapsed;
     }
 
+    // 이 회차에 이 연출을 이 단계로 보여 줬다 (다음에 나오면 하나 위). 신호가 난 때 한 번
+    void MarkSetPieceShown()
+    {
+        if (setPieceMarked || setPiece == "") return;
+        setPieceMarked = true;
+        if (state.setPiecesShown == null) state.setPiecesShown = new List<string>();
+        state.setPiecesShown.Add(setPiece + ":" + setPieceLevel);
+    }
+
     // Update 의 순찰 단계에서 (UpdateScares 다음)
     void UpdateSetPiece()
     {
-        if (phase != Phase.Patrol || world == null) return;
+        if (phase != Phase.Patrol || world == null || Caught) return;
         if (setPieceWasBusy && !ChoreBusy) setPieceFreeSince = Time.time;
         setPieceWasBusy = ChoreBusy;
         var note = world.TakeSetPieceNote();
@@ -105,14 +137,14 @@ public partial class GameController
                         world.CounterBeeps();
                         SetPieceCue();
                         setPieceSay = "…방금 계산대 쪽에서 바코드 찍는 소리가 났다. 삑. …삑. 계산대에는 아무도 없을 텐데.";
-                        if (state.day < RunRules.CounterMeSeenFromDay) setPieceStage = 3;
+                        if (setPieceLevel < 2) setPieceStage = 3;
                     }
                 }
                 else if (setPieceStage == 1)
                 {
                     if (Time.time - setPieceSince > 40f) { setPieceStage = 3; break; }
-                    // 계산대를 보는 순간 불이 깜빡이고, 그 한순간 계산대 안에 내가 서 있다
-                    if (!ChoreBusy && Time.time - setPieceFreeSince > 0.5f && !ScareBlocked && world.CounterMe())
+                    // 계산대를 보는 순간 불이 깜빡이고, 그 한순간 계산대 안에 내가 서 있다 (단계 3: 깜빡일 때마다 다가온다)
+                    if (!ChoreBusy && Time.time - setPieceFreeSince > 0.5f && !ScareBlocked && world.CounterMe(setPieceLevel >= 3))
                     {
                         setPieceStage = 3;
                         scareLastAt = patrolElapsed;
@@ -128,7 +160,7 @@ public partial class GameController
                         world.IceKnock();
                         SetPieceCue();
                         setPieceSay = "…얼음 봉지 밑, 냉동고 안쪽에서 누가 두드렸다. 똑. 똑. 똑. 냉동고 바닥까지 얼음뿐이다.";
-                        if (state.day < 4) setPieceStage = 3;
+                        if (setPieceLevel < 2) setPieceStage = 3;
                     }
                 }
                 else if (setPieceStage == 1)
@@ -151,6 +183,7 @@ public partial class GameController
                     {
                         // 송장: 일하는 동안 읽힌다. 다 확인하고 나면 상자 안에서 두드린다
                         patrolMessage = "송장을 확인한다. 받는 사람… 내 이름이다. 주소는 이 매장. 보낸 날짜가 내일이다.";
+                        MarkSetPieceShown();
                         setPieceStage = 1;
                         setPieceSince = Time.time;
                         setPieceAt = choreFrom + choreSec + 0.9f;
@@ -163,12 +196,12 @@ public partial class GameController
                         world.ParcelKnock(false);
                         scareLastAt = patrolElapsed;
                         patrolMessage = "…내 이름이 적힌 상자 안에서 두드린다. 똑, 똑, 똑. 안쪽에서.";
-                        setPieceStage = state.day >= 4 ? 2 : 3;
+                        setPieceStage = setPieceLevel >= 2 ? 2 : 3;
                     }
                 }
                 else if (setPieceStage == 2)
                 {
-                    // 4일차부터: 그 상자를 옮기려고 들면 안에서 손톱으로 긁는다
+                    // 단계 2: 그 상자를 옮기려고 들면 안에서 손톱으로 긁는다
                     if (key == "parcel.stack" && worked > 0.7f)
                     {
                         world.ParcelKnock(true);
@@ -185,7 +218,7 @@ public partial class GameController
                     // 일하는 동안 (돌아볼 수 없다) 내 뒤에서 찍는다. 찍을 자리가 없으면 다음 일에서
                     if (ChoreBusy && worked > 0.5f && worked < choreSec - 0.5f && patrolElapsed > 15f && SetPieceCalm && !world.InWalkIn)
                     {
-                        setPiecePhoto = world.PhotoBehindMe(state.day >= RunRules.PhotoSomeoneFromDay);
+                        setPiecePhoto = world.PhotoBehindMe(setPieceLevel >= 2);
                         if (setPiecePhoto == null) break;
                         world.PhoneBuzz();
                         SetPieceCue();
@@ -195,17 +228,54 @@ public partial class GameController
                 {
                     setPieceStage = 3;
                     setPiecePhotoAt = Time.unscaledTime;
-                    patrolMessage = state.day >= RunRules.PhotoSomeoneFromDay
+                    patrolMessage = setPieceLevel >= 2
                         ? "모르는 번호가 사진을 보냈다. 방금 일하던 내 뒷모습. …내 바로 뒤에 누가 서서 이쪽을 보고 있다."
                         : "모르는 번호가 사진을 보냈다. 방금 일하던 내 뒷모습이다. 매장 안, 내 뒤에서 찍었다. …매장에는 나밖에 없다.";
                 }
                 break;
 
             case "out_store_me":
-                if (setPieceStage == 0 && patrolElapsed > 15f && SetPieceCalm && world.StoreMe())
+                if (setPieceStage == 0 && patrolElapsed > 15f && SetPieceCalm && world.StoreMe(setPieceLevel >= 2))
                 {
                     SetPieceCue();
                     setPieceStage = 3;   // 글은 StoreWorld 가 드러난 뒤에 넘긴다 (TakeSetPieceNote)
+                }
+                break;
+
+            case "cctv_me":
+                if (setPieceStage == 0)
+                {
+                    // counter_me 와 같다: 계산대에서 먼 곳에서 일하는 동안, 그런 일이 없으면 순찰 후반에 계산대가 안 보일 때
+                    bool busyAway = ChoreBusy && worked > 0.4f && worked < choreSec - 0.6f && world.AwayFromCounter(4.5f);
+                    bool late = !ChoreBusy && patrolElapsed > PatrolLimit * 0.5f && world.AwayFromCounter(6f) && !world.CounterInSight(40f);
+                    if ((busyAway || late) && patrolElapsed > 12f && SetPieceCalm && world.CctvMe(setPieceLevel))
+                    {
+                        SetPieceCue();
+                        setPieceStage = 3;   // 모니터를 보면 StoreWorld 가 드러내고 글을 넘긴다 (TakeSetPieceNote)
+                        setPieceSay = "…계산대 쪽에서 지지직거리는 소리가 난다. CCTV 모니터다.";
+                    }
+                }
+                break;
+
+            case "tag_door":
+                if (setPieceStage == 0)
+                {
+                    // 창고 문 밑이 안 보이는 곳에 있을 때 (일하는 중이어도 된다: 소리만 난다)
+                    if (patrolElapsed > 12f && SetPieceCalm && world.TagDoor(setPieceLevel))
+                    {
+                        SetPieceCue();
+                        setPieceStage = 3;   // 보면 StoreWorld 가 글을 넘긴다
+                        setPieceSay = "…창고 쪽 바닥에서 플라스틱이 긁히는 소리가 났다. 문 밑으로 무언가를 밀어 내는 것처럼.";
+                    }
+                }
+                break;
+
+            case "out_bus":
+                if (setPieceStage == 0 && patrolElapsed > 15f && SetPieceCalm && world.DarkBus(setPieceLevel))
+                {
+                    SetPieceCue();
+                    setPieceStage = 3;   // 보면 StoreWorld 가 드러내고 글을 넘긴다
+                    patrolMessage = "…등 뒤 길가에서 버스가 서는 소리가 났다. 치익—. 이 시간에 다니는 버스는 없다.";
                 }
                 break;
 
@@ -216,7 +286,7 @@ public partial class GameController
                     setPieceHidden = patrolElapsed > 20f && world.FrontHidden() ? setPieceHidden + Time.deltaTime : 0f;
                     if (setPieceHidden > 3.5f && SetPieceCalm)
                     {
-                        world.GlassWriting(state.day);
+                        world.GlassWriting(setPieceLevel);
                         SetPieceCue();
                         patrolMessage = "…멀리 매장 쪽에서 유리를 손가락으로 문지르는 소리가 난다. 끼익… 끼이익.";
                     }
@@ -224,7 +294,7 @@ public partial class GameController
                 else if (setPieceStage == 1 && world.GlassWritingSeen())
                 {
                     setPieceStage = 3;
-                    patrolMessage = "출입문 왼쪽 유리 안쪽에 김이 서려 있다. 손가락으로 쓴 글씨: '" + StoreWorld.GlassWritingText(state.day)
+                    patrolMessage = "출입문 왼쪽 유리 안쪽에 김이 서려 있다. 손가락으로 쓴 글씨: '" + StoreWorld.GlassWritingText(setPieceLevel)
                                     + "'. …밖에서 읽히게 써 놓았다. 매장 안에는 아무도 없다.";
                 }
                 break;
@@ -251,12 +321,16 @@ public partial class GameController
         GUI.color = keep;
     }
 
-    // 봇·검사용: 이번 순찰의 연출을 바꾼다 (진행 중인 것은 처음부터)
-    void ForceSetPiece(string kind)
+    // 봇·검사용: 이번 순찰의 연출을 바꾼다 (진행 중인 것은 처음부터). level 0 이면 게임처럼 정한다
+    void ForceSetPiece(string kind) { ForceSetPieceLevel(kind, 0); }
+
+    void ForceSetPieceLevel(string kind, int level)
     {
         setPiece = kind ?? "";
+        setPieceLevel = level > 0 ? level : RunRules.SetPieceLevel(setPiece, state.day, state.setPiecesShown);
+        setPieceMarked = false;
         setPieceStage = 0;
         setPieceHidden = 0f;
-        Debug.Log("[setpiece] force " + setPiece);
+        Debug.Log("[setpiece] force " + setPiece + " level " + setPieceLevel);
     }
 }

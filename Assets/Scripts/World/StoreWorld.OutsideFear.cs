@@ -5,7 +5,7 @@ using UnityEngine;
 // 모습은 실사 그림(Resources/Anomaly/*.png, Tools/story/anomaly_art.py 로 만든다)과 손님 모델.
 //  out_figure        서 있는 사람. 숨도 안 쉬다가 내가 보면 고개를 돌려 나를 본다.
 //                    RunnerFromDay 부터는 달려온다: RunnerHaltDist 앞에서 RunnerHaltSec 동안 고개를 꺾고 숨을 몰아쉬다가 덮친다.
-//                    덮치면 위험도 +OutsideCatchRisk, 그것은 사라진다(놓친 것으로 세지 않는다). 그 전에 신고하면 사라진다.
+//                    덮치면 위험도 +OutsideCatchRisk, 정면에서 얼굴을 들이밀고(StoreWorld.Catch.cs) 순찰이 끝난다(놓친 것으로 세지 않는다). 그 전에 신고하면 사라진다.
 //                    길이 막혀 있으면(벽·차) 서서 노려보다가 길이 트이면 온다. 그 전 날에는 고개로 따라 보며 몇 걸음 다가오고 선다.
 //  out_window_face   불 꺼진 창 안쪽 깊이 하얀 사람이 서 있다. 가까이 가 창을 올려다보면 유리로 달려들어 얼굴과 두 손바닥을 붙인다(쾅).
 //                    붙은 채로 가끔 손바닥으로 유리를 친다. 멀리 가면 다시 방 안쪽으로 물러난다.
@@ -392,14 +392,19 @@ public partial class StoreWorld
         }
     }
 
+    // 덮쳤다: 그 모습은 잡히는 장면(정면에서 얼굴을 들이댄다, StoreWorld.Catch.cs)이 가져가고, 이상현상은 치운다
     void CatchOutside(Fear f)
     {
         outsideCaught = f.kind;
         if (catchHit == null) catchHit = CatchHitClip();
         audioSource.PlayOneShot(catchHit, 1f);
+        f.stage = 7;   // 발소리를 더 내지 않게 (FootDown 은 2·5·6 단계에서만)
+        var fig = f.root;
+        if (fig != null) fig.SetParent(null, true);   // 이상현상을 치워도 남게
         Deactivate(f.kind);
         where.Remove(f.kind);
         fears.Remove(f);
+        BeginCatchScene(fig, false);
     }
 
     // ---- 창문의 얼굴

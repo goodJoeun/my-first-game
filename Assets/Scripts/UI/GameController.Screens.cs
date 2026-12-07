@@ -47,6 +47,7 @@ public partial class GameController
         if (log.Count != typedCount) { typedAt = now; typedCount = log.Count; }
 
         bool notesPhase = phase != Phase.Title && phase != Phase.DayEnd && phase != Phase.BadEnding && phase != Phase.Ending && phase != Phase.Commute && phase != Phase.Home;   // 출근길·퇴근길엔 노트가 없다
+        if (Caught || WakeDark) notesPhase = false;   // 붙잡혀 정신을 잃은 동안은 노트·폰·위쪽 HUD 도 없다 (GameController.Threat.cs)
         HandleKeys(notesPhase);
 
         if (world == null) Ui.Box(new Rect(0, 0, W, H), new Color(0.03f, 0.03f, 0.04f));
@@ -55,7 +56,7 @@ public partial class GameController
         // (IMGUI 는 먼저 그린 버튼이 입력을 먼저 가져가서, 노트 위를 눌러도 밑의 버튼이 눌린다.)
         var evType = Event.current.type;
         bool inputEvent = evType != EventType.Repaint && evType != EventType.Layout;
-        bool covered = notesPhase && notesOpen;
+        bool covered = (notesPhase && notesOpen) || WakeDark;   // 붙잡힌 뒤 아직 검은 동안도 밑의 화면은 누를 수 없다
         if (!(covered && inputEvent))
         {
             Ui.Interactive = !covered;
@@ -103,6 +104,7 @@ public partial class GameController
             }
         }
         HandleTalkClick();
+        DrawCaught(W, H);   // 붙잡힌 뒤 검은 화면 → 계산대에서 정신을 차린다 (GameController.Threat.cs). 맨 위에
         Ui.End();
     }
 
@@ -141,6 +143,7 @@ public partial class GameController
     {
         var e = Event.current;
         if (e.type != EventType.KeyDown || e.keyCode == KeyCode.None) return;
+        if (Caught || phase == Phase.Wake) return;   // 붙잡힌 동안·정신을 차리는 동안 (GameController.Threat.cs)
         var k = e.keyCode;
         if (notesPhase && k == KeyCode.Tab) { Ui.Click(); ToggleNotes(); e.Use(); return; }
         if (k == KeyCode.Escape)
@@ -975,6 +978,7 @@ public partial class GameController
 
     void DrawPatrol(float W, float H)
     {
+        if (Caught) return;   // 붙잡혀 얼굴을 보는 동안은 아무것도 띄우지 않는다 (DrawCaught 가 검게 덮는다)
         DrawCrosshair(W, H, world != null ? world.AimLabel : null);
         DrawChoreAim(W, H);    // 잡무 (UI/GameController.ChoreScreen.cs)
         DrawChoreList();
@@ -1029,7 +1033,6 @@ public partial class GameController
             if (patrolOutside) Ui.Hint(hx, HintY, "F", "손전등");
         }
         DrawSetPiecePhoto(W, H);   // 모르는 번호가 보낸 내 뒷모습 (GameController.SetPiece.cs)
-        DrawCatchFlash(W, H);   // 등 뒤의 형체에 붙잡힌 순간
     }
 
     // 호출벨·워크인 차임이 울리는 동안 패널 머리: "호출벨 — 계산대 앞으로 14초"

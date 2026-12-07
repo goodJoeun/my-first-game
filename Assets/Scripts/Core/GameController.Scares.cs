@@ -9,6 +9,8 @@ using UnityEngine;
 //   순찰 한 번에 많아야 ChoreScareMax, 앞의 것과 ChoreScareGapSec 넘게 떨어져서. 물건이 쏟아진다, 형광등이 깜빡인다,
 //   전자레인지가 혼자 돈다, 등 뒤의 숨소리.
 //  계산대: 손님이 판단을 받고 나가는 동안(Reaction)에만, 하루 많아야 한 번 (판단 단서와 겹치지 않게).
+//  어제 나온 종류(GameState.scaresYesterday, 순찰·잡무 중·계산대 모두)는 다른 것이 남아 있으면 후보에서 뺀다 (12-07 PLAN_STEAM 2-4:
+//  전자레인지가 3·5·6일차에 나왔다). 오늘 나온 것은 scaresToday 에 적고, 날이 바뀔 때 어제 것이 된다 (FinishDay).
 public partial class GameController
 {
     readonly List<float> scareTimes = new List<float>();   // 이번 순찰에서 놀랄 때 (patrolElapsed 기준, 차례대로)
@@ -66,7 +68,7 @@ public partial class GameController
         get
         {
             return notesOpen || eatOpen || (bellRung && !bellLate) || (chimeRung && !chimeLate)
-                   || world.StalkerActive || patrolLeftWarnSoon;
+                   || world.StalkerActive || patrolLeftWarnSoon || caughtBy != null;
         }
     }
     bool patrolLeftWarnSoon { get { return PatrolLeft < 12f; } }
@@ -82,6 +84,7 @@ public partial class GameController
         if (ScareBlocked || patrolElapsed - scareLastAt < RunRules.ScareGapSec * 0.6f) { scareTimes[0] = patrolElapsed + 3f; return; }
         kinds.RemoveAll(k => scareDone.Contains(k) || SetPieceOverlaps(k));
         if (kinds.Count > 1) kinds.Remove(scareLast);
+        NotYesterday(kinds);
         Shuffle(kinds);
         foreach (var k in kinds)
             if (world.Scare(k, ChoreBusy)) { Did(k); return; }
@@ -108,6 +111,7 @@ public partial class GameController
         if (ScareBlocked || patrolElapsed - scareLastAt < 6f) return;
         var kinds = RunRules.ScareKinds(RunRules.ScareChore, state.day);
         kinds.RemoveAll(k => scareDone.Contains(k));
+        NotYesterday(kinds);
         Shuffle(kinds);
         foreach (var k in kinds)
             if (world.Scare(k, true))
@@ -118,6 +122,7 @@ public partial class GameController
                 scareDone.Add(k);
                 scareLast = k;
                 scareLastAt = patrolElapsed;
+                ScaredToday(k);
                 Debug.Log("[scare] D" + state.day + " chore " + k + " t=" + patrolElapsed.ToString("F0") + " " + world.LastScareNote);
                 return;
             }
@@ -130,6 +135,7 @@ public partial class GameController
         scareLast = kind;
         scareLastAt = patrolElapsed;
         scareFailSince = -1f;
+        ScaredToday(kind);
         if (scareTimes.Count > 0) scareTimes.RemoveAt(0);
         Debug.Log("[scare] D" + state.day + " " + (patrolOutside ? "outside " : "inside ") + kind + " t=" + patrolElapsed.ToString("F0") + " " + world.LastScareNote);
     }
@@ -143,11 +149,13 @@ public partial class GameController
         float t = Time.time - reactionSince;
         if (t < 1.3f || t > 5f) return;
         var kinds = RunRules.ScareKinds(RunRules.ScareCounter, state.day);
+        NotYesterday(kinds);
         Shuffle(kinds);
         foreach (var k in kinds)
             if (world.Scare(k, false, true))
             {
                 counterScareDone = true;
+                ScaredToday(k);
                 Debug.Log("[scare] D" + state.day + " counter " + k + " after customer " + reactionCount + " " + world.LastScareNote);
                 return;
             }
@@ -161,6 +169,20 @@ public partial class GameController
         bool ok = world.Scare(kind, ChoreBusy, phase != Phase.Patrol);
         Debug.Log("[scare] force " + kind + " -> " + ok + " " + world.LastScareNote);
         return ok;
+    }
+
+    // 어제 나온 종류는 뺀다. 다 빠지면 그대로 둔다 (후보가 모자라면 다시 넣는다)
+    void NotYesterday(List<string> kinds)
+    {
+        var y = state.scaresYesterday;
+        if (y == null || y.Count == 0) return;
+        if (kinds.Exists(k => !y.Contains(k))) kinds.RemoveAll(y.Contains);
+    }
+
+    void ScaredToday(string kind)
+    {
+        if (state.scaresToday == null) state.scaresToday = new List<string>();
+        if (!state.scaresToday.Contains(kind)) state.scaresToday.Add(kind);
     }
 
     static void Shuffle(List<string> list)

@@ -518,6 +518,10 @@ public class DayPlan
     // 그 날 슬롯을 채울 순서 (이벤트 ID, 순찰은 "@patrol"). 시간대는 날짜 JSON 의 슬롯 시간을 순서대로 쓴다.
     // 비어 있으면 날짜 JSON 의 슬롯 순서를 그대로 쓴다 (예전 저장 파일).
     public List<string> sequence = new List<string>();
+    // 공포 연출 (12-07, PLAN_STEAM 2-1): 회차를 새로 시작할 때 RunRules.PlanSetPieces 가 7일치를 한 번에 정한다 ("" 이면 그 순찰엔 없다).
+    // setpiece_planned 가 false 면 예전 저장 파일이라 그날그날 RunRules.SetPiece 로 고른다 (JsonUtility 는 null 문자열도 "" 로 남겨 따로 둔다)
+    public string setpiece_store = "", setpiece_outside = "";
+    public bool setpiece_planned;
 }
 
 [Serializable]
@@ -557,6 +561,10 @@ public class GameState
     public string ending;
     public List<string> returning = new List<string>();   // 놓친 이상현상 ID: 다음 날 같은 순찰에 다시 나온다 (RunRules.ReturnMax)
     public int rackSeed;           // 담배 진열장 배치 (날마다 이 값과 날짜로 섞는다)
+    // 놀람 (12-07, PLAN_STEAM 2-4): 오늘·어제 나온 종류 (순찰·잡무 중·계산대 모두, "flicker" 처럼 종류 이름만). 어제 것은 다른 것이 있으면 안 나온다
+    public List<string> scaresToday = new List<string>(), scaresYesterday = new List<string>();
+    // 공포 연출 (12-07, PLAN_STEAM 2-2): 이 회차에 보여 준 연출과 단계 ("counter_me:2"). 다시 나오면 한 단계 위 (GameController.SetPiece.cs)
+    public List<string> setPiecesShown = new List<string>();
 
     public bool all_correct { get { return customers_met > 0 && customers_wrong == 0; } }
     public bool regulars_all_correct { get { return regulars_met > 0 && regulars_wrong == 0; } }

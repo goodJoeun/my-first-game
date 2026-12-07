@@ -70,7 +70,7 @@ public static class RunRules
     // 순찰 위협 (PLAN_NEXT 작은 수정, GameController.Threat.cs, 수칙 R10).
     //  제한 시간: 매장 순찰 PatrolLimitSec, 바깥 순찰 OutsidePatrolLimitSec. 다 되면 계산대로 돌아간다 (놓친 것·못 한 일은 평소처럼 센다).
     //  호출벨(bell): 3일차~ 매장 순찰 중 계산대 호출벨이 울린다. BellSec 안에 계산대까지 가거나 순찰을 끝내지 않으면 위험도 +BellRisk.
-    //  등 뒤의 형체(stalker): 5일차~ 보지 않을 때만 다가온다. 붙잡히면 위험도 +StalkerRisk, 신고하면 사라진다, 놓치면 이상현상처럼 +1.
+    //  등 뒤의 형체(stalker): 5일차~ 보지 않을 때만 다가온다. 붙잡히면 위험도 +StalkerRisk 이고 그 순찰은 끝난다(GameController.Threat.cs), 신고하면 사라진다, 놓치면 이상현상처럼 +1.
     // 하루 매장 순찰에 위협은 많아야 하나. 엔딩 조건은 바꾸지 않는다 (위험도에 작게 더할 뿐).
     //  바깥은 길·골목·뒷마당을 왕복해야 해서 매장과 같은 3분이다 (2분 30초는 되돌아가면 늘 모자랐다, 12-06 평가).
     public const float PatrolLimitSec = 180f, OutsidePatrolLimitSec = 180f, PatrolWarnSec = 30f;
@@ -134,7 +134,7 @@ public static class RunRules
     public const float ChoreScareGapSec = 18f;
 
     // 바깥 이상현상이 다가가면 움직인다 (StoreWorld.OutsideFear.cs). 이상현상 자체·신고·놓친 것의 셈은 그대로다.
-    //  out_figure: RunnerFromDay 부터는 나를 보면 뛰어온다. 몇 m 앞에서 멈칫했다가 달려들고, 붙잡히면 위험도 +OutsideCatchRisk
+    //  out_figure: RunnerFromDay 부터는 나를 보면 뛰어온다. 몇 m 앞에서 멈칫했다가 달려들고, 붙잡히면 위험도 +OutsideCatchRisk 이고 그 순찰은 끝난다
     //              (놓친 것으로는 세지 않는다 — 등 뒤의 형체와 같다). 그 전 날에는 고개를 돌려 나를 따라 보며 몇 걸음 다가온다.
     //  out_window_face: 방 안쪽에 서 있다가 가까이 가면 유리로 달려들어 두 손바닥으로 친다.
     //  out_shutter_open: 셔터 밑 얼굴이 어둠으로 물러나고, 셔터가 덜컹 흔들리며 손이 바닥을 긁고 뻗어 나왔다가 더 다가가면 들어간다.
@@ -166,7 +166,8 @@ public static class RunRules
     // 바깥 순찰의 21~35%가 강한 순간 없이 끝났다):
     //  SetPieceFromDay 부터는 그 순찰에 강한 것(StrongPlanned)이 배치되지 않았으면 반드시 하나, 배치돼 있어도 SetPieceExtraToDay 일차까지 SetPieceExtraChance%.
     //  2일차는 매장 순찰에 SetPieceDay2Chance% 로 하나 (소리만 나는 약한 것).
-    //  같은 것이 이어지지 않게 회차마다 섞은 차례를 날마다 한 칸씩 민다.
+    //  어느 것이 나올지는 회차를 새로 시작할 때 7일치를 한 번에 정한다 (PlanSetPieces, PLAN_STEAM 2-1): 그 회차에 덜 나온 것부터,
+    //  어제 나온 것은 다른 것이 있으면 피한다. 예전 저장 파일은 그날그날 SetPiece (회차마다 섞은 차례를 날마다 한 칸씩 민다).
     //  매장 (잡무를 하는 동안 시작한다. 하는 동안은 고개를 돌릴 수 없다)
     //   counter_me        아무도 없는 계산대에서 바코드 찍는 소리. 4일차부터는 계산대를 보는 순간 불이 깜빡이고, 그 한순간 계산대 안 내 자리에
     //                     초록 조끼를 입은 내가 서서 나를 본다
@@ -174,16 +175,77 @@ public static class RunRules
     //   parcel_me         송장의 받는 사람이 내 이름, 보내는 곳이 이 매장, 보낸 날이 내일. 그리고 상자 안에서 두드린다
     //   photo_me          일하는 동안 주머니 속 휴대폰이 떨고, 일을 마치면 모르는 번호가 보낸 사진: 방금 일하던 내 뒷모습 (매장 안, 내 뒤에서 찍었다).
     //                     6일차부터는 사진 속 내 바로 뒤에 새카만 사람이 서 있다
-    //   잡무에 매인 것(ice_knock·parcel_me)은 그 잡무가 있는 날 먼저 고르고, 없으면 아무 잡무에나 되는 것(counter_me·photo_me)을 날마다 번갈아 고른다.
+    //   cctv_me           계산대 쪽 CCTV 모니터가 지직거린다. 모니터를 보면 화면 속 내가(늘 나를 따라 하는 CCTV 속 나) 나를 따라 하지 않고
+    //                     멈춰 서서 천천히 카메라 쪽으로 돌아서 렌즈를 올려다본다 (2단계: 화면이 튈 때마다 카메라에 더 가까이, 마지막엔 카메라 바로 밑). 지직, 하고 다시 나를 따라 한다
+    //   tag_door          창고 문 밑에서 플라스틱 긁히는 소리. 가 보면 문 밑으로 내 사원증이 반쯤 밀려 나와 있다 (내 사진, 이름 칸은 손톱으로 긁혔다).
+    //                     주우려고 다가가면 문 밑으로 홱 끌려 들어간다 (2단계: 그리고 문 안쪽에서 쿵)
+    //   잡무에 매인 것(ice_knock·parcel_me)은 그 잡무가 있는 날만 나온다.
     //  바깥
     //   out_store_me      매장 불이 다 꺼졌다 깜빡이며 돌아오는 사이 유리문 바로 안쪽에 초록 조끼를 입은 내가 서서 나를 본다
     //   out_glass_writing 매장 앞이 안 보이는 곳(골목·뒷마당)에 있는 동안 멀리서 유리를 손가락으로 문지르는 소리. 돌아와 보면
-    //                     출입문 왼쪽 유리 안쪽에 김이 서려 있고 손가락 글씨 '들어오지 마'(6일차~ '왜 나갔어'). 밖에서 읽히게 썼다
-    public static readonly string[] SetPieceStore = { "counter_me:2", "ice_knock:2", "parcel_me:3", "photo_me:4" };
-    public static readonly string[] SetPieceOutside = { "out_store_me:3", "out_glass_writing:4" };
+    //                     출입문 왼쪽 유리 안쪽에 김이 서려 있고 손가락 글씨 '들어오지 마'(6일차~ '왜 나갔어'). 밖에서 읽히게 썼다.
+    //                     보고 있으면 그 아래에 한 글자씩 한 줄이 더 써지고 유리 안쪽에서 두드린다
+    //   out_bus           안 보는 사이 정류장에 불이 다 꺼진 버스가 선다 (치익, 공회전). 보면 버스 안 불이 한순간 켜지고, 창가마다 앉은 사람이
+    //                     이쪽을 본다. 내 쪽 창 하나엔 초록 조끼를 입은 내가. 다시 켜지면 비어 있다 (2단계: 빈자리 없이 꽉 차 있다). 그리고 불 꺼진 채 떠난다
+    //  그 순찰의 이상현상과 같은 자리·같은 화면을 쓰는 연출은 고르지 않는다 (SetPieceClash)
+    public static readonly string[] SetPieceStore = { "counter_me:2", "ice_knock:2", "parcel_me:3", "photo_me:4", "cctv_me:3", "tag_door:3" };
+    public static readonly string[] SetPieceOutside = { "out_store_me:3", "out_glass_writing:4", "out_bus:3" };
     public const int SetPieceFromDay = 3, SetPieceDay2Chance = 60, SetPieceExtraChance = 30, SetPieceExtraToDay = 5;
-    public const int CounterMeSeenFromDay = 4;   // counter_me 에서 내가 보이기 시작하는 날 (그 전엔 소리만)
-    public const int PhotoSomeoneFromDay = 6;    // photo_me 사진 속 내 뒤에 누가 서 있기 시작하는 날
+    public const int CounterMeSeenFromDay = 4;   // counter_me 에서 내가 보이기 시작하는 날 (그 전엔 소리만): 단계 2 의 바닥
+    public const int PhotoSomeoneFromDay = 6;    // photo_me 사진 속 내 뒤에 누가 서 있기 시작하는 날: 단계 2 의 바닥
+
+    // 연출 단계 (12-07, PLAN_STEAM 2-2). 같은 연출이 다시 나오면 그 회차에 앞서 보여 준 단계보다 하나 위 (SetPieceMaxLevel 까지).
+    // 날짜로 정한 바닥(SetPieceFloor)보다 낮지는 않다: 늦은 날 처음 나와도 예전보다 약해지지 않게. shown: GameState.setPiecesShown ("counter_me:2")
+    //  counter_me        1 바코드 소리만 / 2 깜빡일 때 계산대 안의 나 / 3 깜빡일 때마다 내가 다가온다: 계산대 안 → 앞 → 내 눈앞
+    //  ice_knock         1 얼음 밑 두드림 / 2 돌아서면 뚜껑을 안에서 쿵
+    //  parcel_me         1 내 이름 송장, 상자 안 두드림 / 2 들어 올리면 손톱으로 긁는다
+    //  photo_me          1 내 뒷모습 사진 / 2 사진 속 내 바로 뒤에 새카만 사람
+    //  out_store_me      1 깜빡일 때 유리 안쪽의 나 / 2 깜빡일 때마다 내 앞으로 따라와 유리에 붙고, 불이 돌아오면 내 등 뒤에서 숨소리
+    //  out_glass_writing 1 '들어오지 마', 보는 앞에서 아래에 '아직', 안에서 똑 / 2 '왜 나갔어', 보는 앞에서 '들어와', 안에서 손바닥으로 쾅 쾅
+    //  cctv_me           1 화면 속 내가 멈춰 카메라 쪽으로 돌아서 렌즈를 올려다본다 / 2 그리고 화면이 튈 때마다 카메라에 더 가까이, 마지막엔 카메라 바로 밑
+    //  tag_door          1 문 밑의 내 사원증이 다가가면 끌려 들어간다 / 2 그리고 문 안쪽에서 쿵, 문이 들썩인다
+    //  out_bus           1 한순간 켜진 불에 창가마다 이쪽을 보는 사람과 나, 다시 켜지면 비었다 / 2 다시 켜지면 빈자리 없이 꽉 차 이쪽을 본다
+    public static int SetPieceLevel(string kind, int day, IList<string> shown)
+    {
+        int prev = 0;
+        if (shown != null)
+            foreach (var s in shown)
+            {
+                int i = s.LastIndexOf(':'), l;
+                if (i > 0 && s.Substring(0, i) == kind && int.TryParse(s.Substring(i + 1), out l) && l > prev) prev = l;
+            }
+        return System.Math.Min(SetPieceMaxLevel(kind), System.Math.Max(SetPieceFloor(kind, day), prev + 1));
+    }
+
+    public static int SetPieceFloor(string kind, int day)
+    {
+        switch (kind)
+        {
+            case "counter_me": return day >= CounterMeSeenFromDay ? 2 : 1;
+            case "ice_knock": case "parcel_me": return day >= 4 ? 2 : 1;
+            case "photo_me": return day >= PhotoSomeoneFromDay ? 2 : 1;
+            case "out_glass_writing": return day >= 6 ? 2 : 1;
+        }
+        return 1;
+    }
+
+    public static int SetPieceMaxLevel(string kind) { return kind == "counter_me" ? 3 : 2; }
+
+    // 그 순찰의 이상현상과 부딪치는가 (같은 자리·같은 화면을 쓴다. 연출을 이상현상으로, 이상현상을 연출로 여기지 않게)
+    //  cctv_me  ↔ 'CCTV에만 보이는 사람' (CCTV 화면)
+    //  tag_door ↔ '열린 창고 문' (문 밑)
+    //  out_bus  ↔ '도로 위 맨발 자국'·'창 안쪽 하얀 사람' (버스가 도로와 건너편 창을 가린다)
+    public static bool SetPieceClash(string kind, ICollection<string> kinds)
+    {
+        if (kinds == null) return false;
+        switch (kind)
+        {
+            case "cctv_me": return kinds.Contains("cctv_figure");
+            case "tag_door": return kinds.Contains("storage_door_open");
+            case "out_bus": return kinds.Contains("out_road_footprints") || kinds.Contains("out_window_face");
+        }
+        return false;
+    }
     // 바깥에서 다가가면 움직이는(덮치는) 이상현상: 이것이 있는 바깥 순찰은 강한 순간이 있다
     public static readonly string[] StrongOutside = { "out_shutter_open", "out_lying_figure", "out_window_face", "out_eyes" };
 
@@ -209,19 +271,86 @@ public static class RunRules
 
     // 그날 그 순찰의 공포 연출 ("" 이면 없다). kinds: 그 순찰의 이상현상 종류, chores: 회차 배치의 잡무 줄(단계까지), threat: PatrolThreat.
     // 회차 시드와 날로 정해서 그 날을 다시 해도 같다.
+    // 예전 저장 파일(DayPlan.setpiece_planned 가 false)만 쓴다. 잡무에 매인 것이 되면 그것을, 아니면 아무 잡무에나 되는 것을 날마다 번갈아.
     public static string SetPiece(int seed, int day, bool outside, ICollection<string> kinds, IList<string> chores, string threat)
     {
-        if (day < 2) return "";
-        var rng = new System.Random(unchecked(seed * 613 + day * 7331 + (outside ? 977 : 0) + 29));
-        int roll = rng.Next(100);
-        if (day < SetPieceFromDay) { if (outside || roll >= SetPieceDay2Chance) return ""; }
-        else if (StrongPlanned(day, outside, kinds, chores, threat) && (day > SetPieceExtraToDay || roll >= SetPieceExtraChance)) return "";
-        var all = ScareKinds(outside ? SetPieceOutside : SetPieceStore, day);
+        if (!SetPieceDue(seed, day, outside, kinds, chores, threat)) return "";
+        var all = ScareKinds(outside ? SetPieceOutside : SetPieceStore, day).FindAll(k => !SetPieceClash(k, kinds));
         var bound = all.FindAll(k => SetPieceBound(k) && SetPieceFits(k, chores));
         var pick = bound.Count > 0 ? bound : all.FindAll(k => !SetPieceBound(k));
         if (pick.Count == 0) return "";
         int start = (int)(((long)seed * 2654435761L) & 0x7fffffff) % 101 + day;
         return pick[start % pick.Count];
+    }
+
+    // 그 순찰에 연출이 나오는가 (SetPiece 와 PlanSetPieces 가 같이 쓴다: 나올 날·확률·강한 순간이 이미 있는지)
+    static bool SetPieceDue(int seed, int day, bool outside, ICollection<string> kinds, IList<string> chores, string threat)
+    {
+        if (day < 2) return false;
+        var rng = new System.Random(unchecked(seed * 613 + day * 7331 + (outside ? 977 : 0) + 29));
+        int roll = rng.Next(100);
+        if (day < SetPieceFromDay) return !outside && roll < SetPieceDay2Chance;
+        return !(StrongPlanned(day, outside, kinds, chores, threat) && (day > SetPieceExtraToDay || roll >= SetPieceExtraChance));
+    }
+
+    // 그 순찰에 나올 수 있는 연출 (나오지 않는 순찰이면 빈 목록). 잡무에 매인 것은 그 잡무가 있을 때만, 이상현상과 부딪치는 것은 빼고
+    public static List<string> SetPieceCandidates(int seed, int day, bool outside, ICollection<string> kinds, IList<string> chores, string threat)
+    {
+        if (!SetPieceDue(seed, day, outside, kinds, chores, threat)) return new List<string>();
+        return ScareKinds(outside ? SetPieceOutside : SetPieceStore, day).FindAll(k => (!SetPieceBound(k) || SetPieceFits(k, chores)) && !SetPieceClash(k, kinds));
+    }
+
+    // 회차 7일치 연출을 한 번에 정한다 (12-07, PLAN_STEAM 2-1). 그날 그 순찰에 나오는지는 SetPiece 와 같다(SetPieceDue).
+    // 고르는 차례: 어제 나온 것이 아닌 것 → 나와도 이미 보여 준 단계가 되풀이되지 않는 것(SetPieceLevel, 2-2) → 그 회차에 덜 나온 것
+    // → 잡무에 매인 것(그 잡무가 있는 날이 드물다) → 회차 시드로 섞은 차례.
+    // 그래서 후보가 다 떨어지기 전에는 같은 연출이 다시 나오지 않고, 다른 것이 있으면 이틀 연속 나오지 않으며, 다시 나오면 되도록 다른 단계다.
+    // (단계는 보여 줄 것으로 셈한다. 게임에서 신호가 나기 전에 순찰이 끝나면 그 단계는 다음에 나온다)
+    // seed: 게임은 저장 파일의 rackSeed (순찰 위협과 같은 시드), 검사는 회차 시드. kindsOf(그날 배치, 바깥?) = 그 순찰의 이상현상 종류.
+    public static void PlanSetPieces(int seed, List<DayPlan> plan, System.Func<DayPlan, bool, List<string>> kindsOf)
+    {
+        if (plan == null) return;
+        var used = new Dictionary<string, int>();
+        var yesterday = new HashSet<string>();
+        var shown = new List<string>();
+        var rng = new System.Random(unchecked(seed * 389 + 17));
+        for (int day = 1; day <= 7; day++)
+        {
+            var p = plan.Find(x => x.day == day);
+            if (p == null) { yesterday.Clear(); continue; }
+            var today = new HashSet<string>();
+            foreach (bool outside in new[] { false, true })
+            {
+                string pick = "";
+                bool has = p.sequence == null || p.sequence.Count == 0 || p.sequence.Contains(outside ? OutsideToken : PatrolToken);
+                if (has)
+                {
+                    var kinds = kindsOf(p, outside);
+                    string threat = outside ? "" : PatrolThreat(seed, day, kinds, p.chores, p.empty_store);
+                    var cands = SetPieceCandidates(seed, day, outside, kinds, p.chores, threat);
+                    for (int i = cands.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); var t = cands[i]; cands[i] = cands[j]; cands[j] = t; }
+                    int best = int.MaxValue;
+                    foreach (var k in cands)
+                    {
+                        int u;
+                        used.TryGetValue(k, out u);
+                        bool sameLevel = shown.Contains(k + ":" + SetPieceLevel(k, day, shown));
+                        int score = (yesterday.Contains(k) ? 1000 : 0) + (sameLevel ? 100 : 0) + u * 10 + (SetPieceBound(k) ? 0 : 1);
+                        if (score < best) { best = score; pick = k; }
+                    }
+                }
+                if (pick != "")
+                {
+                    int u;
+                    used.TryGetValue(pick, out u);
+                    used[pick] = u + 1;
+                    today.Add(pick);
+                    shown.Add(pick + ":" + SetPieceLevel(pick, day, shown));
+                }
+                if (outside) p.setpiece_outside = pick; else p.setpiece_store = pick;
+            }
+            p.setpiece_planned = true;
+            yesterday = today;
+        }
     }
 
     static bool SetPieceBound(string kind) { return kind == "ice_knock" || kind == "parcel_me"; }

@@ -1,7 +1,9 @@
 # 김 서린 유리에 손가락으로 쓴 글씨 (공포 연출 out_glass_writing, StoreWorld.SetPiece.cs). 12-07
 # 출입문 옆 유리 안쪽에 붙는다: 김(뿌연 막)은 불투명하고, 손가락이 지나간 자리는 닦여서 맑고, 글자 아래로 물방울이 흘러내린다.
 # 밖에서 읽히게 쓴 것이라 그림은 그대로(뒤집지 않고) 그린다. 게임에서는 판을 바깥쪽으로 돌려 붙인다.
-#   D:/sdgen/.venv/Scripts/python.exe Tools/story/glass_writing.py  → Assets/Resources/Anomaly/glass_writing_0.png, _1.png
+# 단계마다(PLAN_STEAM 2-2) 윗줄은 처음부터 있고, 아랫줄은 보는 앞에서 한 글자씩 써진다: glass_writing_{단계-1}_{아랫줄 글자 수}.png
+# 윗줄·김·물방울은 모든 장에서 같다 (아랫줄은 갓 써서 물방울이 아직 없다).
+#   D:/sdgen/.venv/Scripts/python.exe Tools/story/glass_writing.py  → Assets/Resources/Anomaly/glass_writing_0_0.png …
 import os, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -9,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 W, H = 1024, 512
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "Assets", "Resources", "Anomaly")
 FONT = "C:/Windows/Fonts/malgunsl.ttf"   # 가는 글꼴을 굵게 불려 손가락 굵기를 고르게 만든다
-TEXTS = ["들어오지 마", "왜 나갔어"]       # 4·5일차 / 6·7일차
+TEXTS = [("들어오지 마", "아직"), ("왜 나갔어", "들어와")]   # 단계 1 / 단계 2 (윗줄, 보는 앞에서 써지는 아랫줄)
 
 
 def smooth_noise(rng, w, h, scale):
@@ -29,26 +31,33 @@ def fog_mask(rng):
     return np.clip(m * (0.58 + grain), 0, 0.78)
 
 
-def strokes(rng, text):
-    # 글자마다 조금씩 기울고 오르내린다. 오른쪽으로 갈수록 처진다 (손으로 쓴 줄)
-    layer = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(layer)
-    font = ImageFont.truetype(FONT, 150)
-    widths = [d.textlength(ch, font=font) if ch != " " else 55 for ch in text]
+def letters(rng, text, size, cy0):
+    # 글자마다 조금씩 기울고 오르내린다. 오른쪽으로 갈수록 처진다 (손으로 쓴 줄). 글자마다 정한 것을 먼저 다 뽑는다
+    d = ImageDraw.Draw(Image.new("L", (8, 8)))
+    font = ImageFont.truetype(FONT, size)
+    widths = [d.textlength(ch, font=font) if ch != " " else size * 0.37 for ch in text]
     x = (W - sum(widths) * 0.98) / 2
-    bottoms = []
+    out = []
     for ch, w in zip(text, widths):
         if ch == " ":
             x += w
             continue
-        g = Image.new("L", (240, 240), 0)
-        f = ImageFont.truetype(FONT, int(150 * rng.uniform(0.9, 1.08)))
-        ImageDraw.Draw(g).text((120, 120), ch, font=f, fill=255, anchor="mm")
-        g = g.rotate(rng.uniform(-6, 6), resample=Image.BICUBIC)
-        cy = H * 0.46 + rng.uniform(-14, 14) + (x / W) * 26
-        layer.paste(255, (int(x + w / 2 - 120), int(cy - 120)), g)
-        bottoms.append((x + w / 2, cy + 62))
+        out.append((ch, x + w / 2, cy0 + rng.uniform(-14, 14) + (x / W) * 26, int(size * rng.uniform(0.9, 1.08)), rng.uniform(-6, 6)))
         x += w * 0.98
+    return out
+
+
+def strokes(glyphs, size):
+    layer = Image.new("L", (W, H), 0)
+    bottoms = []
+    box = int(size * 1.6)
+    for ch, cx, cy, fs, rot in glyphs:
+        g = Image.new("L", (box, box), 0)
+        f = ImageFont.truetype(FONT, fs)
+        ImageDraw.Draw(g).text((box // 2, box // 2), ch, font=f, fill=255, anchor="mm")
+        g = g.rotate(rot, resample=Image.BICUBIC)
+        layer.paste(255, (int(cx - box // 2), int(cy - box // 2)), g)
+        bottoms.append((cx, cy + size * 0.41))
     # 손가락 끝은 둥글다: 불린 뒤 흐리게 해서 문턱으로 자르면 획 끝·모서리가 둥글어진다
     a = np.asarray(layer.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255.0
     a = np.clip((a - 0.3) * 4.0, 0, 1)
@@ -69,7 +78,9 @@ def drips(rng, bottoms, clear):
             if len(ys) == 0:
                 continue
             y0 = float(ys.max()) - 3
-            length = rng.uniform(25, 150)
+            length = min(rng.uniform(25, 150), H * 0.56 - y0)   # 아랫줄(보는 앞에서 써진다)에 닿기 전에 맺힌다
+            if length < 12:
+                continue
             w = rng.uniform(3.5, 6.5)
             pts = []
             xx = x0
@@ -83,25 +94,30 @@ def drips(rng, bottoms, clear):
     return a
 
 
-def make(i, text):
+def make(i, top, low):
     rng = random.Random(700 + i)
     nrng = np.random.default_rng(700 + i)
     fog = fog_mask(nrng)
-    clear, bottoms = strokes(rng, text)
+    clear, bottoms = strokes(letters(rng, top, 150, H * 0.36), 150)
     run = drips(rng, bottoms, clear)
-    wiped = np.clip(clear + run, 0, 1)
-    # 닦인 자리 가장자리에 밀린 물기: 조금 더 짙다
-    edge = np.asarray(Image.fromarray((wiped * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255.0
-    rimk = np.clip(edge - wiped, 0, 1)
-    alpha = np.clip(fog * (1 - wiped * 0.93) + rimk * 0.16 * (fog > 0.05), 0, 1)
-    shade = 1.0 - rimk * 0.12
-    rgb = np.stack([212 * shade, 218 * shade, 224 * shade], -1)
-    img = np.concatenate([rgb, alpha[..., None] * 255], -1).astype(np.uint8)
-    path = os.path.join(OUT, f"glass_writing_{i}.png")
-    Image.fromarray(img, "RGBA").save(path)
-    print(path)
+    lows = letters(random.Random(900 + i), low, 124, H * 0.74)
+    for k in range(len(lows) + 1):
+        fresh, _ = strokes(lows[:k], 124)
+        wiped = np.clip(clear + run + fresh, 0, 1)
+        # 닦인 자리 가장자리에 밀린 물기: 조금 더 짙다
+        edge = np.asarray(Image.fromarray((wiped * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255.0
+        rimk = np.clip(edge - wiped, 0, 1)
+        # 닦인 자리에 남은 얇은 물막: 조금 어둡게 비친다. 뒤가 환한 곳(냉동고·형광등)에서도 획이 읽히게
+        film = wiped * 0.3
+        alpha = np.clip(fog * (1 - wiped * 0.93) + rimk * 0.16 * (fog > 0.05) + film, 0, 1)
+        shade = (1.0 - rimk * 0.12) * (1 - np.clip(film / np.maximum(alpha, 1e-3), 0, 1) * 0.8)
+        rgb = np.stack([212 * shade, 218 * shade, 224 * shade], -1)
+        img = np.concatenate([rgb, alpha[..., None] * 255], -1).astype(np.uint8)
+        path = os.path.join(OUT, f"glass_writing_{i}_{k}.png")
+        Image.fromarray(img, "RGBA").save(path)
+        print(path)
 
 
 if __name__ == "__main__":
-    for i, t in enumerate(TEXTS):
-        make(i, t)
+    for i, (top, low) in enumerate(TEXTS):
+        make(i, top, low)

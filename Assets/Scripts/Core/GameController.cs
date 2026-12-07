@@ -6,7 +6,7 @@ using UnityEngine;
 // 화면은 IMGUI(OnGUI)로 그린다: UI/GameController.Screens.cs (화면), UI/NightUi.cs (테마·그리기 도구).
 public partial class GameController : MonoBehaviour
 {
-    enum Phase { Title, Briefing, Event, Reaction, Patrol, Settlement, DayEnd, BadEnding, Ending, Errand, Commute, Home }   // Errand: 손님 부탁을 들어주는 중 (GameController.Request.cs), Commute: 출근길 (GameController.Commute.cs), Home: 퇴근길·집 (GameController.Home.cs)
+    enum Phase { Title, Briefing, Event, Reaction, Patrol, Settlement, DayEnd, BadEnding, Ending, Errand, Commute, Home, Wake }   // Errand: 손님 부탁을 들어주는 중 (GameController.Request.cs), Commute: 출근길 (GameController.Commute.cs), Home: 퇴근길·집 (GameController.Home.cs), Wake: 붙잡혀 계산대에서 정신을 차리는 중 (GameController.Threat.cs)
 
     const int RiskLimit = 10;
 
@@ -135,6 +135,7 @@ public partial class GameController : MonoBehaviour
         var problems = new List<string>();
         state.plan = RunPlanner.Build(repo.PlannerSource(), Random.Range(int.MinValue, int.MaxValue), problems);
         foreach (var p in problems) Debug.LogWarning("회차 배치: " + p);
+        RunRules.PlanSetPieces(state.rackSeed, state.plan, PatrolKinds);   // 7일치 공포 연출 (PLAN_STEAM 2-1, GameController.SetPiece.cs)
     }
 
     void StartDay()
@@ -553,6 +554,7 @@ public partial class GameController : MonoBehaviour
             phase = Phase.BadEnding;
             return;
         }
+        if (HoldForWake()) return;   // 붙잡혀 끝난 순찰: 계산대에서 정신을 차린 뒤에 다음으로 (GameController.Threat.cs)
         AdvanceSlot();
     }
 
@@ -660,6 +662,8 @@ public partial class GameController : MonoBehaviour
         {
             int done = state.day;
             state.day++;
+            state.scaresYesterday = state.scaresToday ?? new List<string>();   // 어제 놀란 것은 오늘 먼저 안 나온다 (GameController.Scares.cs)
+            state.scaresToday = new List<string>();
             SaveFile.Save(state);
             phase = Phase.DayEnd;
             TryStartHome(done);   // 퇴근길·집 (GameController.Home.cs)
@@ -685,7 +689,7 @@ public partial class GameController : MonoBehaviour
     {
         bool overlay = notesOpen || phoneOpen || eatOpen;
         bool walking = world != null && world.FreeWalking && (phase == Phase.Patrol || phase == Phase.Errand || phase == Phase.Commute);
-        bool look = walking && !overlay && Application.isFocused && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt);
+        bool look = (walking || Caught) && !overlay && Application.isFocused && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt);   // 붙잡힌 동안도 커서는 숨긴다 (고개는 돌아가지 않는다)
         if (world != null) world.MouseLook = look;
         var want = look ? CursorLockMode.Locked : CursorLockMode.None;
         if (Cursor.lockState != want) Cursor.lockState = want;
@@ -704,15 +708,17 @@ public partial class GameController : MonoBehaviour
         UpdateCursor();
         UpdateMessenger();   // 점장 메신저 (모든 단계)
         // 위험도에 따라 창밖에 선 사람·냉장고 소리 (StoreWorld.Watchers.cs). 계산대 일을 하는 동안만.
-        if (world != null) world.SetRiskAmbience(state.risk, phase == Phase.Briefing || phase == Phase.Event || phase == Phase.Reaction || phase == Phase.Errand);
+        if (world != null) world.SetRiskAmbience(state.risk, phase == Phase.Briefing || phase == Phase.Event || phase == Phase.Reaction || phase == Phase.Errand || phase == Phase.Wake);
+        if (phase == Phase.Wake) { UpdateWake(); return; }
         if (phase == Phase.Commute) { UpdateCommute(); return; }
         if (phase == Phase.Errand) { UpdateQueue(); UpdateErrand(); return; }
         if (phase == Phase.Patrol && world != null)
         {
-            world.SetPatrolInput(!notesOpen && !ChoreBusy && !eatOpen);
-            if (!notesOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.E)) ReportAnomaly();
-            if (!notesOpen && !phoneOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.R)) { Ui.Click(); EndPatrol(); return; }   // 커서 없이 돌아가기
-            UpdateChores();
+            bool caught = Caught;   // 붙잡혀 얼굴을 보는 중: 고개도 걸음도 내 것이 아니다 (GameController.Threat.cs)
+            world.SetPatrolInput(!notesOpen && !ChoreBusy && !eatOpen && !caught);
+            if (!caught && !notesOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.E)) ReportAnomaly();
+            if (!caught && !notesOpen && !phoneOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.R)) { Ui.Click(); EndPatrol(); return; }   // 커서 없이 돌아가기
+            if (!caught) UpdateChores();
             UpdateThreats();   // 시간이 다 되면 여기서 순찰이 끝난다
             UpdateScares();    // 가끔 놀라는 일 (GameController.Scares.cs)
             UpdateSetPiece();  // 공포 연출 (GameController.SetPiece.cs)
