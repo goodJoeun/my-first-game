@@ -1,0 +1,124 @@
+{
+  "id": "D6_N75_yoon_fake_police",
+  "type": "disguise",
+  "truth": "mimic",
+  "label": "윤 간호사",
+  "npc": "yoon",
+  "condition": {
+    "day": 6
+  },
+  "appearance": {
+    "face": "f_05",
+    "outfit": "nurse_jacket",
+    "prop": "hospital_pass",
+    "steps": "plain",
+    "sex": "f",
+    "age": 29,
+    "marks": [
+      "mole_right_cheek"
+    ],
+    "fx": [
+      "reversed_footprints"
+    ]
+  },
+  "look": [
+    "하늘색 병원 근무복 점퍼. 목에 병원 출입증이 걸려 있다.",
+    "머리가 젖어 있다. 비는 오지 않았다."
+  ],
+  "items": [
+    {
+      "id": "soymilk",
+      "name": "따뜻한 두유",
+      "qty": 1
+    },
+    {
+      "id": "bandage",
+      "name": "밴드",
+      "qty": 1
+    }
+  ],
+  "payment": "card",
+  "dialogue": {
+    "enter": "경찰 왔었죠? 저 찾는다고.",
+    "pay": "(카드를 댄다) …저 여기 있잖아요. 응급실은 그만뒀어요. 이제 밤에 일 안 해요.",
+    "ask_id": "출입증이요? 여기. …사진이랑 똑같죠?",
+    "stare_3s": "왜요. 전단이랑 달라요?",
+    "idle_10s": "문 앞에 붙은 거, 떼 주면 안 돼요?",
+    "on_sell": "고마워요. 이제 매일 올게요. 매일.",
+    "on_refuse": "(웃으며 나간다. 유리문 옆 전단 앞에서 한참 서 있다가, 사라진다.)",
+    "on_alarm": "(벨 소리와 함께 사라진다. 계산대 위에 젖은 손자국만 남았다.)",
+    "ask_last": "지난번이요? …그 경찰도 그걸 물어봤어요. 뭐라고 했어요?",
+    "ask": [
+      {
+        "q": "time",
+        "a": "이제 밤에 일 안 한다니까요. 그냥 왔어요. 여기가 따뜻해서."
+      },
+      {
+        "q": "where",
+        "a": "집이요. 아니, 병원… 아니에요. 응급실은 그만뒀어요."
+      }
+    ]
+  },
+  "clues": [
+    {
+      "kind": "appearance",
+      "target": "floor_shadow",
+      "rule": "R01",
+      "visibility": 3,
+      "text": "발밑: 형광등 아래 그림자가 또렷하다."
+    },
+    {
+      "kind": "dialogue",
+      "target": "dialogue",
+      "rule": "R05",
+      "visibility": 2,
+      "text": ""
+    },
+    {
+      "kind": "appearance",
+      "target": "footprints",
+      "rule": "R05",
+      "visibility": 2,
+      "text": "바닥: 걸어 들어왔는데 발자국은 나가는 사람처럼 거꾸로 찍혀 있다."
+    }
+  ],
+  "kindness": {
+    "label": "핫팩 하나 건네기",
+    "text": "(받아 든다. 손이 젖어 있다) …이거, 전에도 줬잖아요. 그때 그 메모, 경찰이 봤대요."
+  },
+  "choices": [
+    "sell",
+    "refuse",
+    "alarm"
+  ],
+  "outcomes": {
+    "sell": {
+      "risk": 3,
+      "flags": [
+        "D{day}_monster_served",
+        "D{day}_fake_served"
+      ]
+    },
+    "refuse": {
+      "correct": true,
+      "flags": [
+        "D{day}_fake_refused",
+        "D{day}_yoon_fake_refused"
+      ]
+    },
+    "alarm": {
+      "risk": 1,
+      "flags": [
+        "D{day}_fake_alarmed"
+      ]
+    }
+  },
+  "replay": {
+    "focus": "dialogue",
+    "text": "윤 간호사는 이미 실종된 뒤였습니다. 병원 출입증을 목에 건 채 응급실을 그만뒀다고 말한 그것은 그녀가 아니었습니다. 들어온 발자국도 나가는 사람처럼 거꾸로 찍혀 있었습니다."
+  },
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  }
+}

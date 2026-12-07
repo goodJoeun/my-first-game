@@ -161,6 +161,7 @@ public partial class GameController : MonoBehaviour
         slotIndex = -1;
         customerIndex = 0;
         DeliveryStartDay();    // 물류 입고 (GameController.Delivery.cs). 줄보다 먼저 정한다
+        PoliceStartDay();      // 5일차 경찰 (GameController.Police.cs). 물류 입고 다음, 줄보다 먼저
         PlanQueue();   // 대기 줄 (GameController.Queue.cs)
         MessengerStartDay();   // 점장 메신저 (GameController.Messenger.cs)
         ChoresStartDay();      // 잡무 (GameController.Chores.cs)
@@ -179,6 +180,7 @@ public partial class GameController : MonoBehaviour
             world.QuickShopping = RunRules.QuickShopping(state.day);   // 1~4일차: 손님 사이 기다림을 줄인다 (PLAN_POLISH 3-4)
             world.SetClock(currentTime);
             world.SetMood(briefing != null && briefing.direction != null ? briefing.direction.bgm : null);   // 그 밤의 배경 소리 (StoreWorld.Music.cs)
+            PoliceDayWorld();   // 6·7일차: 출입문 옆 실종 전단 (GameController.Police.cs)
         }
         PrepareAftermath();
         phase = Phase.Briefing;
@@ -214,6 +216,8 @@ public partial class GameController : MonoBehaviour
             }
             // 물류 입고: 02시 넘어 첫 슬롯 바로 앞에 기사가 온다 (GameController.Delivery.cs)
             if (DeliveryNow(slot)) return;
+            // 5일차: 실종된 윤 간호사에 대해 물으러 경찰이 온다 (GameController.Police.cs)
+            if (PoliceNow(slot)) return;
             // 회차 배치에 하루 순서가 있으면 그 순서로 채운다 (시간대는 슬롯 시간 그대로).
             string seq = SequenceAt(slotIndex);
             bool outdoor = seq == RunRules.OutsideToken || (seq == null && slot.pool == "outside");
@@ -333,6 +337,7 @@ public partial class GameController : MonoBehaviour
     {
         var o = current.outcomes != null ? current.outcomes.Get(choice) : null;
         if (o == null) return;
+        if (PoliceBusy) return;                                         // 경찰이 아직 묻는 중 (GameController.Police.cs)
         if (choice == "sell" && cigWant >= 0 && !cigFetched) return;   // 담배를 건네야 계산할 수 있다
         if (NeedScan(choice)) return;                                   // 물건을 다 찍어야 계산할 수 있다
         if (NeedCount(choice)) return;                                  // 입고 상자를 다 세야 서명할 수 있다
@@ -359,6 +364,8 @@ public partial class GameController : MonoBehaviour
             case "answer": reaction = d != null ? d.on_answer : null; break;
             case "ignore": reaction = d != null ? d.on_ignore : null; break;
         }
+        if (RunRules.IsPolice(current)) reaction = PoliceReaction();   // 나가며 실종 전단을 붙인다
+        bool followed = YoonLeavesLast(current);   // 진짜 윤 간호사의 마지막 방문: 나가면 누가 따라간다 (GameController.Police.cs)
         if (string.IsNullOrEmpty(reaction)) reaction = "…";
         if (choice == "sell")
         {
@@ -370,9 +377,11 @@ public partial class GameController : MonoBehaviour
         {
             world.posClockOffset = 0;   // 포스기 시계가 제자리로
             world.BagWanted = choice == "sell" && askedBag && wantsBag;   // 봉투를 산 손님은 담아서 들고 간다
+            if (followed) world.FollowLeaving();   // Resolve 가 손님 자리를 비우기 전에
             world.Resolve(current, choice);
             if (current.id == ReturnEventId) world.ResolveDoorFigure(choice == "answer");
         }
+        if (followed) reaction += YoonFollowedLine;
         phase = Phase.Reaction;
     }
 
@@ -388,7 +397,7 @@ public partial class GameController : MonoBehaviour
     // 위장 단골·하은은 거절이 정답이라 돌아오지 않는다.
     void AddFollowup(EventData e, string choice)
     {
-        if (!RunRules.IsMonster(e) || e.type == "finale" || RunRules.IsDelivery(e) || !repo.HasDay(state.day + 1)) return;
+        if (!RunRules.IsMonster(e) || e.type == "finale" || RunRules.IsVisitor(e) || !repo.HasDay(state.day + 1)) return;
         string kind = choice == "sell" ? "lurk" : (choice == "refuse" && !RunRules.PosesAsKnown(e) ? "return" : null);
         if (kind == null) return;
         string f = kind + ":" + e.id + "@" + (state.day + 1);
@@ -735,8 +744,10 @@ public partial class GameController : MonoBehaviour
             if (cigRequest != null) log.Add(cigRequest);
             SayRequest();
             QueueOnArrive();
+            if (Policing) PoliceArrive();   // 경찰의 말과 물음 (GameController.Police.cs)
         }
         UpdateQueue();
+        UpdatePolice();
 
         if (current.dialogue == null) return;
         float t = Time.time - eventStart;
@@ -778,6 +789,7 @@ public partial class GameController : MonoBehaviour
     static string Label(EventData e, string choice)
     {
         if (RunRules.IsDelivery(e) && DeliveryLabel(choice) != null) return DeliveryLabel(choice);   // 물류 입고
+        if (RunRules.IsPolice(e) && PoliceLabel(choice) != null) return PoliceLabel(choice);         // 5일차 경찰
         if (e != null && choice == "answer" && !string.IsNullOrEmpty(e.answer_label)) return e.answer_label;
         if (e != null && choice == "ignore" && !string.IsNullOrEmpty(e.ignore_label)) return e.ignore_label;
         return Label(choice);

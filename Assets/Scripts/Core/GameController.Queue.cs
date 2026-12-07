@@ -38,7 +38,7 @@ public partial class GameController
         if (state.day < QueueFromDay || day.slots == null) return;
         var cand = new List<int>();
         for (int i = 0; i + 1 < day.slots.Length; i++)
-            if (QueueCandidate(i) != null && QueueCandidate(i + 1) != null && !(deliveryToday != null && i + 1 == deliveryAt)) cand.Add(i);   // 입고가 끼어드는 자리는 빼고
+            if (QueueCandidate(i) != null && QueueCandidate(i + 1) != null && !(deliveryToday != null && i + 1 == deliveryAt) && !(policeToday != null && i + 1 == policeAt)) cand.Add(i);   // 입고·경찰이 끼어드는 자리는 빼고
         var rng = new System.Random(state.rackSeed * 131 + state.day * 7919);
         int want = 1 + rng.Next(2);
         while (want-- > 0 && cand.Count > 0)
@@ -86,7 +86,7 @@ public partial class GameController
         {
             queueSpawnAt = 0f;
             var next = QueueCandidate(slotIndex + 1);
-            bool returnFirst = (returnsToday.Count > 0 && slotIndex + 1 >= returnAt) || DeliveryBefore(slotIndex + 1);   // 문밖의 것·물류 기사가 먼저 끼어든다
+            bool returnFirst = (returnsToday.Count > 0 && slotIndex + 1 >= returnAt) || DeliveryBefore(slotIndex + 1) || PoliceBefore(slotIndex + 1);   // 문밖의 것·물류 기사·경찰이 먼저 끼어든다
             if (next != null && !returnFirst && !usedIds.Contains(next.id))
             {
                 world.QueueNext(next);

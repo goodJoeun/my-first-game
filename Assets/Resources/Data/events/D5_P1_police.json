@@ -1,0 +1,38 @@
+{
+  "id": "D5_P1_police",
+  "type": "police",
+  "truth": "human",
+  "label": "경찰",
+  "condition": {
+    "day": 5,
+    "day_max": 5
+  },
+  "appearance": {
+    "face": "police",
+    "outfit": "police_uniform",
+    "steps": "shoes",
+    "sex": "m",
+    "age": 41,
+    "fx": []
+  },
+  "look": [
+    "남색 근무복의 경찰관. 어깨에 무전기를 달았다.",
+    "눈 밑이 검다. 며칠째 못 잔 얼굴이다."
+  ],
+  "no_id": true,
+  "dialogue": {
+    "enter": "(둘러보지 않고 곧장 계산대로 온다.)"
+  },
+  "choices": [
+    "see_off"
+  ],
+  "outcomes": {
+    "see_off": {
+      "correct": true
+    }
+  },
+  "direction": {
+    "bgm": "normal",
+    "idle_10s_fx": ""
+  }
+}

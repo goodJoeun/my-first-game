@@ -4,7 +4,7 @@ using UnityEngine;
 
 // Unity -batchmode -executeMethod DataCheck.Run  : JSON 데이터가 스키마대로 읽히는지 확인한다.
 // 이어서 7일 회차 배치를 여러 번 만들어 합의한 규칙(Docs/RULES.md)을 지키는지,
-// 어떤 배치에서도 9개 엔딩에 모두 닿을 수 있는지 시뮬레이션한다.
+// 어떤 배치에서도 8개 엔딩에 모두 닿을 수 있는지 시뮬레이션한다 (12-07 로맨스를 뺐다).
 public static class DataCheck
 {
     const int Seeds = 2000;
@@ -66,7 +66,7 @@ public static class DataCheck
             if (e.manager_texts != null) foreach (var v in e.manager_texts) if (!string.IsNullOrEmpty(v.flag)) settleFlags.Add(v.flag);
         var seenDays = new HashSet<int>();
         var ids = new HashSet<string>();
-        var valid = new[] { "start", "patrol", "outside", "patrol_end", "outside_end", "queue", "delivery" };
+        var valid = new[] { "start", "patrol", "outside", "patrol_end", "outside_end", "queue", "delivery", "police" };
         foreach (var d in m.days)
         {
             if (d == null) continue;
@@ -84,6 +84,7 @@ public static class DataCheck
                 bool okAt = System.Array.IndexOf(valid, msg.at) >= 0
                             || (msg.at != null && msg.at.StartsWith("after:") && int.TryParse(msg.at.Substring(6), out n) && n >= 1 && n <= 7);
                 if (!okAt) bad += Fail(at + ": 모르는 때 '" + msg.at + "'");
+                if (msg.at == "police" && d.day != RunRules.PoliceDay) bad += Fail(at + ": 경찰은 " + RunRules.PoliceDay + "일차에만 온다");
                 if (d.day == 1 && msg.at != null && (msg.at.StartsWith("patrol") || msg.at.StartsWith("outside") || msg.at == "queue"))
                     bad += Fail(at + ": 1일차에는 순찰·대기 줄이 없음");
                 if (msg.at == "delivery" && d.day < RunRules.DeliveryFromDay) bad += Fail(at + ": 물류 입고는 " + RunRules.DeliveryFromDay + "일차부터");
@@ -327,6 +328,7 @@ public static class DataCheck
         bad += CheckStayData(repo);
         bad += CheckCommuteData(repo);
         bad += CheckSeniorData(repo);
+        bad += CheckPoliceData(repo);
         bad += CheckHomeData(repo);
         bad += CheckGrumbles(repo);
 
@@ -438,6 +440,7 @@ public static class DataCheck
             finaleBad += AddFinale(repo, sched, choreSeen, seed, finaleBad);   // 7일차 마지막 손님(점장)도 엔딩 전략이 둔다
             choreBad += CheckPlanChores(repo, plan, choreSeen, seed, choreBad);
             choreBad += CheckPlanDelivery(repo, plan, choreSeen, seed, choreBad);
+            choreBad += CheckPlanYoon(repo, plan, choreSeen, seed, choreBad);   // 실종 전후의 윤 간호사 (GameController.Police.cs)
             choreBad += CheckPlanThreats(repo, plan, choreSeen, seed, choreBad);
 
             foreach (var target in RunRules.EndingOrder)
@@ -732,6 +735,82 @@ public static class DataCheck
     // 전 타임 알바 하은 (PLAN_NEXT 5단계). 1~3일차 교대 때 직접 인수인계를 하고(handover.json senior), 4일차부터 안 나온다.
     // 6일차 고정 슬롯에 하은의 얼굴을 한 것(type senior, 언제나 괴물)이 온다. 판별은 위장 단골과 같다(R05).
     // 하은은 처음부터 끝까지 반말이다: 존댓말이 섞이면 말투 수칙(R06)의 단서가 되어 버린다.
+    // 윤 간호사 실종과 5일차 경찰 (12-07, GameController.Police.cs): 경찰은 이야기뿐이라 손님 집계에 들지 않는다.
+    static int CheckPoliceData(DataRepository repo)
+    {
+        int bad = 0;
+        var e = repo.Get(RunRules.PoliceEvent);
+        if (e == null) return Fail("경찰: 이벤트 " + RunRules.PoliceEvent + " 이 없음");
+        string at = "경찰 " + e.id;
+        if (!RunRules.IsPolice(e) || e.truth != "human") bad += Fail(at + ": type police · truth human 이어야 함 (진짜 경찰, 3D 로 들어온다)");
+        if (!string.IsNullOrEmpty(e.npc)) bad += Fail(at + ": npc 를 두지 않는다 (단골 집계·회차 배치에 들어가면 안 됨)");
+        if (!e.no_id) bad += Fail(at + ": 신분증을 보이지 않는다 (no_id)");
+        if (e.condition == null || e.condition.day != RunRules.PoliceDay || e.condition.day_max != RunRules.PoliceDay) bad += Fail(at + ": " + RunRules.PoliceDay + "일차에만 나와야 함");
+        if (e.choices == null || e.choices.Length != 1 || e.choices[0] != "see_off") bad += Fail(at + ": 판단은 see_off 하나 (문답은 GameController.Police.cs)");
+        var o = e.outcomes != null ? e.outcomes.Get("see_off") : null;
+        if (o == null || !o.correct || o.pay != 0 || o.risk != 0 || (o.flags != null && o.flags.Length > 0)) bad += Fail(at + ": see_off 는 정답·급여 0·위험도 0·플래그 없음 (이야기뿐)");
+        if (e.items != null && e.items.Length > 0) bad += Fail(at + ": 사는 물건이 없어야 함");
+        if (e.appearance == null || e.appearance.face != "police") bad += Fail(at + ": 얼굴이 경찰 모델(police)이 아님");
+        if (Resources.Load<TextAsset>("Characters/police") == null) Debug.LogWarning("DATACHECK 경찰 모델(Characters/police)이 아직 없음: 기본 도형으로 들어온다");
+        int lastDay = RunRules.YoonLastDay, policeDay = RunRules.PoliceDay;
+        if (lastDay >= policeDay) bad += Fail("경찰: 윤 간호사의 마지막 날(" + lastDay + ")이 경찰이 오는 날보다 늦음");
+        // 진짜는 1~YoonLastDay 일차 중 서로 다른 날 YoonMin 번 이상 온다 → 마지막 날은 YoonMin 일차부터 (전단 그림 3·4)
+        for (int d = RunRules.YoonMin; d <= lastDay; d++)
+            if (Resources.Load<Texture2D>("Posters/missing_yoon_" + d) == null) bad += Fail("경찰: 실종 전단 Posters/missing_yoon_" + d + " 이 없음");
+        DayData d5;
+        if (!repo.Days.TryGetValue(RunRules.PoliceDay, out d5) || d5.slots == null) bad += Fail("경찰: " + RunRules.PoliceDay + "일차가 없음");
+        else
+        {
+            bool slot = false;
+            foreach (var sl in d5.slots) if (string.CompareOrdinal(sl.time ?? "", RunRules.PoliceAfter) >= 0) slot = true;
+            if (!slot) bad += Fail("경찰: " + RunRules.PoliceDay + "일차에 " + RunRules.PoliceAfter + " 이후 슬롯이 없음");
+        }
+        // 진짜 윤 간호사 변형은 실종 전에만, 실종 뒤에 '윤 간호사'로 오는 것은 위장뿐
+        int fakesAfter = 0;
+        foreach (var y in repo.Events.Values)
+        {
+            if (y == null || y.npc != "yoon") continue;
+            int from = y.condition != null && y.condition.day > 0 ? y.condition.day : 1;
+            if (y.truth == "human" && from > RunRules.YoonLastDay) bad += Fail(y.id + ": 진짜 윤 간호사가 실종 뒤(" + from + "일차)에 나옴");
+            if (RunRules.IsDisguise(y) && (y.condition == null || y.condition.day_max == 0 || y.condition.day_max >= RunRules.PoliceDay)) fakesAfter++;
+        }
+        if (fakesAfter == 0) bad += Fail("경찰: 실종 뒤에 올 위장 윤 간호사 변형이 없음");
+        Debug.Log("DATACHECK police event=" + e.id + " day=" + RunRules.PoliceDay + " after=" + RunRules.PoliceAfter + " yoon_last_day<=" + RunRules.YoonLastDay + " fake_variants_after=" + fakesAfter);
+        return bad;
+    }
+
+    // 회차마다: 진짜 윤 간호사는 1~YoonLastDay 일차에만, 마지막 날은 어디인지, 실종 뒤에 가짜가 오는지 센다
+    static int CheckPlanYoon(DataRepository repo, List<DayPlan> plan, Dictionary<string, int> seen, int seed, int already)
+    {
+        int bad = 0, last = 0;
+        var fakeDays = new List<int>();
+        foreach (var p in plan)
+        {
+            if (p == null || p.customers == null) continue;
+            foreach (var id in p.customers)
+            {
+                var e = repo.Get(id);
+                if (e == null || e.npc != "yoon") continue;
+                if (e.truth == "human")
+                {
+                    if (p.day > RunRules.YoonLastDay && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 실종된 윤 간호사(진짜)가 나옴 " + id);
+                    last = Mathf.Max(last, p.day);
+                }
+                else fakeDays.Add(p.day);
+            }
+        }
+        Inc(seen, "yoon:last" + last);
+        bool after = false;
+        foreach (var d in fakeDays)
+            if (d > last)
+            {
+                after = true;
+                Inc(seen, "yoon:fake_d" + d);
+            }
+        if (after) Inc(seen, "yoon:fake_after_missing");
+        return bad;
+    }
+
     static int CheckSeniorData(DataRepository repo)
     {
         int bad = 0;
@@ -1084,7 +1163,6 @@ public static class DataCheck
                         break;
                     case "sell_all": if (customer) choice = "sell"; break;
                 }
-                if (target == "romance" && e.kindness != null && !string.IsNullOrEmpty(e.kindness.label)) RunTracker.Kindness(s, e);
 
                 var o = e.outcomes != null ? e.outcomes.Get(choice) : null;
                 if (o == null) continue;

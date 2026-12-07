@@ -467,6 +467,18 @@
     0.385
    ],
    "glasses": false
+  },
+  {
+   "id": "police",
+   "right_eye": [
+    0.405,
+    0.3883
+   ],
+   "left_eye": [
+    0.595,
+    0.3883
+   ],
+   "glasses": false
   }
  ]
 }

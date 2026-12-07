@@ -7,6 +7,7 @@
   `Resources/Characters/{이벤트ID|NPC ID}.prefab` 이 있으면 그것이 먼저다.
 - 점·흉터·안경은 텍스처에 없다. 게임이 이벤트의 단서를 붙인다 (StoreWorld.Faces.cs). 안경이 그려진 얼굴(f_20, f_34)은 안경테를 덧씌우지 않는다.
 - `clerk` 는 근무자(플레이어)다. 편의점 조끼·명찰을 단 알바생이며 CCTV 에만 비친다.
+- `police` 는 5일차 경찰(2026-12-07)이다. 점장·하은처럼 `build_npc.py D:/sdgen/trial3 police` 로 만들고 `heads.py`·`maps.py` 는 `Tools/portraits` 것을 썼다 (sdgen 사본은 어깨 올림 c17dbec 전). reshape.py 는 쓰지 않았다. 견장의 은색 핀이 어깨에 회색 얼룩으로 남았다.
 - 다시 만들기 (D:\sdgen, 사본은 `Tools/portraits`): `gen_npc.py` → `cache_recon.py` (TripoSR 결과를 한 번만 만든다) → `body_eyes.py` (몸 사진의 턱 자리) → `build_npc.py <game>`. GPU 8GB 에서는 한 번에 하나만 돌린다.
 - 다듬기 순서: `build_npc.py` → `heads.py <원본> <출력>` → `reshape.py <출력> ...` → `maps.py <출력>`. reshape.py 는 다 만든 모델을 다른 손님들의 가운데값에 맞춘다:
   `jaw f_23 f_02 f_09 f_34 f_45 f_26` (턱끝에서 목까지 벽처럼 내려온 옆모습), `jaw f_43 f_05 f_07 f_27 f_33 f_39 haeun` (상자 같은 목), `torso f_43 f_05 f_07 f_27 f_33 f_39 haeun` (자루처럼 부푼 카디건·풍선 소매),

@@ -11,9 +11,9 @@ public static class RunRules
     public const int MinSuspiciousCalls = 2;
     public const int MinPark = 2;
     public const int MinChoi = 2;
-    // 윤 간호사(진짜)는 정확히 4번. 5번 이상이면 모든 손님에게 정답을 고르기만 해도
-    // 호감도가 5 가 되어 점장 엔딩에 닿을 수 없기 때문이다.
-    public const int YoonAppearances = 4;
+    // 윤 간호사(진짜)는 1~YoonLastDay 일차에만 3~4번 온다. 그 뒤로는 실종됐다 (5일차에 경찰이 찾아와 묻는다, GameController.Police.cs).
+    // 실종 뒤에 오는 '윤 간호사'는 위장 단골뿐이다.
+    public const int YoonMin = 3, YoonMax = 4, YoonLastDay = 4;
 
     // 계산대 앞에 서 있는데 CCTV 화면에는 없는 괴물 (appearance.fx 에 no_cctv). CCTV 수칙(R07)이 나오는 5일차부터.
     public const int MinCctvHidden = 1;
@@ -26,12 +26,6 @@ public static class RunRules
     public const int TakeoverServed = 3;
     public const int FiredMisjudged = 3;
     public const int ReceiverCalls = 2;
-    public const int RomanceAffection = 5;
-
-    // 윤 간호사 호감도
-    public const int AffectionCorrect = 1;
-    public const int AffectionKindness = 1;
-    public const int AffectionWrong = -2;
 
     public static readonly string[] Regulars = { "park", "yoon", "choi" };
 
@@ -213,6 +207,14 @@ public static class RunRules
     public static bool IsCustomer(EventData e) { return e != null && (e.truth == "human" || e.truth == "mimic"); }
     public static bool IsMonster(EventData e) { return e != null && e.truth == "mimic"; }
     public static bool IsDelivery(EventData e) { return e != null && e.type == "delivery"; }
+    // 5일차 경찰 (Data/events type "police", GameController.Police.cs): 실종된 윤 간호사에 대해 묻는다. 이야기뿐이다:
+    // 손님 수·엔딩 집계에 넣지 않고 급여·위험도도 없다. PoliceAfter 이후 첫 슬롯(물류 입고 자리가 아닌 것) 바로 앞에 들어온다.
+    public static bool IsPolice(EventData e) { return e != null && e.type == "police"; }
+    // 손님이 아니라 찾아온 사람 (물류 기사·경찰): 단골 집계·줄 세우기·다음 날 다시 오기에서 뺀다
+    public static bool IsVisitor(EventData e) { return IsDelivery(e) || IsPolice(e); }
+    public const int PoliceDay = 5;
+    public const string PoliceEvent = "D5_P1_police";
+    public const string PoliceAfter = "01:20";
 
     // 손님 사이 기다림 (PLAN_POLISH 3-4). 손님이 장 보는 동안 볼 것(CCTV 수칙 R07 5일차, 시계 수칙 R08 6일차)이 생기기 전에는
     // 손님이 바깥에서 조금 서둘러 오고, 여러 개를 살수록 먼 냉장고·옆 통로 대신 계산대 가까운 행사 매대에서 집는다.
@@ -250,7 +252,6 @@ public static class RunRules
         if (s.monster_served_count >= TakeoverServed) return "takeover";
         if (s.misjudged_human_count >= FiredMisjudged) return "fired";
         if (s.suspicious_calls_answered >= ReceiverCalls) return "receiver";
-        if (s.yoon_affection >= RomanceAffection) return "romance";
         if (s.all_correct) return "manager";
         if (s.regulars_all_correct) return "regulars";
         if (s.monsters_expelled_all) return "happy";
@@ -258,7 +259,7 @@ public static class RunRules
     }
 
     public static readonly string[] EndingOrder =
-        { "suspension", "takeover", "fired", "receiver", "romance", "manager", "regulars", "happy", "ordinary" };
+        { "suspension", "takeover", "fired", "receiver", "manager", "regulars", "happy", "ordinary" };
 }
 
 // 손님/전화 하나에 대한 최종 선택을 회차 누적 값에 반영한다.
@@ -274,7 +275,7 @@ public static class RunTracker
             if (e.suspicious && choice == "answer") s.suspicious_calls_answered++;
             return;
         }
-        if (!RunRules.IsCustomer(e) || RunRules.IsDelivery(e)) return;   // 물류 기사는 손님이 아니다 (급여·위험도만)
+        if (!RunRules.IsCustomer(e) || RunRules.IsVisitor(e)) return;   // 물류 기사·경찰은 손님이 아니다 (급여·위험도만)
 
         s.customers_met++;
         if (!o.correct) s.customers_wrong++;
@@ -297,13 +298,6 @@ public static class RunTracker
             if (!o.correct) s.regulars_wrong++;
         }
 
-        // 호감도는 진짜 윤 간호사에게만. 위장한 것에 대한 반응은 바꾸지 않는다.
-        if (e.npc == "yoon" && e.truth == "human")
-        {
-            if (o.correct) s.yoon_affection += RunRules.AffectionCorrect;
-            else if (choice == "refuse" || choice == "alarm") s.yoon_affection += RunRules.AffectionWrong;
-        }
-
         if (RunRules.IsRealRegular(e))
         {
             var m = s.MemoryOf(e.npc);
@@ -314,9 +308,24 @@ public static class RunTracker
         }
     }
 
+    // 친절 행동 (윤 간호사에게 핫팩·캔커피 건네기). 엔딩과는 상관없고, 5일차 경찰이 그 얘기를 꺼낸다 (GameController.Police.cs).
+    // 위장한 것에게 건넨 것은 남기지 않는다.
     public static void Kindness(GameState s, EventData e)
     {
-        if (e != null && e.npc == "yoon" && e.truth == "human") s.yoon_affection += RunRules.AffectionKindness;
+        if (e == null || e.npc != "yoon" || e.truth != "human" || e.kindness == null) return;
+        s.yoon_gift = GiftName(e.kindness.label);
+        s.yoon_gift_day = s.day;
+    }
+
+    // "핫팩 하나 건네기" → "핫팩", "온장고 캔커피 건네기" → "따뜻한 캔커피", "따뜻한 두유 하나 더 얹어 주기" → "따뜻한 두유"
+    public static string GiftName(string label)
+    {
+        if (string.IsNullOrEmpty(label)) return "";
+        if (label.Contains("캔커피")) return "따뜻한 캔커피";
+        if (label.Contains("핫팩")) return "핫팩";
+        if (label.Contains("두유")) return "따뜻한 두유";
+        foreach (var cut in new[] { " 건네기", " 얹어 주기", " 하나 더", " 하나", " 한 개" }) label = label.Replace(cut, "");
+        return label.Trim();
     }
 
     public static string ItemText(Item[] items)

@@ -195,13 +195,14 @@ public partial class GameController
                 if (k >= KeyCode.Alpha1 && k <= KeyCode.Alpha9) i = k - KeyCode.Alpha1;
                 else if (k >= KeyCode.Keypad1 && k <= KeyCode.Keypad9) i = k - KeyCode.Keypad1;
                 if (k == KeyCode.Q && arrived && world != null) { Ui.Click(); e.Use(); ToggleCounterView(); break; }
-                if (i >= 0 && arrived && current.choices != null && i < current.choices.Length && !NeedCigarette(current.choices[i]) && !NeedScan(current.choices[i]))
+                if (i >= 0 && PoliceAsking) { Ui.Click(); e.Use(); PoliceAnswer(i); break; }   // 경찰의 물음에 대답 (GameController.Police.cs)
+                if (i >= 0 && arrived && current.choices != null && i < current.choices.Length && !NeedCigarette(current.choices[i]) && !NeedScan(current.choices[i]) && !PoliceBusy)
                 {
                     Ui.Click();
                     e.Use();
                     Choose(current.choices[i]);
                 }
-                else if (enter) { typedAt = -999f; e.Use(); }
+                else if (enter) { PoliceHurry(); typedAt = -999f; e.Use(); }   // 다 찍힌 줄이면 경찰의 다음 말로
                 break;
         }
     }
@@ -510,7 +511,8 @@ public partial class GameController
         else if (customer && arrived)
         {
             GUI.color = new Color(1f, 1f, 1f, baseColor.a * show);
-            if (Delivering) DrawInvoice(W);   // 물류 입고 송장 (UI/GameController.InvoiceScreen.cs)
+            if (Policing) DrawPolicePhoto();   // 경찰이 계산대에 내려놓은 사진 (GameController.Police.cs)
+            else if (Delivering) DrawInvoice(W);   // 물류 입고 송장 (UI/GameController.InvoiceScreen.cs)
             else DrawRegister(W);   // 포스기 (UI/GameController.RegisterScreen.cs)
             GUI.color = baseColor;
         }
@@ -523,7 +525,8 @@ public partial class GameController
             hx = Ui.Hint(hx, HintY, "마우스를 화면 끝으로", "둘러보기");
             hx = Ui.Hint(hx, HintY, "Space", "정면");
             if (arrived && customer && (HasGoods || Delivering)) hx = Ui.Hint(hx, HintY, "Q", "계산대 보기");
-            if (arrived && choices != null && choices.Length > 0) hx = Ui.Hint(hx, HintY, choices.Length > 1 ? "1~" + choices.Length : "1", "판단");
+            if (Policing && PoliceChoices != null) hx = Ui.Hint(hx, HintY, "1~" + PoliceChoices.Length, "대답");
+            else if (arrived && choices != null && choices.Length > 0 && !PoliceBusy) hx = Ui.Hint(hx, HintY, choices.Length > 1 ? "1~" + choices.Length : "1", "판단");
             if (transitOpen) hx = Ui.Hint(hx, HintY, "0~9", "충전 금액");
             if (rackOpen || cardOpen || billsOpen || talkOpen || reqOpen || transitOpen) Ui.Hint(hx, HintY, "Esc", "닫기");
         }
@@ -538,7 +541,7 @@ public partial class GameController
         bool toBottom = log.Count != dialogLines;
         dialogLines = log.Count;
         string speaker = customer || current.type == "event" ? current.label : null;
-        if (DialogueBox(dbox, speaker, log, typedAt, ref dialogScroll, toBottom, false)) typedAt = -999f;
+        if (DialogueBox(dbox, speaker, log, typedAt, ref dialogScroll, toBottom, false)) { PoliceHurry(); typedAt = -999f; }   // 눌러도 Enter 와 같다
 
         // 도구: 확인하기(신분증·담배·지폐)와 말 걸기(단골 질문·친절)
         if (customer && reqOpen && Request != null)
@@ -557,7 +560,7 @@ public partial class GameController
                 if (Tool(ref x, AskQuestions[q])) AskQuestion(q);
             if (Tool(ref x, "그만두기")) talkOpen = false;
         }
-        else if (customer)
+        else if (customer && !Policing)   // 경찰에게는 확인할 것도 말 걸 것도 없다: 묻는 말에 대답만 한다
         {
             float x = 40;
             if ((HasGoods || Delivering) && world != null)
@@ -631,6 +634,14 @@ public partial class GameController
                 }
             }
             GUI.enabled = true;
+        }
+
+        // 경찰이 묻는 동안에는 판단 자리에 대답 단추만 (GameController.Police.cs)
+        if (PoliceBusy)
+        {
+            DrawPoliceOptions(W, dbox.y);
+            GUI.color = baseColor;
+            return;
         }
 
         // 최종 판단: 대화창 오른쪽에 세로로 (숫자 키로도 고른다)

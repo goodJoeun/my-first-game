@@ -62,7 +62,7 @@ public class RunPlanner
         {
             var e = src.events[id];
             if (fixedIds.Contains(e.id)) continue;
-            if (RunRules.IsDelivery(e)) continue;   // 물류 입고는 PickDelivery 가 따로 고른다
+            if (RunRules.IsVisitor(e)) continue;   // 물류 입고는 PickDelivery 가 따로 고르고, 경찰은 5일차에 따로 온다 (GameController.Police.cs)
             if (RunRules.IsCustomer(e) && !string.IsNullOrEmpty(e.npc))
             {
                 List<EventData> list;
@@ -336,11 +336,11 @@ public class RunPlanner
         var dayIds = new List<int>();
         foreach (var ds in poolDays) if (cap[ds.day] > 0) dayIds.Add(ds.day);
 
-        int yoonNeed = RunRules.YoonAppearances - fixedYoon;
+        int yoonNeed = Range(RunRules.YoonMin, RunRules.YoonMax) - fixedYoon;
         int parkNeed = System.Math.Max(0, RunRules.MinPark - fixedPark) + Range(0, 2);
         int choiNeed = System.Math.Max(0, RunRules.MinChoi - fixedChoi) + Range(0, 2);
         if (yoonNeed < 0) return null;
-        realDays["yoon"] = PickDays(dayIds, yoonNeed);
+        realDays["yoon"] = PickDays(dayIds.FindAll(x => x <= RunRules.YoonLastDay), yoonNeed);   // 그 뒤로는 실종됐다
         realDays["park"] = PickDays(dayIds, parkNeed);
         realDays["choi"] = PickDays(dayIds, choiNeed);
         if (realDays["yoon"] == null || realDays["park"] == null || realDays["choi"] == null) return null;
@@ -764,6 +764,7 @@ public class RunPlanner
                     if (e.npc == "yoon") yoon++;
                     if (e.npc == "park") park++;
                     if (e.npc == "choi") choi++;
+                    if (e.npc == "yoon" && d > RunRules.YoonLastDay) hard.Add(e.id + " 진짜 윤 간호사가 실종 뒤(" + d + "일차)에 나옴");
                 }
                 if (RunRules.IsDisguise(e))
                 {
@@ -819,7 +820,7 @@ public class RunPlanner
         if (monsters < RunRules.MinMonsters) hard.Add("괴물 " + monsters + " < " + RunRules.MinMonsters);
         if (minors < RunRules.MinMinors) hard.Add("미성년자 " + minors + " < " + RunRules.MinMinors);
         if (susp < RunRules.MinSuspiciousCalls) hard.Add("수상한 전화 " + susp + " < " + RunRules.MinSuspiciousCalls);
-        if (yoon != RunRules.YoonAppearances) hard.Add("윤 간호사(진짜) " + yoon + " != " + RunRules.YoonAppearances);
+        if (yoon < RunRules.YoonMin || yoon > RunRules.YoonMax) hard.Add("윤 간호사(진짜) " + yoon + " (" + RunRules.YoonMin + "~" + RunRules.YoonMax + " 이어야 함)");
         if (park < RunRules.MinPark) hard.Add("박 대리(진짜) " + park + " < " + RunRules.MinPark);
         if (choi < RunRules.MinChoi) hard.Add("최 기사님(진짜) " + choi + " < " + RunRules.MinChoi);
         if (hidden < RunRules.MinCctvHidden) hard.Add("CCTV 에 비치지 않는 괴물 " + hidden + " < " + RunRules.MinCctvHidden);

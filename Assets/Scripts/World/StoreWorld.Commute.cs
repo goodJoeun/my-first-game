@@ -542,6 +542,7 @@ public partial class StoreWorld
         for (int i = 0; i < n; i++)
         {
             string name = d.posterSenior && i < 2 ? "missing_senior" : "missing_" + (i % RunRules.MissingPosters);
+            if ((i == 2 || i == 6) && d.day > RunRules.PoliceDay && !string.IsNullOrEmpty(YoonPoster)) name = YoonPoster;   // 7일차: 윤 간호사 (StoreWorld.Police.cs)
             var mat = PosterMaterial(name);
             if (mat == null) continue;
             var nrm = OutsideLayout.PosterNormals[i];

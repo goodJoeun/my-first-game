@@ -24,6 +24,9 @@ PEOPLE = [
     ("p_4", "김유나", "여, 19세", "10월 19일 새벽 3시경", "새벽편의점 앞 횡단보도", "키 158cm, 하늘색 후드티, 흰 운동화"),
     ("p_5", "한동욱", "남, 41세", "10월 25일 새벽 2시경", "새벽편의점 부근", "키 172cm, 회색 작업복 점퍼"),
 ]
+# 윤 간호사 (12-07, GameController.Police.cs): 5일차 경찰이 출입문 옆 유리에 붙인다 (7일차 출근길에도). 그녀의 신분증 사진(f_05)을 쓴다.
+# 마지막으로 온 날(3·4일차)마다 실종 일시가 다르다: N일차 새벽은 10월 (26+N)일.
+YOON = [(d, ("f_05", "윤서연", "여, 29세", f"10월 {26 + d}일 새벽", "새벽편의점 (들른 뒤 귀가하지 않음)", "키 162cm, 하늘색 병원 근무복 점퍼, 병원 출입증")) for d in (3, 4)]
 SENIOR = ("haeun", "서하은", "여, 23세", "10월 29일 0시경", "새벽편의점 (교대하고 퇴근한 뒤 귀가하지 않음)", "키 160cm, 초록 조끼, 흰 셔츠, 검은 바지")
 
 
@@ -96,7 +99,9 @@ def photo(fid):
 for i, p in enumerate(PEOPLE):
     poster(p, photo(p[0]), 100 + i).save(os.path.join(out, f"missing_{i}.png"))
 poster(SENIOR, photo(SENIOR[0]), 200).save(os.path.join(out, "missing_senior.png"))
-print("posters", len(PEOPLE) + 1, "->", out)
+for d, p in YOON:
+    poster(p, photo(p[0]), 300 + d).save(os.path.join(out, f"missing_yoon_{d}.png"))
+print("posters", len(PEOPLE) + 1 + len(YOON), "->", out)
 
 
 # 버스 정류장 표지판 (Editor/StoreBusStop.cs 가 쓴다): 파란 판, 버스 그림, 정류장 이름, 노선 번호

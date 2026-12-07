@@ -49,6 +49,7 @@ O = {
  "manager": ("52 year old Korean man convenience store manager", "green sleeveless uniform vest with small white name tag over long sleeve light grey dress shirt", "dark grey slacks", "black leather shoes", (38, 118, 76), (62, 62, 68), K, K, 1.04, 0),
  "haeun": ("23 year old Korean woman convenience store worker", "green sleeveless uniform vest with small white name tag over long sleeve white shirt", "black slim pants", "white sneakers", (38, 128, 82), (35, 35, 40), WH, K, 0.84, 0),
  "f_46": ("30 year old Korean man", "khaki field jacket over grey t-shirt", "dark brown pants", "black sneakers", (100, 92, 70), (70, 60, 52), K, K, 1.02, 0),
+ "police": ("41 year old Korean man police officer", "dark navy zip-up uniform jacket with dark navy collar and dark navy shoulder epaulettes", "dark navy uniform trousers", "black leather dress shoes", (36, 42, 62), (38, 42, 58), K, K, 1.02, 0),
 }
 SKIN = (222, 180, 155)
 

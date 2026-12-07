@@ -252,6 +252,7 @@ public partial class StoreWorld : MonoBehaviour
         bool bag = BagWanted;   // 봉투를 산 손님은 담아서 들고 간다 (StoreWorld.Bag.cs)
         BagWanted = false;
         if (RunRules.IsDelivery(e) && customer != null) { ResolveDelivery(e, choice); return; }   // 물류 입고 (StoreWorld.Delivery.cs)
+        if (RunRules.IsPolice(e) && customer != null) { ResolvePolice(); return; }               // 5일차 경찰: 실종 전단을 붙이고 간다 (StoreWorld.Police.cs)
         if (choice == "sell" && beep != null) audioSource.PlayOneShot(beep, 0.35f);   // 바코드
         if (customer == null) { ClearItems(); return; }
         bool takes = choice == "sell" && onCounter.Count > 0;   // 산 물건을 챙겨 나간다. 거절하면 계산대에 두고 간다 (다음 손님 때 치운다).
@@ -516,7 +517,7 @@ public partial class StoreWorld : MonoBehaviour
         bool delivery = RunRules.IsDelivery(e);   // 물류 기사: 둘러보지 않고 수레를 세울 자리로 (StoreWorld.Delivery.cs)
         if (shops) yield return Shop(c, goods, speed, jog);
         if (Gone(c)) yield break;
-        var steps = shops ? new List<RouteStep>() : delivery ? DeliveryRoute() : EntryRoute();
+        var steps = shops ? new List<RouteStep>() : delivery ? DeliveryRoute() : RunRules.IsPolice(e) ? PoliceRoute() : EntryRoute();   // 경찰은 곧장 (StoreWorld.Police.cs)
         for (int i = 0; i < steps.Count; i++)
         {
             var step = steps[i];

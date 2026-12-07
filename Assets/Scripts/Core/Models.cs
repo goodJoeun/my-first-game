@@ -286,6 +286,7 @@ public class Outcomes
     public Outcome alarm;
     public Outcome answer;
     public Outcome ignore;
+    public Outcome see_off;   // 5일차 경찰을 배웅한다 (GameController.Police.cs)
 
     public Outcome Get(string choice)
     {
@@ -296,6 +297,7 @@ public class Outcomes
             case "alarm": return alarm;
             case "answer": return answer;
             case "ignore": return ignore;
+            case "see_off": return see_off;
         }
         return null;
     }
@@ -449,7 +451,7 @@ public class NpcData
 [Serializable]
 public class EndingData
 {
-    public string id;           // suspension / takeover / fired / receiver / romance / manager / regulars / happy / ordinary
+    public string id;           // suspension / takeover / fired / receiver / manager / regulars / happy / ordinary
     public int priority;        // 1 이 가장 먼저 판정
     public string title;
     public string text;
@@ -550,7 +552,8 @@ public class GameState
     public bool minor_restricted_sale;
     public int regulars_met;
     public int regulars_wrong;
-    public int yoon_affection;     // 화면에 표시하지 않는다
+    public string yoon_gift;       // 진짜 윤 간호사에게 마지막으로 건넨 것 (핫팩·캔커피). 5일차 경찰이 꺼낸다
+    public int yoon_gift_day;
     public string ending;
     public List<string> returning = new List<string>();   // 놓친 이상현상 ID: 다음 날 같은 순찰에 다시 나온다 (RunRules.ReturnMax)
     public int rackSeed;           // 담배 진열장 배치 (날마다 이 값과 날짜로 섞는다)
