@@ -27,6 +27,9 @@ PEOPLE = [
 # 윤 간호사 (12-07, GameController.Police.cs): 5일차 경찰이 출입문 옆 유리에 붙인다 (7일차 출근길에도). 그녀의 신분증 사진(f_05)을 쓴다.
 # 마지막으로 온 날(3·4일차)마다 실종 일시가 다르다: N일차 새벽은 10월 (26+N)일.
 YOON = [(d, ("f_05", "윤서연", "여, 29세", f"10월 {26 + d}일 새벽", "새벽편의점 (들른 뒤 귀가하지 않음)", "키 162cm, 하늘색 병원 근무복 점퍼, 병원 출입증")) for d in (3, 4)]
+# 나 (12-07, 워크인 잡무 이상 변형 walkin_posters, StoreWorld.MyPosters.cs): 워크인에서 일하는 사이 출입문 양옆 유리에 안쪽을 보고 빽빽하게 붙는다.
+# 사진은 CCTV 속 나(clerk)의 신분증 사진. 이름은 빗물에 번져 읽을 수 없고, 실종 일시는 그날 밤(N일차 새벽)이다.
+ME = [(d, ("clerk", None, "남, 24세", (f"10월 {26 + d}일" if d <= 5 else f"11월 {d - 5}일") + " 새벽", "새벽편의점 (야간 근무 중)", "키 176cm, 초록 편의점 조끼, 흰 셔츠, 남색 바지, 명찰")) for d in (4, 5, 6, 7)]
 SENIOR = ("haeun", "서하은", "여, 23세", "10월 29일 0시경", "새벽편의점 (교대하고 퇴근한 뒤 귀가하지 않음)", "키 160cm, 초록 조끼, 흰 셔츠, 검은 바지")
 
 
@@ -68,8 +71,24 @@ def poster(person, photo_path, seed):
     d.rectangle((px - 2, py - 2, px + pw + 1, py + ph + 1), outline=(20, 20, 20), width=2)
     y = py + ph + 22
     f1, f2 = F(30, True), F(21)
-    nw = d.textlength(name + "  (" + who + ")", font=f1)
-    d.text(((W - nw) / 2, y), name + "  (" + who + ")", font=f1, fill=(15, 15, 15))
+    if name is None:
+        # 이름 자리가 빗물에 번져 흘러내렸다 (읽을 수 없다)
+        blot, tail = "■■■", "  (" + who + ")"
+        bw, tw2 = d.textlength(blot, font=f1), d.textlength(tail, font=f1)
+        x0 = (W - bw - tw2) / 2
+        layer = Image.new("L", (int(bw) + 40, 50), 0)   # 아랫줄(실종 일시)까지 흘러내리지 않게
+        ImageDraw.Draw(layer).text((20, 6), "김서진", font=f1, fill=255)
+        a = np.asarray(layer, np.float32)
+        keep = np.convolve(rng.uniform(0.9, 0.997, a.shape[1]), np.ones(5) / 5, "same")   # 세로줄마다 흘러내리는 길이가 다르다
+        for k in range(70):
+            a = np.maximum(a, np.vstack([np.zeros((1, a.shape[1]), np.float32), a[:-1]]) * keep)
+        a = np.clip(a * 1.5, 0, 255)
+        layer = Image.fromarray(a.astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.4))
+        im.paste((22, 22, 28), (int(x0) - 20, y - 6), layer)
+        d.text((x0 + bw, y), tail, font=f1, fill=(15, 15, 15))
+    else:
+        nw = d.textlength(name + "  (" + who + ")", font=f1)
+        d.text(((W - nw) / 2, y), name + "  (" + who + ")", font=f1, fill=(15, 15, 15))
     y += 46
     for k, v in (("실종 일시", when), ("실종 장소", where), ("인상 착의", look)):
         d.text((40, y), k, font=F(19, True), fill=(40, 40, 40))
@@ -101,7 +120,9 @@ for i, p in enumerate(PEOPLE):
 poster(SENIOR, photo(SENIOR[0]), 200).save(os.path.join(out, "missing_senior.png"))
 for d, p in YOON:
     poster(p, photo(p[0]), 300 + d).save(os.path.join(out, f"missing_yoon_{d}.png"))
-print("posters", len(PEOPLE) + 1 + len(YOON), "->", out)
+for d, p in ME:
+    poster(p, photo(p[0]), 400 + d).save(os.path.join(out, f"missing_me_{d}.png"))
+print("posters", len(PEOPLE) + 1 + len(YOON) + len(ME), "->", out)
 
 
 # 버스 정류장 표지판 (Editor/StoreBusStop.cs 가 쓴다): 파란 판, 버스 그림, 정류장 이름, 노선 번호

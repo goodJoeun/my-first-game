@@ -319,6 +319,8 @@ public partial class StoreWorld
                 BeginWalkInWatcher(fig, box, kind);   // 안 보는 사이 자리를 옮긴다 (StoreWorld.WalkIn.cs)
                 return true;
             }
+            case "walkin_posters":   // 워크인에서 일하는 사이 출입문 양옆 유리에 내 얼굴 전단이 안쪽을 보고 빽빽하게 붙었다 (StoreWorld.MyPosters.cs)
+                return ActivateMyPosters(kind, a, root);
             case "recycle_shoes":   // 분리수거 자루 옆에 젖은 운동화 한 켤레가 가지런히 (누가 벗어 두고 맨발로 서 있는 것처럼, 앞코가 매장 쪽)
             {
                 var at = RecycleAt + new Vector3(0.55f, 0, 0.62f);
@@ -405,6 +407,7 @@ public partial class StoreWorld
     // 등을 돌린 사이에 생기는 이상 변형: 그 자리가 지금 화면에 보이는지 (보이면 GameController 가 미룬다)
     public bool OddSpotInView(string kind)
     {
+        if (kind == "walkin_posters") return MyPostersGlassSeen(16f, true);   // 냉장고 칸 너머로 비스듬히 보여도 본 것으로 (StoreWorld.MyPosters.cs)
         var spots = new List<Vector3>();
         switch (kind)
         {

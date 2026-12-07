@@ -53,12 +53,12 @@ public static class RunRules
     public const int WasteEatPay = 500;          // 폐기 삼각김밥으로 저녁을 때웠다 (식비)
     public const int WasteOddRisk = 1;           // 유통기한이 10년 전인 것을 먹었다
     // 잡무의 이상 변형 중 순찰 신고로 찾는 것 (StoreWorld.Chores 에 연출이 있는 것). 놓치면 순찰 이상현상과 같이 위험도.
-    public static readonly string[] ChoreOddKinds = { "waste_back", "mop_prints", "walkin_watcher", "recycle_shoes", "freezer_hands", "parcel_moved" };
+    public static readonly string[] ChoreOddKinds = { "waste_back", "mop_prints", "walkin_watcher", "recycle_shoes", "freezer_hands", "parcel_moved", "walkin_posters" };
     // 같은 날 함께 나오면 헷갈리는 짝 (잡무 이상 변형, 순찰 이상현상): 그 날은 그 이상 변형을 고르지 않는다
     public static readonly string[][] ChoreOddClash =
     {
         new[] { "mop_prints", "wet_footprints" }, new[] { "walkin_watcher", "standing_figure" }, new[] { "freezer_hands", "handprints" },
-        new[] { "recycle_shoes", "wet_footprints" }, new[] { "parcel_moved", "counter_object" },
+        new[] { "recycle_shoes", "wet_footprints" }, new[] { "parcel_moved", "counter_object" }, new[] { "walkin_posters", "handprints" },
     };
     // 회차 배치의 잡무 한 줄: "잡무[:이상 변형][|단계,단계]" (단계를 고르는 잡무만 | 뒤가 있다). 예: "clean:prints|mop,tray"
     public static string ChoreHead(string entry) { int i = entry.IndexOf('|'); return i < 0 ? entry : entry.Substring(0, i); }

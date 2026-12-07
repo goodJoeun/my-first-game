@@ -1086,6 +1086,10 @@ public static class DataCheck
                 if (string.IsNullOrEmpty(o.id) || string.IsNullOrEmpty(o.label) || string.IsNullOrEmpty(o.text)) bad += Fail(at + ": 이상 변형에 id·label·text 가 빠짐");
                 if (o.from_day < c.from_day) bad += Fail(at + ": 이상 변형 " + o.id + " 이 잡무보다 먼저 나옴");
                 if (!string.IsNullOrEmpty(o.kind) && System.Array.IndexOf(RunRules.ChoreOddKinds, o.kind) < 0) bad += Fail(at + ": 연출이 없는 이상 변형 " + o.kind);
+                // 워크인의 내 얼굴 전단 (StoreWorld.MyPosters.cs): 그날 새벽 날짜가 찍힌 전단이 나올 수 있는 날마다 있어야 한다
+                if (o.kind == "walkin_posters")
+                    for (int d = Mathf.Max(o.from_day, c.from_day); d <= 7; d++)
+                        if (Resources.Load<Texture2D>("Posters/missing_me_" + Mathf.Clamp(d, 4, 7)) == null) bad += Fail(at + ": " + d + "일차 내 얼굴 전단 Posters/missing_me_" + d + " 이 없음");
                 if (o.needs != null)
                     foreach (var need in o.needs)
                     {

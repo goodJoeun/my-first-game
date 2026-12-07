@@ -34,6 +34,10 @@ public partial class GameController
     float chimeAt, chimeDeadline;
     int dayChimeRisk;
     readonly HashSet<string> oddShown = new HashSet<string>();   // 하루에 한 번만 나타난다
+    // 워크인의 전단 변형 (walkin_posters, StoreWorld.MyPosters.cs): 워크인에서 일을 시작하면 조금 뒤 출입문 유리를 두드리는 소리,
+    // 그 사이 출입문 양옆 유리에 내 얼굴 전단이 안쪽을 보고 빽빽하게 붙는다. 처음 눈에 들어오면 한 줄.
+    float postersKnockAt = -1f;
+    bool postersKnocked, postersSeenTold;
 
     bool ChoreBusy { get { return choreRun != null; } }
 
@@ -50,6 +54,8 @@ public partial class GameController
         chimeAt = chimeDeadline = 0f;
         dayChimeRisk = 0;
         oddShown.Clear();
+        postersKnockAt = -1f;
+        postersKnocked = postersSeenTold = false;
         var p = state.PlanFor(state.day);
         List<string> list = p != null ? p.chores : null;
         // 예전 저장 파일: 회차 시드로 같은 방식으로 고른다
@@ -99,6 +105,7 @@ public partial class GameController
     void UpdateChores()
     {
         if (world == null || patrolOutside) return;
+        UpdateMyPosters();
         if (choreRun != null)
         {
             if (Time.time - choreFrom >= choreSec) FinishChoreStep();
@@ -163,6 +170,12 @@ public partial class GameController
                 choreFrom = Time.time;
                 choreSec = Mathf.Max(0.5f, run.steps[i].sec);
                 world.ChoreWork(key, choreSec);
+                // 워크인 안에서 일을 시작하면 (매장 유리가 보이지 않는다) 조금 뒤 누가 출입문 유리를 두드린다
+                if (run.odd != null && run.odd.kind == "walkin_posters" && !postersKnocked && world.InWalkIn)
+                {
+                    postersKnocked = true;
+                    postersKnockAt = Time.time + Random.Range(0.7f, 1.2f);
+                }
                 return;
             }
     }
@@ -206,6 +219,22 @@ public partial class GameController
             case "parcel.stack":
                 if (odd == "parcel_moved") QueueOdd(odd, 7f, true);
                 break;
+        }
+    }
+
+    void UpdateMyPosters()
+    {
+        if (postersKnockAt > 0f && Time.time >= postersKnockAt)
+        {
+            postersKnockAt = -1f;
+            world.MyPostersKnock();
+            patrolMessage = "…매장 앞쪽에서 누가 출입문 유리를 두드린다. 똑, 똑, 똑. 여기서는 매장 앞이 보이지 않는다.";
+            QueueOdd("walkin_posters", StoreWorld.MyPostersSlapAfter, true);   // 두드림이 그치고 종이를 붙이는 소리가 날 때 (안 보는 사이)
+        }
+        if (!postersSeenTold && patrolActive.ContainsKey("walkin_posters") && world.MyPostersInSight())
+        {
+            postersSeenTold = true;
+            patrolMessage = "출입문 양옆 유리에 실종 전단이 빽빽하다. 전부 안쪽을 보고 붙어 있다. …전부 내 얼굴이다.";
         }
     }
 
