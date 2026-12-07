@@ -113,31 +113,58 @@ def main():
     print("→", PICK + "index.html")
 
 
+USE = {   # 사람이 읽는 쓰는 곳 (index.tsv 의 used_at 은 코드 위치라서)
+    "breath": "등 뒤 숨소리 · 잡히는 장면 · 바깥 순찰 · 호출벨 흔적 · 유리 안쪽의 나 (8곳)",
+    "lunge_shriek": "바깥에서 달려오던 사람이 멈칫한 뒤 덮칠 때",
+    "glass_slam": "정면 유리를 손바닥으로 치는 것",
+    "glass_knock": "정면 유리 두드림 · 유리 글씨 · 내 얼굴 전단",
+    "door_knock": "창고 문 두드림",
+    "door_knock1": "얼음 두드림 (짧은 한 번)",
+    "stalker_catch": "형체에게 잡힐 때 (매장 · 바깥)",
+}
+
+
 def write_html(rows):
-    h = ['<!doctype html><meta charset="utf-8"><title>공포 소리 고르기</title>',
-         '<style>body{font:15px "Malgun Gothic",sans-serif;background:#141416;color:#ddd;margin:24px}'
-         'table{border-collapse:collapse}td,th{border-bottom:1px solid #333;padding:8px 10px;vertical-align:top}'
-         'th{text-align:left;color:#aaa}.n{font-weight:bold;font-size:17px}.s{color:#888;font-size:12px}'
-         'audio{width:230px;display:block}textarea{width:520px;height:160px;background:#222;color:#eee}</style>',
-         '<h2>공포 소리 고르기 (PLAN_STEAM 3-4)</h2>',
-         '<p>소리마다 지금 소리와 후보를 들어 보고 하나를 고르세요. 크기는 지금 소리에 맞췄습니다(소리 나는 부분의 평균). '
-         '다 고르면 아래 칸의 글을 복사해 Claude 에게 주세요.</p><table><tr><th>이름 · 쓰는 곳</th><th>지금 (합성)</th>'
-         '<th>a</th><th>b</th><th>c</th><th>다 별로</th></tr>']
+    page(rows, PICK + "index.html", lambda f: f)
+    # 파일 하나로 (소리를 data: 로 넣는다) — 다른 기기·앱의 옆 창에서도 들을 수 있게
+    import base64
+    page(rows, PICK + "pick_all.html", lambda f: "data:audio/wav;base64," + base64.b64encode(open(PICK + f, "rb").read()).decode())
+    print("→", PICK + "pick_all.html")
+
+
+def page(rows, out, src):
+    """소리마다 칸 하나: 지금 소리와 후보 a·b·c 를 듣고 고른다. 고른 것은 아래 글 칸에 'breath=b' 처럼 모인다"""
+    h = ['<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+         '<title>공포 소리 고르기</title>',
+         '<style>body{font:15px/1.5 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:#141416;color:#ddd;margin:0;padding:20px;max-width:760px}'
+         'h1{font-size:21px;margin:0 0 6px}p{margin:6px 0;color:#bbb}.card{background:#1c1c20;border:1px solid #2c2c32;border-radius:10px;padding:14px 16px;margin:14px 0}'
+         '.n{font-weight:bold;font-size:17px;color:#eee}.u{color:#999;font-size:13px;margin-bottom:8px}'
+         '.o{display:flex;align-items:center;gap:12px;padding:7px 8px;border-radius:8px;cursor:pointer;flex-wrap:wrap}.o:hover{background:#25252b}'
+         '.o input{width:18px;height:18px;accent-color:#d9a441}.o b{min-width:92px}.o audio{height:34px;width:260px;max-width:100%}'
+         '.s{color:#888;font-size:12px;flex-basis:100%;margin-left:30px}.o.sel{background:#2a2618;outline:1px solid #6b5420}'
+         'textarea{width:100%;box-sizing:border-box;height:110px;background:#222;color:#eee;border:1px solid #444;border-radius:8px;padding:8px;font:14px monospace}'
+         'button{background:#d9a441;color:#141416;border:0;border-radius:8px;padding:9px 18px;font-weight:bold;font-size:15px;cursor:pointer;margin-top:8px}</style>',
+         '<h1>공포 소리 고르기</h1>',
+         '<p>소리마다 <b>지금 소리</b>와 <b>후보</b>를 들어 보고 하나를 고르세요. 후보의 크기는 지금 소리에 맞췄습니다.</p>'
+         '<p>마음에 드는 후보가 없으면 \'지금 그대로\'를 두세요. 다 고르면 맨 아래 <b>복사</b>를 눌러 Claude 에게 붙여 주세요.</p>']
     for name, info, got in rows:
-        used = html.escape(info.get("used_at", ""))
-        h.append('<tr><td><div class="n">%s</div><div class="s">%s<br>%s초 · %s dB</div></td>' % (name, used, info["seconds"], info["rms_db"]))
-        h.append('<td><audio controls preload="none" src="%s_now.wav"></audio><label><input type="radio" name="%s" value="now" checked> 지금 그대로</label></td>' % (name, name))
-        for letter in "abc":
-            g = [x for x in got if x[0] == letter]
-            if not g: h.append("<td></td>"); continue
-            _, c, sec, rms, pk = g[0]
-            h.append('<td><audio controls preload="none" src="%s_%s.wav"></audio><label><input type="radio" name="%s" value="%s"> %s</label>'
-                     '<div class="s">%s<br>%s · %.1f초</div></td>' % (name, letter, name, letter, letter, html.escape(c.get("src", "")), html.escape(c.get("license", "")), sec))
-        h.append('<td><label><input type="radio" name="%s" value="none"> 다 별로</label></td></tr>' % name)
-    h.append('</table><p><textarea id="out" readonly></textarea></p>'
-             '<script>function upd(){var o=[];document.querySelectorAll("input[type=radio]:checked").forEach(function(r){o.push(r.name+"="+r.value)});'
-             'document.getElementById("out").value=o.join("\\n")}document.querySelectorAll("input[type=radio]").forEach(function(r){r.onchange=upd});upd()</script>')
-    open(PICK + "index.html", "w", encoding="utf-8").write("\n".join(h))
+        h.append('<div class="card"><div class="n">%s</div><div class="u">%s</div>' % (name, html.escape(USE.get(name, info.get("used_at", "")))))
+        h.append('<label class="o"><input type="radio" name="%s" value="now" checked><b>지금 그대로</b><audio controls preload="none" src="%s"></audio>'
+                 '<span class="s">지금 게임의 합성 소리 · %s초</span></label>' % (name, src(name + "_now.wav"), info["seconds"]))
+        for letter, c, sec, rms, pk in got:
+            h.append('<label class="o"><input type="radio" name="%s" value="%s"><b>후보 %s</b><audio controls preload="none" src="%s"></audio>'
+                     '<span class="s">%s · %s · %.1f초</span></label>' % (name, letter, letter, src("%s_%s.wav" % (name, letter)), html.escape(c.get("src", "")), html.escape(c.get("license", "")), sec))
+        h.append('</div>')
+    h.append('<div class="card"><div class="n">고른 것</div><textarea id="out" readonly></textarea>'
+             '<button id="cp">복사</button> <span id="msg" class="u"></span></div>'
+             '<script>var R=document.querySelectorAll("input[type=radio]");function upd(){var o=[];'
+             'R.forEach(function(r){r.parentNode.classList.toggle("sel",r.checked);if(r.checked)o.push(r.name+"="+r.value)});'
+             'document.getElementById("out").value=o.join("\\n")}R.forEach(function(r){r.onchange=upd});'
+             'document.querySelectorAll("audio").forEach(function(a){a.onplay=function(){document.querySelectorAll("audio").forEach(function(b){if(b!==a)b.pause()})}});'
+             'document.getElementById("cp").onclick=function(){var t=document.getElementById("out");t.select();var ok=false;'
+             'try{ok=document.execCommand("copy")}catch(e){}if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(function(){ok=true},function(){});'
+             'document.getElementById("msg").textContent=ok||navigator.clipboard?"복사했습니다. Claude 에게 붙여 주세요.":"글을 직접 골라 복사해 주세요."};upd()</script></html>')
+    open(out, "w", encoding="utf-8").write("\n".join(h))
 
 
 if __name__ == "__main__":

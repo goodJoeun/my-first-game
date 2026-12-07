@@ -26,3 +26,13 @@
 ## 매장
 
 chime(문 종) ring·payphone_ring(전화벨) alarm(비상벨) beep(바코드) fridge_hum·fridge_door(냉장고) neon_buzz(형광등) vent(환풍기) outside_ambience(밤거리)
+
+## 공포 소리 녹음본 (PLAN_STEAM 3-4, 2026-12-07)
+
+합성음 대신 쓰는 녹음본이다. `StoreWorld.Recorded(이름)` 이 이 폴더에서 같은 이름을 찾고, 없으면 합성한다. 사용자가 `Tools/portraits/sound_pick.py` 의 비교 페이지에서 듣고 골랐다. `sound_pick.py` 가 40Hz 밑을 빼고, 앞뒤 조용한 곳을 자르고, 크기를 그 합성음(소리 나는 부분의 평균)에 맞췄다. 후보 목록은 `D:\sdgen\sounds\work\candidates.json`, 원본은 `D:\sdgen\sounds\cand`.
+
+| 파일 | 원본 (BigSoundBank, CC0) | 쓴 부분 |
+|---|---|---|
+| breath.wav | #2195 숨소리 (flac) | 30.2~33.0초: 가장 거친 숨 한 번 |
+| glass_knock.wav | #0319 유리 두드림 (mp3) | 전체 (빠르게 여러 번) |
+| lunge_shriek.wav | #2460 펀치 (flac) | 전체. 24비트 범위를 넘는 표본 2개가 있어 libFLAC 가 읽지 못해 따로 풀고 ±1 로 잘랐다 |

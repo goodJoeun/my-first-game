@@ -1,6 +1,6 @@
 # Steam 출시를 위한 개선 계획
 
-2026-12-07 평가(커밋 `868ec66`, 봇 `tour` 모드로 7일 엔딩까지)에서 나온 개선점입니다. 1·2·5단계는 12-07에 끝났습니다(끝의 '진행'). 3·4단계는 코드가 끝났습니다. 화면 시안은 B로 정했고(12-07), 소리는 사용자가 듣고 고릅니다. 3~7단계는 12-07에 코드를 다시 확인해 구체적으로 적었습니다. 평가 화면과 로그는 `D:\sdgen\shots\tour_1207eval`(1~4일차), `D:\sdgen\shots\tour_1207eval_b`(5~7일차, 다른 회차)에 있습니다.
+2026-12-07 평가(커밋 `868ec66`, 봇 `tour` 모드로 7일 엔딩까지)에서 나온 개선점입니다. 1·2·5단계는 12-07에 끝났습니다(끝의 '진행'). 3·4단계는 코드가 끝났습니다. 화면 시안은 B로 정했고, 1차 소리 일곱 가운데 셋(숨소리·유리 노크·덮치는 소리)을 녹음본으로 바꿨습니다(12-07). 3~7단계는 12-07에 코드를 다시 확인해 구체적으로 적었습니다. 평가 화면과 로그는 `D:\sdgen\shots\tour_1207eval`(1~4일차), `D:\sdgen\shots\tour_1207eval_b`(5~7일차, 다른 회차)에 있습니다.
 
 [`PLAN_NEXT.md`](PLAN_NEXT.md)와의 관계: 이 문서의 3단계는 PLAN_NEXT 8-1(음악과 소리), 4단계는 8-2(인물의 남은 흠), 6단계는 7단계(게임의 기본기)와 9단계(배포 준비)를 Steam 기준으로 다시 본 것입니다. PLAN_NEXT '결정이 필요한 것' 2번(배포 목표)을 Steam으로 정한다는 전제입니다.
 
@@ -592,7 +592,7 @@
 6. ~~**5-1 계산대 질문**~~: 없앴습니다(12-07).
 7. ~~**7단계 데모 저장**~~: 정식판에서 이어 하지 않습니다(12-07).
 8. **사용자만 할 수 있는 것**:
-   - 소리 듣고 고르기 (`D:\sdgen\sounds\pick\index.html`)
+   - 남은 1차 소리(`glass_slam`·`door_knock`·`door_knock1`·`stalker_catch`)의 후보: BigSoundBank 에 맞는 것이 없어 Freesound(로그인) 에서 받아 `D:\sdgen\sounds\cand\`에 넣어 주면 같은 페이지로 고릅니다
    - Steamworks 가입, 등록비, App ID
    - 원어민 감수자 구하기
    - 스토어 문구, 출시일
@@ -670,7 +670,7 @@
   - 센 것 기준(3일차 2.1 · 7일차 4.3)은 지켰다.
   - DataCheck problems=0, PatrolCheck failed=0. 봇 `setpiece`로 세 연출의 단계 1·2를 화면으로 확인했다(예외 0).
 
-### 3단계 (코드 끝, 소리 고르기는 사용자)
+### 3단계 (코드 끝, 1차 소리 3/7 녹음본)
 
 - 3-1 `StoreWorld.Recorded(이름)`: 합성하기 전에 `Resources/Sounds/<이름>`을 찾는다. 없으면 지금과 같다.
   - `MakeClip`·`Thud`를 거치는 소리는 그 머리에서, 따로 만드는 소리는 함수마다(`StaticClip`·`FreezerSlideClip`·`BusEngine`·`BusDoor`·`Hum`·`Cough`·`DeskBellClip`·`CatchHitClip`·`Slurp`·`Pour`·`Clink`·`RustleClip`) 찾는다.
@@ -681,7 +681,11 @@
   - 12-07 사용자 허락으로 BigSoundBank 넷을 `D:/sdgen/sounds/cand/`에 받았다(2195 숨소리 flac, 0319·0198 유리 노크 mp3, 2460 펀치 flac). `soundfile`은 `uv pip install --python D:/sdgen/.venv/Scripts/python.exe soundfile`로 넣었다(그 venv 에는 pip 가 없다).
   - 후보 목록 `D:/sdgen/sounds/work/candidates.json` → `sound_pick.py` → `D:/sdgen/sounds/pick/index.html`. breath a·b·c(2195 의 숨 한 번씩: 4초·30초·62초쯤), glass_knock a(0319)·b·c(0198 의 첫째·셋째 묶음), lunge_shriek a(펀치)·b(지금 비명 + 펀치 겹침, `work/lunge_mix.wav`).
   - 함정: Windows 의 libsndfile 은 경로로 연 flac 에서 `psf_fseek() failed`를 낸다 → `sound_pick.load`가 메모리(BytesIO)에서 읽는다. 2460 은 24비트 범위를 넘는 표본 2개 때문에 libFLAC 1.4 가 `lost sync`로 거부한다 → 작은 디코더(scratchpad `flacdec.py`, 2195 첫 20,480 표본이 soundfile 과 똑같음)로 `work/2460.wav`에 풀었다.
-  - **사용자가 듣고 고른다.** 고른 글을 받으면 `Resources/Sounds/<이름>.wav`로 넣고 `Resources/Sounds/CREDITS.md`에 출처를 적는다.
+  - 비교 페이지는 소리를 data: 로 넣은 파일 하나(`pick/pick_all.html`, 2MB)로도 만든다. 앱 옆 창·다른 기기에서 열려고.
+  - **12-07 사용자가 골랐다: `breath=b`, `glass_knock=a`, `lunge_shriek=a`.** `Resources/Sounds/breath.wav`(2195 의 30초쯤 거친 숨 2.8초)·`glass_knock.wav`(0319 빠른 두드림 1.26초)·`lunge_shriek.wav`(2460 펀치 0.38초)로 넣고 `Resources/Sounds/CREDITS.md`에 출처를 적었다.
+    - 유리 노크가 0.94초에서 1.26초로 길어져, 그 길이를 기다리는 유리 두드림 놀람·내 얼굴 전단이 0.3초 늦게 이어진다.
+    - 덮치는 소리는 비명이 아니라 짧은 타격음이 됐다(사용자 선택). 크기는 가장 큰 값을 누르느라 합성본보다 2dB 작다.
+    - 확인: DataCheck `1차 3/7  2차 0/16  3차 0/23`, problems=0. 봇 예외 0: `fear`(달려드는 사람의 펀치), `threat`(숨소리), `scare`(바깥 유리 노크 `out_glass`), `setpiece -botsetpiece 5=out_glass_writing#1`(유리 안쪽 '똑'), `setpiece`, `outside`.
 
 ### 4단계 (4-1 B로 정함, 4-2·4-3 끝)
 
