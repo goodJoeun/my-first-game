@@ -199,8 +199,8 @@
 
 ## 결정이 필요한 것
 
-1. **받기 허락**: 글꼴(Noto Sans/Serif KR), Steamworks.NET.
-2. **이름**: 영어 제목, 회사 이름, 아이콘 방향.
+1. ~~**받기 허락**~~: 12-08 허락 — 글꼴(Noto Sans/Serif KR), Steamworks.NET 2025.165.0 받아 넣음.
+2. ~~**이름**~~: 12-08 Claude 에게 맡김 — 영어 제목 `3 AM Convenience Store`, 회사 이름 `Wee Hours Studio`, 아이콘은 '어둠 속 불 켜진 편의점 유리창 안에 그림자 없이 선 사람'.
 3. ~~**3-1 센 장면 앞당기기**~~: 12-08 정함 — 이미 있는 `counter_me` 단계 2(계산대 안의 나)를 2일차에 늘. `cctv_me`(B)는 모니터를 안 보면 못 보고 지나칠 수 있어서 뺐다. 새 연출(A)·1일차 장면은 사람 테스트 뒤.
 4. **일정**: 데모를 Steam Next Fest 에 맞출지, 그 전에 조용히 낼지.
 5. **값**: 장르의 짧은 작품들과 비교해 정합니다(사람 속도 봇 76분, 처음 하는 사람 1시간 20분 ~ 2시간 어림, `Docs/PACING.md`).
@@ -211,7 +211,7 @@
 
 ## 진행 (12-08, Claude '지금' 몫)
 
-커밋하지 않았습니다(단계가 끝나면 요청을 받고 합니다).
+커밋 04d66c3, 푸시했습니다(12-08).
 
 - **2-1 사람 속도 봇**: `PlayBot -pace human`, 결과는 `Docs/PACING.md`. 7일 약 **76분**, 데모(1~3일차) 약 **28분**(리뷰의 어림 40분을 고쳤다). 손님이 하루 5~7분으로 전체의 절반, 순찰이 하루 5분. 2일차가 새 수칙 다섯(532자)과 새로 하는 일 넷으로 가장 무겁다. 처음 하는 사람은 틀린 판단·다시 하기를 더해 1시간 20분 ~ 2시간 어림. 봇이 정산을 기다리는 사이 '퇴근하기'를 한 번 더 불러 6일차를 건너뛰던 봇 버그를 찾아 고쳤습니다(게임은 문제없음).
 
@@ -224,3 +224,11 @@
 - **3-8 버그 신고**: 일시정지 칸 밑에 `시드 · 날 · 버전`. 손님 배치도 회차 시드 하나로 정하게 바꿔서 명령줄 `-seed N` 으로 같은 배치의 회차를 새로 시작할 수 있습니다.
 - **리뷰 숫자 고침**: 2일차 새 수칙 글자 수를 노트에 보이는 글로 다시 셌습니다(약 530자, R10 225자. 처음 적은 1,250자·688자는 노트에 안 보이는 원문을 셌다).
 
+## 진행 (12-08 밤, 1-1·1-2 뒤 4-1·4-2·4-3)
+
+- **1-1 받기**: `NotoSansKR[wght].ttf`(10.4MB)·`NotoSerifKR[wght].ttf`(23.8MB)·`OFL.txt`(github.com/google/fonts), `Steamworks.NET_2025.165.0.unitypackage`(1.1MB, github.com/rlabrecque/Steamworks.NET).
+- **1-2 이름** (사용자가 Claude 에게 맡김): 영어 제목 **3 AM Convenience Store**(용어표에 있던 번역 그대로, 한국어 제목을 옮긴 것. Steam 에 같은 이름은 찾지 못했다), 회사 이름 **Wee Hours Studio**('wee hours' = 새벽 1~4시. 다음 게임에도 쓸 수 있게 이 게임 이름과 떼었다. 실명을 상점에 드러내지 않는다), 아이콘 방향 **어둠 속 불 켜진 편의점 유리창, 그 안에 그림자 없이 선 사람 하나**(16px 에서도 '밝은 창 + 검은 사람'으로 읽힌다).
+- **4-1 글꼴**: 받은 가변 글꼴은 기본 굵기가 가장 가늘어(고딕 100, 명조 200) Unity 가 그대로 쓰면 글씨가 아주 가늘다. fontTools 를 따로 받지 않고 `Tools/fonts/instance.py`로 고딕 400·700, 명조 400 고정 글꼴을 만들었다(가변 글꼴을 그 굵기로 그린 것과 글자 728개 그림·폭 차이 0). `Resources/Fonts`에 6.3MB·6.3MB·14.2MB. 줄 높이는 예전 OS 글꼴과 같게 맞췄다(Noto 1.45em 그대로면 대화창 넉 줄이 넘쳐 스크롤이 생겼다 → 고딕은 맑은 고딕 1.33em, 명조는 바탕 1.148em). 한글 폭은 Noto 가 8% 좁아 칸이 넘칠 일은 없고, 영어는 4~8% 넓다. Unity 는 굵게를 같은 이름의 다른 파일에서 찾지 않아(시험: 굵게의 글자 폭이 보통과 같았다) 굵은 고딕 글자 모양은 굵은 글꼴로 바로 그린다(`Ui.St`). 말줄임표(…)는 Noto 에서 가운데에 떠 있어 글줄 바닥의 마침표 셋으로 바꿨다(그 한 글자 말고는 가변 글꼴과 그림 같음).
+- **확인 (12-08 밤)**: DataCheck problems=0, PatrolCheck failed=0(294), LangCheck missing=0, ui 투어 한국어 1080·720, 영어 1080·720 예외 0·LANGMISS 0. 출시 빌드(580.8MB)에 Licenses 셋, `steam_api64.dll`, 새 아이콘. App ID 0 이라 Steam 은 켜지지 않는다.
+- **4-2 이름·아이콘**: `companyName`·`productName` 을 위 이름으로(저장 폴더·창 제목. 12-08 전의 개발 중 저장·설정은 옛 이름 아래에 남아 새 이름에서는 처음부터). 아이콘 `Tools/icon/make_icon.py` → `Assets/Art/Icon`(1024~16, 작은 것은 따로 단순하게), `ReleaseIdentity.Icons`로 플레이어 아이콘. Steam 에 올릴 것 `Docs/store/icon/`(client_icon.ico, shortcut_icon.ico, community_icon_184.jpg, icon_1024.png).
+- **4-3 Steamworks (코드 몫)**: 패키지를 넣고 `STEAMWORKS_NET` 기호. `SteamManager`는 `RunRules.SteamAppId`(정식판 `StoreAppId`, 데모 `DemoAppId`)가 0 이면 켜지지 않는다(지금). 출시 빌드만 Steam 밖에서 실행하면 Steam 으로 다시 열고, Steam 이 없으면 Steam 없이 계속한다. 출시 빌드 폴더에 `Licenses/`(OFL 둘, Steamworks.NET MIT). **남은 것(1-3 뒤, 사용자)**: App ID 둘(정식판·데모)을 `RunRules`에 넣기, 업적 11개를 파트너 사이트에 같은 API 이름으로 등록, Auto-Cloud 경로(`WinAppDataLocalLow` / `Wee Hours Studio/3 AM Convenience Store`, 데모는 `... Demo`, 파일 `save.json`·`endings.json`).

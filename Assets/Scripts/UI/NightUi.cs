@@ -30,6 +30,7 @@ public static class Ui
     public static Color A(Color c, float a) { c.a *= a; return c; }
 
     public static Font Sans, Serif;
+    static Font sansBold;   // 넣은 굵은 고딕 (NotoSansKR-Bold). Unity 는 굵게를 같은 이름의 다른 파일에서 찾지 않고 획을 부풀려 흉내 내서, 굵은 글자 모양은 이 글꼴로 따로 그린다
     static bool bundledFonts;
     // 크레딧의 글꼴 줄 (UI/GameController.EndingsScreen.cs)
     public static string FontCredit { get { return bundledFonts ? "Noto Sans KR · Noto Serif KR (SIL Open Font License 1.1)" : Lang.T("맑은 고딕 · 바탕 (Windows 글꼴)"); } }
@@ -89,6 +90,7 @@ public static class Ui
         var sans = Resources.Load<Font>("Fonts/NotoSansKR");
         var serif = Resources.Load<Font>("Fonts/NotoSerifKR");
         bundledFonts = sans != null && serif != null;
+        sansBold = sans != null ? Resources.Load<Font>("Fonts/NotoSansKR-Bold") : null;
         Sans = sans != null ? sans : Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 20);   // lang:ko
         Serif = serif != null ? serif : Font.CreateDynamicFontFromOSFont(new[] { "Batang", "바탕", "AppleMyungjo", "Noto Serif CJK KR", "Malgun Gothic" }, 40);   // lang:ko
 
@@ -316,9 +318,9 @@ public static class Ui
         if (styles.TryGetValue(key, out s)) return s;
         s = new GUIStyle(skin.label)
         {
-            font = serif ? Serif : Sans,
+            font = serif ? Serif : bold && sansBold != null ? sansBold : Sans,
             fontSize = size,
-            fontStyle = bold ? FontStyle.Bold : FontStyle.Normal,
+            fontStyle = bold && (serif || sansBold == null) ? FontStyle.Bold : FontStyle.Normal,
             alignment = align,
             wordWrap = wrap,
             richText = true,

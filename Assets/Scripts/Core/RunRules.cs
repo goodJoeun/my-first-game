@@ -67,6 +67,13 @@ public static class RunRules
     public static bool DemoLocked(int day) { return Demo && day > DemoLastDay; }   // 데모에서 이 날은 할 수 없다 (데모 끝 화면)
     // Steam 상점 App ID (6-6, 사용자가 등록한 뒤 넣는다). 0 이면 데모 끝 화면에 찜하기 단추가 없다
     public const uint StoreAppId = 0;
+    // 데모의 App ID (Steam 은 데모에 따로 App ID 를 준다). 이 빌드가 Steam 에 붙는 번호 = SteamAppId. 0 이면 Steam 을 켜지 않는다 (SteamManager)
+    public const uint DemoAppId = 0;
+#if DEMO
+    public const uint SteamAppId = DemoAppId;
+#else
+    public const uint SteamAppId = StoreAppId;
+#endif
 
     public static bool IsOutside(AnomalyData a) { return a != null && a.area == "outside"; }
     public const int MissedAnomalyRisk = 1;      // 놓친 이상현상 하나당 위험도

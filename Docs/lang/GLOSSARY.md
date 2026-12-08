@@ -6,7 +6,7 @@ Claude 초벌 번역(12-08)의 기준입니다. 원어민 감수 때 이 표부�
 
 | 한국어 | 영어 | 메모 |
 | --- | --- | --- |
-| 새벽 3시 편의점 (게임 제목) | 3 AM Convenience Store | **사용자가 정합니다.** 스토어 이름과 같이 |
+| 새벽 3시 편의점 (게임 제목) | 3 AM Convenience Store | 12-08 정함 (PLAN_RELEASE 1-2). 스토어·창 제목도 이것 |
 | 새벽편의점 24 (매장 이름) | Dawn Mart 24 | 간판 그림은 한국어로 둡니다 |
 | 새벽은행 | Dawn Bank | |
 | 한국장학재단 | Korea Student Aid Foundation | |
