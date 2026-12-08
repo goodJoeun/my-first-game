@@ -2066,7 +2066,7 @@
   },
   {
    "ko": "남은 물건 {0}개  ·  계산대 위 물건을 눌러 찍으세요",
-   "en": "{0} items left  ·  Click items on the counter to scan"
+   "en": "Items left: {0}  ·  Click items on the counter to scan"
   },
   {
    "ko": "담배를 꺼내 건네면 계산대에 놓입니다",

@@ -420,7 +420,7 @@ public partial class GameController
     {
         posRect = new Rect();
         if (!policePhoto || phoneOpen) return;
-        if (policePhotoTex == null) policePhotoTex = Resources.Load<Texture2D>("Posters/" + (YoonPosterName() ?? "missing_yoon_4"));
+        if (policePhotoTex == null) policePhotoTex = Resources.Load<Texture2D>(Lang.Res("Posters/" + (YoonPosterName() ?? "missing_yoon_4")));
         const float x = 40f, y = 86f;
         float h = Mathf.Min(300f, DialogY - 26f - y), w = h * 0.707f;
         var r = new Rect(x, y, w, h);

@@ -232,3 +232,15 @@
 - **확인 (12-08 밤)**: DataCheck problems=0, PatrolCheck failed=0(294), LangCheck missing=0, ui 투어 한국어 1080·720, 영어 1080·720 예외 0·LANGMISS 0. 출시 빌드(580.8MB)에 Licenses 셋, `steam_api64.dll`, 새 아이콘. App ID 0 이라 Steam 은 켜지지 않는다.
 - **4-2 이름·아이콘**: `companyName`·`productName` 을 위 이름으로(저장 폴더·창 제목. 12-08 전의 개발 중 저장·설정은 옛 이름 아래에 남아 새 이름에서는 처음부터). 아이콘 `Tools/icon/make_icon.py` → `Assets/Art/Icon`(1024~16, 작은 것은 따로 단순하게), `ReleaseIdentity.Icons`로 플레이어 아이콘. Steam 에 올릴 것 `Docs/store/icon/`(client_icon.ico, shortcut_icon.ico, community_icon_184.jpg, icon_1024.png).
 - **4-3 Steamworks (코드 몫)**: 패키지를 넣고 `STEAMWORKS_NET` 기호. `SteamManager`는 `RunRules.SteamAppId`(정식판 `StoreAppId`, 데모 `DemoAppId`)가 0 이면 켜지지 않는다(지금). 출시 빌드만 Steam 밖에서 실행하면 Steam 으로 다시 열고, Steam 이 없으면 Steam 없이 계속한다. 출시 빌드 폴더에 `Licenses/`(OFL 둘, Steamworks.NET MIT). **남은 것(1-3 뒤, 사용자)**: App ID 둘(정식판·데모)을 `RunRules`에 넣기, 업적 11개를 파트너 사이트에 같은 API 이름으로 등록, Auto-Cloud 경로(`WinAppDataLocalLow` / `Wee Hours Studio/3 AM Convenience Store`, 데모는 `... Demo`, 파일 `save.json`·`endings.json`).
+
+## 진행 (12-09 새벽, 5단계 상점 자료·4-4)
+
+- **5단계 자료 한곳에**: `Docs/store/STORE_PAGE.md` — 기본 정보, 짧은·긴 소개(한·영, 긴 소개의 규칙 예시는 실제 수칙 R01·R03·R07 의 글 그대로), 태그 20개, 성인 내용 설문 초안, AI 고지 초안, 시스템 요구 사항 초안, 그래픽 자료 규격표(12-09 Steamworks 안내에서 확인), 스크린샷 목록, 영상 장면 목록, 다시 만드는 명령.
+- **캡슐·라이브러리 그림**: `Tools/store/make_capsules.py`(로고는 `logo.py`)가 4K 글 없는 게임 화면 한 장(길 건너에서 본 매장, 불이 돌아오자 유리 안의 검은 사람)에서 Steam 규격 9가지를 `Docs/store/capsule/`에 영어·한국어로 만든다. 게임 화면에서 만들어 AI 고지가 늘지 않는다. 라이브러리 히어로는 글 없이, 사람이 가운데 안전 칸(860×380) 안에.
+- **스크린샷 10장**: `Tools/store/pick_shots.py` → `Docs/store/screenshots/ko`·`en`(1920×1080). 출시형 봇 빌드(개발 빌드 표시 없음)에서 찍고, 4K 로 찍어 줄인 것도 있다. 봇에 `-botcleansize WxH`(글 없는 화면 크기)를 더했다. 계획의 '비 오는 매장 바깥'은 게임에 비 날씨가 없어 '유리의 손가락 글씨'로, 'CCTV 속 나'는 CCTV 화면이 768×576 이라 Steam 최소 크기를 못 넘어 '순찰의 검은 사람'으로 바꿨다.
+- **찍다가 찾은 영어 버그**: 계산대의 `{0} items left` 가 1개일 때 '1 items left' → `Items left: {0}`(en.json 한 줄). 다른 숫자 글('{0} boxes'·'{0} nights ago')은 1이 나오지 않는다(상자 합계 3 이상, 5일 전부터).
+- **영상**: ffmpeg 는 받기 허락 밖이라 받지 않았다. 대신 45초 장면 목록(어느 날 어디서 무엇을)과 찍는 법(Windows Xbox Game Bar 녹화 + `-seed N`으로 같은 회차)을 `STORE_PAGE.md` 10절에 적었다. 녹화·편집은 사용자.
+- **4-4 그림 속 글씨 영어판**: 실종 전단 12장(`Tools/story/posters_en.py`, 사진은 한국어 전단에서 그대로 오려 같은 얼굴, '내' 전단의 이름은 한국어처럼 번져 안 읽힘)과 유리 손가락 글씨 16장(`glass_writing.py --en`, 'DON'T COME IN / NOT YET', 'WHY DID YOU LEAVE / COME IN', 한 글자씩 써지는 차례는 띄어쓰기를 빼고 센다)을 `<이름>_en.png`로. 출근길·워크인·경찰 사진·유리 글씨가 `Lang.Res`로 영어면 `_en`을 쓴다(한국어는 그대로). 간판·매장 안내문·행사 전단·명찰은 분위기라 한국어 그대로(4-4 의 '공지문' 가운데 뜻이 있는 것은 없었다).
+- **확인 (12-09)**: LangCheck missing=0, DataCheck problems=0, PatrolCheck failed=0(294). 영어 봇(출근길·워크인·경찰·유리 글씨) 예외 0, 그림이 영어판으로 바뀐 것을 스크린샷으로 확인. 새 그림의 가져오기 설정은 한국어 그림과 같다.
+- **봇 빌드의 묵은 파일**: 저장소 밖 봇 프로젝트가 12-07 에 지운 로맨스 엔딩·7일차 진짜 점장 데이터를 아직 갖고 있었다(복사만 하고 지우지 않아서. 영어 투어의 번역 빠짐 13줄로 찾음). 지우고 동기화가 지운 파일도 따라 지우게 했다. 손님 차례에는 들어가지 않아(로그 확인) `PACING.md` 숫자는 그대로다. 게임 저장소와 출시 빌드는 처음부터 문제없다.
+- **사용자가 볼 것**: 소개 글·태그(1-4 원어민 감수 때 영어도 같이), 성인 내용 설문 답, AI 고지 문구와 게임 안 크레딧을 같게 할지(STORE_PAGE 6절), 시스템 요구 사항은 4-5 뒤 확정.

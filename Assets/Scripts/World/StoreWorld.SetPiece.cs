@@ -38,7 +38,7 @@ public partial class StoreWorld
     public string TakeSetPieceNote() { var n = setPieceNote; setPieceNote = null; return n; }
 
     public static string GlassWritingText(int level) { return level >= 2 ? Lang.T("왜 나갔어") : Lang.T("들어오지 마"); }
-    // 보는 앞에서 그 아래에 써지는 줄 (그림은 글자 수만큼 한 장씩: glass_writing_{단계-1}_{글자 수})
+    // 보는 앞에서 그 아래에 써지는 줄 (그림은 글자 수만큼 한 장씩: glass_writing_{단계-1}_{글자 수}. 영어는 번역 글자 수만큼 _en, 띄어쓰기도 한 장)
     public static string GlassWritingLive(int level) { return level >= 2 ? Lang.T("들어와") : Lang.T("아직"); }
     public static string GlassWritingArt(int level, int letters) { return "Anomaly/glass_writing_" + (level >= 2 ? 1 : 0) + "_" + letters; }
 
@@ -441,7 +441,7 @@ public partial class StoreWorld
         if (storeRoot == null) return;
         if (glassWriting != null) Destroy(glassWriting);
         glassWritingLevel = level;
-        var tex = Resources.Load<Texture2D>(GlassWritingArt(level, 0));
+        var tex = Resources.Load<Texture2D>(Lang.Res(GlassWritingArt(level, 0)));   // 영어면 _en (PLAN_RELEASE 4-4)
         if (tex != null)
         {
             tex.wrapMode = TextureWrapMode.Clamp;
@@ -509,7 +509,7 @@ public partial class StoreWorld
                 var at = GlassWritingAt + new Vector3(Random.Range(-0.25f, 0.25f), -0.12f, -0.05f);
                 Dull(ScareSound(at, glassSqueak, 1f, 4f, 45f), 3400f).pitch = Random.Range(0.9f, 1.15f);
                 yield return new WaitForSeconds(0.28f);
-                var tex = Resources.Load<Texture2D>(GlassWritingArt(glassWritingLevel, k));
+                var tex = Resources.Load<Texture2D>(Lang.Res(GlassWritingArt(glassWritingLevel, k)));
                 if (tex != null && glassWritingMat != null) { tex.wrapMode = TextureWrapMode.Clamp; glassWritingMat.mainTexture = tex; }
                 yield return new WaitForSeconds(Random.Range(0.5f, 0.7f));
             }

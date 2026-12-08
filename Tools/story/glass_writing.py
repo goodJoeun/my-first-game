@@ -4,6 +4,8 @@
 # 단계마다(PLAN_STEAM 2-2) 윗줄은 처음부터 있고, 아랫줄은 보는 앞에서 한 글자씩 써진다: glass_writing_{단계-1}_{아랫줄 글자 수}.png
 # 윗줄·김·물방울은 모든 장에서 같다 (아랫줄은 갓 써서 물방울이 아직 없다).
 #   D:/sdgen/.venv/Scripts/python.exe Tools/story/glass_writing.py  → Assets/Resources/Anomaly/glass_writing_0_0.png …
+#   ... glass_writing.py --en  → 영어판 glass_writing_{단계-1}_{k}_en.png (PLAN_RELEASE 4-4, 12-09). 게임은 Lang.Res 로 영어일 때 이것을 쓴다.
+#     k 는 en.json 번역(Not yet / Come in)의 글자 수까지(띄어쓰기도 한 장: 게임이 번역 글자 수만큼 한 장씩 넘긴다). 대문자로 쓴다.
 import os, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -12,6 +14,7 @@ W, H = 1024, 512
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "Assets", "Resources", "Anomaly")
 FONT = "C:/Windows/Fonts/malgunsl.ttf"   # 가는 글꼴을 굵게 불려 손가락 굵기를 고르게 만든다
 TEXTS = [("들어오지 마", "아직"), ("왜 나갔어", "들어와")]   # 단계 1 / 단계 2 (윗줄, 보는 앞에서 써지는 아랫줄)
+TEXTS_EN = [("DON'T COME IN", "NOT YET"), ("WHY DID YOU LEAVE", "COME IN")]   # en.json: Don't come in / Not yet, Why did you leave / Come in
 
 
 def smooth_noise(rng, w, h, scale):
@@ -29,6 +32,14 @@ def fog_mask(rng):
     m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14)), np.float32) / 255.0
     grain = smooth_noise(rng, W, H, 3) * 0.18 + smooth_noise(rng, W, H, 9) * 0.14
     return np.clip(m * (0.58 + grain), 0, 0.78)
+
+
+def fit_size(text, size, frac=0.76):
+    # 줄이 유리 너비를 넘지 않게 (영어는 글자가 많다)
+    d = ImageDraw.Draw(Image.new("L", (8, 8)))
+    font = ImageFont.truetype(FONT, size)
+    w = sum(d.textlength(ch, font=font) if ch != " " else size * 0.37 for ch in text) * 0.98
+    return size if w <= W * frac else int(size * W * frac / w)
 
 
 def letters(rng, text, size, cy0):
@@ -94,15 +105,19 @@ def drips(rng, bottoms, clear):
     return a
 
 
-def make(i, top, low):
+def make(i, top, low, suffix=""):
     rng = random.Random(700 + i)
     nrng = np.random.default_rng(700 + i)
     fog = fog_mask(nrng)
-    clear, bottoms = strokes(letters(rng, top, 150, H * 0.36), 150)
+    ts = fit_size(top, 150)
+    clear, bottoms = strokes(letters(rng, top, ts, H * 0.36), ts)
     run = drips(rng, bottoms, clear)
-    lows = letters(random.Random(900 + i), low, 124, H * 0.74)
-    for k in range(len(lows) + 1):
-        fresh, _ = strokes(lows[:k], 124)
+    ls = fit_size(low, 124)
+    lows = letters(random.Random(900 + i), low, ls, H * 0.74)
+    # 장 k = 아랫줄 앞 k 글자 (한국어는 띄어쓰기가 없어 글자 = 획 묶음. 영어는 띄어쓰기도 한 장)
+    counts = [len(low[:k].replace(" ", "")) for k in range(len(low) + 1)]
+    for k, n in enumerate(counts):
+        fresh, _ = strokes(lows[:n], ls)
         wiped = np.clip(clear + run + fresh, 0, 1)
         # 닦인 자리 가장자리에 밀린 물기: 조금 더 짙다
         edge = np.asarray(Image.fromarray((wiped * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255.0
@@ -113,11 +128,13 @@ def make(i, top, low):
         shade = (1.0 - rimk * 0.12) * (1 - np.clip(film / np.maximum(alpha, 1e-3), 0, 1) * 0.8)
         rgb = np.stack([212 * shade, 218 * shade, 224 * shade], -1)
         img = np.concatenate([rgb, alpha[..., None] * 255], -1).astype(np.uint8)
-        path = os.path.join(OUT, f"glass_writing_{i}_{k}.png")
+        path = os.path.join(OUT, f"glass_writing_{i}_{k}{suffix}.png")
         Image.fromarray(img, "RGBA").save(path)
         print(path)
 
 
 if __name__ == "__main__":
-    for i, (top, low) in enumerate(TEXTS):
-        make(i, top, low)
+    import sys
+    en = "--en" in sys.argv
+    for i, (top, low) in enumerate(TEXTS_EN if en else TEXTS):
+        make(i, top, low, "_en" if en else "")

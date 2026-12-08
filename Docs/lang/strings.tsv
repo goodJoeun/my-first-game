@@ -533,7 +533,7 @@ POS 01  ·  판매	POS 01  ·  SALE	1	2	UI/GameController.RegisterScreen.cs:91
 수량	Qty	1	2	UI/GameController.RegisterScreen.cs:97
 금액	Amount	1	2	UI/GameController.RegisterScreen.cs:98
 찍은 상품이 없습니다	No items scanned	1	9	UI/GameController.RegisterScreen.cs:105
-남은 물건 {0}개  ·  계산대 위 물건을 눌러 찍으세요	{0} items left  ·  Click items on the counter to scan	1	18	UI/GameController.RegisterScreen.cs:137
+남은 물건 {0}개  ·  계산대 위 물건을 눌러 찍으세요	Items left: {0}  ·  Click items on the counter to scan	1	18	UI/GameController.RegisterScreen.cs:137
 담배를 꺼내 건네면 계산대에 놓입니다	Hand over the cigarettes to put them on the counter	1	16	UI/GameController.RegisterScreen.cs:138
 모두 찍었습니다  ·  계산할 수 있습니다	All scanned  ·  Ready to ring up	1	15	UI/GameController.RegisterScreen.cs:139
 교통카드 충전 금액	Top-up amount	1	8	UI/GameController.RegisterScreen.cs:163

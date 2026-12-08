@@ -564,15 +564,16 @@ public partial class StoreWorld
     Material PosterMaterial(string name)
     {
         Material m;
-        if (posterMats.TryGetValue(name, out m) && m != null) return m;
-        var tex = Resources.Load<Texture2D>("Posters/" + name);
+        string path = Lang.Res("Posters/" + name);   // 영어면 <이름>_en 전단 (PLAN_RELEASE 4-4)
+        if (posterMats.TryGetValue(path, out m) && m != null) return m;
+        var tex = Resources.Load<Texture2D>(path);
         if (tex == null) return null;
         m = new Material(LitBase());
         if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
         m.mainTexture = tex;
         if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.92f, 0.92f, 0.9f));
         if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.12f);
-        posterMats[name] = m;
+        posterMats[path] = m;
         return m;
     }
 
