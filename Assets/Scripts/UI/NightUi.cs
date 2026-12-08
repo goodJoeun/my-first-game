@@ -394,7 +394,107 @@ public static class Ui
         Fit(r, text, st);
         var p = Px(st);
         p.normal.textColor = c;
-        GUI.Label(P(r), text, p);
+        GUI.Label(P(r), Wrap(text, st, r.width), p);
+    }
+
+    // 한국어 줄바꿈 (12-08, PLAN_RELEASE 3-7). IMGUI 는 한글을 글자마다 끊어 '맞았는 / 지는'처럼 낱말 가운데서 줄이 바뀐다.
+    // 한국어일 때 줄바꿈 글은 띄어쓰기에서 미리 '\n' 으로 나눈다 (칸에 들어가는 만큼 낱말을 채운다). 한 낱말이 칸보다 길면 그 낱말만 예전처럼 끊긴다.
+    //  - 재는 것은 태그를 뺀 글: 타자 치듯 나오는 글(Typed: 안 나온 부분을 투명 태그로 감싼다)도 줄 나눔이 처음부터 끝까지 같다.
+    //    <b> 가 있으면 굵은 글자로 잰다(조금 넉넉하게). 태그 안에 띄어쓰기가 있거나 <size> 가 있으면 나누지 않는다.
+    //  - 결과(몇 번째 띄어쓰기에서 나누는지)는 태그를 뺀 글·칸 너비(픽셀)·글자 모양으로 기억한다. 4,000개가 넘으면 비운다.
+    //  - 영어 등은 그대로 둔다 (IMGUI 가 띄어쓰기에서 나눈다).
+    static readonly Dictionary<string, int[]> wrapCache = new Dictionary<string, int[]>();
+    static readonly Dictionary<GUIStyle, GUIStyle> boldPx = new Dictionary<GUIStyle, GUIStyle>();
+    static readonly System.Text.StringBuilder wrapSb = new System.Text.StringBuilder();
+    static readonly int[] NoBreaks = new int[0];
+
+    public static string Wrap(string text, GUIStyle st, float width)
+    {
+        if (!st.wordWrap || !Lang.Korean || string.IsNullOrEmpty(text) || text.IndexOf(' ') < 0 || width <= 0f) return text;
+        // 태그를 뺀 글 (태그 안 띄어쓰기·<size> 는 나누지 않는다)
+        wrapSb.Length = 0;
+        bool bold = false;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char ch = text[i];
+            if (ch == '<')
+            {
+                int end = text.IndexOf('>', i);
+                if (end > i)
+                {
+                    string tag = text.Substring(i, end - i + 1);
+                    if (tag.IndexOf(' ') >= 0 || tag.StartsWith("<size")) return text;
+                    if (tag == "<b>") bold = true;
+                    i = end;
+                    continue;
+                }
+            }
+            wrapSb.Append(ch);
+        }
+        string plain = wrapSb.ToString();
+        var p = Px(st);
+        if (bold)
+        {
+            GUIStyle b;
+            if (!boldPx.TryGetValue(p, out b) || b.fontSize != p.fontSize) { b = new GUIStyle(p) { fontStyle = FontStyle.Bold }; boldPx[p] = b; }
+            p = b;
+        }
+        float maxW = width * S + 0.5f;   // 글 너비에 꼭 맞춘 칸(휴대폰 말풍선 등)은 한 줄 그대로 (12-08: 2픽셀 여유를 두었더니 '첫 출근 / 잘했어?'로 끊겼다)
+        string key = plain + "\u0001" + Mathf.RoundToInt(maxW) + "\u0001" + p.fontSize + (bold ? "b" : "") + (p.font != null ? p.font.name : "");
+        int[] breaks;
+        if (!wrapCache.TryGetValue(key, out breaks))
+        {
+            if (wrapCache.Count > 4000) wrapCache.Clear();
+            breaks = Breaks(plain, p, maxW);
+            wrapCache[key] = breaks;
+        }
+        if (breaks.Length == 0) return text;
+        // 원래 글(태그 포함)에서 그 번째 띄어쓰기를 '\n' 으로
+        var chars = text.ToCharArray();
+        int space = 0, k = 0;
+        for (int i = 0; i < chars.Length && k < breaks.Length; i++)
+        {
+            if (chars[i] == '<') { int end = text.IndexOf('>', i); if (end > i) { i = end; continue; } }
+            if (chars[i] != ' ') continue;
+            if (space == breaks[k]) { chars[i] = '\n'; k++; }
+            space++;
+        }
+        return new string(chars);
+    }
+
+    // 태그 없는 글에서 줄을 나눌 띄어쓰기 번호들 (앞에서부터 센다, 줄바꿈 '\n' 은 세지 않는다)
+    static int[] Breaks(string plain, GUIStyle p, float maxW)
+    {
+        List<int> list = null;
+        int space = 0;   // 지금 낱말 앞까지 지나온 띄어쓰기 수
+        var line = new System.Text.StringBuilder();
+        bool started = false;   // 이 줄에 낱말이 들어갔는가
+        var content = new GUIContent();
+        int i = 0;
+        while (true)
+        {
+            int j = i;   // 다음 낱말 [i, j)
+            while (j < plain.Length && plain[j] != ' ' && plain[j] != '\n') j++;
+            string word = plain.Substring(i, j - i);
+            if (!started) { line.Append(word); started = true; }
+            else
+            {
+                line.Append(' ').Append(word);
+                content.text = line.ToString();
+                if (word.Length > 0 && p.CalcSize(content).x > maxW)
+                {
+                    if (list == null) list = new List<int>();
+                    list.Add(space - 1);   // 이 낱말 바로 앞의 띄어쓰기에서 나눈다
+                    line.Length = 0;
+                    line.Append(word);
+                }
+            }
+            if (j >= plain.Length) break;
+            if (plain[j] == ' ') space++;
+            else { line.Length = 0; started = false; }   // 문단이 바뀌면 줄을 새로
+            i = j + 1;
+        }
+        return list == null ? NoBreaks : list.ToArray();
     }
 
     static readonly Regex colorTag = new Regex("</?color[^>]*>");
@@ -408,6 +508,7 @@ public static class Ui
         var p = Px(st);
         var pr = P(r);
         float o = Mathf.Max(1f, Mathf.Round(S));
+        text = Wrap(text, st, r.width);
         p.normal.textColor = new Color(0f, 0f, 0f, shadow * c.a);
         GUI.Label(new Rect(pr.x + o, pr.y + o, pr.width, pr.height), colorTag.Replace(text, ""), p);
         p.normal.textColor = c;
@@ -417,7 +518,7 @@ public static class Ui
     public static float Height(string text, GUIStyle st, float width)
     {
         if (string.IsNullOrEmpty(text)) return 0f;
-        return Px(st).CalcHeight(new GUIContent(text), width * S) / S;
+        return Px(st).CalcHeight(new GUIContent(Wrap(text, st, width)), width * S) / S;
     }
 
     public static float Width(string text, GUIStyle st)

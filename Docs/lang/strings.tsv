@@ -4,7 +4,7 @@ ko	en	uses	chars	where
 오천원	₩5,000	1	3	Core/Banknotes.cs:85
 천원	₩1,000	1	2	Core/Banknotes.cs:86
 오백원	₩500	1	3	Core/Banknotes.cs:87
-{0}원	₩{0}	2	1	Core/Banknotes.cs:88 Core/GameController.cs:793
+{0}원	₩{0}	2	1	Core/Banknotes.cs:88 Core/GameController.cs:801
 가	Ga	1	1	Core/Banknotes.cs:100
 나	Na	1	1	Core/Banknotes.cs:100
 다	Da	1	1	Core/Banknotes.cs:100
@@ -150,7 +150,7 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
 (돌아보니 손님이 계산대 안쪽, 바로 옆에 서 있다.)	(I turn around. The customer is standing behind the counter, right next to me.)	1	19	Core/GameController.Request.cs:139
 (형광등이 깜빡이자, 손님은 계산대 앞 제자리에 서 있다.)	(The fluorescent lights flicker, and the customer is back in place in front of the counter.)	1	22	Core/GameController.Request.cs:154
 교통카드 충전	Transit card top-up	1	6	Core/GameController.Request.cs:190
-충전	Top up	2	2	Core/GameController.Request.cs:190 UI/GameController.RegisterScreen.cs:158
+충전	Top up	2	2	Core/GameController.Request.cs:190 UI/GameController.RegisterScreen.cs:173
 교통카드 충전  {0}	Transit card top-up  {0}	1	6	Core/GameController.Request.cs:191
 …그 금액 아닌데요.	…That's not the amount I said.	1	7	Core/GameController.Request.cs:197
 하은	Ha-eun	3	2	Core/GameController.Senior.cs:25 Core/IdCards.cs:17 events/D6_F1_haeun.label
@@ -204,8 +204,8 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
   등 뒤에서 다가온 것에 붙잡힘. 정신을 차리니 계산대 안, 순찰은 거기서 끝남  (위험도 +{0})	  Caught by the thing creeping up behind me. Came to behind the counter; the patrol ended there  (Risk +{0})	1	33	Core/GameController.Threat.cs:299
   바깥에서 달려든 것에 덮침. 정신을 차리니 계산대 안, 순찰은 거기서 끝남  (위험도 +{0})	  Jumped by something that charged at me outside. Came to behind the counter; the patrol ended there  (Risk +{0})	1	32	Core/GameController.Threat.cs:300
 남은 시간  {0}:{1}	Time left  {0}:{1}	1	4	Core/GameController.Threat.cs:309
-카드	Card	2	2	Core/GameController.cs:26 UI/GameController.RegisterScreen.cs:114
-현금	Cash	2	2	Core/GameController.cs:27 UI/GameController.RegisterScreen.cs:114
+카드	Card	2	2	Core/GameController.cs:26 UI/GameController.RegisterScreen.cs:129
+현금	Cash	2	2	Core/GameController.cs:27 UI/GameController.RegisterScreen.cs:129
 구겨진 현금	Crumpled cash	1	5	Core/GameController.cs:28
 새벽편의점 24	Dawn Mart 24	1	5	Core/GameController.cs:36
 계산해 주기	Ring Up	1	5	Core/GameController.cs:40
@@ -213,43 +213,43 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
 비상벨 누르기	Press the panic button	1	6	Core/GameController.cs:42
 전화 받기	Answer the phone	1	4	Core/GameController.cs:43
 무시하기	Ignore	1	4	Core/GameController.cs:44
-\n어제 계산해 준 손님의 젖은 발자국이 매장 안쪽으로 이어져 있다. 나간 자국은 없다.	\nWet footprints from the customer I rang up yesterday lead into the back of the store. None lead out.	1	33	Core/GameController.cs:424
-\n길 건너편에 어제 돌려보낸 손님이 서 있었다. 벨을 누르지 않은 것은, 다시 온다.	\nThe customer I turned away yesterday was standing across the street. The ones I don't press the panic button on come back.	1	31	Core/GameController.cs:425
-손전등을 들고 매장 밖을 한 바퀴 돈다. 앞 인도와 도로, 오른쪽 골목, 뒷마당까지. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다. (F: 손전등)	I take the flashlight and walk around the outside of the store. The sidewalk and road out front, the alley on the right, the back lot. If anything looks different from usual, look at it and report it. If there's nothing, just coming back (R) counts as an 'all clear' report. (F: flashlight)	1	75	Core/GameController.cs:485
-계산대를 떠나 매장을 한 바퀴 돈다. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다.	I leave the counter and walk a lap of the store. If anything looks different from usual, look at it and report it. If there's nothing, just coming back (R) counts as an 'all clear' report.	1	55	Core/GameController.cs:486
-너무 멀다. 가까이 가서 확인하자.	Too far. I need to get closer to check.	1	13	Core/GameController.cs:514
-{0}: …아무 이상도 없다. 괜히 신고했다. ({1})	{0}: …Nothing wrong. I shouldn't have reported it. ({1})	1	13	Core/GameController.cs:520
-신고했다: {0}. 눈을 한 번 깜빡이자 아무도 없다. 발소리도 그쳤다.	Reported: {0}. I blink once, and no one's there. The footsteps have stopped too.	1	24	Core/GameController.cs:527
-신고했다: {0}. 다시 보니 원래대로 돌아와 있다.	Reported: {0}. When I look again, it's back to normal.	1	17	Core/GameController.cs:528
-<b>오늘 급여</b>	<b>Today's Pay</b>	1	4	Core/GameController.cs:590
-기본 급여  {0}	Base pay  {0}	1	4	Core/GameController.cs:591
-담배 잘못 꺼냄 {0}번  {1}	Wrong cigarettes pulled x{0}  {1}	1	7	Core/GameController.cs:595
-손님이 화냄(말 걸기) {0}번  {1}	Customers angered (small talk) x{0}  {1}	1	9	Core/GameController.cs:596
-기다리다 나간 손님 {0}명  {1}	Customers who gave up waiting x{0}  {1}	1	9	Core/GameController.cs:597
-부탁 거절·충전 실수 {0}번  {1}	Requests refused / top-up errors x{0}  {1}	1	9	Core/GameController.cs:598
-잡무를 다 못 함 {0}개  {1}	Chores left undone x{0}  {1}	1	7	Core/GameController.cs:599
-폐기로 저녁을 때움  {0}	Expired stock for dinner  {0}	1	8	Core/GameController.cs:600
-점장 문자에 답 안 함 {0}번  {1}	Manager's texts unanswered x{0}  {1}	1	9	Core/GameController.cs:601
-손님 앞에서 휴대폰  {0}	Phone out in front of a customer  {0}	1	8	Core/GameController.cs:602
-합계  <b>{0}</b>	Total  <b>{0}</b>	1	2	Core/GameController.cs:604
-<b>CCTV 리플레이</b>	<b>CCTV Replay</b>	1	4	Core/GameController.cs:610
-놓친 판단이 없습니다.	No misjudgments.	1	9	Core/GameController.cs:611
-[{0}]  선택: {1}	[{0}]  Choice: {1}	1	2	Core/GameController.cs:614
-<b>점장 문자</b>	<b>Manager's Text</b>	1	4	Core/GameController.cs:626
-<b>단골 근황</b>	<b>Regulars Update</b>	1	4	Core/GameController.cs:631
-<b>순찰</b>	<b>Patrol</b>	1	2	Core/GameController.cs:636
-찾은 이상현상 {0}개, 놓친 이상현상 {1}개, 오인 신고 {2}번	Anomalies found: {0}, missed: {1}, false reports: {2}	1	19	Core/GameController.cs:637
-  놓침: "{0}"{1}  (위험도 +{2})	  Missed: "{0}"{1}  (Risk +{2})	1	5	Core/GameController.cs:642
-  오인 신고  {0}	  False reports  {0}	1	4	Core/GameController.cs:644
-  워크인에서 차임을 듣고도 늦게 돌아옴  (위험도 +{0})	  Heard the chime in the walk-in cooler but got back late  (Risk +{0})	1	19	Core/GameController.cs:645
-위험도  {0} / {1}	Risk  {0} / {1}	1	3	Core/GameController.cs:652
-{0}갑	{0} pack	1	1	Core/GameController.cs:838
-{0}번 {1}이요.	Number {0}, {1}.	1	3	Core/GameController.cs:839
-{0} 중에 {1} 갑으로 {2}이요. 이름이 기억이 안 나네.	{2} of {0}—the {1} one. Can't remember the name.	1	16	Core/GameController.cs:841
-{0} {1}이요.	{1} of {0}.	1	2	Core/GameController.cs:842
-({0} {1}갑을 꺼내 건넸다.)	(I take out {0} x{1} and hand it over.)	1	7	Core/GameController.cs:852
-아뇨, 그거 말고요. {0}	No, not that one. {0}	1	7	Core/GameController.cs:857
-지난번엔 {items} 샀죠.	You got {items} last time, right?	1	6	Core/GameController.cs:872
+\n어제 계산해 준 손님의 젖은 발자국이 매장 안쪽으로 이어져 있다. 나간 자국은 없다.	\nWet footprints from the customer I rang up yesterday lead into the back of the store. None lead out.	1	33	Core/GameController.cs:432
+\n길 건너편에 어제 돌려보낸 손님이 서 있었다. 벨을 누르지 않은 것은, 다시 온다.	\nThe customer I turned away yesterday was standing across the street. The ones I don't press the panic button on come back.	1	31	Core/GameController.cs:433
+손전등을 들고 매장 밖을 한 바퀴 돈다. 앞 인도와 도로, 오른쪽 골목, 뒷마당까지. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다. (F: 손전등)	I take the flashlight and walk around the outside of the store. The sidewalk and road out front, the alley on the right, the back lot. If anything looks different from usual, look at it and report it. If there's nothing, just coming back (R) counts as an 'all clear' report. (F: flashlight)	1	75	Core/GameController.cs:493
+계산대를 떠나 매장을 한 바퀴 돈다. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다.	I leave the counter and walk a lap of the store. If anything looks different from usual, look at it and report it. If there's nothing, just coming back (R) counts as an 'all clear' report.	1	55	Core/GameController.cs:494
+너무 멀다. 가까이 가서 확인하자.	Too far. I need to get closer to check.	1	13	Core/GameController.cs:522
+{0}: …아무 이상도 없다. 괜히 신고했다. ({1})	{0}: …Nothing wrong. I shouldn't have reported it. ({1})	1	13	Core/GameController.cs:528
+신고했다: {0}. 눈을 한 번 깜빡이자 아무도 없다. 발소리도 그쳤다.	Reported: {0}. I blink once, and no one's there. The footsteps have stopped too.	1	24	Core/GameController.cs:535
+신고했다: {0}. 다시 보니 원래대로 돌아와 있다.	Reported: {0}. When I look again, it's back to normal.	1	17	Core/GameController.cs:536
+<b>오늘 급여</b>	<b>Today's Pay</b>	1	4	Core/GameController.cs:598
+기본 급여  {0}	Base pay  {0}	1	4	Core/GameController.cs:599
+담배 잘못 꺼냄 {0}번  {1}	Wrong cigarettes pulled x{0}  {1}	1	7	Core/GameController.cs:603
+손님이 화냄(말 걸기) {0}번  {1}	Customers angered (small talk) x{0}  {1}	1	9	Core/GameController.cs:604
+기다리다 나간 손님 {0}명  {1}	Customers who gave up waiting x{0}  {1}	1	9	Core/GameController.cs:605
+부탁 거절·충전 실수 {0}번  {1}	Requests refused / top-up errors x{0}  {1}	1	9	Core/GameController.cs:606
+잡무를 다 못 함 {0}개  {1}	Chores left undone x{0}  {1}	1	7	Core/GameController.cs:607
+폐기로 저녁을 때움  {0}	Expired stock for dinner  {0}	1	8	Core/GameController.cs:608
+점장 문자에 답 안 함 {0}번  {1}	Manager's texts unanswered x{0}  {1}	1	9	Core/GameController.cs:609
+손님 앞에서 휴대폰  {0}	Phone out in front of a customer  {0}	1	8	Core/GameController.cs:610
+합계  <b>{0}</b>	Total  <b>{0}</b>	1	2	Core/GameController.cs:612
+<b>CCTV 리플레이</b>	<b>CCTV Replay</b>	1	4	Core/GameController.cs:618
+놓친 판단이 없습니다.	No misjudgments.	1	9	Core/GameController.cs:619
+[{0}]  선택: {1}	[{0}]  Choice: {1}	1	2	Core/GameController.cs:622
+<b>점장 문자</b>	<b>Manager's Text</b>	1	4	Core/GameController.cs:634
+<b>단골 근황</b>	<b>Regulars Update</b>	1	4	Core/GameController.cs:639
+<b>순찰</b>	<b>Patrol</b>	1	2	Core/GameController.cs:644
+찾은 이상현상 {0}개, 놓친 이상현상 {1}개, 오인 신고 {2}번	Anomalies found: {0}, missed: {1}, false reports: {2}	1	19	Core/GameController.cs:645
+  놓침: "{0}"{1}  (위험도 +{2})	  Missed: "{0}"{1}  (Risk +{2})	1	5	Core/GameController.cs:650
+  오인 신고  {0}	  False reports  {0}	1	4	Core/GameController.cs:652
+  워크인에서 차임을 듣고도 늦게 돌아옴  (위험도 +{0})	  Heard the chime in the walk-in cooler but got back late  (Risk +{0})	1	19	Core/GameController.cs:653
+위험도  {0} / {1}	Risk  {0} / {1}	1	3	Core/GameController.cs:660
+{0}갑	{0} pack	1	1	Core/GameController.cs:846
+{0}번 {1}이요.	Number {0}, {1}.	1	3	Core/GameController.cs:847
+{0} 중에 {1} 갑으로 {2}이요. 이름이 기억이 안 나네.	{2} of {0}—the {1} one. Can't remember the name.	1	16	Core/GameController.cs:849
+{0} {1}이요.	{1} of {0}.	1	2	Core/GameController.cs:850
+({0} {1}갑을 꺼내 건넸다.)	(I take out {0} x{1} and hand it over.)	1	7	Core/GameController.cs:860
+아뇨, 그거 말고요. {0}	No, not that one. {0}	1	7	Core/GameController.cs:865
+지난번엔 {items} 샀죠.	You got {items} last time, right?	1	6	Core/GameController.cs:880
 박준호	Park Jun-ho	1	3	Core/IdCards.cs:13
 윤서연	Yoon Seo-yeon	1	3	Core/IdCards.cs:13
 최동석	Choi Dong-seok	1	3	Core/IdCards.cs:13
@@ -365,9 +365,9 @@ name|{0}{1}	{0} {1}	1	0	Core/IdCards.cs:63
 최 기사님(진짜) {0} < {1}	Mr. Choi (real) {0} < {1}	1	6	Core/RunPlanner.cs:827
 CCTV 에 비치지 않는 괴물 {0} < {1}	Monsters not on CCTV {0} < {1}	1	8	Core/RunPlanner.cs:828
 위장 단골 {0} (2~3 이어야 함)	Disguised regulars {0} (should be 2-3)	1	8	Core/RunPlanner.cs:829
-따뜻한 캔커피	a warm canned coffee	1	6	Core/RunRules.cs:583
-핫팩	a hand warmer	1	2	Core/RunRules.cs:584
-따뜻한 두유	warm soy milk	6	5	Core/RunRules.cs:585 events/D1_03_yoon.items[0].name events/D2_N28_yoon_shift.items[0].name events/D2_N29_yoon_missing.items[0].name events/D2_N30_yoon_soup.items[0].name events/D2_N31_yoon_blood.items[0].name
+따뜻한 캔커피	a warm canned coffee	1	6	Core/RunRules.cs:586
+핫팩	a hand warmer	1	2	Core/RunRules.cs:587
+따뜻한 두유	warm soy milk	6	5	Core/RunRules.cs:588 events/D1_03_yoon.items[0].name events/D2_N28_yoon_shift.items[0].name events/D2_N29_yoon_missing.items[0].name events/D2_N30_yoon_soup.items[0].name events/D2_N31_yoon_blood.items[0].name
 오늘 할 일	Today's Tasks	1	4	UI/GameController.ChoreScreen.cs:24
 F  일하기	F  Work	1	3	UI/GameController.ChoreScreen.cs:25
 폐기 삼각김밥	Expired Triangle Kimbap	1	6	UI/GameController.ChoreScreen.cs:99
@@ -394,12 +394,12 @@ Enter · 클릭	Enter · Click	4	2	UI/GameController.CommuteScreen.cs:80 UI/Game
 정식판에서는 7일째 밤까지 이어집니다.	The full game continues to the seventh night.	1	16	UI/GameController.DemoScreen.cs:27
 누적 급여 {0}  ·  위험도 {1} / {2}	Total Earnings {0}  ·  Risk {1} / {2}	1	7	UI/GameController.DemoScreen.cs:46
 찜하기 (Steam)	Wishlist on Steam	1	3	UI/GameController.DemoScreen.cs:53
-처음으로	Back to Title	6	4	UI/GameController.DemoScreen.cs:56 UI/GameController.PauseScreen.cs:130 UI/GameController.PauseScreen.cs:142 UI/GameController.Screens.cs:380 UI/GameController.Screens.cs:401 UI/GameController.Screens.cs:438
+처음으로	Back to Title	6	4	UI/GameController.DemoScreen.cs:56 UI/GameController.PauseScreen.cs:155 UI/GameController.PauseScreen.cs:176 UI/GameController.Screens.cs:380 UI/GameController.Screens.cs:401 UI/GameController.Screens.cs:438
 엔딩 모음	Endings	2	4	UI/GameController.EndingsScreen.cs:34 UI/GameController.Screens.cs:324
 본 엔딩 {0} / {1}	Endings seen: {0} / {1}	1	3	UI/GameController.EndingsScreen.cs:38
 회차 {0}	Runs: {0}	1	2	UI/GameController.EndingsScreen.cs:38
 가장 멀리 간 날 {0}일차	Furthest: Day {0}	1	8	UI/GameController.EndingsScreen.cs:39
-닫기	Close	6	2	UI/GameController.EndingsScreen.cs:41 UI/GameController.EndingsScreen.cs:201 UI/GameController.PauseScreen.cs:172 UI/GameController.Screens.cs:584 UI/GameController.Screens.cs:895 UI/GameController.Screens.cs:979
+닫기	Close	6	2	UI/GameController.EndingsScreen.cs:41 UI/GameController.EndingsScreen.cs:201 UI/GameController.PauseScreen.cs:206 UI/GameController.Screens.cs:584 UI/GameController.Screens.cs:895 UI/GameController.Screens.cs:979
 배드 엔딩	Bad Ending	4	4	UI/GameController.EndingsScreen.cs:58 UI/GameController.Screens.cs:394 UI/GameController.Screens.cs:395 UI/GameController.Screens.cs:397
 위험도가 한계에 닿았다. 형광등이 모두 꺼지고, 카운터 앞에 서 있는 것이 누구인지 이제야 알 것 같다.	Risk has hit its limit. Every fluorescent light goes out, and only now do I think I know who it is, standing at the counter.	2	40	UI/GameController.EndingsScreen.cs:59 UI/GameController.Screens.cs:398
 위험도가 한계(10)에 닿으면.	When Risk hits its limit (10).	1	10	UI/GameController.EndingsScreen.cs:60
@@ -450,12 +450,12 @@ AI 사용 안내	AI Use Disclosure	1	4	UI/GameController.EndingsScreen.cs:188
 시재 맞음 · 서명	Float Matches · Sign	1	6	UI/GameController.HandoverScreen.cs:133
 차액 있음 · 메모에 적기	Float Is Off · Note It	1	9	UI/GameController.HandoverScreen.cs:134
 인수인계	Handover	1	4	UI/GameController.HandoverScreen.cs:178
-세기	Count	2	2	UI/GameController.HandoverScreen.cs:222 UI/GameController.RegisterScreen.cs:203
+세기	Count	2	2	UI/GameController.HandoverScreen.cs:222 UI/GameController.RegisterScreen.cs:218
 {0}장	x{0}	1	1	UI/GameController.HandoverScreen.cs:239
 {0}일차 · {1}	Day {0} · {1}	1	2	UI/GameController.HomeScreen.cs:21
 집	Home	1	1	UI/GameController.HomeScreen.cs:21
 퇴근길	Way Home	1	3	UI/GameController.HomeScreen.cs:21
-계속	Continue	2	2	UI/GameController.HomeScreen.cs:51 UI/GameController.PauseScreen.cs:115
+계속	Continue	2	2	UI/GameController.HomeScreen.cs:51 UI/GameController.PauseScreen.cs:140
 입금 {0}  {1} 일당\n잔액 {2}	Deposit {0}  {1} daily pay\nBalance {2}	1	6	UI/GameController.HomeScreen.cs:73
 출금 {0}  한국장학재단 학자금 상환\n잔액 {1}	Withdrawal {0}  Korea Student Aid Foundation loan repayment\nBalance {1}	1	15	UI/GameController.HomeScreen.cs:74
 월세 {0} ({1})\n내고 나면 {2} 남는다	Rent {0} ({1})\n{2} left after paying	1	9	UI/GameController.HomeScreen.cs:78
@@ -468,41 +468,59 @@ AI 사용 안내	AI Use Disclosure	1	4	UI/GameController.EndingsScreen.cs:188
 {0}  ·  야간 정기 배송	{0}  ·  Scheduled night delivery	1	6	UI/GameController.InvoiceScreen.cs:51
 품목	Item	1	2	UI/GameController.InvoiceScreen.cs:55
 상자	Boxes	1	2	UI/GameController.InvoiceScreen.cs:56
-합계	Total	3	2	UI/GameController.InvoiceScreen.cs:68 UI/GameController.RegisterScreen.cs:113 UI/GameController.Screens.cs:1289
+합계	Total	3	2	UI/GameController.InvoiceScreen.cs:68 UI/GameController.RegisterScreen.cs:128 UI/GameController.Screens.cs:1289
 {0} 상자	{0} boxes	1	2	UI/GameController.InvoiceScreen.cs:69
 검수자 서명	Checked by	1	5	UI/GameController.InvoiceScreen.cs:79
 기사가 상자를 계산대에 올리는 중	The driver is putting boxes on the counter	1	14	UI/GameController.InvoiceScreen.cs:85
 센 상자 {0}  ·  계산대 위 상자를 눌러 세세요	Counted {0}  ·  Click the boxes on the counter to count	1	15	UI/GameController.InvoiceScreen.cs:89
 센 상자 {0}  ·  송장과 맞습니다	Counted {0}  ·  Matches the invoice	1	10	UI/GameController.InvoiceScreen.cs:91
 센 상자 {0}  ·  송장은 {1}상자	Counted {0}  ·  Invoice says {1}	1	8	UI/GameController.InvoiceScreen.cs:93
-일시정지	Paused	1	4	UI/GameController.PauseScreen.cs:112
-설정	Settings	3	2	UI/GameController.PauseScreen.cs:117 UI/GameController.PauseScreen.cs:171 UI/GameController.Screens.cs:326
-수칙 노트	Rulebook	2	4	UI/GameController.PauseScreen.cs:121 UI/GameController.Screens.cs:287
-처음 화면으로 갈까요?	Return to the title screen?	1	9	UI/GameController.PauseScreen.cs:138
-오늘 밤({0}일차)은 출근할 때 저장한 곳부터 다시 하게 됩니다.	Tonight (Day {0}) will restart from the save made when your shift began.	1	23	UI/GameController.PauseScreen.cs:140
-취소	Cancel	1	2	UI/GameController.PauseScreen.cs:143
-언어	Language	1	2	UI/GameController.PauseScreen.cs:182
-처음 화면에서 바꿀 수 있습니다	Change it on the title screen	1	13	UI/GameController.PauseScreen.cs:189
-전체 소리	Master Volume	1	4	UI/GameController.PauseScreen.cs:193
-음악	Music	1	2	UI/GameController.PauseScreen.cs:194
-효과음	Sound Effects	1	3	UI/GameController.PauseScreen.cs:195
-환경음	Ambience	1	3	UI/GameController.PauseScreen.cs:196
-마우스 감도	Mouse Sensitivity	1	5	UI/GameController.PauseScreen.cs:200
-글자 속도	Text Speed	1	4	UI/GameController.PauseScreen.cs:208
-느리게	Slow	1	3	UI/GameController.PauseScreen.cs:209
-보통	Normal	1	2	UI/GameController.PauseScreen.cs:209
-빠르게	Fast	1	3	UI/GameController.PauseScreen.cs:209
-바로	Instant	1	2	UI/GameController.PauseScreen.cs:209
-화면	Display	1	2	UI/GameController.PauseScreen.cs:214
-창 모드	Windowed	1	3	UI/GameController.PauseScreen.cs:215
-전체 화면	Fullscreen	1	4	UI/GameController.PauseScreen.cs:215
-번쩍임 줄이기	Reduce Flashing	1	6	UI/GameController.PauseScreen.cs:228
-끔	Off	2	1	UI/GameController.PauseScreen.cs:229 UI/GameController.PauseScreen.cs:236
-켬	On	2	1	UI/GameController.PauseScreen.cs:229 UI/GameController.PauseScreen.cs:236
-형광등 깜빡임·정전을 부드럽게	Softens light flicker and blackouts	1	13	UI/GameController.PauseScreen.cs:231
-화면 질감	Screen Texture	1	4	UI/GameController.PauseScreen.cs:235
-낮은 채도·필름 입자	Low saturation, film grain	1	8	UI/GameController.PauseScreen.cs:243
-기본값으로	Reset to Defaults	1	5	UI/GameController.PauseScreen.cs:245
+일시정지	Paused	1	4	UI/GameController.PauseScreen.cs:137
+설정	Settings	3	2	UI/GameController.PauseScreen.cs:142 UI/GameController.PauseScreen.cs:205 UI/GameController.Screens.cs:326
+수칙 노트	Rulebook	2	4	UI/GameController.PauseScreen.cs:146 UI/GameController.Screens.cs:287
+시드 {0}  ·  {1}일차  ·  v{2}	Seed {0}  ·  Day {1}  ·  v{2}	1	4	UI/GameController.PauseScreen.cs:163
+처음 화면으로 갈까요?	Return to the title screen?	1	9	UI/GameController.PauseScreen.cs:172
+오늘 밤({0}일차)은 출근할 때 저장한 곳부터 다시 하게 됩니다.	Tonight (Day {0}) will restart from the save made when your shift began.	1	23	UI/GameController.PauseScreen.cs:174
+취소	Cancel	1	2	UI/GameController.PauseScreen.cs:177
+일반	General	1	2	UI/GameController.PauseScreen.cs:209
+화면	Display	1	2	UI/GameController.PauseScreen.cs:209
+기본값으로	Reset to Defaults	1	5	UI/GameController.PauseScreen.cs:218
+언어	Language	1	2	UI/GameController.PauseScreen.cs:236
+처음 화면에서 바꿀 수 있습니다	Change it on the title screen	1	13	UI/GameController.PauseScreen.cs:243
+전체 소리	Master Volume	1	4	UI/GameController.PauseScreen.cs:247
+음악	Music	1	2	UI/GameController.PauseScreen.cs:248
+효과음	Sound Effects	1	3	UI/GameController.PauseScreen.cs:249
+환경음	Ambience	1	3	UI/GameController.PauseScreen.cs:250
+마우스 감도	Mouse Sensitivity	1	5	UI/GameController.PauseScreen.cs:254
+글자 속도	Text Speed	1	4	UI/GameController.PauseScreen.cs:262
+느리게	Slow	1	3	UI/GameController.PauseScreen.cs:263
+보통	Normal	1	2	UI/GameController.PauseScreen.cs:263
+빠르게	Fast	1	3	UI/GameController.PauseScreen.cs:263
+바로	Instant	1	2	UI/GameController.PauseScreen.cs:263
+창·해상도	Window	1	4	UI/GameController.PauseScreen.cs:275
+창 모드	Windowed	1	3	UI/GameController.PauseScreen.cs:276
+전체 화면	Fullscreen	1	4	UI/GameController.PauseScreen.cs:276
+밝기	Brightness	2	2	UI/GameController.PauseScreen.cs:289 UI/GameController.PauseScreen.cs:366
+다시 맞추기	Calibrate	1	5	UI/GameController.PauseScreen.cs:291
+그래픽 품질	Graphics Quality	1	5	UI/GameController.PauseScreen.cs:295
+낮음	Low	1	2	UI/GameController.PauseScreen.cs:296
+quality|보통	Medium	1	2	UI/GameController.PauseScreen.cs:296
+높음	High	1	2	UI/GameController.PauseScreen.cs:296
+끊기면 낮음으로	Choose Low if it stutters	1	7	UI/GameController.PauseScreen.cs:298
+수직 동기	V-Sync	1	4	UI/GameController.PauseScreen.cs:302
+끔	Off	3	1	UI/GameController.PauseScreen.cs:303 UI/GameController.PauseScreen.cs:310 UI/GameController.PauseScreen.cs:317
+켬	On	3	1	UI/GameController.PauseScreen.cs:303 UI/GameController.PauseScreen.cs:310 UI/GameController.PauseScreen.cs:317
+화면 찢어짐을 막는다	Prevents screen tearing	1	9	UI/GameController.PauseScreen.cs:305
+번쩍임 줄이기	Reduce Flashing	1	6	UI/GameController.PauseScreen.cs:309
+형광등 깜빡임·정전을 부드럽게	Softens light flicker and blackouts	1	13	UI/GameController.PauseScreen.cs:312
+화면 질감	Screen Texture	1	4	UI/GameController.PauseScreen.cs:316
+낮은 채도·필름 입자	Low saturation, film grain	1	8	UI/GameController.PauseScreen.cs:324
+밝기 맞추기	Adjust Brightness	1	5	UI/GameController.PauseScreen.cs:347
+가운데 그림이 겨우 보일 때까지 밝기를 맞추세요.	Adjust the brightness until the middle figure is barely visible.	1	20	UI/GameController.PauseScreen.cs:348
+왼쪽은 또렷이 보이고, 오른쪽은 보이지 않아야 합니다.	The left one should be clear, and the right one should not be visible.	1	22	UI/GameController.PauseScreen.cs:349
+확인	OK	1	2	UI/GameController.PauseScreen.cs:370
+기본값	Default	1	3	UI/GameController.PauseScreen.cs:371
+설정 › 화면에서 언제든 바꿀 수 있습니다.	You can change this anytime in Settings › Display.	1	16	UI/GameController.PauseScreen.cs:372
 점	M	1	1	UI/GameController.PhoneScreen.cs:76
 Esc 닫기	Esc to close	1	2	UI/GameController.PhoneScreen.cs:79
 답할 문자가 없다.	Nothing to reply to.	1	7	UI/GameController.PhoneScreen.cs:93
@@ -510,26 +528,26 @@ Esc 닫기	Esc to close	1	2	UI/GameController.PhoneScreen.cs:79
 답장	Reply	1	2	UI/GameController.PhoneScreen.cs:96
 {0}일차	Day {0}	2	2	UI/GameController.PhoneScreen.cs:123 UI/GameController.Screens.cs:244
 새 문자가 없다.	No new messages.	1	6	UI/GameController.PhoneScreen.cs:141
-POS 01  ·  판매	POS 01  ·  SALE	1	2	UI/GameController.RegisterScreen.cs:76
-상품	Item	1	2	UI/GameController.RegisterScreen.cs:81
-수량	Qty	1	2	UI/GameController.RegisterScreen.cs:82
-금액	Amount	1	2	UI/GameController.RegisterScreen.cs:83
-찍은 상품이 없습니다	No items scanned	1	9	UI/GameController.RegisterScreen.cs:90
-남은 물건 {0}개  ·  계산대 위 물건을 눌러 찍으세요	{0} items left  ·  Click items on the counter to scan	1	18	UI/GameController.RegisterScreen.cs:122
-담배를 꺼내 건네면 계산대에 놓입니다	Hand over the cigarettes to put them on the counter	1	16	UI/GameController.RegisterScreen.cs:123
-모두 찍었습니다  ·  계산할 수 있습니다	All scanned  ·  Ready to ring up	1	15	UI/GameController.RegisterScreen.cs:124
-교통카드 충전 금액	Top-up amount	1	8	UI/GameController.RegisterScreen.cs:148
-0원	₩0	1	1	UI/GameController.RegisterScreen.cs:150
-+1천	+1k	1	1	UI/GameController.RegisterScreen.cs:154
-+5천	+5k	1	1	UI/GameController.RegisterScreen.cs:155
-+1만	+10k	1	1	UI/GameController.RegisterScreen.cs:156
-정정	Clear	1	2	UI/GameController.RegisterScreen.cs:157
-다음 물건 찍기	Scan Next Item	1	6	UI/GameController.RegisterScreen.cs:161
-포스기 쓰는 법 · 하은	How to Use the Register · Ha-eun	1	8	UI/GameController.RegisterScreen.cs:171
-① 계산대 위 물건을 하나씩 눌러 다 찍기	① Click each item on the counter to scan it	1	15	UI/GameController.RegisterScreen.cs:174
-② 수칙에 걸리는 손님이면 계산하지 말고 수칙대로	② If a rule applies, don't ring up. Follow the rule	1	20	UI/GameController.RegisterScreen.cs:175
-③ 다 됐으면 오른쪽 아래 「계산해 주기」	③ When done, press “Ring Up” (bottom right)	1	14	UI/GameController.RegisterScreen.cs:176
-찍기	Scan	1	2	UI/GameController.RegisterScreen.cs:203
+POS 01  ·  판매	POS 01  ·  SALE	1	2	UI/GameController.RegisterScreen.cs:91
+상품	Item	1	2	UI/GameController.RegisterScreen.cs:96
+수량	Qty	1	2	UI/GameController.RegisterScreen.cs:97
+금액	Amount	1	2	UI/GameController.RegisterScreen.cs:98
+찍은 상품이 없습니다	No items scanned	1	9	UI/GameController.RegisterScreen.cs:105
+남은 물건 {0}개  ·  계산대 위 물건을 눌러 찍으세요	{0} items left  ·  Click items on the counter to scan	1	18	UI/GameController.RegisterScreen.cs:137
+담배를 꺼내 건네면 계산대에 놓입니다	Hand over the cigarettes to put them on the counter	1	16	UI/GameController.RegisterScreen.cs:138
+모두 찍었습니다  ·  계산할 수 있습니다	All scanned  ·  Ready to ring up	1	15	UI/GameController.RegisterScreen.cs:139
+교통카드 충전 금액	Top-up amount	1	8	UI/GameController.RegisterScreen.cs:163
+0원	₩0	1	1	UI/GameController.RegisterScreen.cs:165
++1천	+1k	1	1	UI/GameController.RegisterScreen.cs:169
++5천	+5k	1	1	UI/GameController.RegisterScreen.cs:170
++1만	+10k	1	1	UI/GameController.RegisterScreen.cs:171
+정정	Clear	1	2	UI/GameController.RegisterScreen.cs:172
+다음 물건 찍기	Scan Next Item	1	6	UI/GameController.RegisterScreen.cs:176
+포스기 쓰는 법 · 하은	How to Use the Register · Ha-eun	1	8	UI/GameController.RegisterScreen.cs:186
+① 계산대 위 물건을 하나씩 눌러 다 찍기	① Click each item on the counter to scan it	1	15	UI/GameController.RegisterScreen.cs:189
+② 수칙에 걸리는 손님이면 계산하지 말고 수칙대로	② If a rule applies, don't ring up. Follow the rule	1	20	UI/GameController.RegisterScreen.cs:190
+③ 다 됐으면 오른쪽 아래 「계산해 주기」	③ When done, press “Ring Up” (bottom right)	1	14	UI/GameController.RegisterScreen.cs:191
+찍기	Scan	1	2	UI/GameController.RegisterScreen.cs:218
 오늘 급여	Today's Pay	1	4	UI/GameController.Screens.cs:249
 위험도	Risk	2	3	UI/GameController.Screens.cs:254 UI/GameController.Screens.cs:371
 근무를 시작하기 전에 수칙부터 읽으세요  ▶	Read the rules before you start your shift  ▶	1	17	UI/GameController.Screens.cs:289
@@ -2138,7 +2156,7 @@ CCTV: 아무도 비치지 않는다. 계산대 위 우유만 혼자 조금 움�
 <b>시간</b>  3분 안에 마친다	<b>Time</b>  Finish within 3 minutes	1	8	rules/R10.points[9]
 <b>계산대 호출벨</b>이 울리면 <b>20초 안에 계산대 앞까지</b>. 가 보고 순찰을 마저 한다	If the <b>counter service bell</b> rings, get <b>to the counter within 20 seconds</b>. Check, then finish the patrol	1	29	rules/R10.points[10]
 <b>등 뒤 발소리</b>가 나면 돌아본다. 누가 서 있으면 신고	<b>Footsteps behind you</b>: turn around. If someone is standing there, report	1	20	rules/R10.points[11]
-<b>잠깐 그러고 마는 것</b>  소리·깜빡임·떨어진 물건은 신고 안 함	<b>Things that pass</b>  Sounds, flickers, fallen items: don't report	1	23	rules/R10.points[12]
+<b>잠깐 그러고 마는 것</b>  소리·깜빡임·떨어진 물건·한순간 보인 것은 신고 안 함	<b>Things that pass</b>  Sounds, flickers, fallen items, something seen for an instant: don't report	1	29	rules/R10.points[12]
 새벽 순찰 때는 매장을 한 바퀴 돌며 평소와 다른 것을 찾아 신고할 것. 평소 매장: 형광등은 모두 켜져 있다. 냉장고 문과 창고 문은 닫혀 있다. 상품은 모두 앞을 보고 있고 진열대에 빈 칸이 없다. 계산대 위와 바닥, 유리창, 천장은 깨끗하다. 전화 수화기는 제자리에 있다. 벽시계는 오른쪽으로 돈다. 손님이 없을 때는 매장에도, CCTV 화면에도 아무도 없다. 아무것도 달라지지 않은 밤도 있다. 그런 밤에는 아무것도 신고하지 않고 그대로 돌아오는 것이 '이상 없음' 보고다. 못 본 척한 것은 사라지지 않는다. 4일차부터는 신고해도 그 자리에서 맞았는지 알려 주지 않는다. 기록만 남고, 맞았는지와 오인 신고 벌금은 아침 정산에서 확인한다. 순찰은 3분 안에 마친다. 순찰 중에 계산대 호출벨이 울리면 하던 일을 그대로 두고 20초 안에 계산대 앞까지 간다. 늦으면 위험하다. 가 보고 아무도 없으면 하던 순찰을 마저 한다. 등 뒤에서 끌리는 발소리가 나면 돌아본다. 아무도 없어야 할 매장에 누가 서 있으면 신고한다. 등을 오래 보이지 않는다. 순찰 중에는 가끔 이상한 소리가 나고, 형광등이 다 같이 깜빡이다 돌아오거나, 진열대에서 물건이 떨어지거나, 전자레인지가 혼자 돌기도 한다. 잠깐 그러고 말아 눈에 보이게 달라진 것이 남지 않으면 신고하지 않는다. 일하는 동안 무슨 일이 있어도 손을 떼고 돌아볼 필요는 없다.	On the night patrol, walk one lap of the store, look for anything different from usual, and report it. The store as usual: All fluorescent lights are on. The fridge doors and the stockroom door are closed. All products face the front and the shelves have no gaps. The counter top, floor, windows and ceiling are clean. The phone receiver is on the hook. The wall clock runs clockwise. When there are no customers, there is no one in the store or on the CCTV screen. Some nights nothing has changed. On those nights, report nothing and just come back; that is the 'all clear' report. What you pretend not to see does not go away. From Day 4, you are not told on the spot whether a report was right. It is only logged; whether you were right, and any fines for false reports, come at the morning Settlement. Finish the patrol within 3 minutes. If the counter service bell rings during the patrol, drop what you are doing and get to the counter within 20 seconds. Being late is dangerous. If no one is there, finish the patrol. If you hear dragging footsteps behind you, turn around. If someone is standing in the store where no one should be, report it. Do not keep your back turned for long. During patrols there are sometimes strange sounds; the fluorescent lights may all flicker and come back, items may fall off the shelves, or the microwave may run by itself. If it passes and nothing visibly changed is left behind, do not report it. Whatever happens while you work, you do not need to stop and look around.	1	469	rules/R10.text
 바깥 (손전등)	Outside (Flashlight)	1	5	rules/R11.title
 <b>도는 곳</b>  앞 인도·도로 → 오른쪽 골목 → 뒷마당	<b>Route</b>  Front sidewalk & road → right alley → back lot	1	16	rules/R11.points[0]

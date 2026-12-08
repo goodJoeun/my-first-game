@@ -576,7 +576,7 @@ public partial class GameController
             float hx = 40;
             hx = Ui.Hint(hx, HintY, Lang.T("마우스를 화면 끝으로"), Lang.T("둘러보기"));
             hx = Ui.Hint(hx, HintY, "Space", Lang.T("정면"));
-            if (world.CctvScreenCenter(out _)) hx = Ui.Hint(hx, HintY, "C", Lang.T("CCTV 보기"));
+            if (world.CctvScreenCenter(out _) && !FirstDayLean) hx = Ui.Hint(hx, HintY, "C", Lang.T("CCTV 보기"));
             if (arrived && customer && (HasGoods || Delivering)) hx = Ui.Hint(hx, HintY, "Q", Lang.T("계산대 보기"));
             if (Policing && PoliceChoices != null) hx = Ui.Hint(hx, HintY, "1~" + PoliceChoices.Length, Lang.T("대답"));
             else if (arrived && choices != null && choices.Length > 0 && !PoliceBusy) hx = Ui.Hint(hx, HintY, choices.Length > 1 ? "1~" + choices.Length : "1", Lang.T("판단"));
@@ -629,7 +629,7 @@ public partial class GameController
             }
             // 신분증은 카드 화면으로 직접 확인한다. 처음 누르면 손님이 건네고, 그 뒤로는 열고 닫는다.
             GUI.enabled = !askedId || card != null;
-            if (!Delivering && Tool(ref x, !askedId ? Lang.T("신분증 요청") : (cardOpen ? Lang.T("신분증 닫기") : Lang.T("신분증 보기"))))   // 물류 기사는 신분증을 보이지 않는다
+            if (!Delivering && ShowIdTool && Tool(ref x, !askedId ? Lang.T("신분증 요청") : (cardOpen ? Lang.T("신분증 닫기") : Lang.T("신분증 보기"))))   // 물류 기사는 신분증을 보이지 않는다
             {
                 if (!askedId)
                 {
@@ -667,7 +667,7 @@ public partial class GameController
                 if (Tool(ref x, cap)) { reqOpen = true; talkOpen = false; }
             }
             GUI.enabled = !talked;
-            if (Tool(ref x, talked ? Lang.T("말 걸었음") : Lang.T("말 걸기"))) { talkOpen = true; reqOpen = false; }
+            if (!FirstDayLean && Tool(ref x, talked ? Lang.T("말 걸었음") : Lang.T("말 걸기"))) { talkOpen = true; reqOpen = false; }
             GUI.enabled = true;
             bool ask = CanAskLast(), kind = current.kindness != null && !string.IsNullOrEmpty(current.kindness.label);
             if (ask || kind)

@@ -189,11 +189,13 @@ public static class RunRules
     // 무서운 순간이 운에 달려 있지 않게 (FearCheck 시뮬레이션: 2·3일차 순찰엔 강한 순간이 거의 없었고, 4~7일차에도 매장 순찰의 15~48%,
     // 바깥 순찰의 21~35%가 강한 순간 없이 끝났다):
     //  SetPieceFromDay 부터는 그 순찰에 강한 것(StrongPlanned)이 배치되지 않았으면 반드시 하나, 배치돼 있어도 SetPieceExtraToDay 일차까지 SetPieceExtraChance%.
-    //  2일차는 매장 순찰에 SetPieceDay2Chance% 로 하나 (소리만 나는 약한 것). 바깥 순찰이 3일차로 미뤄져(PLAN_STEAM 5-3) 60 → 80.
+    //  2일차는 매장 순찰에 SetPieceDay2Chance% 로 하나. 바깥 순찰이 3일차로 미뤄져(PLAN_STEAM 5-3) 60 → 80.
+    //  12-08 (PLAN_RELEASE 3-1): 데모의 첫 센 장면이 3일차(사람 시간 25분 넘어)라 2일차를 100% 로, 그날 후보는 counter_me 하나(단계 2: 계산대 안의 나).
+    //  얼음 두드림은 3일차부터.
     //  어느 것이 나올지는 회차를 새로 시작할 때 7일치를 한 번에 정한다 (PlanSetPieces, PLAN_STEAM 2-1): 그 회차에 덜 나온 것부터,
     //  어제 나온 것은 다른 것이 있으면 피한다. 예전 저장 파일은 그날그날 SetPiece (회차마다 섞은 차례를 날마다 한 칸씩 민다).
     //  매장 (잡무를 하는 동안 시작한다. 하는 동안은 고개를 돌릴 수 없다)
-    //   counter_me        아무도 없는 계산대에서 바코드 찍는 소리. 4일차부터는 계산대를 보는 순간 불이 깜빡이고, 그 한순간 계산대 안 내 자리에
+    //   counter_me        아무도 없는 계산대에서 바코드 찍는 소리. 2일차부터(12-08, 전엔 4일차) 계산대를 보는 순간 불이 깜빡이고, 그 한순간 계산대 안 내 자리에
     //                     초록 조끼를 입은 내가 서서 나를 본다
     //   ice_knock         냉동고에 얼음을 채우는 동안 얼음 봉지 밑, 냉동고 안쪽에서 두드린다 (4일차부터는 돌아서면 뚜껑을 안에서 한 번 더)
     //   parcel_me         송장의 받는 사람이 내 이름, 보내는 곳이 이 매장, 보낸 날이 내일. 그리고 상자 안에서 두드린다
@@ -216,10 +218,11 @@ public static class RunRules
     //   out_store_call    골목·뒷마당에 있는 동안 휴대폰이 울린다. 걸어온 번호는 이 매장 전화다 (매장엔 아무도 없다).
     //                     이것만 중간 세기다(SetPieceMid): 센 것이 없는 순찰을 채우는 자리에는 고르지 않는다 (PlanSetPieces)
     //  그 순찰의 이상현상과 같은 자리·같은 화면을 쓰는 연출은 고르지 않는다 (SetPieceClash)
-    public static readonly string[] SetPieceStore = { "counter_me:2", "ice_knock:2", "parcel_me:3", "photo_me:4", "cctv_me:3", "tag_door:3" };
+    public static readonly string[] SetPieceStore = { "counter_me:2", "ice_knock:3", "parcel_me:3", "photo_me:4", "cctv_me:3", "tag_door:3" };
     public static readonly string[] SetPieceOutside = { "out_store_me:3", "out_glass_writing:4", "out_bus:3", "out_cctv_pole:3", "out_store_call:3" };
-    public const int SetPieceFromDay = 3, SetPieceDay2Chance = 80, SetPieceExtraChance = 30, SetPieceExtraToDay = 5;
-    public const int CounterMeSeenFromDay = 4;   // counter_me 에서 내가 보이기 시작하는 날 (그 전엔 소리만): 단계 2 의 바닥
+    public const int SetPieceFromDay = 3, SetPieceDay2Chance = 100, SetPieceExtraChance = 30, SetPieceExtraToDay = 5;
+    public const int FullCounterUiFromDay = 2;   // 이날부터 계산대 단추·조작 안내를 처음부터 다 보인다 (1일차는 처음 필요할 때, PLAN_RELEASE 3-2)
+    public const int CounterMeSeenFromDay = 2;   // counter_me 에서 내가 보이기 시작하는 날 (그 전엔 소리만): 단계 2 의 바닥. 12-08 PLAN_RELEASE 3-1 에서 4 → 2
     public const int PhotoSomeoneFromDay = 6;    // photo_me 사진 속 내 뒤에 누가 서 있기 시작하는 날: 단계 2 의 바닥
 
     // 연출 단계 (12-07, PLAN_STEAM 2-2). 같은 연출이 다시 나오면 그 회차에 앞서 보여 준 단계보다 하나 위 (SetPieceMaxLevel 까지).

@@ -9,6 +9,21 @@ public partial class GameController
     Rect posRect, obsRect;         // 이번 프레임에 그린 패널 (그 위를 누르면 물건을 찍지 않는다)
     bool dialogWide;               // 대화창이 넓게 그려졌다 (정면): 그 밑의 계산대 물건도 눌러 찍는다
 
+    // 1일차 화면 덜기 (12-08, PLAN_RELEASE 3-2): 첫날은 처음 필요한 때 단추·안내를 보인다. 키는 처음부터 다 된다.
+    //  - 신분증 요청: 그날 처음 술·담배를 사거나 미성년자인 손님부터 (그 뒤로는 그날 내내)
+    //  - 말 걸기, 조작 안내 'C CCTV 보기': 2일차부터 (첫날은 단골 질문·CCTV 단서가 없다)
+    bool idToolSeen;
+    bool FirstDayLean { get { return state != null && state.day < RunRules.FullCounterUiFromDay; } }
+    bool ShowIdTool
+    {
+        get
+        {
+            if (!FirstDayLean || idToolSeen) return true;
+            if (current != null && (current.minor || RunRules.HasRestricted(current))) idToolSeen = true;
+            return idToolSeen;
+        }
+    }
+
     CounterCamera CounterCam { get { return Camera.main != null ? Camera.main.GetComponent<CounterCamera>() : null; } }
 
     void ToggleCounterView()

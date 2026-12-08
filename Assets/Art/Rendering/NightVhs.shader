@@ -1,6 +1,7 @@
 // 화면 질감 C 'VHS' (PLAN_STEAM 4-1, 12-07): 낡은 비디오테이프처럼 조금 흐리고, 색이 옆으로 번지고, 가로 줄이 가끔 떨린다.
 // NightVhsFeature 가 메인 카메라(후처리를 켠 카메라)에만 건다. CCTV 화면과 헷갈리지 않게 시각·흑백·글자는 넣지 않는다.
 // _VhsAmount 0 이면 그대로, 1 이면 다 건다 (NightLook 이 전역 값으로 준다).
+// _NightGamma: 설정의 밝기 (12-08, PLAN_RELEASE 3-5). 화면 값(sRGB)에 감마로 건다: 검정·흰색은 그대로, 어두운 쪽만 오르내린다. 1 이면 그대로.
 Shader "Night/Vhs"
 {
     SubShader
@@ -18,16 +19,26 @@ Shader "Night/Vhs"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
             float _VhsAmount;
+            float _NightGamma;
 
             float Hash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
 
             float3 Tap(float2 uv) { return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv).rgb; }
+
+            // 밝기: 화면 값에서 감마 (값이 아직 안 들어왔으면(0) 그대로)
+            float3 Bright(float3 c)
+            {
+                float e = _NightGamma > 0.01 ? _NightGamma : 1.0;
+                if (abs(e - 1.0) < 0.001) return c;
+                return SRGBToLinear(pow(LinearToSRGB(max(c, 0.0)), e));
+            }
 
             half4 Frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float2 uv = i.texcoord;
                 float a = saturate(_VhsAmount);
+                if (a <= 0.0) return half4(Bright(Tap(uv)), 1.0);   // 밝기만
                 float px = 1.0 / _ScreenParams.x;
                 float t = _Time.y;
 
@@ -56,7 +67,7 @@ Shader "Night/Vhs"
                 col = SRGBToLinear(g);
 
                 float3 src = Tap(uv);
-                return half4(lerp(src, col, a), 1.0);
+                return half4(Bright(lerp(src, col, a)), 1.0);
             }
             ENDHLSL
         }

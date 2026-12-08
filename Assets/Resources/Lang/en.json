@@ -8557,8 +8557,8 @@
    "en": "<b>Footsteps behind you</b>: turn around. If someone is standing there, report"
   },
   {
-   "ko": "<b>잠깐 그러고 마는 것</b>  소리·깜빡임·떨어진 물건은 신고 안 함",
-   "en": "<b>Things that pass</b>  Sounds, flickers, fallen items: don't report"
+   "ko": "<b>잠깐 그러고 마는 것</b>  소리·깜빡임·떨어진 물건·한순간 보인 것은 신고 안 함",
+   "en": "<b>Things that pass</b>  Sounds, flickers, fallen items, something seen for an instant: don't report"
   },
   {
    "ko": "새벽 순찰 때는 매장을 한 바퀴 돌며 평소와 다른 것을 찾아 신고할 것. 평소 매장: 형광등은 모두 켜져 있다. 냉장고 문과 창고 문은 닫혀 있다. 상품은 모두 앞을 보고 있고 진열대에 빈 칸이 없다. 계산대 위와 바닥, 유리창, 천장은 깨끗하다. 전화 수화기는 제자리에 있다. 벽시계는 오른쪽으로 돈다. 손님이 없을 때는 매장에도, CCTV 화면에도 아무도 없다. 아무것도 달라지지 않은 밤도 있다. 그런 밤에는 아무것도 신고하지 않고 그대로 돌아오는 것이 '이상 없음' 보고다. 못 본 척한 것은 사라지지 않는다. 4일차부터는 신고해도 그 자리에서 맞았는지 알려 주지 않는다. 기록만 남고, 맞았는지와 오인 신고 벌금은 아침 정산에서 확인한다. 순찰은 3분 안에 마친다. 순찰 중에 계산대 호출벨이 울리면 하던 일을 그대로 두고 20초 안에 계산대 앞까지 간다. 늦으면 위험하다. 가 보고 아무도 없으면 하던 순찰을 마저 한다. 등 뒤에서 끌리는 발소리가 나면 돌아본다. 아무도 없어야 할 매장에 누가 서 있으면 신고한다. 등을 오래 보이지 않는다. 순찰 중에는 가끔 이상한 소리가 나고, 형광등이 다 같이 깜빡이다 돌아오거나, 진열대에서 물건이 떨어지거나, 전자레인지가 혼자 돌기도 한다. 잠깐 그러고 말아 눈에 보이게 달라진 것이 남지 않으면 신고하지 않는다. 일하는 동안 무슨 일이 있어도 손을 떼고 돌아볼 필요는 없다.",
@@ -10267,6 +10267,78 @@
   {
    "ko": "불이 다 꺼져 있던데. 너 거기서 일하는 거 맞니?",
    "en": "All the lights were off. Are you sure you work there?"
+  },
+  {
+   "ko": "일반",
+   "en": "General"
+  },
+  {
+   "ko": "밝기",
+   "en": "Brightness"
+  },
+  {
+   "ko": "다시 맞추기",
+   "en": "Calibrate"
+  },
+  {
+   "ko": "그래픽 품질",
+   "en": "Graphics Quality"
+  },
+  {
+   "ko": "낮음",
+   "en": "Low"
+  },
+  {
+   "ko": "quality|보통",
+   "en": "Medium"
+  },
+  {
+   "ko": "높음",
+   "en": "High"
+  },
+  {
+   "ko": "끊기면 낮음으로",
+   "en": "Choose Low if it stutters"
+  },
+  {
+   "ko": "수직 동기",
+   "en": "V-Sync"
+  },
+  {
+   "ko": "화면 찢어짐을 막는다",
+   "en": "Prevents screen tearing"
+  },
+  {
+   "ko": "밝기 맞추기",
+   "en": "Adjust Brightness"
+  },
+  {
+   "ko": "가운데 그림이 겨우 보일 때까지 밝기를 맞추세요.",
+   "en": "Adjust the brightness until the middle figure is barely visible."
+  },
+  {
+   "ko": "왼쪽은 또렷이 보이고, 오른쪽은 보이지 않아야 합니다.",
+   "en": "The left one should be clear, and the right one should not be visible."
+  },
+  {
+   "ko": "확인",
+   "en": "OK"
+  },
+  {
+   "ko": "기본값",
+   "en": "Default"
+  },
+  {
+   "ko": "설정 › 화면에서 언제든 바꿀 수 있습니다.",
+   "en": "You can change this anytime in Settings › Display."
+  },
+  {
+   "ko": "시드 {0}  ·  {1}일차  ·  v{2}",
+   "en": "Seed {0}  ·  Day {1}  ·  v{2}"
+  },
+  {
+   "ko": "창·해상도",
+   "en": "Window"
   }
  ]
 }

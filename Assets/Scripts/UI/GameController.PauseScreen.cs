@@ -8,12 +8,18 @@ using UnityEngine;
 //  - 메뉴: 계속 / 설정 / 수칙 노트 / 처음으로 (확인을 거친다. 그날 밤 처음 출근할 때 저장한 곳에서 다시 시작한다).
 //  - 설정은 제목 화면과 같은 화면이다. 언어는 제목 화면에서만 바꾼다 (진행 중인 밤의 글이 섞이지 않게).
 //  - 창이 포커스를 잃으면(Alt+Tab) 저절로 멈춘다. 봇(-botmode)은 빼고.
+//  - 설정은 두 쪽: 일반(언어·소리·감도·글자 속도) / 화면(창·해상도·밝기·그래픽 품질·수직 동기·번쩍임·화면 질감) (12-08, PLAN_RELEASE 3-5).
+//  - 밝기 맞추기: 처음 켤 때 한 번 제목 화면 위에 띄운다(봇은 빼고). 설정 '화면'의 '다시 맞추기'로도 연다.
+//    견본 셋(밝은·겨우·안 보이는)을 지금 밝기로 그려 가운데가 겨우 보이게 맞춘다. IMGUI 는 화면 패스를 받지 않아 견본 색을 손으로 건다(NightLook.Shade).
+//  - 일시정지 칸 밑에 회차 시드·날·빌드 (12-08, PLAN_RELEASE 3-8): 버그 신고를 그대로 재현하려고.
 public partial class GameController
 {
-    enum Menu { None, Pause, Settings, ConfirmTitle, Endings, Credits }   // Endings·Credits: GameController.EndingsScreen.cs
+    enum Menu { None, Pause, Settings, ConfirmTitle, Endings, Credits, Brightness }   // Endings·Credits: GameController.EndingsScreen.cs
     Menu menu = Menu.None;
     float menuAt;
     Vector2 settingsScroll;
+    int settingsTab;                 // 0 일반, 1 화면
+    bool brightFromSettings;         // 밝기 맞추기를 설정에서 열었는가 (닫으면 설정으로)
     static readonly bool BotRun = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-botmode") >= 0;
 
     public bool MenuOpen { get { return menu != Menu.None; } }
@@ -31,6 +37,23 @@ public partial class GameController
     void Start()
     {
         GameSettings.Apply();   // 믹서는 Awake 뒤에야 값을 받는다
+        if (!BotRun && !GameSettings.BrightnessSet) OpenBrightness(false);   // 처음 켤 때 한 번
+    }
+
+    void OpenBrightness(bool fromSettings)
+    {
+        brightFromSettings = fromSettings;
+        menu = Menu.Brightness;
+        menuAt = Time.unscaledTime;
+    }
+
+    // 밝기 맞추기를 마친다 (확인·Esc 모두 지금 값으로)
+    void DoneBrightness()
+    {
+        GameSettings.BrightnessSet = true;
+        GameSettings.Save();
+        if (brightFromSettings) { menu = Menu.Settings; menuAt = Time.unscaledTime; }
+        else menu = Menu.None;
     }
 
     void OpenPause()
@@ -60,6 +83,7 @@ public partial class GameController
     {
         switch (menu)
         {
+            case Menu.Brightness: DoneBrightness(); break;
             case Menu.Settings:
             case Menu.ConfirmTitle:
                 if (GameTime.Paused) { menu = Menu.Pause; menuAt = Time.unscaledTime; } else menu = Menu.None;
@@ -100,6 +124,7 @@ public partial class GameController
             case Menu.ConfirmTitle: DrawConfirmTitle(W, H); break;
             case Menu.Endings: DrawEndings(W, H); break;
             case Menu.Credits: DrawCredits(W, H); break;
+            case Menu.Brightness: DrawBrightness(W, H); break;
         }
         GUI.color = Color.white;
     }
@@ -128,6 +153,15 @@ public partial class GameController
         GUI.enabled = true;
         y += 56;
         if (Ui.Button(new Rect(x, y, w, 46), Lang.T("처음으로"))) { menu = Menu.ConfirmTitle; menuAt = Time.unscaledTime; }
+        DrawBugInfo(new Rect(r.x - 120, r.yMax + 12, r.width + 240, 18));
+    }
+
+    // 회차 시드·날·빌드 (PLAN_RELEASE 3-8): 일시정지 칸 바로 밑에 작게. 버그를 알려 줄 때 이 줄을 같이 적어 달라고 한다
+    void DrawBugInfo(Rect r)
+    {
+        if (state == null) return;
+        string info = Lang.F("시드 {0}  ·  {1}일차  ·  v{2}", state.rackSeed, state.day, Application.version) + (Debug.isDebugBuild ? "  ·  dev" : "");
+        Ui.Label(r, info, Ui.St(12, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
     }
 
     void DrawConfirmTitle(float W, float H)
@@ -172,10 +206,30 @@ public partial class GameController
         if (Ui.Button(new Rect(r.xMax - 152, r.y + 18, 124, 36), Lang.T("닫기"), Ui.Look.Secondary, "Esc")) { MenuBack(); return; }
         Ui.HLine(r.x + 24, r.y + 66, r.width - 48, new Color(1f, 1f, 1f, 0.1f));
 
+        int tab = Segments(new Rect(r.x + 170, r.y + 20, 260, 34), new[] { Lang.T("일반"), Lang.T("화면") }, settingsTab);
+        if (tab != settingsTab) settingsTab = tab;
+
         var labelSt = Ui.St(16, true, TextAnchor.MiddleLeft, false, false);
         var noteSt = Ui.St(13, false, TextAnchor.MiddleLeft, false, false);
         float lx = r.x + 36, cx = r.x + 250, cw = r.xMax - 36 - cx;
         float y = r.y + 80;
+        bool changed = settingsTab == 0 ? SettingsGeneral(ref y, lx, cx, cw, rowH, labelSt, noteSt) : SettingsScreen(ref y, lx, cx, cw, rowH, labelSt, noteSt);
+
+        if (Ui.Button(new Rect(r.x + 32, r.yMax - 58, 180, 40), Lang.T("기본값으로")))
+        {
+            GameSettings.Defaults();
+            Mix.Apply();
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-look") < 0) NightLook.Apply(NightLook.Default);
+            NightLook.SetBrightness(GameSettings.Brightness);
+            RenderQuality.Apply(GameSettings.Quality, GameSettings.VSync);
+            changed = true;
+        }
+        if (changed) GameSettings.Save();
+    }
+
+    // 일반: 언어·소리·마우스 감도·글자 속도
+    bool SettingsGeneral(ref float y, float lx, float cx, float cw, float rowH, GUIStyle labelSt, GUIStyle noteSt)
+    {
         bool changed = false;
 
         // 언어 (제목 화면에서만)
@@ -209,9 +263,16 @@ public partial class GameController
         int ts = Segments(new Rect(cx, y + 5, cw, rowH - 10), new[] { Lang.T("느리게"), Lang.T("보통"), Lang.T("빠르게"), Lang.T("바로") }, GameSettings.TextSpeed);
         if (ts != GameSettings.TextSpeed) { GameSettings.TextSpeed = ts; changed = true; }
         y += rowH + 6;
+        return changed;
+    }
 
-        // 화면: 창 모드 / 전체 화면, 해상도
-        Ui.Label(new Rect(lx, y, 200, rowH), Lang.T("화면"), labelSt, Ui.Text);
+    // 화면: 창·해상도·밝기·그래픽 품질·수직 동기·번쩍임 줄이기·화면 질감
+    bool SettingsScreen(ref float y, float lx, float cx, float cw, float rowH, GUIStyle labelSt, GUIStyle noteSt)
+    {
+        bool changed = false;
+
+        // 창 모드 / 전체 화면, 해상도
+        Ui.Label(new Rect(lx, y, 200, rowH), Lang.T("창·해상도"), labelSt, Ui.Text);
         int fs = Segments(new Rect(cx, y + 5, 240, rowH - 10), new[] { Lang.T("창 모드"), Lang.T("전체 화면") }, Screen.fullScreen ? 1 : 0);
         if (fs != (Screen.fullScreen ? 1 : 0))
             Screen.fullScreenMode = fs == 1 ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
@@ -222,6 +283,26 @@ public partial class GameController
         if (Ui.Button(new Rect(rx, y + 5, 40, rowH - 10), "<") && res.Count > 0) SetResolution(res[ri <= 0 ? res.Count - 1 : ri - 1]);
         Ui.Label(new Rect(rx + 44, y, cw - 256 - 88, rowH), now.x + " × " + now.y, Ui.St(15, false, TextAnchor.MiddleCenter, false, false), Ui.Text);
         if (Ui.Button(new Rect(cx + cw - 40, y + 5, 40, rowH - 10), ">") && res.Count > 0) SetResolution(res[ri < 0 || ri >= res.Count - 1 ? 0 : ri + 1]);
+        y += rowH + 6;
+
+        // 밝기 (−10 ~ +10 으로 보인다)
+        Ui.Label(new Rect(lx, y, 200, rowH), Lang.T("밝기"), labelSt, Ui.Text);
+        if (BrightnessSlider(new Rect(cx + 8, y, cw - 196, rowH), new Rect(cx + cw - 180, y, 50, rowH))) changed = true;
+        if (Ui.Button(new Rect(cx + cw - 120, y + 5, 120, rowH - 10), Lang.T("다시 맞추기"), Ui.Look.Secondary)) { if (changed) GameSettings.Save(); OpenBrightness(true); return false; }
+        y += rowH + 6;
+
+        // 그래픽 품질
+        Ui.Label(new Rect(lx, y, 200, rowH), Lang.T("그래픽 품질"), labelSt, Ui.Text);
+        int q = Segments(new Rect(cx, y + 5, 270, rowH - 10), new[] { Lang.T("낮음"), Lang.T("quality|보통"), Lang.T("높음") }, GameSettings.Quality);
+        if (q != GameSettings.Quality) { GameSettings.Quality = q; RenderQuality.Apply(q, GameSettings.VSync); changed = true; }
+        Ui.Label(new Rect(cx + 286, y, cw - 286, rowH), Lang.T("끊기면 낮음으로"), noteSt, Ui.Mute);
+        y += rowH + 6;
+
+        // 수직 동기
+        Ui.Label(new Rect(lx, y, 200, rowH), Lang.T("수직 동기"), labelSt, Ui.Text);
+        int vs = Segments(new Rect(cx, y + 5, 200, rowH - 10), new[] { Lang.T("끔"), Lang.T("켬") }, GameSettings.VSync ? 1 : 0);
+        if ((vs == 1) != GameSettings.VSync) { GameSettings.VSync = vs == 1; RenderQuality.Apply(GameSettings.Quality, GameSettings.VSync); changed = true; }
+        Ui.Label(new Rect(cx + 216, y, cw - 216, rowH), Lang.T("화면 찢어짐을 막는다"), noteSt, Ui.Mute);
         y += rowH + 6;
 
         // 번쩍임 줄이기
@@ -241,15 +322,54 @@ public partial class GameController
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-look") < 0) NightLook.Apply(GameSettings.ScreenLook ? NightLook.Default : 'a');
         }
         Ui.Label(new Rect(cx + 216, y, cw - 216, rowH), Lang.T("낮은 채도·필름 입자"), noteSt, Ui.Mute);
+        y += rowH + 6;
+        return changed;
+    }
 
-        if (Ui.Button(new Rect(r.x + 32, r.yMax - 58, 180, 40), Lang.T("기본값으로")))
+    // 밝기 막대와 그 값 (−10 ~ +10). 바꿨으면 true
+    static bool BrightnessSlider(Rect bar, Rect value)
+    {
+        float b = Ui.Slider(bar, GameSettings.Brightness, GameSettings.BrightnessMin, GameSettings.BrightnessMax);
+        b = Mathf.Round(b * 10f) / 10f;
+        int shown = Mathf.RoundToInt(GameSettings.Brightness * 10f);
+        Ui.Label(value, (shown > 0 ? "+" : "") + shown, Ui.St(15, false, TextAnchor.MiddleRight, false, false), Ui.Dim);
+        if (Mathf.Approximately(b, GameSettings.Brightness)) return false;
+        GameSettings.Brightness = b;
+        NightLook.SetBrightness(b);
+        return true;
+    }
+
+    // 밝기 맞추기 (처음 켤 때, 설정 '다시 맞추기'). 검은 바탕에 견본 셋: 왼쪽은 또렷이, 가운데는 겨우, 오른쪽은 안 보이게
+    void DrawBrightness(float W, float H)
+    {
+        Ui.Box(new Rect(0, 0, W, H), Color.black);
+        float cy = H / 2;
+        Ui.Label(new Rect(W / 2 - 400, cy - 250, 800, 36), Lang.T("밝기 맞추기"), Ui.St(26, true, TextAnchor.MiddleCenter, true, false), Ui.Text);
+        Ui.Label(new Rect(W / 2 - 400, cy - 204, 800, 24), Lang.T("가운데 그림이 겨우 보일 때까지 밝기를 맞추세요."), Ui.St(17, false, TextAnchor.MiddleCenter, false, false), Ui.Dim);
+        Ui.Label(new Rect(W / 2 - 400, cy - 178, 800, 24), Lang.T("왼쪽은 또렷이 보이고, 오른쪽은 보이지 않아야 합니다."), Ui.St(15, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
+
+        // 견본: 화면 값 36·15·6 (/255) 을 지금 밝기로. 밤 골목의 어두운 벽·사람 그림자쯤
+        float[] v = { 0.14f, 0.06f, 0.025f };
+        const float size = 120f, gap = 48f;
+        float x0 = W / 2 - (size * 3 + gap * 2) / 2, y0 = cy - 120;
+        for (int i = 0; i < 3; i++)
         {
-            GameSettings.Defaults();
-            Mix.Apply();
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-look") < 0) NightLook.Apply(NightLook.Default);
-            changed = true;
+            float g = NightLook.Shade(v[i]);
+            var c = new Color(g, g, g, 1f);
+            float x = x0 + i * (size + gap);
+            // 사람 모양 견본: 머리와 몸 (이 게임에서 어둠 속에 찾아야 하는 것)
+            Ui.Box(new Rect(x + size / 2 - 17, y0 + 6, 34, 34), c, 17f);
+            Ui.Box(new Rect(x + size / 2 - 34, y0 + 46, 68, size - 46), c, new Vector4(22f, 22f, 4f, 4f));
         }
-        if (changed) GameSettings.Save();
+
+        float sy = cy + 40;
+        Ui.Label(new Rect(W / 2 - 300, sy, 80, 44), Lang.T("밝기"), Ui.St(16, true, TextAnchor.MiddleLeft, false, false), Ui.Text);
+        if (BrightnessSlider(new Rect(W / 2 - 210, sy, 420, 44), new Rect(W / 2 + 220, sy, 60, 44))) GameSettings.Save();
+
+        float by = sy + 76;
+        if (Ui.Button(new Rect(W / 2 - 170, by, 200, 46), Lang.T("확인"), Ui.Look.Primary, "Esc")) { DoneBrightness(); return; }
+        if (Ui.Button(new Rect(W / 2 + 44, by, 126, 46), Lang.T("기본값"), Ui.Look.Secondary)) { GameSettings.Brightness = 0f; NightLook.SetBrightness(0f); GameSettings.Save(); }
+        Ui.Label(new Rect(W / 2 - 400, by + 66, 800, 22), Lang.T("설정 › 화면에서 언제든 바꿀 수 있습니다."), Ui.St(13, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
     }
 
     bool VolumeRow(ref float y, float lx, float cx, float cw, float rowH, GUIStyle labelSt, string label, ref float v)

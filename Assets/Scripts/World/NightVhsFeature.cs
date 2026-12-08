@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 
 // 화면 질감 C 'VHS' 를 거는 렌더러 기능 (PLAN_STEAM 4-1, 12-07). URP_Renderer 에 RenderSetup 이 붙인다.
 // 메인 카메라(후처리를 켠 게임 카메라)에만 건다: CCTV·얼굴 사진 카메라는 후처리가 꺼져 있어 빠진다.
-// NightLook.VhsAmount 가 0 이면 아무것도 하지 않는다 (A·B 시안).
+// NightLook.VhsAmount 가 0 이고 밝기가 그대로(NightLook.Gamma 1)면 아무것도 하지 않는다 (A·B 시안). 밝기만 바꾸면 밝기만 건다 (12-08, PLAN_RELEASE 3-5).
 public class NightVhsFeature : ScriptableRendererFeature
 {
     public Material material;
@@ -19,7 +19,7 @@ public class NightVhsFeature : ScriptableRendererFeature
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
-        if (NightLook.VhsAmount <= 0f || material == null) return;
+        if ((NightLook.VhsAmount <= 0f && NightLook.Gamma == 1f) || material == null) return;
         if (renderingData.cameraData.cameraType != CameraType.Game || !renderingData.cameraData.postProcessEnabled) return;
         pass.material = material;
         pass.requiresIntermediateTexture = true;

@@ -113,7 +113,7 @@ public partial class GameController : MonoBehaviour
     void NewGame()
     {
         state = new GameState();
-        state.rackSeed = Random.Range(1, int.MaxValue);
+        state.rackSeed = SeedArg() > 0 ? SeedArg() : Random.Range(1, int.MaxValue);   // 회차 시드 (일시정지 구석에 보인다. 명령줄 -seed N 으로 그 회차를 다시 짠다, PLAN_RELEASE 3-8)
         EndingBook.NewRun();   // 엔딩 모음의 회차 수
         EnsurePlan();
         StartDay();
@@ -130,12 +130,19 @@ public partial class GameController : MonoBehaviour
         StartDay();
     }
 
+    static int SeedArg()
+    {
+        var a = System.Environment.GetCommandLineArgs();
+        int i = System.Array.IndexOf(a, "-seed"), v;
+        return i >= 0 && i + 1 < a.Length && int.TryParse(a[i + 1], out v) ? v : 0;
+    }
+
     // 7일 회차의 손님 배치를 정한다. 저장 파일에 같이 남아서 다시 하기를 해도 같은 손님이 온다.
     void EnsurePlan()
     {
         if (state.plan != null && state.plan.Count > 0) return;
         var problems = new List<string>();
-        state.plan = RunPlanner.Build(repo.PlannerSource(), Random.Range(int.MinValue, int.MaxValue), problems);
+        state.plan = RunPlanner.Build(repo.PlannerSource(), unchecked(state.rackSeed * 1103515245 + 12345), problems);   // 회차 시드 하나로 손님 배치까지 (12-08 전에는 따로 굴렸다)
         foreach (var p in problems) Debug.LogWarning("회차 배치: " + p);
         RunRules.PlanSetPieces(state.rackSeed, state.plan, PatrolKinds);   // 7일치 공포 연출 (PLAN_STEAM 2-1, GameController.SetPiece.cs)
     }
@@ -144,6 +151,7 @@ public partial class GameController : MonoBehaviour
     {
         if (DemoLocked) { phaseAt = GameTime.Now; phase = Phase.DayEnd; return; }   // 데모 끝 화면 (다음 날은 없다)
         day = repo.Days[state.day];
+        idToolSeen = false;   // 1일차 화면 덜기 (UI/GameController.RegisterScreen.cs)
         EndingBook.Reach(state.day);   // 엔딩 모음의 '가장 멀리 간 날'
         state.followups.RemoveAll(f => FollowupDay(f) < state.day);
         startSnapshot = JsonUtility.ToJson(state);
