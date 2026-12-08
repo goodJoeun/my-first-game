@@ -10339,6 +10339,242 @@
   {
    "ko": "창·해상도",
    "en": "Window"
+  },
+  {
+   "ko": "<b>신분증</b> 보고 판다",
+   "en": "Sell after seeing <b>ID</b>"
+  },
+  {
+   "ko": "<b>안 보여 주면</b> 안 판다",
+   "en": "<b>Won't show it</b> → no sale"
+  },
+  {
+   "ko": "생년이 <b>스티커 기준보다 늦으면</b> 안 판다",
+   "en": "Born <b>after the sticker's cutoff</b> → no sale"
+  },
+  {
+   "ko": "<b>그림자 없음</b>",
+   "en": "<b>No shadow</b>"
+  },
+  {
+   "ko": "<b>점·흉터 위치</b> 다름 (손님 기준 좌우)",
+   "en": "<b>Mole/scar position</b> differs (their own left/right)"
+  },
+  {
+   "ko": "<b>없는 날짜</b>",
+   "en": "<b>Impossible date</b>"
+  },
+  {
+   "ko": "<b>발신번호 없음</b> → 안 받는다",
+   "en": "<b>No caller ID</b> → don't answer"
+  },
+  {
+   "ko": "점장이 <b>문 열어 두라</b>거나 <b>수칙 밖 일</b>을 시킴 → 안 따른다",
+   "en": "Manager says <b>leave a door open</b> or <b>anything off the rules</b> → don't obey"
+  },
+  {
+   "ko": "<b>일련번호</b>가 모두 같음",
+   "en": "<b>Same serial number</b> on every bill"
+  },
+  {
+   "ko": "<b>옛날 돈</b>",
+   "en": "<b>Old money</b>"
+  },
+  {
+   "ko": "<b>소금만</b> 잔뜩",
+   "en": "<b>Only salt</b>, lots of it"
+  },
+  {
+   "ko": "<b>0원</b>",
+   "en": "<b>₩0</b>"
+  },
+  {
+   "ko": "한 번에 <b>두 번</b> 찍힘",
+   "en": "Scans <b>twice</b>"
+  },
+  {
+   "ko": "포스기 <b>시계</b>가 다름",
+   "en": "Register <b>clock</b> is off"
+  },
+  {
+   "ko": "지난 일을 <b>기억 못 함</b>·<b>말이 다름</b>",
+   "en": "<b>Can't remember</b> the past, <b>talks differently</b>"
+  },
+  {
+   "ko": "<b>발자국이 거꾸로</b>",
+   "en": "<b>Backward footprints</b>"
+  },
+  {
+   "ko": "확인: <b>말 걸기</b>",
+   "en": "Check: <b>talk to them</b>"
+  },
+  {
+   "ko": "<b>존댓말·반말</b> 섞음",
+   "en": "Mixes <b>polite and casual</b>"
+  },
+  {
+   "ko": "<b>토씨까지 똑같이</b> 되풀이",
+   "en": "Repeats <b>word for word</b>"
+  },
+  {
+   "ko": "보이는 것과 <b>다른 말</b>",
+   "en": "Says what <b>doesn't match</b> what you see"
+  },
+  {
+   "ko": "부탁은 <b>들어준다</b> (거절: 급여 −)",
+   "en": "<b>Grant requests</b> (refusing: pay −)"
+  },
+  {
+   "ko": "돌아보니 <b>계산대 안쪽</b> → <b>비상벨</b>",
+   "en": "Then <b>behind the counter</b> → <b>panic button</b>"
+  },
+  {
+   "ko": "<b>CCTV에 안 비침</b>",
+   "en": "<b>Not on CCTV</b>"
+  },
+  {
+   "ko": "<b>입구 카메라</b>에 들어온 모습 없음",
+   "en": "<b>Entrance camera</b> never saw them come in"
+  },
+  {
+   "ko": "<b>초침</b>이 멈춤",
+   "en": "<b>Second hand</b> stops"
+  },
+  {
+   "ko": "<b>발소리</b> 없음",
+   "en": "<b>No footsteps</b>"
+  },
+  {
+   "ko": "<b>발자국</b> 없음",
+   "en": "<b>No footprints</b>"
+  },
+  {
+   "ko": "<b>수칙은 똑같다</b>",
+   "en": "<b>The rules stay the same</b>"
+  },
+  {
+   "ko": "<b>시간</b>  3분",
+   "en": "<b>Time</b>  3 minutes"
+  },
+  {
+   "ko": "<b>호출벨</b>  <b>20초 안에</b> 계산대 앞으로",
+   "en": "<b>Service bell</b>  To the counter <b>within 20 s</b>"
+  },
+  {
+   "ko": "<b>등 뒤 발소리</b>  돌아본다. 사람이면 신고",
+   "en": "<b>Footsteps behind</b>  Turn around. Someone there: report"
+  },
+  {
+   "ko": "<b>잠깐 그러고 마는 것</b>  신고 안 함",
+   "en": "<b>Things that pass</b>  Don't report"
+  },
+  {
+   "ko": "<b>아무 일 없으면</b>  그대로 돌아오기(R)",
+   "en": "<b>Nothing wrong</b>  Just come back (R)"
+  },
+  {
+   "ko": "<b>4일차부터</b>  신고는 기록만, 결과는 아침에",
+   "en": "<b>From Day 4</b>  Reports are logged; results in the morning"
+  },
+  {
+   "ko": "<b>도는 곳</b>  앞 인도 → 오른쪽 골목 → 뒷마당",
+   "en": "<b>Route</b>  Front sidewalk → right alley → back lot"
+  },
+  {
+   "ko": "<b>셔터 2개</b>  끝까지 내려짐",
+   "en": "<b>2 shutters</b>  Fully down"
+  },
+  {
+   "ko": "<b>쓰레기 더미</b>  봉투만",
+   "en": "<b>Trash pile</b>  Bags only"
+  },
+  {
+   "ko": "<b>창문</b>  불 켜진 곳은 두 곳뿐",
+   "en": "<b>Windows</b>  Only two lit"
+  },
+  {
+   "ko": "<b>보안등·매장 불</b>  잠깐 깜빡임은 정상",
+   "en": "<b>Alley light, store lights</b>  Brief flickers are normal"
+  },
+  {
+   "ko": "<b>잡무</b>  자리를 보고 F. 다 못 하면 급여 −",
+   "en": "<b>Chores</b>  Look at the spot, press F. Left undone: pay −"
+  },
+  {
+   "ko": "<b>폐기 바구니</b>  도시락 1·삼각김밥 2. <b>다시 진열</b>되면 신고",
+   "en": "<b>Expired-stock basket</b>  1 lunch box, 2 kimbap. <b>Back on display</b>: report"
+  },
+  {
+   "ko": "<b>폐기 삼각김밥</b>  <b>어젯밤</b>에 지난 것 하나는 먹어도 됨",
+   "en": "<b>Expired kimbap</b>  You may eat one that expired <b>last night</b>"
+  },
+  {
+   "ko": "<b>닦은 바닥</b>  <b>젖은 발자국</b>이 찍히면 신고",
+   "en": "<b>Mopped floor</b>  <b>Wet footprints</b> appear: report"
+  },
+  {
+   "ko": "<b>분리수거·냉동고·택배</b>  <b>벗어 둔 신발</b>·<b>손자국</b>·<b>통로에 나온 상자</b>는 신고",
+   "en": "<b>Recycling, freezer, parcels</b>  <b>Shoes left</b>, <b>handprints</b>, <b>a box out in the aisle</b>: report"
+  },
+  {
+   "ko": "<b>워크인</b>  빈 칸을 뒤에서 채운다. 칸 너머 매장은 <b>비어 있다</b>",
+   "en": "<b>Walk-in</b>  Fill the gaps from behind. The store beyond is <b>empty</b>"
+  },
+  {
+   "ko": "<b>칸 너머·계산대 앞·문 앞의 사람</b>  신고 (눈을 떼면 옮긴다)",
+   "en": "<b>Someone beyond, at the counter or door</b>  Report (it moves when you look away)"
+  },
+  {
+   "ko": "<b>워크인 안에서 차임</b>  <b>20초 안에</b> 계산대 앞으로",
+   "en": "<b>Chime in the walk-in</b>  To the counter <b>within 20 s</b>"
+  },
+  {
+   "ko": "<b>02시 넘어</b> 기사가 온다. <b>상자 수</b>가 송장과 맞으면 서명",
+   "en": "<b>After 2 AM</b> the driver comes. Sign if the <b>box count</b> matches"
+  },
+  {
+   "ko": "<b>송장에 없는 상자</b> → 서명 말고 <b>돌려보내기</b> (열지 않기)",
+   "en": "<b>Box not on the invoice</b> → don't sign, <b>send it back</b> (unopened)"
+  },
+  {
+   "ko": "기사도 <b>손님 수칙</b>대로 (그림자·CCTV)",
+   "en": "Judge the driver by <b>customer rules</b> (shadow, CCTV)"
+  },
+  {
+   "ko": "금고 <b>시재</b>를 권종마다 세어 메모와 맞추기",
+   "en": "Count the safe's <b>float</b> by denomination against the memo"
+  },
+  {
+   "ko": "<b>모자라면</b> 서명 말고 차액 적기 (서명하면 내 급여에서)",
+   "en": "<b>Short</b>: don't sign, write the difference (signing takes it from my pay)"
+  },
+  {
+   "ko": "<b>옛날 돈</b>은 빼 두기",
+   "en": "Set aside <b>old money</b>"
+  },
+  {
+   "ko": "순찰",
+   "en": "Patrol"
+  },
+  {
+   "ko": "순찰 점검표",
+   "en": "Patrol Checklist"
+  },
+  {
+   "ko": "맡은 일 — 하는 법과 평소 모습",
+   "en": "Duties: how to do them and what's normal"
+  },
+  {
+   "ko": "자세히 보기",
+   "en": "Show details"
+  },
+  {
+   "ko": "간단히 보기",
+   "en": "Show summary"
+  },
+  {
+   "ko": "비상벨 — 이어서",
+   "en": "Panic button (continued)"
   }
  ]
 }

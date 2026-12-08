@@ -421,6 +421,7 @@ public class RuleData
     public string act;        // 무엇을 하는 수칙인지: alarm(비상벨) / refuse(벨 없이 거절) / nosale(판매 금지) / ignore(받지 않음) / patrol(순찰 기준) / note
     public string kind;       // 수칙 노트의 쪽: rule(살아남는 수칙: 판별·전화·마지막 밤) / duty(하는 일: 순찰·잡무·물류·교대) (PLAN_STEAM 5-2)
     public string[] points;   // 짧은 항목들 (<b> 로 핵심 낱말을 굵게)
+    public string[] cues;     // 간단히 보기(수칙 노트 기본)의 더 짧은 항목들. 없으면 points. 판단에 필요한 조건은 빼지 않는다
     public string text;       // 원문 (요약의 바탕, 화면에는 나오지 않는다)
     public bool hidden;
 }
