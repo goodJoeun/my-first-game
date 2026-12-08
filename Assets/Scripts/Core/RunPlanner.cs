@@ -104,7 +104,7 @@ public class RunPlanner
         {
             if (problems != null)
             {
-                problems.Add("회차 배치를 만들지 못했습니다.");
+                problems.Add(Lang.T("회차 배치를 만들지 못했습니다."));
                 if (lastHard != null) problems.AddRange(lastHard);
             }
             return new List<DayPlan>();
@@ -665,7 +665,9 @@ public class RunPlanner
         foreach (var id in ids)
         {
             if (picked >= n) break;
-            if (kinds.Add(src.anomalies[id].kind)) { ds.anomalies.Add(id); picked++; }
+            string kind = src.anomalies[id].kind;
+            if (RunRules.AnomalyClashes(kind, kinds)) continue;   // 같은 날 헷갈리는 짝 (둘 다 바닥 발자국)
+            if (kinds.Add(kind)) { ds.anomalies.Add(id); picked++; }
         }
     }
 
@@ -733,24 +735,24 @@ public class RunPlanner
         {
             int d = ds.day;
             if (ds.customers.Count != ds.data.difficulty.customers || ds.customers.Count != RunRules.CustomersPerDay)
-                hard.Add(d + "일차 손님 " + ds.customers.Count + "명 (" + RunRules.CustomersPerDay + "명이어야 함)");
+                hard.Add(Lang.F("{0}일차 손님 {1}명 ({2}명이어야 함)", d, ds.customers.Count, RunRules.CustomersPerDay));
 
             var npcs = new HashSet<string>();
             int mon = 0, trap = 0;
             foreach (var e in ds.customers)
             {
-                if (!seen.Add(e.id)) hard.Add(e.id + " 가 한 회차에 두 번 나옴");
-                if (!string.IsNullOrEmpty(e.npc) && !npcs.Add(e.npc)) hard.Add(d + "일차에 " + e.npc + " 가 두 번 나옴");
-                if (!Solvable(src, e, d)) hard.Add(e.id + " 는 " + d + "일차까지의 수칙으로 판별할 단서가 없음");
+                if (!seen.Add(e.id)) hard.Add(Lang.F("{0} 가 한 회차에 두 번 나옴", e.id));
+                if (!string.IsNullOrEmpty(e.npc) && !npcs.Add(e.npc)) hard.Add(Lang.F("{0}일차에 {1} 가 두 번 나옴", d, e.npc));
+                if (!Solvable(src, e, d)) hard.Add(Lang.F("{0} 는 {1}일차까지의 수칙으로 판별할 단서가 없음", e.id, d));
                 if (e.condition != null && (e.condition.day > d || (e.condition.day_max > 0 && d > e.condition.day_max)))
-                    hard.Add(e.id + " 는 " + d + "일차에 나올 수 없음");
-                if (!RulesKnown(src, e, d)) hard.Add(e.id + " 가 아직 공개되지 않은 수칙을 단서로 씀 (" + d + "일차)");
+                    hard.Add(Lang.F("{0} 는 {1}일차에 나올 수 없음", e.id, d));
+                if (!RulesKnown(src, e, d)) hard.Add(Lang.F("{0} 가 아직 공개되지 않은 수칙을 단서로 씀 ({1}일차)", e.id, d));
                 string face = e.appearance != null ? e.appearance.face : null;
                 if (!string.IsNullOrEmpty(face))
                 {
                     string who = string.IsNullOrEmpty(e.npc) ? e.id : e.npc, had;
                     bool monsterFace = RunRules.IsMonster(e) && !RunRules.IsDisguise(e);
-                    if (faceOwner.TryGetValue(face, out had) && (had != who || monsterFace)) hard.Add(e.id + " 의 얼굴 " + face + " 를 이 회차에 이미 썼음");
+                    if (faceOwner.TryGetValue(face, out had) && (had != who || monsterFace)) hard.Add(Lang.F("{0} 의 얼굴 {1} 를 이 회차에 이미 썼음", e.id, face));
                     faceOwner[face] = who;
                 }
 
@@ -764,18 +766,18 @@ public class RunPlanner
                     if (e.npc == "yoon") yoon++;
                     if (e.npc == "park") park++;
                     if (e.npc == "choi") choi++;
-                    if (e.npc == "yoon" && d > RunRules.YoonLastDay) hard.Add(e.id + " 진짜 윤 간호사가 실종 뒤(" + d + "일차)에 나옴");
+                    if (e.npc == "yoon" && d > RunRules.YoonLastDay) hard.Add(Lang.F("{0} 진짜 윤 간호사가 실종 뒤({1}일차)에 나옴", e.id, d));
                 }
                 if (RunRules.IsDisguise(e))
                 {
                     fakes++;
-                    if (d < RunRules.DisguiseFromDay) hard.Add(e.id + " 위장 단골이 " + d + "일차에 나옴");
-                    if (!firstReal.ContainsKey(e.npc) || firstReal[e.npc] >= d) hard.Add(e.id + " 위장 단골이 진짜보다 먼저 나옴");
+                    if (d < RunRules.DisguiseFromDay) hard.Add(Lang.F("{0} 위장 단골이 {1}일차에 나옴", e.id, d));
+                    if (!firstReal.ContainsKey(e.npc) || firstReal[e.npc] >= d) hard.Add(Lang.F("{0} 위장 단골이 진짜보다 먼저 나옴", e.id));
                 }
             }
             foreach (var e in ds.phones)
             {
-                if (!seen.Add(e.id)) hard.Add(e.id + " 전화가 한 회차에 두 번 나옴");
+                if (!seen.Add(e.id)) hard.Add(Lang.F("{0} 전화가 한 회차에 두 번 나옴", e.id));
                 if (e.suspicious) susp++;
             }
 
@@ -783,13 +785,13 @@ public class RunPlanner
             {
                 var first = ds.sequence[0];
                 EventData fe;
-                if (!src.events.TryGetValue(first, out fe) || !RunRules.IsCustomer(fe)) hard.Add(d + "일차 첫 슬롯이 손님이 아님 (" + first + ")");
+                if (!src.events.TryGetValue(first, out fe) || !RunRules.IsCustomer(fe)) hard.Add(Lang.F("{0}일차 첫 슬롯이 손님이 아님 ({1})", d, first));
                 bool pooled = false;
                 foreach (var s in ds.data.slots) if (string.IsNullOrEmpty(s.@fixed)) pooled = true;
                 if (!pooled && (ds.sequence[0] != ds.data.slots[0].@fixed || ds.sequence[ds.sequence.Count - 1] != ds.data.slots[ds.data.slots.Length - 1].@fixed))
-                    hard.Add(d + "일차(고정) 첫 손님이나 마지막 손님이 바뀜");
-                if (ds.patrol && !ds.sequence.Contains(RunRules.PatrolToken)) hard.Add(d + "일차 순서에 순찰이 없음");
-                if (ds.outside && !ds.sequence.Contains(RunRules.OutsideToken)) hard.Add(d + "일차 순서에 바깥 순찰이 없음");
+                    hard.Add(Lang.F("{0}일차(고정) 첫 손님이나 마지막 손님이 바뀜", d));
+                if (ds.patrol && !ds.sequence.Contains(RunRules.PatrolToken)) hard.Add(Lang.F("{0}일차 순서에 순찰이 없음", d));
+                if (ds.outside && !ds.sequence.Contains(RunRules.OutsideToken)) hard.Add(Lang.F("{0}일차 순서에 바깥 순찰이 없음", d));
             }
             var df = ds.data.difficulty;
             if ((ds.patrol || ds.outside) && src.anomalies != null)
@@ -799,31 +801,31 @@ public class RunPlanner
                 foreach (var id in ds.anomalies)
                 {
                     AnomalyData a;
-                    if (!src.anomalies.TryGetValue(id, out a)) { hard.Add(d + "일차 순찰: 없는 이상현상 " + id); continue; }
-                    if (a.day > d) hard.Add(id + " 는 " + d + "일차 순찰에 나올 수 없음");
-                    if (!kinds.Add(a.kind)) hard.Add(d + "일차 순찰에 " + a.kind + " 가 두 번 나옴");
+                    if (!src.anomalies.TryGetValue(id, out a)) { hard.Add(Lang.F("{0}일차 순찰: 없는 이상현상 {1}", d, id)); continue; }
+                    if (a.day > d) hard.Add(Lang.F("{0} 는 {1}일차 순찰에 나올 수 없음", id, d));
+                    if (!kinds.Add(a.kind)) hard.Add(Lang.F("{0}일차 순찰에 {1} 가 두 번 나옴", d, a.kind));
                     if (RunRules.IsOutside(a)) outdoor++; else store++;
                 }
                 // 이상 없는 순찰은 0 개여야 한다
                 int aMin = ds.patrol && !ds.emptyStore ? df.anomalies : 0, aMax = ds.patrol && !ds.emptyStore ? System.Math.Max(df.anomalies, df.anomalies_max) : 0;
-                if (store < aMin || store > aMax) hard.Add(d + "일차 순찰 이상현상 " + store + " (" + aMin + "~" + aMax + "이어야 함)");
+                if (store < aMin || store > aMax) hard.Add(Lang.F("{0}일차 순찰 이상현상 {1} ({2}~{3}이어야 함)", d, store, aMin, aMax));
                 int oMin = ds.outside && !ds.emptyOutside ? df.outside : 0, oMax = ds.outside && !ds.emptyOutside ? System.Math.Max(df.outside, df.outside_max) : 0;
-                if (outdoor < oMin || outdoor > oMax) hard.Add(d + "일차 바깥 순찰 이상현상 " + outdoor + " (" + oMin + "~" + oMax + "이어야 함)");
-                if (ds.emptyStore && ds.emptyOutside) hard.Add(d + "일차 매장·바깥 순찰이 둘 다 비었음");
-                if ((ds.emptyStore || ds.emptyOutside) && d < RunRules.EmptyFromDay) hard.Add(d + "일차는 이상 없는 순찰이 나올 수 없음");
+                if (outdoor < oMin || outdoor > oMax) hard.Add(Lang.F("{0}일차 바깥 순찰 이상현상 {1} ({2}~{3}이어야 함)", d, outdoor, oMin, oMax));
+                if (ds.emptyStore && ds.emptyOutside) hard.Add(Lang.F("{0}일차 매장·바깥 순찰이 둘 다 비었음", d));
+                if ((ds.emptyStore || ds.emptyOutside) && d < RunRules.EmptyFromDay) hard.Add(Lang.F("{0}일차는 이상 없는 순찰이 나올 수 없음", d));
             }
             int mMax = System.Math.Max(df.mimics, df.mimics_max), tMax = System.Math.Max(df.traps, df.traps_max);
-            if (mon < df.mimics || mon > mMax) soft.Add(d + "일차 닮은 것 " + mon + " (표: " + df.mimics + "~" + mMax + ")");
-            if (trap < df.traps || trap > tMax) soft.Add(d + "일차 함정 " + trap + " (표: " + df.traps + "~" + tMax + ")");
+            if (mon < df.mimics || mon > mMax) soft.Add(Lang.F("{0}일차 닮은 것 {1} (표: {2}~{3})", d, mon, df.mimics, mMax));
+            if (trap < df.traps || trap > tMax) soft.Add(Lang.F("{0}일차 함정 {1} (표: {2}~{3})", d, trap, df.traps, tMax));
         }
 
-        if (monsters < RunRules.MinMonsters) hard.Add("괴물 " + monsters + " < " + RunRules.MinMonsters);
-        if (minors < RunRules.MinMinors) hard.Add("미성년자 " + minors + " < " + RunRules.MinMinors);
-        if (susp < RunRules.MinSuspiciousCalls) hard.Add("수상한 전화 " + susp + " < " + RunRules.MinSuspiciousCalls);
-        if (yoon < RunRules.YoonMin || yoon > RunRules.YoonMax) hard.Add("윤 간호사(진짜) " + yoon + " (" + RunRules.YoonMin + "~" + RunRules.YoonMax + " 이어야 함)");
-        if (park < RunRules.MinPark) hard.Add("박 대리(진짜) " + park + " < " + RunRules.MinPark);
-        if (choi < RunRules.MinChoi) hard.Add("최 기사님(진짜) " + choi + " < " + RunRules.MinChoi);
-        if (hidden < RunRules.MinCctvHidden) hard.Add("CCTV 에 비치지 않는 괴물 " + hidden + " < " + RunRules.MinCctvHidden);
-        if (fakes < RunRules.MinDisguises || fakes > RunRules.MaxDisguises) hard.Add("위장 단골 " + fakes + " (2~3 이어야 함)");
+        if (monsters < RunRules.MinMonsters) hard.Add(Lang.F("괴물 {0} < {1}", monsters, RunRules.MinMonsters));
+        if (minors < RunRules.MinMinors) hard.Add(Lang.F("미성년자 {0} < {1}", minors, RunRules.MinMinors));
+        if (susp < RunRules.MinSuspiciousCalls) hard.Add(Lang.F("수상한 전화 {0} < {1}", susp, RunRules.MinSuspiciousCalls));
+        if (yoon < RunRules.YoonMin || yoon > RunRules.YoonMax) hard.Add(Lang.F("윤 간호사(진짜) {0} ({1}~{2} 이어야 함)", yoon, RunRules.YoonMin, RunRules.YoonMax));
+        if (park < RunRules.MinPark) hard.Add(Lang.F("박 대리(진짜) {0} < {1}", park, RunRules.MinPark));
+        if (choi < RunRules.MinChoi) hard.Add(Lang.F("최 기사님(진짜) {0} < {1}", choi, RunRules.MinChoi));
+        if (hidden < RunRules.MinCctvHidden) hard.Add(Lang.F("CCTV 에 비치지 않는 괴물 {0} < {1}", hidden, RunRules.MinCctvHidden));
+        if (fakes < RunRules.MinDisguises || fakes > RunRules.MaxDisguises) hard.Add(Lang.F("위장 단골 {0} (2~3 이어야 함)", fakes));
     }
 }

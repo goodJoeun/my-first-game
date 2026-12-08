@@ -30,7 +30,7 @@ public partial class StoreWorld
 
     AudioSource MusicSource(string name)
     {
-        var s = new GameObject(name).AddComponent<AudioSource>();
+        var s = Mix.Route(new GameObject(name).AddComponent<AudioSource>(), Mix.Kind.Music);
         s.transform.SetParent(transform, false);
         s.loop = true;
         s.playOnAwake = false;

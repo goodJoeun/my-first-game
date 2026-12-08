@@ -28,7 +28,7 @@ public partial class GameController
         handoverDone = true;
         handoverResult = null;
         dayHandoverPay = dayHandoverRisk = 0;
-        handoverAt = Time.unscaledTime;
+        handoverAt = GameTime.Now;
         for (int t = 0; t < 4; t++) { trayCounted[t] = false; trayBills[t] = new System.Collections.Generic.List<HandoverBill>(); }
         if (repo.Handover == null || repo.Handover.days == null) return;
         foreach (var d in repo.Handover.days)
@@ -87,24 +87,24 @@ public partial class GameController
         int shortBy = Mathf.Max(0, d.memo_total - real);
         bool oldLeft = OldLeft;
         handoverDone = true;
-        handoverAt = Time.unscaledTime;
+        handoverAt = GameTime.Now;
         Ui.Click();
         if (matched)
         {
             if (shortBy > 0)
             {
                 dayHandoverPay -= shortBy;
-                handoverResult = "시재 맞음에 서명했다. 모자란 " + Won(shortBy) + "은 내 급여에서 채운다.";
+                handoverResult = Lang.F("시재 맞음에 서명했다. 모자란 {0}은 내 급여에서 채운다.", Won(shortBy));
             }
-            else handoverResult = "시재 맞음에 서명했다.";
+            else handoverResult = Lang.T("시재 맞음에 서명했다.");
         }
         else
         {
-            if (shortBy > 0) handoverResult = "메모에 차액 " + Won(shortBy) + "을 적고 서명하지 않았다.";
+            if (shortBy > 0) handoverResult = Lang.F("메모에 차액 {0}을 적고 서명하지 않았다.", Won(shortBy));
             else
             {
                 dayHandoverPay += RunRules.HandoverFalseNotePay;
-                handoverResult = "메모에 차액을 적었다. (시재는 맞았다. 점장이 다시 세게 된다)";
+                handoverResult = Lang.T("메모에 차액을 적었다. (시재는 맞았다. 점장이 다시 세게 된다)");
             }
         }
         if (oldLeft)
@@ -122,10 +122,10 @@ public partial class GameController
     // 정산 영수증 줄
     void HandoverSettle(System.Text.StringBuilder sb)
     {
-        if (dayHandoverPay != 0) sb.AppendLine("시재 차액·메모 실수  " + Won(dayHandoverPay, true));
+        if (dayHandoverPay != 0) sb.AppendLine(Lang.F("시재 차액·메모 실수  {0}", Won(dayHandoverPay, true)));
     }
     void HandoverSettleRisk(System.Text.StringBuilder sb)
     {
-        if (dayHandoverRisk > 0) sb.AppendLine("<b>교대</b>").AppendLine("  금고에 옛날 돈을 그대로 두고 서명함  (위험도 +" + dayHandoverRisk + ")").AppendLine();
+        if (dayHandoverRisk > 0) sb.AppendLine(Lang.T("<b>교대</b>")).AppendLine(Lang.F("  금고에 옛날 돈을 그대로 두고 서명함  (위험도 +{0})", dayHandoverRisk)).AppendLine();
     }
 }

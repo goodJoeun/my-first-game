@@ -606,7 +606,7 @@ public static class DataCheck
                     if (string.IsNullOrEmpty(sp)) continue;
                     var ks = kindsOf(p, outdoor);
                     string th = outdoor ? "" : RunRules.PatrolThreat(seed, day, ks, p.chores, p.empty_store);
-                    var cands = RunRules.SetPieceCandidates(seed, day, outdoor, ks, p.chores, th);
+                    var cands = RunRules.SetPiecePlanCandidates(seed, day, outdoor, ks, p.chores, th);   // 중간 세기를 빼는 것까지 배치와 같게
                     if (!cands.Contains(sp) && already + bad < 5) bad += Fail("seed " + seed + " " + day + "일차: 공포 연출 " + sp + " 가 그 순찰의 후보가 아님");
                     if (yesterday.Contains(sp) && cands.Exists(k => !yesterday.Contains(k)) && already + bad < 5) bad += Fail("seed " + seed + " " + day + "일차: 다른 후보가 있는데 어제 나온 " + sp + " 가 또 나옴");
                     int u; used.TryGetValue(sp, out u);
@@ -700,6 +700,8 @@ public static class DataCheck
             if (p.chores == null) continue;
             var kinds = new HashSet<string>();
             foreach (var id in p.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a)) kinds.Add(a.kind); }
+            foreach (var pair in RunRules.AnomalyClash)
+                if (kinds.Contains(pair[0]) && kinds.Contains(pair[1])) bad += Fail("seed " + seed + " " + p.day + "일차: 이상현상 " + pair[0] + " 와 " + pair[1] + " 가 같은 날");
             bool patrol = p.sequence.Contains(RunRules.PatrolToken);
             int avail = 0;
             foreach (var c in repo.Chores.Values) if (c.from_day <= p.day && c.where == "patrol") avail++;

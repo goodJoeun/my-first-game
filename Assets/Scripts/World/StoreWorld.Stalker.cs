@@ -107,7 +107,7 @@ public partial class StoreWorld
         root.position = best;
         a.spawned.Add(root.gameObject);
         Figure(root, best, 0f, StalkerColor, 0);
-        Target(RunRules.StalkerKind, a, root, best + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), "사람");
+        Target(RunRules.StalkerKind, a, root, best + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), Lang.T("사람"));
         stalker = root;
         StalkerDimAt(best);   // 그 통로의 형광등이 낮아진다 (StoreWorld.StalkerDim.cs)
         FaceStalker(me);
@@ -228,7 +228,7 @@ public partial class StoreWorld
         {
             var go = new GameObject("DeskBell");
             go.transform.position = at;
-            var s = go.AddComponent<AudioSource>();
+            var s = Mix.Route(go.AddComponent<AudioSource>(), Mix.Kind.Sfx);
             s.clip = deskBell;
             s.spatialBlend = 0.85f;
             s.minDistance = 2.5f;

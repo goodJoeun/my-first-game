@@ -92,7 +92,7 @@ public partial class StoreWorld
         p.t.SetParent(itemsAnchor, true);
         p.t.SetPositionAndRotation(at, itemsAnchor.rotation * p.restRot);
         p.down = true;
-        if (putDown != null) AudioSource.PlayClipAtPoint(putDown, at, 0.35f);
+        if (putDown != null) Mix.At(putDown, at, 0.35f);
         Rest(w, hand);
         yield return new WaitForSeconds(0.12f);
     }

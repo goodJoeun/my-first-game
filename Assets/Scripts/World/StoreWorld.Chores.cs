@@ -167,11 +167,11 @@ public partial class StoreWorld
         ChoreToolWork(key, sec);   // 하는 동안 도구가 움직인다 (대걸레)
         switch (key)
         {
-            case "waste.pull": if (fridgeDoor != null) AudioSource.PlayClipAtPoint(fridgeDoor, at, 0.45f); break;
+            case "waste.pull": if (fridgeDoor != null) Mix.At(fridgeDoor, at, 0.45f); break;
             case "waste.register": ScanBeep(); break;
             case "trash.bag": case "trash.recycle": case "trash.soup": PlayAt(Rustle(0), at, 0.45f); break;
             case "restock.ice": PlayAt(FreezerSlideClip(), at, 0.4f); break;
-            default: if (putDown != null) AudioSource.PlayClipAtPoint(putDown, at, 0.4f); break;
+            default: if (putDown != null) Mix.At(putDown, at, 0.4f); break;
         }
     }
 
@@ -200,7 +200,7 @@ public partial class StoreWorld
                 basketBento = Good(basket, "lb_bul", new Vector3(-0.09f, 0.02f, 0f), Quaternion.Euler(0, 90f, 0));
                 Good(basket, "tr_kim", new Vector3(0.1f, 0.02f, -0.06f), Quaternion.Euler(0, 20f, 0));
                 Good(basket, "tr_jeo", new Vector3(0.12f, 0.02f, 0.07f), Quaternion.Euler(0, -35f, 0));
-                if (putDown != null) AudioSource.PlayClipAtPoint(putDown, basket.position, 0.4f);
+                if (putDown != null) Mix.At(putDown, basket.position, 0.4f);
                 break;
             }
             case "waste.register":
@@ -209,7 +209,7 @@ public partial class StoreWorld
             case "walkin.beer":
             case "walkin.milk":
                 EmptyTier(key == "walkin.beer" ? 0 : 2, false);   // 채웠다
-                if (fridgeDoor != null) AudioSource.PlayClipAtPoint(fridgeDoor, at, 0.3f);
+                if (fridgeDoor != null) Mix.At(fridgeDoor, at, 0.3f);
                 break;
             case "trash.bag":   // 묶은 봉투를 쓰레기통 옆에
             {
@@ -226,7 +226,7 @@ public partial class StoreWorld
                 break;
             case "restock.cig":
                 if (cigCarton != null) Destroy(cigCarton.gameObject);
-                if (putDown != null) AudioSource.PlayClipAtPoint(putDown, at, 0.3f);
+                if (putDown != null) Mix.At(putDown, at, 0.3f);
                 break;
             case "restock.news":   // 지난 신문은 끈으로 묶어 진열대 옆 바닥에
                 if (newsStack != null) Destroy(newsStack.gameObject);
@@ -242,7 +242,7 @@ public partial class StoreWorld
                     parcelRoot.position = ParcelShelfAt;
                     parcelRoot.rotation = Quaternion.Euler(0, 92f, 0);
                 }
-                if (putDown != null) AudioSource.PlayClipAtPoint(putDown, at, 0.45f);
+                if (putDown != null) Mix.At(putDown, at, 0.45f);
                 break;
             case "clean.mop":
             {
@@ -260,11 +260,11 @@ public partial class StoreWorld
                     var band = Part(PrimitiveType.Cube, sign, new Vector3(0, 0.42f, sz * 0.1f), new Vector3(0.24f, 0.08f, 0.014f), itemMaterial, Color.black);
                     band.transform.localRotation = Quaternion.Euler(sz * 14f, 0, 0);
                 }
-                if (putDown != null) AudioSource.PlayClipAtPoint(putDown, at, 0.35f);
+                if (putDown != null) Mix.At(putDown, at, 0.35f);
                 break;
             }
             default:
-                if (putDown != null) AudioSource.PlayClipAtPoint(putDown, at, 0.35f);
+                if (putDown != null) Mix.At(putDown, at, 0.35f);
                 break;
         }
     }
@@ -300,8 +300,8 @@ public partial class StoreWorld
                     hidden.gameObject.SetActive(false);
                     a.undo = () => { if (hidden != null) hidden.gameObject.SetActive(true); };
                 }
-                Target(kind, a, root, shelf + new Vector3(0.05f, 0.1f, 0f), new Vector3(0.45f, 0.5f, 0.9f), "도시락 냉장고");
-                where[kind] = "왼쪽 벽 도시락 냉장고";
+                Target(kind, a, root, shelf + new Vector3(0.05f, 0.1f, 0f), new Vector3(0.45f, 0.5f, 0.9f), Lang.T("도시락 냉장고"));
+                where[kind] = Lang.T("왼쪽 벽 도시락 냉장고");
                 return true;
             }
             case "walkin_watcher":   // 워크인에서 채우는 사이, 아직 비어 있는 칸 너머 매장 쪽에 누가 서서 이쪽을 들여다본다
@@ -314,8 +314,8 @@ public partial class StoreWorld
                 var fig = Figure(root, p, 90f, new Color(0.16f, 0.17f, 0.2f), 0);   // 냉장고(+x) 쪽을 본다
                 // 판정 영역: 그 사람과, 그 문의 냉장고 칸 전체 (워크인 안에서 칸 너머로 겨눠도, 매장에서 겨눠도)
                 float x0 = p.x - 0.35f, x1 = StoreLayout.HalfWidth + 0.1f;
-                var box = Target(kind, a, root, new Vector3((x0 + x1) / 2f, 1.05f, z), new Vector3(x1 - x0, 2.0f, 1.0f), "냉장고 너머 사람");
-                where[kind] = "워크인 냉장고 유리문 너머 (" + (door == 0 ? "맥주" : "우유") + " 칸)";
+                var box = Target(kind, a, root, new Vector3((x0 + x1) / 2f, 1.05f, z), new Vector3(x1 - x0, 2.0f, 1.0f), Lang.T("냉장고 너머 사람"));
+                where[kind] = Lang.F("워크인 냉장고 유리문 너머 ({0} 칸)", (door == 0 ? Lang.T("맥주") : Lang.T("우유")));
                 BeginWalkInWatcher(fig, box, kind);   // 안 보는 사이 자리를 옮긴다 (StoreWorld.WalkIn.cs)
                 return true;
             }
@@ -330,8 +330,8 @@ public partial class StoreWorld
                 pair.rotation = Quaternion.Euler(0, 90f + Random.Range(-7f, 7f), 0);
                 foreach (float sx in new[] { -1f, 1f }) Shoe(pair, new Vector3(sx * 0.07f, 0, sx * 0.012f));
                 Puddle(pair, new Vector3(0.01f, 0.002f, 0.03f), 0.2f, 0.25f, new Color(0.4f, 0.41f, 0.39f));   // 신발에서 흘러 고인 물 (바닥보다 어둡고 번들거린다) (모양이 고르지 않은 얼룩)
-                Target(kind, a, root, at + new Vector3(0, 0.12f, 0), new Vector3(0.6f, 0.4f, 0.6f), "신발");
-                where[kind] = "창고 문 옆 분리수거 자루 옆 바닥";
+                Target(kind, a, root, at + new Vector3(0, 0.12f, 0), new Vector3(0.6f, 0.4f, 0.6f), Lang.T("신발"));
+                where[kind] = Lang.T("창고 문 옆 분리수거 자루 옆 바닥");
                 return true;
             }
             case "freezer_hands":   // 아이스크림 냉동고 유리 뚜껑 안쪽에 하얗게 서린 손자국 (안에서 밀어 올린 듯)
@@ -355,8 +355,8 @@ public partial class StoreWorld
                     hr.SetPropertyBlock(block);
                     hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
-                Target(kind, a, root, f + new Vector3(0, 0.85f, 0), new Vector3(1.25f, 0.35f, 0.85f), "아이스크림 냉동고");
-                where[kind] = "아이스크림 냉동고 유리 뚜껑 안쪽";
+                Target(kind, a, root, f + new Vector3(0, 0.85f, 0), new Vector3(1.25f, 0.35f, 0.85f), Lang.T("아이스크림 냉동고"));
+                where[kind] = Lang.T("아이스크림 냉동고 유리 뚜껑 안쪽");
                 return true;
             }
             case "parcel_moved":   // 보관 자리에 쌓아 둔 택배 상자 하나가 통로 한가운데 나와 있다
@@ -375,8 +375,8 @@ public partial class StoreWorld
                 else moved = ParcelBox(root, Vector3.zero, new Vector3(0.42f, 0.28f, 0.32f), 0f, 3);
                 moved.position = p;
                 moved.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
-                Target(kind, a, root, p + new Vector3(0, 0.2f, 0), new Vector3(0.75f, 0.5f, 0.75f), "택배 상자");
-                where[kind] = Area(p) + " 통로 한가운데";
+                Target(kind, a, root, p + new Vector3(0, 0.2f, 0), new Vector3(0.75f, 0.5f, 0.75f), Lang.T("택배 상자"));
+                where[kind] = Lang.F("{0} 통로 한가운데", Area(p));
                 return true;
             }
             case "mop_prints":   // 방금 닦은 출입문 앞 바닥에 젖은 맨발 자국이 다시 찍혀 있다
@@ -392,9 +392,9 @@ public partial class StoreWorld
                     Print(root, "bare", new Vector3(p.x, 0.005f, p.z), dir, i % 2 == 0, 1f);
                 }
                 var mid = (from + to) / 2f;
-                var tgt = Target(kind, a, root, new Vector3(mid.x, 0.1f, mid.z), new Vector3(0.6f, 0.3f, Vector3.Distance(from, to) + 0.6f), "바닥");
+                var tgt = Target(kind, a, root, new Vector3(mid.x, 0.1f, mid.z), new Vector3(0.6f, 0.3f, Vector3.Distance(from, to) + 0.6f), Lang.T("바닥"));
                 tgt.transform.rotation = Quaternion.LookRotation(dir);
-                where[kind] = "출입문 앞 닦은 바닥";
+                where[kind] = Lang.T("출입문 앞 닦은 바닥");
                 return true;
             }
         }

@@ -29,7 +29,7 @@ public partial class GameController
 
     static bool IsCash(string payment)
     {
-        return !string.IsNullOrEmpty(payment) && (payment.StartsWith("cash") || payment.StartsWith("현금"));
+        return !string.IsNullOrEmpty(payment) && (payment.StartsWith("cash") || Lang.Ko(payment).StartsWith("현금"));
     }
 
     static string ItemKey(string id, string name) { return id + "/" + name; }
@@ -109,13 +109,13 @@ public partial class GameController
         else if (!posClue && clue == "double_scan") { qty *= 2; beeps = 2; posClue = true; }
 
         if (extra)
-            AddPosLine(display, 0, 1, "증정");
+            AddPosLine(display, 0, 1, Lang.T("증정"));
         else
             AddPosLine(display, unit, qty, price != null ? price.promo : null);
         if (world != null) world.ScanItem(index, beeps);
         if (state.day == 1 && !state.Has("tut_pos")) { state.Add("tut_pos"); posGuide = true; }   // 포스기 쓰는 법은 첫 물건을 찍을 때 한 번 (PLAN_POLISH 3-1)
         posMessage = display + (qty > 1 ? " x" + qty : "") + "  " + Won(unit * qty);
-        posMessageAt = Time.unscaledTime;
+        posMessageAt = GameTime.Now;
     }
 
     void AddPosLine(string name, int price, int qty, string tag)

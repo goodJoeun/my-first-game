@@ -250,7 +250,8 @@ public partial class StoreWorld
     // 조준 보조가 그대로 보여 주면 정답을 알려 주는 이름 (어두운 곳의 사람 형체·어둠 속 눈). 12-06 평가
     static bool HiddenLabel(string label)
     {
-        return label == "사람" || label == "냉장고 너머 사람" || label == "어둠 속";
+        label = Lang.Ko(label);
+        return label == "사람" || label == "냉장고 너머 사람" || label == "어둠 속";   // lang:ko
     }
 
     // 매장 물체 이름 (조준 보조에 보여 준다)
@@ -259,32 +260,32 @@ public partial class StoreWorld
         for (; t != null; t = t.parent)
         {
             string n = t.name;
-            if (n.StartsWith("Tube")) return "형광등";
-            if (n.StartsWith("Fridge")) return "냉장고";
-            if (n.StartsWith("Counter_Rack")) return "껌·사탕 진열대";
-            if (n.StartsWith("Hotwater")) return "온수기·전자레인지";
-            if (n.StartsWith("Freezer")) return "아이스크림 냉동고";
-            if (n.StartsWith("Fresh")) return "도시락 냉장고";
-            if (n.StartsWith("Magazine")) return "신문 진열대";
-            if (n.StartsWith("Shelf") || n.StartsWith("Product")) return "진열대";
-            if (n.StartsWith("Counter") || n == "Register") return "계산대";
-            if (n == "Phone") return "전화기";
-            if (n.StartsWith("Monitor")) return "CCTV 모니터";
-            if (n.StartsWith("Glass") || n.StartsWith("Front")) return "유리창";
-            if (n.StartsWith("Door")) return "출입문";
-            if (n.StartsWith("WalkIn") || n.StartsWith("Props_WalkIn") || n.StartsWith("Prop_WalkIn")) return "워크인 냉장고";
-            if (n.StartsWith("Building_WalkIn") || n.StartsWith("Alley_Condenser")) return "냉장실 별채";
-            if (n == "Ceiling") return "천장";
-            if (n == "Floor") return "바닥";
-            if (n.StartsWith("Storage")) return "창고 문";
-            if (n.StartsWith("Cigarette")) return "담배 진열장";
-            if (n == "Wall_Clock") return "벽시계";
-            if (n.StartsWith("CCTV")) return "CCTV 카메라";
-            if (n.StartsWith("Wall")) return "벽";
+            if (n.StartsWith("Tube")) return Lang.T("형광등");
+            if (n.StartsWith("Fridge")) return Lang.T("냉장고");
+            if (n.StartsWith("Counter_Rack")) return Lang.T("껌·사탕 진열대");
+            if (n.StartsWith("Hotwater")) return Lang.T("온수기·전자레인지");
+            if (n.StartsWith("Freezer")) return Lang.T("아이스크림 냉동고");
+            if (n.StartsWith("Fresh")) return Lang.T("도시락 냉장고");
+            if (n.StartsWith("Magazine")) return Lang.T("신문 진열대");
+            if (n.StartsWith("Shelf") || n.StartsWith("Product")) return Lang.T("진열대");
+            if (n.StartsWith("Counter") || n == "Register") return Lang.T("계산대");
+            if (n == "Phone") return Lang.T("전화기");
+            if (n.StartsWith("Monitor")) return Lang.T("CCTV 모니터");
+            if (n.StartsWith("Glass") || n.StartsWith("Front")) return Lang.T("유리창");
+            if (n.StartsWith("Door")) return Lang.T("출입문");
+            if (n.StartsWith("WalkIn") || n.StartsWith("Props_WalkIn") || n.StartsWith("Prop_WalkIn")) return Lang.T("워크인 냉장고");
+            if (n.StartsWith("Building_WalkIn") || n.StartsWith("Alley_Condenser")) return Lang.T("냉장실 별채");
+            if (n == "Ceiling") return Lang.T("천장");
+            if (n == "Floor") return Lang.T("바닥");
+            if (n.StartsWith("Storage")) return Lang.T("창고 문");
+            if (n.StartsWith("Cigarette")) return Lang.T("담배 진열장");
+            if (n == "Wall_Clock") return Lang.T("벽시계");
+            if (n.StartsWith("CCTV")) return Lang.T("CCTV 카메라");
+            if (n.StartsWith("Wall")) return Lang.T("벽");
             string outside = OutsideLabel(n);
             if (outside != null) return outside;
         }
-        return "물건";
+        return Lang.T("물건");
     }
 
     void UpdatePatrol()
@@ -293,8 +294,8 @@ public partial class StoreWorld
         var t = walker.transform;
         if (patrolInput && (MouseLook || Input.GetMouseButton(1)))
         {
-            patrolYaw += Input.GetAxis("Mouse X") * LookSpeed;
-            patrolPitch = Mathf.Clamp(patrolPitch - Input.GetAxis("Mouse Y") * LookSpeed, -60f, 60f);
+            patrolYaw += Input.GetAxis("Mouse X") * LookSpeed * GameSettings.LookSens;
+            patrolPitch = Mathf.Clamp(patrolPitch - Input.GetAxis("Mouse Y") * LookSpeed * GameSettings.LookSens, -60f, 60f);
         }
         t.rotation = Quaternion.Euler(patrolPitch, patrolYaw, 0);
 
@@ -359,8 +360,8 @@ public partial class StoreWorld
                 a.undo = () => { offLight = -1; SetLights(1f); };
                 if (lightTubes[i] != null)
                 {
-                    Target(kind, a, root, lightTubes[i].bounds.center, new Vector3(1.6f, 0.4f, 0.6f), "형광등");
-                    where[kind] = Area(lightTubes[i].bounds.center) + " 천장";
+                    Target(kind, a, root, lightTubes[i].bounds.center, new Vector3(1.6f, 0.4f, 0.6f), Lang.T("형광등"));
+                    where[kind] = Lang.F("{0} 천장", Area(lightTubes[i].bounds.center));
                 }
                 break;
             }
@@ -380,8 +381,8 @@ public partial class StoreWorld
                 cold.color = new Color(0.6f, 0.85f, 1f);
                 cold.intensity = 3f;
                 cold.range = 2.5f;
-                Target(kind, a, root, new Vector3(fx - 0.35f, 1.1f, hz + 0.4f), new Vector3(1.3f, 2.0f, 1.4f), "냉장고");
-                where[kind] = "냉장고 " + (k + 1) + "번째 칸 (계산대 쪽부터)";
+                Target(kind, a, root, new Vector3(fx - 0.35f, 1.1f, hz + 0.4f), new Vector3(1.3f, 2.0f, 1.4f), Lang.T("냉장고"));
+                where[kind] = Lang.F("냉장고 {0}번째 칸 (계산대 쪽부터)", (k + 1));
                 break;
             }
 
@@ -393,12 +394,12 @@ public partial class StoreWorld
                 switch (Random.Range(0, 4))
                 {
                     case 0:
-                        thing = "검은 우산";
+                        thing = Lang.T("검은 우산");
                         Thing(root, pos, Quaternion.Euler(0, yaw, 90f), new Color(0.06f, 0.06f, 0.07f), 0.004f, -0.30f, 0.004f, -0.24f, 0.012f, -0.22f, 0.020f, -0.05f, 0.026f, 0.12f, 0.020f, 0.24f, 0.007f, 0.27f, 0.005f, 0.31f, 0.0f, 0.315f);   // 접은 천
                         Thing(root, pos + Quaternion.Euler(0, yaw, 0) * new Vector3(0.28f, 0.0f, 0.0f), Quaternion.Euler(0, yaw, 90f), new Color(0.24f, 0.13f, 0.07f), 0f, -0.055f, 0.013f, -0.05f, 0.014f, 0.0f, 0.011f, 0.05f, 0f, 0.052f);                          // 손잡이
                         break;
                     case 1:
-                        thing = "검은 장갑 한 짝";
+                        thing = Lang.T("검은 장갑 한 짝");
                         var glove = new Color(0.05f, 0.05f, 0.05f);
                         var gr = Quaternion.Euler(0, yaw, 0);
                         Thing(root, pos + gr * new Vector3(0, 0, -0.09f), gr * Quaternion.Euler(90f, 0, 0), glove, 0f, 0f, 0.030f, 0.004f, 0.034f, 0.03f, 0.038f, 0.08f, 0.041f, 0.12f, 0.034f, 0.15f, 0f, 0.16f).localScale = new Vector3(1f, 1f, 0.42f);
@@ -407,7 +408,7 @@ public partial class StoreWorld
                         Thing(root, pos + gr * new Vector3(0.036f, -0.002f, -0.005f), gr * Quaternion.Euler(86f, 48f, 0), glove, 0f, 0f, 0.011f, 0.004f, 0.0112f, 0.03f, 0.0095f, 0.052f, 0f, 0.060f);
                         break;
                     case 2:
-                        thing = "낡은 인형";
+                        thing = Lang.T("낡은 인형");
                         var dr = Quaternion.Euler(0, yaw, 0);
                         var cloth = new Color(0.46f, 0.13f, 0.11f); var skin = new Color(0.74f, 0.66f, 0.56f);
                         Thing(root, pos - Vector3.up * 0.02f, dr, cloth, 0f, 0f, 0.052f, 0.002f, 0.056f, 0.010f, 0.046f, 0.045f, 0.034f, 0.085f, 0.024f, 0.108f, 0.016f, 0.116f, 0f, 0.118f);                                   // 치마·몸
@@ -420,12 +421,12 @@ public partial class StoreWorld
                         }
                         break;
                     default:
-                        thing = "젖은 모자";
+                        thing = Lang.T("젖은 모자");
                         Thing(root, pos - Vector3.up * 0.018f, Quaternion.Euler(1.5f, yaw, 2f), new Color(0.10f, 0.12f, 0.145f), 0f, 0.008f, 0.084f, 0.004f, 0.150f, 0.0f, 0.153f, 0.004f, 0.150f, 0.008f, 0.092f, 0.013f, 0.086f, 0.03f, 0.084f, 0.075f, 0.074f, 0.100f, 0.040f, 0.108f, 0f, 0.104f);
                         break;
                 }
-                Target(kind, a, root, pos + new Vector3(0, 0.05f, 0), new Vector3(0.8f, 0.3f, 0.6f), "계산대");
-                where[kind] = "계산대 위 (" + thing + ")";
+                Target(kind, a, root, pos + new Vector3(0, 0.05f, 0), new Vector3(0.8f, 0.3f, 0.6f), Lang.T("계산대"));
+                where[kind] = Lang.F("계산대 위 ({0})", thing);
                 break;
             }
 
@@ -435,7 +436,7 @@ public partial class StoreWorld
                 var p = spots[PickSpot(kind, spots.Length, j => spots[j])];
                 var yaws = new[] { -90f, 90f, 180f, 0f };
                 Figure(root, p, Returning(kind) ? YawToStart(p) : yaws[Random.Range(0, yaws.Length)], new Color(0.18f, 0.2f, 0.24f), 0);   // 어제 놓쳤으면 계산대 쪽을 보고 있다
-                Target(kind, a, root, p + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), "사람");
+                Target(kind, a, root, p + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), Lang.T("사람"));
                 where[kind] = Area(p);
                 break;
             }
@@ -470,27 +471,31 @@ public partial class StoreWorld
                     Print(root, "bare", new Vector3(p.x, 0.005f, p.z), Quaternion.Euler(0, i % 2 == 0 ? -7f : 7f, 0) * dir, i % 2 == 0, 1f);   // 젖은 맨발 자국
                 }
                 var mid = (from + to) / 2f;
-                var tgt = Target(kind, a, root, new Vector3(mid.x, 0.1f, mid.z), new Vector3(0.6f, 0.3f, Vector3.Distance(from, to) + 0.6f), "바닥");
+                var tgt = Target(kind, a, root, new Vector3(mid.x, 0.1f, mid.z), new Vector3(0.6f, 0.3f, Vector3.Distance(from, to) + 0.6f), Lang.T("바닥"));
                 tgt.transform.rotation = Quaternion.LookRotation(dir);
-                where[kind] = "출입문에서 " + Area(to) + "까지";
+                where[kind] = Lang.F("출입문에서 {0}까지", Area(to));
                 break;
             }
+
+            case "unseen_steps":    // 아무도 없는데 구두 소리와 함께 발자국이 하나씩 찍혀 나간다 (StoreWorld.UnseenSteps.cs)
+                UnseenSteps(a, root, kind);
+                break;
 
             case "phone_off_hook":  // 전화 수화기가 내려가 있음
                 if (phone != null)
                 {
                     HandsetOff(true);   // StoreWorld.Phone.cs
                     a.undo = () => HandsetOff(false);
-                    Target(kind, a, root, phone.position, new Vector3(0.6f, 0.4f, 0.5f), "전화기");
-                    where[kind] = "계산대 전화기";
+                    Target(kind, a, root, phone.position, new Vector3(0.6f, 0.4f, 0.5f), Lang.T("전화기"));
+                    where[kind] = Lang.T("계산대 전화기");
                 }
                 break;
 
             case "clock_backward":  // 벽시계 초침이 거꾸로 돔
                 clockReverse = true;
                 a.undo = () => clockReverse = false;
-                Target(kind, a, root, StoreLayout.Clock, new Vector3(0.8f, 0.8f, 0.3f), "벽시계");
-                where[kind] = "출입문 위 벽시계";
+                Target(kind, a, root, StoreLayout.Clock, new Vector3(0.8f, 0.8f, 0.3f), Lang.T("벽시계"));
+                where[kind] = Lang.T("출입문 위 벽시계");
                 break;
 
             case "cctv_figure":     // CCTV 화면에만 보이는 사람 (실제 매장엔 없다). CCTV 에 비치는 자리 중 하나
@@ -498,8 +503,8 @@ public partial class StoreWorld
                 var spots = new[] { new Vector3(rx, 0, 7.6f), new Vector3(rx, 0, 4.2f), new Vector3(0.9f, 0, 6.5f), new Vector3(-0.6f, 0, 3.2f) };
                 var p = Returning(kind) ? new Vector3(0.4f, 0, 1.1f) : spots[Random.Range(0, spots.Length)];   // 어제 놓쳤으면 계산대 바로 앞에 비친다
                 Figure(root, p, Returning(kind) ? YawToStart(p) : Random.Range(150f, 210f), new Color(0.1f, 0.1f, 0.12f), OnlyCctvLayer);
-                if (cctvMonitor != null) Target(kind, a, root, cctvMonitor.bounds.center, cctvMonitor.bounds.size + new Vector3(0.15f, 0.15f, 0.15f), "CCTV 모니터");
-                where[kind] = "CCTV 화면 속 " + Area(p);
+                if (cctvMonitor != null) Target(kind, a, root, cctvMonitor.bounds.center, cctvMonitor.bounds.size + new Vector3(0.15f, 0.15f, 0.15f), Lang.T("CCTV 모니터"));
+                where[kind] = Lang.F("CCTV 화면 속 {0}", Area(p));
                 break;
             }
 
@@ -514,8 +519,8 @@ public partial class StoreWorld
                     hand.transform.rotation = Quaternion.Euler(0, 0, Random.Range(-20f, 20f));
                 }
                 float cx = side * (0.75f + (StoreLayout.HalfWidth - 0.75f) / 2f);
-                Target(kind, a, root, new Vector3(cx, 1.45f, front - 0.05f), new Vector3(StoreLayout.HalfWidth - 0.75f, 2.3f, 0.3f), "유리창");
-                where[kind] = side < 0 ? "왼쪽 유리창" : "오른쪽 유리창";
+                Target(kind, a, root, new Vector3(cx, 1.45f, front - 0.05f), new Vector3(StoreLayout.HalfWidth - 0.75f, 2.3f, 0.3f), Lang.T("유리창"));
+                where[kind] = side < 0 ? Lang.T("왼쪽 유리창") : Lang.T("오른쪽 유리창");
                 break;
             }
 
@@ -537,8 +542,8 @@ public partial class StoreWorld
                 var p = back ? new Vector3(0f, StoreLayout.Height - 0.005f, 1.6f) : new Vector3(xs[Random.Range(0, xs.Length)], StoreLayout.Height - 0.005f, Random.Range(2.5f, 8.5f));
                 var stain = Part(PrimitiveType.Quad, root, p, back ? new Vector3(Random.Range(1.5f, 1.8f), Random.Range(1.1f, 1.3f), 1f) : new Vector3(Random.Range(0.8f, 1.5f), Random.Range(0.6f, 1.1f), 1f), itemMaterial, new Color(0.12f, 0.09f, 0.07f));
                 stain.transform.rotation = Quaternion.Euler(-90f, Random.Range(0f, 180f), 0);
-                Target(kind, a, root, p + new Vector3(0, -0.1f, 0), back ? new Vector3(2.0f, 0.3f, 1.9f) : new Vector3(1.6f, 0.3f, 1.6f), "천장");
-                where[kind] = Area(p) + " 천장";
+                Target(kind, a, root, p + new Vector3(0, -0.1f, 0), back ? new Vector3(2.0f, 0.3f, 1.9f) : new Vector3(1.6f, 0.3f, 1.6f), Lang.T("천장"));
+                where[kind] = Lang.F("{0} 천장", Area(p));
                 break;
             }
 
@@ -551,8 +556,8 @@ public partial class StoreWorld
                     var dark = Part(PrimitiveType.Quad, root, new Vector3(-StoreLayout.HalfWidth + 0.01f, pos.y, pos.z), new Vector3(1.0f, 2.1f, 1f), itemMaterial, Color.black);
                     dark.transform.rotation = Quaternion.Euler(0, -90f, 0);
                     a.undo = () => { storageDoor.SetPositionAndRotation(pos, rot); };
-                    Target(kind, a, root, pos + new Vector3(0.35f, 0, 0), new Vector3(0.9f, 2.2f, 1.4f), "창고 문");
-                    where[kind] = "왼쪽 안쪽 창고 문";
+                    Target(kind, a, root, pos + new Vector3(0.35f, 0, 0), new Vector3(0.9f, 2.2f, 1.4f), Lang.T("창고 문"));
+                    where[kind] = Lang.T("왼쪽 안쪽 창고 문");
                 }
                 break;
 
@@ -583,8 +588,8 @@ public partial class StoreWorld
     // 매장 위치를 말로: 왼쪽/가운데/오른쪽 통로, 계산대 쪽/출입문 쪽
     static string Area(Vector3 p)
     {
-        string side = p.x < -1.9f ? "왼쪽 통로" : p.x > 1.9f ? "오른쪽 통로" : "가운데 통로";
-        return side + (p.z < StoreLayout.MidZ + 1f ? " 계산대 쪽" : " 출입문 쪽");
+        string side = p.x < -1.9f ? Lang.T("왼쪽 통로") : p.x > 1.9f ? Lang.T("오른쪽 통로") : Lang.T("가운데 통로");
+        return side + (p.z < StoreLayout.MidZ + 1f ? Lang.T(" 계산대 쪽") : Lang.T(" 출입문 쪽"));
     }
 
     // 진열대 한 면을 고른다 (같은 순찰에서 두 이상현상이 같은 면을 쓰지 않게)
@@ -624,7 +629,7 @@ public partial class StoreWorld
         var c = StoreLayout.ShelfCenters[i];
         float f = parts[1] == "N" ? -1f : 1f;
         float dep = StoreLayout.ShelfDepths[i], hgt = StoreLayout.ShelfHeights[i];
-        Target(kind, a, root, new Vector3(c.x + f * (dep / 2f + 0.12f), hgt / 2f, c.z), new Vector3(0.3f, hgt + 0.1f, StoreLayout.ShelfLengths[i]), "진열대");
+        Target(kind, a, root, new Vector3(c.x + f * (dep / 2f + 0.12f), hgt / 2f, c.z), new Vector3(0.3f, hgt + 0.1f, StoreLayout.ShelfLengths[i]), Lang.T("진열대"));
     }
 
     // 예: "왼쪽 통로 쪽 왼쪽 가운데 진열대 (출입문 쪽)"
@@ -632,14 +637,14 @@ public partial class StoreWorld
     {
         var parts = key.Split('/');
         int i = System.Array.IndexOf(StoreLayout.ShelfNames, parts[0]);
-        if (i < 0) return "진열대";
+        if (i < 0) return Lang.T("진열대");
         var c = StoreLayout.ShelfCenters[i];
         float f = parts[1] == "N" ? -1f : 1f;
         float faceX = c.x + f * 1.2f;   // 이 면이 바라보는 통로
-        string aisle = faceX < -1.9f ? "왼쪽 통로" : faceX > 1.9f ? "오른쪽 통로" : "가운데 통로";
-        string shelf = parts[0].StartsWith("Shelf_L") ? "왼쪽 벽" : (c.x < 0 ? "왼쪽 곤돌라" : "오른쪽 곤돌라");
-        string row = c.z < StoreLayout.MidZ + 1f ? "계산대 쪽" : "출입문 쪽";
-        return aisle + "에 면한 " + shelf + " 진열대 (" + row + ")";
+        string aisle = faceX < -1.9f ? Lang.T("왼쪽 통로") : faceX > 1.9f ? Lang.T("오른쪽 통로") : Lang.T("가운데 통로");
+        string shelf = parts[0].StartsWith("Shelf_L") ? Lang.T("왼쪽 벽") : (c.x < 0 ? Lang.T("왼쪽 곤돌라") : Lang.T("오른쪽 곤돌라"));
+        string row = c.z < StoreLayout.MidZ + 1f ? Lang.T("계산대 쪽") : Lang.T("출입문 쪽");
+        return Lang.F("{0}에 면한 {1} 진열대 ({2})", aisle, shelf, row);
     }
 
     void Deactivate(string kind)

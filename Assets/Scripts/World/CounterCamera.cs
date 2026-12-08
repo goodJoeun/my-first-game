@@ -26,7 +26,15 @@ public class CounterCamera : MonoBehaviour
     float easeYaw, easePitch;
 
     public float Pitch { get { return pitch; } }
-    public bool LookingDown { get { return (easing ? easePitch : pitch) > CounterPitch * 0.6f; } }
+    public bool LookingDown { get { return !Zoomed && (easing ? easePitch : pitch) > CounterPitch * 0.6f; } }
+
+    // CCTV 보기 (C, 12-08): 계산대 왼쪽 모니터 쪽으로 고개를 돌리고 시야를 좁혀 화면을 당겨 본다.
+    // 모니터가 화면 가운데보다 조금 위(위쪽 포스기·관찰 패널 사이, 아래 대화창 위)에 오게 내려다본다.
+    // 마우스로 돌아보기·Space·Q·다른 LookAt 이면 풀린다. 이 컴포넌트가 꺼지면(순찰·출근길) 시야각을 곧바로 되돌린다.
+    public const float CctvFov = 28f;
+    public bool Zoomed { get; private set; }
+    float zoomT, baseFov = -1f;
+    Camera cam;
 
     // 계산대 뒤 눈높이. 1.62m 에서는 키 1.74m 손님의 정수리가 출입문 위 벽시계(2.62m)에 닿아 시계(단서)를 가렸다 (PLAN_POLISH 3-2).
     // 눈을 조금 올리면 가까운 머리는 많이, 먼 시계는 조금 내려가서 둘 사이가 1.5도쯤 벌어진다. 계산대 위도 더 잘 보인다.
@@ -51,10 +59,38 @@ public class CounterCamera : MonoBehaviour
     // 정한 방향으로 부드럽게 돌아본다. 마우스로 돌리면 멈춘다.
     public void LookAt(float toYaw, float toPitch)
     {
+        Zoomed = false;
         easeYaw = Mathf.Clamp(toYaw, -yawLimit, yawLimit);
         easePitch = Mathf.Clamp(toPitch, pitchMin, locked ? LockedPitchMax : pitchMax);   // 부탁: 계산대 밑 서랍까지 내려다본다
         easing = true;
     }
+
+    public void LookAtCctv(Vector3 screenCenter)
+    {
+        if (locked) return;
+        var d = screenCenter - transform.position;
+        if (transform.parent != null) d = transform.parent.InverseTransformDirection(d);
+        var e = baseRot.eulerAngles;
+        float basePitch = e.x > 180f ? e.x - 360f : e.x;
+        float toYaw = Mathf.DeltaAngle(e.y, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
+        float down = Mathf.Atan2(-d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
+        float lift = Mathf.Atan(0.3f * Mathf.Tan(CctvFov * 0.5f * Mathf.Deg2Rad)) * Mathf.Rad2Deg;   // 모니터를 화면 높이의 15%만큼 위로
+        LookAt(toYaw, down - basePitch + lift);
+        Zoomed = true;
+    }
+
+    void ApplyZoom()
+    {
+        if (zoomT <= 0f && baseFov < 0f) return;
+        if (cam == null) cam = GetComponent<Camera>();
+        if (cam == null) return;
+        if (baseFov < 0f) baseFov = cam.fieldOfView;
+        float s = zoomT * zoomT * (3f - 2f * zoomT);
+        cam.fieldOfView = Mathf.Lerp(baseFov, CctvFov, s);
+        if (zoomT <= 0f) baseFov = -1f;
+    }
+
+    void OnDisable() { Zoomed = false; zoomT = 0f; ApplyZoom(); }
 
     // 커서가 화면 가장자리에 있으면 -1(왼쪽)~+1(오른쪽). 창 밖·버튼 위·다른 창이 열렸을 때는 0.
     float EdgeInput()
@@ -72,18 +108,21 @@ public class CounterCamera : MonoBehaviour
 
     void Update()
     {
-        float dt = Time.unscaledDeltaTime;
+        if (GameTime.Paused) return;   // 일시정지
+        float dt = GameTime.Delta;
         // 가장자리 속도는 부드럽게 붙고 떨어진다 (멈출 때 덜컥하지 않게)
         edgeVel = Mathf.MoveTowards(edgeVel, EdgeInput() * edgeSpeed, edgeSpeed * 6f * dt);
         if (Input.GetMouseButton(1) && !locked)
         {
             easing = false;
-            yaw = Mathf.Clamp(yaw + Input.GetAxis("Mouse X") * sensitivity, -yawLimit, yawLimit);
-            pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * sensitivity, pitchMin, pitchMax);
+            Zoomed = false;
+            yaw = Mathf.Clamp(yaw + Input.GetAxis("Mouse X") * sensitivity * GameSettings.LookSens, -yawLimit, yawLimit);
+            pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * sensitivity * GameSettings.LookSens, pitchMin, pitchMax);
         }
         else if (Mathf.Abs(edgeVel) > 0.01f && !locked)
         {
             easing = false;
+            Zoomed = false;
             yaw = Mathf.Clamp(yaw + edgeVel * dt, -yawLimit, yawLimit);
         }
         else if (easing)
@@ -99,6 +138,9 @@ public class CounterCamera : MonoBehaviour
             pitch = Mathf.MoveTowards(pitch, 0, returnSpeed * Time.deltaTime);
         }
         if (Input.GetKeyDown(KeyCode.Space) && !locked) LookAt(0f, 0f);
+        if (locked) Zoomed = false;
+        zoomT = Mathf.MoveTowards(zoomT, Zoomed ? 1f : 0f, dt * 2.6f);
+        ApplyZoom();
         transform.localRotation = Quaternion.Euler(0, yaw, 0) * baseRot * Quaternion.Euler(pitch, 0, 0);
     }
 }

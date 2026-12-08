@@ -98,7 +98,7 @@ public partial class GameController
                 if (!run.done[i]) spots.Add(new KeyValuePair<string, string>(run.Key(i), run.steps[i].verb));
         world.BeginChores(spots);
         if (choresToday.Count > 0)
-            patrolMessage = "매장을 한 바퀴 돈다. 할 일은 왼쪽 위 목록대로 (F). 평소와 다른 것은 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다.";
+            patrolMessage = Lang.T("매장을 한 바퀴 돈다. 할 일은 왼쪽 위 목록대로 (F). 평소와 다른 것은 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다.");
     }
 
     // Update 의 순찰 단계에서 (F 키, 하는 중인 일, 늦게 나타나는 이상 변형)
@@ -135,20 +135,20 @@ public partial class GameController
             chimeRung = true;
             chimeDeadline = Time.time + RunRules.WalkInChimeSec;
             world.DoorChimeFar();
-            patrolMessage = "…매장 쪽에서 출입문 차임이 울렸다. (" + (int)RunRules.WalkInChimeSec + "초 안에 계산대 앞으로)";
+            patrolMessage = Lang.F("…매장 쪽에서 출입문 차임이 울렸다. ({0}초 안에 계산대 앞으로)", (int)RunRules.WalkInChimeSec);
             return;
         }
         if (Time.time >= chimeDeadline - RunRules.WalkInChimeSec + 1.5f && world.NearCounterDesk)   // 계산대까지 왔으면 받은 것이다. 순찰은 이어서 한다
         {
             chimeLate = true;
-            patrolMessage = "계산대 앞에는 아무도 없다. 출입문은 닫혀 있고 바닥도 말라 있다… 하던 일을 마저 하자.";
+            patrolMessage = Lang.T("계산대 앞에는 아무도 없다. 출입문은 닫혀 있고 바닥도 말라 있다… 하던 일을 마저 하자.");
             return;
         }
         if (Time.time < chimeDeadline) return;
         chimeLate = true;
         dayChimeRisk += RunRules.WalkInChimeRisk;
         state.risk = Mathf.Clamp(state.risk + RunRules.WalkInChimeRisk, 0, RiskLimit);
-        patrolMessage = "계산대를 너무 오래 비웠다. 매장이 조용하다. 아까 차임은 누구였을까. (위험도 +" + RunRules.WalkInChimeRisk + ")";
+        patrolMessage = Lang.F("계산대를 너무 오래 비웠다. 매장이 조용하다. 아까 차임은 누구였을까. (위험도 +{0})", RunRules.WalkInChimeRisk);
     }
 
     void TryChore()
@@ -162,7 +162,7 @@ public partial class GameController
                 // 순서가 있는 잡무 (폐기: 빼야 등록한다, 택배: 송장을 확인해야 옮긴다)
                 if (run.data.ordered && i > 0 && !run.done[i - 1])
                 {
-                    patrolMessage = "먼저 해야 한다: " + run.steps[i - 1].label + ".";
+                    patrolMessage = Lang.F("먼저 해야 한다: {0}.", run.steps[i - 1].label);
                     return;
                 }
                 choreRun = run;
@@ -192,7 +192,7 @@ public partial class GameController
         run.done[i] = true;
         string key = run.Key(i);
         world.ChoreDone(key);
-        patrolMessage = "했다: " + run.steps[i].label + "." + (run.AllDone ? " (" + run.data.label + " 끝)" : "");
+        patrolMessage = Lang.F("했다: {0}.{1}", run.steps[i].label, (run.AllDone ? Lang.F(" ({0} 끝)", run.data.label) : ""));
         string odd = run.odd != null ? run.odd.kind : null;
         switch (key)
         {
@@ -228,13 +228,13 @@ public partial class GameController
         {
             postersKnockAt = -1f;
             world.MyPostersKnock();
-            patrolMessage = "…매장 앞쪽에서 누가 출입문 유리를 두드린다. 똑, 똑, 똑. 여기서는 매장 앞이 보이지 않는다.";
+            patrolMessage = Lang.T("…매장 앞쪽에서 누가 출입문 유리를 두드린다. 똑, 똑, 똑. 여기서는 매장 앞이 보이지 않는다.");
             QueueOdd("walkin_posters", StoreWorld.MyPostersSlapAfter, true);   // 두드림이 그치고 종이를 붙이는 소리가 날 때 (안 보는 사이)
         }
         if (!postersSeenTold && patrolActive.ContainsKey("walkin_posters") && world.MyPostersInSight())
         {
             postersSeenTold = true;
-            patrolMessage = "출입문 양옆 유리에 실종 전단이 빽빽하다. 전부 안쪽을 보고 붙어 있다. …전부 내 얼굴이다.";
+            patrolMessage = Lang.T("출입문 양옆 유리에 실종 전단이 빽빽하다. 전부 안쪽을 보고 붙어 있다. …전부 내 얼굴이다.");
         }
     }
 
@@ -262,17 +262,17 @@ public partial class GameController
     {
         if (!eatOpen) return;
         eatOpen = false;
-        if (!eat) { patrolMessage = "폐기 삼각김밥을 바구니에 도로 넣었다."; return; }
+        if (!eat) { patrolMessage = Lang.T("폐기 삼각김밥을 바구니에 도로 넣었다."); return; }
         if (eatOdd)
         {
             state.risk = Mathf.Clamp(state.risk + RunRules.WasteOddRisk, 0, RiskLimit);
-            patrolMessage = "한 입 베어 물었다. 밥알이 차갑고 딱딱하다. 포장지를 다시 본다. 유통기한이 10년 전이다. (위험도 +" + RunRules.WasteOddRisk + ")";
+            patrolMessage = Lang.F("한 입 베어 물었다. 밥알이 차갑고 딱딱하다. 포장지를 다시 본다. 유통기한이 10년 전이다. (위험도 +{0})", RunRules.WasteOddRisk);
         }
         else
         {
             dayWastePay += RunRules.WasteEatPay;
             dayPay += RunRules.WasteEatPay;
-            patrolMessage = "폐기 삼각김밥으로 저녁을 때웠다. (식비 " + Won(RunRules.WasteEatPay, true) + ")";
+            patrolMessage = Lang.F("폐기 삼각김밥으로 저녁을 때웠다. (식비 {0})", Won(RunRules.WasteEatPay, true));
         }
     }
 
@@ -280,7 +280,7 @@ public partial class GameController
     string WasteLabel()
     {
         int d = 25 + state.day;
-        return (eatOdd ? IdCards.Year - 10 : IdCards.Year) + ". 10. " + d + ".  23:00 까지";
+        return Lang.F("{0}. 10. {1}.  23:00 까지", (eatOdd ? IdCards.Year - 10 : IdCards.Year), d);
     }
 
     // EndPatrol 에서: 못 한 잡무

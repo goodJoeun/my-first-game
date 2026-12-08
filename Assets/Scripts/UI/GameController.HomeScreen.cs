@@ -18,7 +18,7 @@ public partial class GameController
         Ui.FadeUp(new Rect(0, H - 140, W, 140), new Color(0f, 0f, 0f, 0.6f));
 
         // 왼쪽 위: 날짜·장소·시각
-        Ui.LabelShadow(new Rect(30, 16, 300, 18), homeDayNo + "일차 · " + (room ? "집" : "퇴근길"), Ui.St(13, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
+        Ui.LabelShadow(new Rect(30, 16, 300, 18), Lang.F("{0}일차 · {1}", homeDayNo, (room ? Lang.T("집") : Lang.T("퇴근길"))), Ui.St(13, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
         Ui.LabelShadow(new Rect(28, 29, 200, 40), d.time, Ui.St(32, true, TextAnchor.UpperLeft, false, false), Ui.Text);
 
         // 왼쪽: 속말 (한 줄씩 타자)
@@ -48,8 +48,8 @@ public partial class GameController
 
         // 아래: 조작
         bool done = t >= HomeTotal;
-        float hx = Ui.Hint(40, HintY, "Enter · 클릭", done ? "계속" : "넘기기");
-        if (!done) Ui.Hint(hx, HintY, "Esc", "건너뛰기");
+        float hx = Ui.Hint(40, HintY, Lang.T("Enter · 클릭"), done ? Lang.T("계속") : Lang.T("넘기기"));
+        if (!done) Ui.Hint(hx, HintY, "Esc", Lang.T("건너뛰기"));
     }
 
     void DrawHomePhone(Rect r, float t)
@@ -70,17 +70,17 @@ public partial class GameController
         // 은행 알림
         int bal = HomeBalance;
         int balBeforeLoan = bal + (HomeLoanToday ? h.loan : 0);
-        if (t >= HomeItemAt(j++)) y = HomeCard(x, y, w, "새벽은행", "입금 " + Won(homePay) + "  " + StoreName + " 일당\n잔액 " + Won(balBeforeLoan), bs);
-        if (HomeLoanToday && t >= HomeItemAt(j++)) y = HomeCard(x, y, w, "새벽은행", "출금 " + Won(h.loan) + "  한국장학재단 학자금 상환\n잔액 " + Won(bal), bs);
+        if (t >= HomeItemAt(j++)) y = HomeCard(x, y, w, Lang.T("새벽은행"), Lang.F("입금 {0}  {1} 일당\n잔액 {2}", Won(homePay), StoreName, Won(balBeforeLoan)), bs);
+        if (HomeLoanToday && t >= HomeItemAt(j++)) y = HomeCard(x, y, w, Lang.T("새벽은행"), Lang.F("출금 {0}  한국장학재단 학자금 상환\n잔액 {1}", Won(h.loan), Won(bal)), bs);
         if (t >= HomeItemAt(j++))
         {
             string rent = bal >= h.rent
-                ? "월세 " + Won(h.rent) + " (" + h.rent_day + ")\n내고 나면 " + Won(bal - h.rent) + " 남는다"
-                : "월세 " + Won(h.rent) + " (" + h.rent_day + ")까지\n" + Won(h.rent - bal) + " 모자란다";
-            y = HomeCard(x, y, w, "메모", rent, bs, bal >= h.rent ? Ui.Dim : Ui.Accent);
+                ? Lang.F("월세 {0} ({1})\n내고 나면 {2} 남는다", Won(h.rent), h.rent_day, Won(bal - h.rent))
+                : Lang.F("월세 {0} ({1})까지\n{2} 모자란다", Won(h.rent), h.rent_day, Won(h.rent - bal));
+            y = HomeCard(x, y, w, Lang.T("메모"), rent, bs, bal >= h.rent ? Ui.Dim : Ui.Accent);
         }
         if (d.missed > 0 && t >= HomeItemAt(j++))
-            y = HomeCard(x, y, w, "전화", "부재중 전화 " + d.missed + "통 · 엄마", bs, Ui.Danger);
+            y = HomeCard(x, y, w, Lang.T("전화"), Lang.F("부재중 전화 {0}통 · 엄마", d.missed), bs, Ui.Danger);
 
         // 엄마 문자
         int momN = d.mom != null ? d.mom.Length : 0;
@@ -94,7 +94,7 @@ public partial class GameController
                 header = true;
                 y += 6f;
                 Ui.HLine(x, y, w, new Color(1f, 1f, 1f, 0.07f));
-                Ui.Label(new Rect(x, y + 6, w, 18), "엄마", Ui.St(13, true, TextAnchor.MiddleLeft, false, false), Ui.Text);
+                Ui.Label(new Rect(x, y + 6, w, 18), Lang.T("엄마"), Ui.St(13, true, TextAnchor.MiddleLeft, false, false), Ui.Text);
                 y += 30f;
             }
             y = HomeBubble(x, y, w, d.mom[k], bs, false, maxText);

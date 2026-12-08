@@ -22,9 +22,9 @@ public partial class GameController
 
     static readonly string[] HurryLines =
     {
-        "(뒤를 힐끔 돌아보고) 저기… 뒤에 기다리시는데, 빨리 좀 해 주세요.",
-        "(뒤를 돌아본다) …아, 죄송해요. 빨리 할게요. 빨리요.",
-        "(뒤에 선 사람을 의식하며) 아직 멀었어요?",
+        Lang.K("(뒤를 힐끔 돌아보고) 저기… 뒤에 기다리시는데, 빨리 좀 해 주세요."),
+        Lang.K("(뒤를 돌아본다) …아, 죄송해요. 빨리 할게요. 빨리요."),
+        Lang.K("(뒤에 선 사람을 의식하며) 아직 멀었어요?"),
     };
 
     // StartDay 에서: 오늘 줄이 생길 자리를 정한다
@@ -101,12 +101,12 @@ public partial class GameController
         {
             queueCoughed = true;
             world.QueueFidget();
-            log.Add("(뒤에 선 손님이 헛기침을 하고 발을 구른다.)");
+            log.Add(Lang.T("(뒤에 선 손님이 헛기침을 하고 발을 구른다.)"));
         }
         if (!queueHurried && t >= QueueHurrySec && RunRules.IsCustomer(current))
         {
             queueHurried = true;
-            log.Add(HurryLines[(current.id.GetHashCode() & 0x7fffffff) % HurryLines.Length]);
+            log.Add(Lang.T(HurryLines[(current.id.GetHashCode() & 0x7fffffff) % HurryLines.Length]));
         }
         var q = repo.Get(queuedId);
         if (t >= QueueLeaveSec && q != null && !RunRules.IsMonster(q) && !RunRules.IsRegular(q.npc))
@@ -116,7 +116,7 @@ public partial class GameController
             queuedId = null;
             dayQueueLeft++;
             dayPay += QueueLeavePay;
-            log.Add("(뒤에 서 있던 손님이 한숨을 쉬더니, 물건을 바닥에 내려놓고 나가 버린다.)");
+            log.Add(Lang.T("(뒤에 서 있던 손님이 한숨을 쉬더니, 물건을 바닥에 내려놓고 나가 버린다.)"));
         }
     }
 }

@@ -7,18 +7,18 @@ using UnityEngine;
 // 어느 지폐가 이상한지는 알려 주지 않는다 (옛날 돈은 빛바랜 색에 조금 더 크다: 손님에게 받는 지폐와 같은 단서).
 public partial class GameController
 {
-    static readonly string[] TrayNames = { "5만", "1만", "5천", "1천" };
+    static readonly string[] TrayNames = { Lang.K("5만"), Lang.K("1만"), Lang.K("5천"), Lang.K("1천") };
 
     // 1~3일차 출근: 하은이 계산대 건너편(손님 자리)에 서서 말한다. 말 칸은 손님 대화창과 같은 아래쪽에 둔다.
     // 수칙 노트·메모·라디오·금고는 하은이 나간 뒤에 보인다 (GameController.Senior.cs).
     void DrawSeniorTalk(float W, float H)
     {
         var lines = handoverToday.lines;
-        float now = Time.unscaledTime;
+        float now = GameTime.Now;
         if (now >= seniorLineAt && seniorLine < lines.Length)
-            CommuteSpeech(W, "하은 · 전 타임 알바", lines[seniorLine], now - seniorLineAt, seniorLine + 1 < lines.Length ? "다음" : "인수인계 받기");
-        float hx = Ui.Hint(40, HintY, "마우스를 화면 끝으로", "둘러보기");
-        Ui.Hint(hx, HintY, "Esc", "건너뛰기");
+            CommuteSpeech(W, Lang.T("하은 · 전 타임 알바"), lines[seniorLine], now - seniorLineAt, seniorLine + 1 < lines.Length ? Lang.T("다음") : Lang.T("인수인계 받기"));
+        float hx = Ui.Hint(40, HintY, Lang.T("마우스를 화면 끝으로"), Lang.T("둘러보기"));
+        Ui.Hint(hx, HintY, "Esc", Lang.T("건너뛰기"));
     }
 
     void DrawHandover(float W, float H, float top)
@@ -54,8 +54,8 @@ public partial class GameController
         Ui.Panel(r);
         bool turn = notesRead || FirstDayStep == 1;   // 1일차는 노트보다 시재가 먼저다 (PLAN_POLISH 3-1)
         if (!done) Ui.Outline(r, Ui.A(Ui.Accent, turn ? 0.25f + 0.25f * Ui.Pulse(3f) : 0.12f), 1.5f, 8f);
-        Ui.Label(new Rect(lx, y0 + 14f, 300, 22), "인수인계 · 시재 점검", Ui.St(15, true, TextAnchor.MiddleLeft, false, false), Ui.Accent);
-        Ui.Label(new Rect(x, y0 + 14f, pw - pad, 22), done ? "서명 끝" : "근무 시작 전에", Ui.St(13, true, TextAnchor.MiddleRight, false, false), done ? Ui.Calm : Ui.Dim);
+        Ui.Label(new Rect(lx, y0 + 14f, 300, 22), Lang.T("인수인계 · 시재 점검"), Ui.St(15, true, TextAnchor.MiddleLeft, false, false), Ui.Accent);
+        Ui.Label(new Rect(x, y0 + 14f, pw - pad, 22), done ? Lang.T("서명 끝") : Lang.T("근무 시작 전에"), Ui.St(13, true, TextAnchor.MiddleRight, false, false), done ? Ui.Calm : Ui.Dim);
 
         // ---- 왼쪽: 전 타임 알바의 말 (없으면 한 줄) + 메모
         float ly = bodyY;
@@ -63,7 +63,7 @@ public partial class GameController
         {
             if (d.senior)
             {
-                Ui.Label(new Rect(lx, ly, lw, 18), "하은 · 전 타임 알바", Ui.St(13, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
+                Ui.Label(new Rect(lx, ly, lw, 18), Lang.T("하은 · 전 타임 알바"), Ui.St(13, true, TextAnchor.UpperLeft, false, false), Ui.Accent);
                 ly += 18f;
             }
             foreach (var sp in parts)
@@ -80,8 +80,8 @@ public partial class GameController
         // ---- 오른쪽: 금고
         float ry = bodyY;
         bool all = TraysCounted;
-        Ui.Label(new Rect(rx, ry, rw, 18), "금고", Ui.St(13, true, TextAnchor.UpperLeft, false, false), Ui.Dim);
-        Ui.Label(new Rect(rx, ry, rw, 18), done ? "" : all ? "지폐를 누르면 빼 둔다" : "칸을 눌러 센다",
+        Ui.Label(new Rect(rx, ry, rw, 18), Lang.T("금고"), Ui.St(13, true, TextAnchor.UpperLeft, false, false), Ui.Dim);
+        Ui.Label(new Rect(rx, ry, rw, 18), done ? "" : all ? Lang.T("지폐를 누르면 빼 둔다") : Lang.T("칸을 눌러 센다"),
             Ui.St(12, false, TextAnchor.UpperRight, false, false), Ui.Dim);
         ry += 20f;
         var e = Event.current;
@@ -91,7 +91,7 @@ public partial class GameController
         // 빼 둔 돈
         var aside = new Rect(rx, ry, rw, 34f);
         Ui.Box(aside, new Color(1f, 1f, 1f, 0.03f), 5f);
-        Ui.Label(new Rect(aside.x + 10, aside.y, 70, aside.height), "빼 둔 돈", Ui.St(12, true, TextAnchor.MiddleLeft, false, false), Ui.Dim);
+        Ui.Label(new Rect(aside.x + 10, aside.y, 70, aside.height), Lang.T("빼 둔 돈"), Ui.St(12, true, TextAnchor.MiddleLeft, false, false), Ui.Dim);
         float ax = aside.x + 76f;
         var asideBills = new List<HandoverBill>();
         for (int t = 0; t < 4; t++)
@@ -111,15 +111,15 @@ public partial class GameController
             if (over && e.type == EventType.Repaint) Ui.Outline(new Rect(hr.x - 1, br.y - 2, hr.width + 2, br.height + 4), Ui.Accent, 1.5f, 2f);
         }
         if (asideHit != null && e.type == EventType.MouseDown && e.button == 0) { e.Use(); ToggleBill(asideHit); }
-        if (asideN == 0) Ui.Label(new Rect(ax, aside.y, 120, aside.height), "없음", Ui.St(12, false, TextAnchor.MiddleLeft, false, false), Ui.Mute);
+        if (asideN == 0) Ui.Label(new Rect(ax, aside.y, 120, aside.height), Lang.T("없음"), Ui.St(12, false, TextAnchor.MiddleLeft, false, false), Ui.Mute);
         ry += 40f;
 
         // 합계
-        if (all) Ui.Label(new Rect(rx, ry, rw, 24), "센 돈  " + Won(DrawerShown), Ui.St(17, true, TextAnchor.MiddleLeft, false, false), Ui.Text);
+        if (all) Ui.Label(new Rect(rx, ry, rw, 24), Lang.F("센 돈  {0}", Won(DrawerShown)), Ui.St(17, true, TextAnchor.MiddleLeft, false, false), Ui.Text);
         else
         {
             int n = 0; for (int t = 0; t < 4; t++) if (trayCounted[t]) n++;
-            Ui.Label(new Rect(rx, ry, rw, 24), "센 칸 " + n + " / 4", Ui.St(15, true, TextAnchor.MiddleLeft, false, false), Ui.Mute);
+            Ui.Label(new Rect(rx, ry, rw, 24), Lang.F("센 칸 {0} / 4", n), Ui.St(15, true, TextAnchor.MiddleLeft, false, false), Ui.Mute);
         }
         ry += 28f;
 
@@ -130,8 +130,8 @@ public partial class GameController
         }
         bool was = GUI.enabled;
         GUI.enabled = was && all && !notesOpen;
-        if (Ui.Button(new Rect(rx, ry, rw, 38), "시재 맞음 · 서명", turn && all ? Ui.Look.Primary : Ui.Look.Secondary)) SignHandover(true);
-        if (Ui.Button(new Rect(rx, ry + 44f, rw, 38), "차액 있음 · 메모에 적기", Ui.Look.Secondary)) SignHandover(false);
+        if (Ui.Button(new Rect(rx, ry, rw, 38), Lang.T("시재 맞음 · 서명"), turn && all ? Ui.Look.Primary : Ui.Look.Secondary)) SignHandover(true);
+        if (Ui.Button(new Rect(rx, ry + 44f, rw, 38), Lang.T("차액 있음 · 메모에 적기"), Ui.Look.Secondary)) SignHandover(false);
         GUI.enabled = was;
     }
 
@@ -175,7 +175,7 @@ public partial class GameController
             Ui.Grain(r, new Color(0.5f, 0.45f, 0.3f, 0.12f));
             for (float gy = r.y + 44f; gy < r.yMax - 10f; gy += 22f) Ui.HLine(r.x + 12, gy, r.width - 24, new Color(0.35f, 0.5f, 0.75f, 0.16f));
             Ui.Box(new Rect(r.x + 26f, r.y, 1.5f, r.height), new Color(0.85f, 0.3f, 0.3f, 0.25f));   // 왼쪽 여백 줄
-            Ui.Label(new Rect(r.x + 34, r.y + 14, 200, 20), "인수인계", Ui.St(12, true, TextAnchor.UpperLeft, false, false), Ui.A(Ui.InkSoft, 0.7f));
+            Ui.Label(new Rect(r.x + 34, r.y + 14, 200, 20), Lang.T("인수인계"), Ui.St(12, true, TextAnchor.UpperLeft, false, false), Ui.A(Ui.InkSoft, 0.7f));
             float y = r.y + 16f + 20f + 6f;
             for (int i = 0; i < memo.Length; i++)
             {
@@ -208,7 +208,7 @@ public partial class GameController
     {
         Ui.Box(row, new Color(0.055f, 0.06f, 0.07f, 0.95f), 5f);
         Ui.Outline(row, new Color(1f, 1f, 1f, 0.08f), 1f, 5f);
-        Ui.Label(new Rect(row.x + 10, row.y, 44, row.height), TrayNames[t], Ui.St(14, true, TextAnchor.MiddleLeft, false, false), Ui.Text);
+        Ui.Label(new Rect(row.x + 10, row.y, 44, row.height), Lang.T(TrayNames[t]), Ui.St(14, true, TextAnchor.MiddleLeft, false, false), Ui.Text);
         float fx = row.x + 52f, fw = row.width - 52f - 86f;
         var bills = new List<HandoverBill>();
         foreach (var b in trayBills[t]) if (!b.aside) bills.Add(b);
@@ -219,7 +219,7 @@ public partial class GameController
                 DrawTrayBill(new Rect(fx + k * 1.5f, row.y + 6f - k * 0.5f, 54f, 26f), new HandoverBill { tray = t }, false);
             bool over = live && Ui.Over(row);
             if (over && e.type == EventType.Repaint) Ui.Outline(row, Ui.A(Ui.Accent, 0.6f + 0.4f * Ui.Pulse(6f)), 2f, 5f);
-            Ui.Label(new Rect(row.xMax - 86f, row.y, 76f, row.height), "세기", Ui.St(14, true, TextAnchor.MiddleRight, false, false),
+            Ui.Label(new Rect(row.xMax - 86f, row.y, 76f, row.height), Lang.T("세기"), Ui.St(14, true, TextAnchor.MiddleRight, false, false),
                 over ? Ui.Accent : Ui.Mute);
             if (over && e.type == EventType.MouseDown && e.button == 0) { e.Use(); CountTray(t); }
             return;
@@ -236,7 +236,7 @@ public partial class GameController
             if (over) hit = bills[k];
             if (over && e.type == EventType.Repaint) Ui.Outline(new Rect(hr.x - 1, br.y - 2, hr.width + 2, br.height + 4), Ui.Accent, 1.5f, 2f);
         }
-        Ui.Label(new Rect(row.xMax - 86f, row.y + 3f, 76f, 18f), n + "장", Ui.St(15, true, TextAnchor.MiddleRight, false, false), Ui.Text);
+        Ui.Label(new Rect(row.xMax - 86f, row.y + 3f, 76f, 18f), Lang.F("{0}장", n), Ui.St(15, true, TextAnchor.MiddleRight, false, false), Ui.Text);
         Ui.Label(new Rect(row.xMax - 96f, row.y + 19f, 86f, 16f), Won(TrayValue(t)), Ui.St(11, false, TextAnchor.MiddleRight, false, false), Ui.Dim);
         if (hit != null && e.type == EventType.MouseDown && e.button == 0) { e.Use(); ToggleBill(hit); }
     }

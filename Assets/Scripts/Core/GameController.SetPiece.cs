@@ -20,6 +20,8 @@ public partial class GameController
     Texture2D setPiecePhoto;         // photo_me: 받은 사진
     float setPiecePhotoAt = -100f;
     const float PhotoShowSec = 7f;
+    float setPieceCallAt = -100f, setPieceBuzzLast;   // out_store_call: 울리기 시작한 때 (Time.time), 마지막 진동
+    const float CallRingSec = 5.6f, CallShowSec = 11f;
 
     // BeginPatrol 에서 (ScaresBeginPatrol 다음)
     void SetPieceBeginPatrol()
@@ -33,6 +35,7 @@ public partial class GameController
         if (setPiecePhoto != null) Destroy(setPiecePhoto);
         setPiecePhoto = null;
         setPiecePhotoAt = -100f;
+        setPieceCallAt = -100f;
         setPiece = TodaySetPiece(patrolOutside);
         // 배치에 없던 이상현상(어제 놓쳐 다시 나온 것·대신 고른 것)과 부딪치면 이번 순찰엔 쉰다 (RunRules.SetPieceClash)
         if (setPiece != "" && RunRules.SetPieceClash(setPiece, patrolActive.Keys))
@@ -87,6 +90,7 @@ public partial class GameController
             case "out_glass_writing": return scare == "out_glass";
             case "tag_door": return scare == "storage_knock";   // 창고 문 안쪽 두드림
             case "out_bus": return scare == "out_car";          // 지나가는 차
+            case "out_cctv_pole": return scare == "out_steps";  // 따라오는 발소리 (등 뒤에 선 사람과 섞이지 않게)
         }
         return false;
     }
@@ -136,7 +140,7 @@ public partial class GameController
                     {
                         world.CounterBeeps();
                         SetPieceCue();
-                        setPieceSay = "…방금 계산대 쪽에서 바코드 찍는 소리가 났다. 삑. …삑. 계산대에는 아무도 없을 텐데.";
+                        setPieceSay = Lang.T("…방금 계산대 쪽에서 바코드 찍는 소리가 났다. 삑. …삑. 계산대에는 아무도 없을 텐데.");
                         if (setPieceLevel < 2) setPieceStage = 3;
                     }
                 }
@@ -159,7 +163,7 @@ public partial class GameController
                     {
                         world.IceKnock();
                         SetPieceCue();
-                        setPieceSay = "…얼음 봉지 밑, 냉동고 안쪽에서 누가 두드렸다. 똑. 똑. 똑. 냉동고 바닥까지 얼음뿐이다.";
+                        setPieceSay = Lang.T("…얼음 봉지 밑, 냉동고 안쪽에서 누가 두드렸다. 똑. 똑. 똑. 냉동고 바닥까지 얼음뿐이다.");
                         if (setPieceLevel < 2) setPieceStage = 3;
                     }
                 }
@@ -171,7 +175,7 @@ public partial class GameController
                     {
                         setPieceStage = 3;
                         scareLastAt = patrolElapsed;
-                        setPieceSay = "등 뒤에서 냉동고 뚜껑이 쿵, 하고 들썩였다. 안에서 밀어 올린 것처럼.";
+                        setPieceSay = Lang.T("등 뒤에서 냉동고 뚜껑이 쿵, 하고 들썩였다. 안에서 밀어 올린 것처럼.");
                     }
                 }
                 break;
@@ -182,7 +186,7 @@ public partial class GameController
                     if (key == "parcel.check" && worked > 0.3f)
                     {
                         // 송장: 일하는 동안 읽힌다. 다 확인하고 나면 상자 안에서 두드린다
-                        patrolMessage = "송장을 확인한다. 받는 사람… 내 이름이다. 주소는 이 매장. 보낸 날짜가 내일이다.";
+                        patrolMessage = Lang.T("송장을 확인한다. 받는 사람… 내 이름이다. 주소는 이 매장. 보낸 날짜가 내일이다.");
                         MarkSetPieceShown();
                         setPieceStage = 1;
                         setPieceSince = Time.time;
@@ -195,7 +199,7 @@ public partial class GameController
                     {
                         world.ParcelKnock(false);
                         scareLastAt = patrolElapsed;
-                        patrolMessage = "…내 이름이 적힌 상자 안에서 두드린다. 똑, 똑, 똑. 안쪽에서.";
+                        patrolMessage = Lang.T("…내 이름이 적힌 상자 안에서 두드린다. 똑, 똑, 똑. 안쪽에서.");
                         setPieceStage = setPieceLevel >= 2 ? 2 : 3;
                     }
                 }
@@ -206,7 +210,7 @@ public partial class GameController
                     {
                         world.ParcelKnock(true);
                         scareLastAt = patrolElapsed;
-                        setPieceSay = "들어 올린 상자 안에서 손톱으로 긁는 소리가 났다. 상자를 받친 손바닥으로 전해졌다.";
+                        setPieceSay = Lang.T("들어 올린 상자 안에서 손톱으로 긁는 소리가 났다. 상자를 받친 손바닥으로 전해졌다.");
                         setPieceStage = 3;
                     }
                 }
@@ -227,10 +231,10 @@ public partial class GameController
                 else if (setPieceStage == 1 && !ChoreBusy && Time.time - setPieceFreeSince > 0.6f)
                 {
                     setPieceStage = 3;
-                    setPiecePhotoAt = Time.unscaledTime;
+                    setPiecePhotoAt = GameTime.Now;
                     patrolMessage = setPieceLevel >= 2
-                        ? "모르는 번호가 사진을 보냈다. 방금 일하던 내 뒷모습. …내 바로 뒤에 누가 서서 이쪽을 보고 있다."
-                        : "모르는 번호가 사진을 보냈다. 방금 일하던 내 뒷모습이다. 매장 안, 내 뒤에서 찍었다. …매장에는 나밖에 없다.";
+                        ? Lang.T("모르는 번호가 사진을 보냈다. 방금 일하던 내 뒷모습. …내 바로 뒤에 누가 서서 이쪽을 보고 있다.")
+                        : Lang.T("모르는 번호가 사진을 보냈다. 방금 일하던 내 뒷모습이다. 매장 안, 내 뒤에서 찍었다. …매장에는 나밖에 없다.");
                 }
                 break;
 
@@ -252,7 +256,7 @@ public partial class GameController
                     {
                         SetPieceCue();
                         setPieceStage = 3;   // 모니터를 보면 StoreWorld 가 드러내고 글을 넘긴다 (TakeSetPieceNote)
-                        setPieceSay = "…계산대 쪽에서 지지직거리는 소리가 난다. CCTV 모니터다.";
+                        setPieceSay = Lang.T("…계산대 쪽에서 지지직거리는 소리가 난다. CCTV 모니터다.");
                     }
                 }
                 break;
@@ -265,7 +269,7 @@ public partial class GameController
                     {
                         SetPieceCue();
                         setPieceStage = 3;   // 보면 StoreWorld 가 글을 넘긴다
-                        setPieceSay = "…창고 쪽 바닥에서 플라스틱이 긁히는 소리가 났다. 문 밑으로 무언가를 밀어 내는 것처럼.";
+                        setPieceSay = Lang.T("…창고 쪽 바닥에서 플라스틱이 긁히는 소리가 났다. 문 밑으로 무언가를 밀어 내는 것처럼.");
                     }
                 }
                 break;
@@ -275,7 +279,44 @@ public partial class GameController
                 {
                     SetPieceCue();
                     setPieceStage = 3;   // 보면 StoreWorld 가 드러내고 글을 넘긴다
-                    patrolMessage = "…등 뒤 길가에서 버스가 서는 소리가 났다. 치익—. 이 시간에 다니는 버스는 없다.";
+                    patrolMessage = Lang.T("…등 뒤 길가에서 버스가 서는 소리가 났다. 치익—. 이 시간에 다니는 버스는 없다.");
+                }
+                break;
+
+            case "out_cctv_pole":
+                if (setPieceStage == 0 && patrolElapsed > 12f && SetPieceCalm && world.AlleyCamFollow(setPieceLevel))
+                {
+                    SetPieceCue();
+                    setPieceStage = 3;   // 그다음 글은 StoreWorld 가 넘긴다 (TakeSetPieceNote)
+                    patrolMessage = Lang.T("…머리 위에서 작은 모터 소리가 났다. 윙—. 골목 벽의 방범 카메라가 돌았다.");
+                }
+                break;
+
+            case "out_store_call":
+                if (setPieceStage == 0)
+                {
+                    // 매장 앞이 안 보이는 곳(골목·뒷마당)에 한동안 있으면 휴대폰이 울린다
+                    setPieceHidden = patrolElapsed > 20f && world.FrontHidden() ? setPieceHidden + Time.deltaTime : 0f;
+                    if (setPieceHidden > 3f && SetPieceCalm)
+                    {
+                        SetPieceCue();
+                        setPieceCallAt = Time.time;
+                        setPieceBuzzLast = 0f;
+                        world.PhoneBuzz();
+                        patrolMessage = Lang.T("…휴대폰이 울린다. 화면에 뜬 번호는 이 매장 전화다. 매장 안에는 지금 아무도 없다.");
+                    }
+                }
+                else if (setPieceStage == 1)
+                {
+                    float since = Time.time - setPieceCallAt;
+                    if (since < CallRingSec && since - setPieceBuzzLast >= 1.4f) { world.PhoneBuzz(); setPieceBuzzLast = since; }
+                    if (since >= CallRingSec + 2.6f)
+                    {
+                        // 단계 2: 끊긴 뒤 그 번호로 문자
+                        if (setPieceLevel >= 2) { world.PhoneBuzz(); patrolMessage = Lang.T("매장 번호로 문자가 왔다. '밖에 추워요. 들어와요.'"); }
+                        else patrolMessage = Lang.T("전화는 끊겼다. 부재중 전화 1통, 이 매장 번호.");
+                        setPieceStage = 3;
+                    }
                 }
                 break;
 
@@ -288,24 +329,61 @@ public partial class GameController
                     {
                         world.GlassWriting(setPieceLevel);
                         SetPieceCue();
-                        patrolMessage = "…멀리 매장 쪽에서 유리를 손가락으로 문지르는 소리가 난다. 끼익… 끼이익.";
+                        patrolMessage = Lang.T("…멀리 매장 쪽에서 유리를 손가락으로 문지르는 소리가 난다. 끼익… 끼이익.");
                     }
                 }
                 else if (setPieceStage == 1 && world.GlassWritingSeen())
                 {
                     setPieceStage = 3;
-                    patrolMessage = "출입문 왼쪽 유리 안쪽에 김이 서려 있다. 손가락으로 쓴 글씨: '" + StoreWorld.GlassWritingText(setPieceLevel)
-                                    + "'. …밖에서 읽히게 써 놓았다. 매장 안에는 아무도 없다.";
+                    patrolMessage = Lang.F("출입문 왼쪽 유리 안쪽에 김이 서려 있다. 손가락으로 쓴 글씨: '{0}'. …밖에서 읽히게 써 놓았다. 매장 안에는 아무도 없다.", StoreWorld.GlassWritingText(setPieceLevel));
                 }
                 break;
         }
+    }
+
+    // out_store_call: 걸려 온 전화 → 부재중 → (단계 2) 문자. 휴대폰 화면 (순찰 HUD 위, 오른쪽). DrawPatrol 이 부른다
+    void DrawSetPieceCall(float W, float H)
+    {
+        if (setPieceCallAt < 0f || setPiece != "out_store_call") return;
+        float since = Time.time - setPieceCallAt, show = CallShowSec + (setPieceLevel >= 2 ? 2f : 0f);
+        if (since < 0f || since > show) return;
+        float a = Ui.Appear(since, 0.3f) * Mathf.Clamp01((show - since) / 0.6f);
+        var keep = GUI.color;
+        GUI.color = new Color(1f, 1f, 1f, keep.a * a);
+        float w = 250f, h = 300f;
+        var r = new Rect(W - w - 44f, H / 2f - h / 2f - 40f + (1f - Ui.Appear(since, 0.3f)) * 24f, w, h);
+        Ui.Box(r, PhoneBezel, 18f);
+        var screen = new Rect(r.x + 8f, r.y + 8f, r.width - 16f, r.height - 16f);
+        Ui.Box(screen, PhoneScreen, 12f);
+        float x = screen.x + 14f, cw = screen.width - 28f;
+        if (since < CallRingSec)
+        {
+            // 걸려 오는 전화: 가운데 이름, 번호 밑에 '매장 전화', 숨 쉬듯 커졌다 작아지는 동그라미
+            Ui.Label(new Rect(x, screen.y + 18f, cw, 18f), Lang.T("수신 전화"), Ui.St(12, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
+            Ui.Label(new Rect(x, screen.y + 44f, cw, 28f), StoreName, Ui.St(20, true, TextAnchor.MiddleCenter, true, false), Ui.Text);
+            Ui.Label(new Rect(x, screen.y + 74f, cw, 18f), Lang.T("매장 전화"), Ui.St(13, false, TextAnchor.MiddleCenter, false, false), Ui.Dim);
+            float pulse = 0.5f + 0.5f * Mathf.Sin(since * 5f);
+            var c = new Vector2(screen.center.x, screen.yMax - 62f);
+            Ui.Circle(c, 26f + pulse * 6f, Ui.A(Ui.Calm, 0.18f + 0.12f * pulse));
+            Ui.Circle(c, 22f, Ui.A(Ui.Calm, 0.85f));
+        }
+        else
+        {
+            Ui.Label(new Rect(x, screen.y + 14f, cw, 18f), StoreName, Ui.St(14, true, TextAnchor.MiddleLeft, false, false), Ui.Text);
+            Ui.HLine(x, screen.y + 40f, cw, new Color(1f, 1f, 1f, 0.07f));
+            var bs = Ui.St(14, false, TextAnchor.UpperLeft, false, true);
+            float y = HomeCard(x, screen.y + 52f, cw, Lang.T("전화"), Lang.T("부재중 전화 1통 · 매장 전화"), bs, Ui.Danger);
+            if (setPieceLevel >= 2 && since >= CallRingSec + 2.6f)
+                HomeBubble(x, y + 4f, cw, Lang.T("밖에 추워요. 들어와요."), bs, false, cw * 0.8f - 20f);
+        }
+        GUI.color = keep;
     }
 
     // photo_me: 받은 사진을 휴대폰 화면으로 잠깐 (순찰 HUD 위, 오른쪽). DrawPatrol 이 부른다
     void DrawSetPiecePhoto(float W, float H)
     {
         if (setPiecePhoto == null) return;
-        float since = Time.unscaledTime - setPiecePhotoAt;
+        float since = GameTime.Now - setPiecePhotoAt;
         if (since < 0f || since > PhotoShowSec) return;
         float a = Ui.Appear(since, 0.3f) * Mathf.Clamp01((PhotoShowSec - since) / 0.6f);
         var keep = GUI.color;
@@ -315,8 +393,8 @@ public partial class GameController
         Ui.Box(r, PhoneBezel, 18f);
         var screen = new Rect(r.x + 8f, r.y + 8f, r.width - 16f, r.height - 16f);
         Ui.Box(screen, PhoneScreen, 12f);
-        Ui.Label(new Rect(screen.x + 12f, screen.y + 10f, screen.width - 24f, 20f), "모르는 번호", Ui.St(15, true), Ui.Text);
-        Ui.Label(new Rect(screen.x + 12f, screen.y + 32f, screen.width - 24f, 18f), "방금 · 사진 1장", Ui.St(12), Ui.Mute);
+        Ui.Label(new Rect(screen.x + 12f, screen.y + 10f, screen.width - 24f, 20f), Lang.T("모르는 번호"), Ui.St(15, true), Ui.Text);
+        Ui.Label(new Rect(screen.x + 12f, screen.y + 32f, screen.width - 24f, 18f), Lang.T("방금 · 사진 1장"), Ui.St(12), Ui.Mute);
         GUI.DrawTexture(new Rect(screen.x + 4f, screen.y + 58f, screen.width - 8f, ph), setPiecePhoto, ScaleMode.ScaleAndCrop);
         GUI.color = keep;
     }

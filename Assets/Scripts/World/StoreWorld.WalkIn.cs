@@ -99,10 +99,10 @@ public partial class StoreWorld
         if (wwStage == 0 && !SeenThroughFridge(WatcherCounterSpot))
         {
             var to = player - WatcherCounterSpot;
-            MoveWalkInWatcher(1, WatcherCounterSpot, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, "계산대 앞 손님 자리");
+            MoveWalkInWatcher(1, WatcherCounterSpot, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, Lang.T("계산대 앞 손님 자리"));
         }
         else if (wwStage == 1 && !SeenThroughFridge(WatcherDoorSpot))
-            MoveWalkInWatcher(2, WatcherDoorSpot, 90f, "워크인 냉장고 문 바로 앞");
+            MoveWalkInWatcher(2, WatcherDoorSpot, 90f, Lang.T("워크인 냉장고 문 바로 앞"));
     }
 
     void MoveWalkInWatcher(int stage, Vector3 at, float yaw, string place)
@@ -115,7 +115,7 @@ public partial class StoreWorld
         {
             wwTarget.transform.position = at + Vector3.up * 0.95f;
             wwTarget.size = new Vector3(0.8f, 1.9f, 0.8f);
-            targetInfo[wwTarget] = new KeyValuePair<string, string>(wwKind, "사람");
+            targetInfo[wwTarget] = new KeyValuePair<string, string>(wwKind, Lang.T("사람"));
         }
         where[wwKind] = place;
     }

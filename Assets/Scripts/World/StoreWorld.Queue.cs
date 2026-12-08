@@ -127,7 +127,7 @@ public partial class StoreWorld
     {
         if (queued == null) return;
         if (coughClip == null) coughClip = Cough();
-        AudioSource.PlayClipAtPoint(coughClip, queued.transform.position + Vector3.up * 1.5f, 0.55f);
+        Mix.At(coughClip, queued.transform.position + Vector3.up * 1.5f, 0.55f);
         StartCoroutine(Stomp(queued.transform));
     }
 

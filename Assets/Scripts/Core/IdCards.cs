@@ -10,24 +10,31 @@ public static class IdCards
 
     static readonly Dictionary<string, string> RegularNames = new Dictionary<string, string>
     {
-        { "park", "박준호" }, { "yoon", "윤서연" }, { "choi", "최동석" },
+        { "park", Lang.K("박준호") }, { "yoon", Lang.K("윤서연") }, { "choi", Lang.K("최동석") },
     };
-    static readonly string[] Surnames = { "김", "이", "박", "정", "강", "조", "윤", "장", "임", "한", "오", "서", "신", "권", "황", "안", "송", "류", "홍" };
-    static readonly string[] MaleNames = { "민수", "정호", "성민", "지훈", "현우", "동현", "상철", "영수", "재석", "태윤", "준영", "병철", "우진", "승호" };
-    static readonly string[] FemaleNames = { "지영", "수진", "미경", "은정", "하은", "서영", "혜진", "민지", "윤희", "정숙", "다은", "예린", "순자", "경희" };
+    static readonly string[] Surnames = { Lang.K("김"), Lang.K("이"), Lang.K("박"), Lang.K("정"), Lang.K("강"), Lang.K("조"), Lang.K("윤"), Lang.K("장"), Lang.K("임"), Lang.K("한"), Lang.K("오"), Lang.K("서"), Lang.K("신"), Lang.K("권"), Lang.K("황"), Lang.K("안"), Lang.K("송"), Lang.K("류"), Lang.K("홍") };
+    static readonly string[] MaleNames = { Lang.K("민수"), Lang.K("정호"), Lang.K("성민"), Lang.K("지훈"), Lang.K("현우"), Lang.K("동현"), Lang.K("상철"), Lang.K("영수"), Lang.K("재석"), Lang.K("태윤"), Lang.K("준영"), Lang.K("병철"), Lang.K("우진"), Lang.K("승호") };
+    static readonly string[] FemaleNames = { Lang.K("지영"), Lang.K("수진"), Lang.K("미경"), Lang.K("은정"), Lang.K("하은"), Lang.K("서영"), Lang.K("혜진"), Lang.K("민지"), Lang.K("윤희"), Lang.K("정숙"), Lang.K("다은"), Lang.K("예린"), Lang.K("순자"), Lang.K("경희") };
     static readonly string[] Addresses =
     {
-        "서울특별시 중랑구 면목로 312길 7", "서울특별시 노원구 동일로 1421", "서울특별시 성북구 보문로 34가길 15",
-        "서울특별시 동대문구 왕산로 28길 9", "서울특별시 강북구 도봉로 87길 22", "경기도 의정부시 평화로 541번길 3",
-        "서울특별시 광진구 자양로 13길 41", "서울특별시 중랑구 망우로 46길 18",
+        Lang.K("서울특별시 중랑구 면목로 312길 7"), Lang.K("서울특별시 노원구 동일로 1421"), Lang.K("서울특별시 성북구 보문로 34가길 15"),
+        Lang.K("서울특별시 동대문구 왕산로 28길 9"), Lang.K("서울특별시 강북구 도봉로 87길 22"), Lang.K("경기도 의정부시 평화로 541번길 3"),
+        Lang.K("서울특별시 광진구 자양로 13길 41"), Lang.K("서울특별시 중랑구 망우로 46길 18"),
+    };
+
+    // 발급처·직인에 쓰는 주소 조각 (Issuer 가 주소에서 잘라 Lang.T 로 옮긴다. 번역 표가 모으도록 여기 적는다: LangCheck)
+    static readonly string[] AddressParts =
+    {
+        Lang.K("서울특별시"), Lang.K("경기도"), Lang.K("중랑구"), Lang.K("노원구"), Lang.K("성북구"), Lang.K("동대문구"), Lang.K("강북구"),
+        Lang.K("광진구"), Lang.K("의정부시"), Lang.K("의정부"), Lang.K("시"),
     };
 
     public static readonly Dictionary<string, string> MarkNames = new Dictionary<string, string>
     {
-        { "mole_left_cheek", "왼쪽 뺨에 점" }, { "mole_right_cheek", "오른쪽 뺨에 점" },
-        { "mole_left_brow", "왼쪽 눈썹 위에 점" }, { "mole_right_brow", "오른쪽 눈썹 위에 점" },
-        { "scar_left_brow", "왼쪽 눈썹에 흉터" }, { "scar_right_brow", "오른쪽 눈썹에 흉터" },
-        { "mole_chin", "턱에 점" },
+        { "mole_left_cheek", Lang.K("왼쪽 뺨에 점") }, { "mole_right_cheek", Lang.K("오른쪽 뺨에 점") },
+        { "mole_left_brow", Lang.K("왼쪽 눈썹 위에 점") }, { "mole_right_brow", Lang.K("오른쪽 눈썹 위에 점") },
+        { "scar_left_brow", Lang.K("왼쪽 눈썹에 흉터") }, { "scar_right_brow", Lang.K("오른쪽 눈썹에 흉터") },
+        { "mole_chin", Lang.K("턱에 점") },
     };
 
     // 신분증이 없으면 null.
@@ -44,17 +51,18 @@ public static class IdCards
         var src = e.card;
         bool hasCard = src != null && (!string.IsNullOrEmpty(src.birth) || !string.IsNullOrEmpty(src.type));
         var c = new IdCard();
-        c.type = hasCard && !string.IsNullOrEmpty(src.type) ? src.type : "주민등록증";
+        c.type = hasCard && !string.IsNullOrEmpty(src.type) ? src.type : Lang.T("주민등록증");
 
         int month = rng.Next(1, 13);
         int day = rng.Next(1, DaysIn(month) + 1);
         c.birth = hasCard && !string.IsNullOrEmpty(src.birth) ? src.birth : (Year - age) + "." + month.ToString("00") + "." + day.ToString("00");
 
         string name;
-        if (!RegularNames.TryGetValue(e.npc ?? "", out name))
-            name = Surnames[rng.Next(Surnames.Length)] + (female ? FemaleNames[rng.Next(FemaleNames.Length)] : MaleNames[rng.Next(MaleNames.Length)]);
+        if (RegularNames.TryGetValue(e.npc ?? "", out name)) name = Lang.T(name);
+        else
+            name = Lang.F("name|{0}{1}", Lang.T(Surnames[rng.Next(Surnames.Length)]), Lang.T(female ? FemaleNames[rng.Next(FemaleNames.Length)] : MaleNames[rng.Next(MaleNames.Length)]));   // 영어는 "{0} {1}"
         c.name = hasCard && !string.IsNullOrEmpty(src.name) ? src.name : name;
-        c.address = hasCard && !string.IsNullOrEmpty(src.address) ? src.address : Addresses[rng.Next(Addresses.Length)];
+        c.address = hasCard && !string.IsNullOrEmpty(src.address) ? src.address : Lang.T(Addresses[rng.Next(Addresses.Length)]);
 
         int born = BirthYear(c.birth);
         int issuedYear = System.Math.Min(Year - 1, System.Math.Max(born + 17, 2004) + rng.Next(0, 12));
@@ -119,14 +127,14 @@ public static class IdCards
     // 발급한 곳: 주소의 시·군·구 ("서울특별시 광진구청장", "경기도 의정부시장"). seal 은 직인 두 줄.
     public static string Issuer(IdCard c, out string seal1, out string seal2)
     {
-        var p = (c.address ?? "").Split(' ');
-        seal1 = "중랑구"; seal2 = "청장인";
-        if (p.Length < 2) return "서울특별시 중랑구청장";
+        var p = Lang.Ko(c.address ?? "").Split(' ');   // 주소는 한국어 원문으로 가린다
+        seal1 = Lang.T("중랑구"); seal2 = Lang.T("청장인");
+        if (p.Length < 2) return Lang.T("서울특별시 중랑구청장");
         string area = p[1];
-        if (area.EndsWith("구")) { seal1 = area; seal2 = "청장인"; return p[0] + " " + area + "청장"; }
+        if (area.EndsWith("구")) { seal1 = Lang.T(area); seal2 = Lang.T("청장인"); return Lang.F("{0} {1}청장", Lang.T(p[0]), Lang.T(area)); }   // lang:ko
         string town = area.Length > 1 ? area.Substring(0, area.Length - 1) : area;
-        seal1 = town; seal2 = area.Substring(area.Length - 1) + "장인";
-        return p[0] + " " + area + "장";
+        seal1 = Lang.T(town); seal2 = Lang.F("{0}장인", Lang.T(area.Substring(area.Length - 1)));
+        return Lang.F("{0} {1}장", Lang.T(p[0]), Lang.T(area));
     }
 
     // 발급일: "2014. 2. 14." (앞자리 0 없이)
@@ -157,7 +165,7 @@ public static class IdCards
         foreach (var m in marks)
         {
             string t;
-            if (MarkNames.TryGetValue(m, out t)) parts.Add(t);
+            if (MarkNames.TryGetValue(m, out t)) parts.Add(Lang.T(t));
         }
         return parts.Count == 0 ? null : string.Join(", ", parts.ToArray());
     }

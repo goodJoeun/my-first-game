@@ -22,9 +22,9 @@ public static class Banknotes
     public static List<Banknote> For(EventData e)
     {
         if (e == null || string.IsNullOrEmpty(e.payment) || !RunRules.IsCustomer(e)) return null;
-        string p = e.payment;
-        if (p == "card" || p.StartsWith("카드")) return null;
-        if (p.Contains("동전")) return null;
+        string p = Lang.Ko(e.payment);   // 결제 방법은 한국어 낱말로 가린다 (번역된 글이면 원문으로)
+        if (p == "card" || p.StartsWith("카드")) return null;   // lang:ko
+        if (p.Contains("동전")) return null;   // lang:ko
 
         int value, count;
         bool old = false, crumpled = p == "cash_crumpled";
@@ -36,11 +36,11 @@ public static class Banknotes
         }
         else
         {
-            if (p.Contains("오백")) { value = 500; old = true; }
-            else if (p.Contains("오만")) value = 50000;
-            else if (p.Contains("오천")) value = 5000;
-            else if (p.Contains("만 원") || p.Contains("만원")) value = 10000;
-            else if (p.Contains("천 원") || p.Contains("천원")) value = 1000;
+            if (p.Contains("오백")) { value = 500; old = true; }   // lang:ko
+            else if (p.Contains("오만")) value = 50000;   // lang:ko
+            else if (p.Contains("오천")) value = 5000;   // lang:ko
+            else if (p.Contains("만 원") || p.Contains("만원")) value = 10000;   // lang:ko
+            else if (p.Contains("천 원") || p.Contains("천원")) value = 1000;   // lang:ko
             else return null;
             count = Count(p);
         }
@@ -80,12 +80,12 @@ public static class Banknotes
     {
         switch (value)
         {
-            case 50000: return "오만원";
-            case 10000: return "만원";
-            case 5000: return "오천원";
-            case 1000: return "천원";
-            case 500: return "오백원";
-            default: return value + "원";
+            case 50000: return Lang.T("오만원");
+            case 10000: return Lang.T("만원");
+            case 5000: return Lang.T("오천원");
+            case 1000: return Lang.T("천원");
+            case 500: return Lang.T("오백원");
+            default: return Lang.F("{0}원", value);
         }
     }
 
@@ -97,16 +97,16 @@ public static class Banknotes
     // 옛날 오백 원 지폐는 번호 모양도 다르다 (가)1234567(나)
     static string OldSerial(System.Random rng, int i, int number)
     {
-        string[] kana = { "가", "나", "다", "라", "마", "바" };
+        string[] kana = { Lang.T("가"), Lang.T("나"), Lang.T("다"), Lang.T("라"), Lang.T("마"), Lang.T("바") };
         return "(" + kana[number % kana.Length] + ") " + ((number + i * 7919) % 10000000).ToString("0000000");
     }
 
     static int Count(string p)
     {
-        if (p.Contains("다섯")) return 5;
-        if (p.Contains("네 장")) return 4;
-        if (p.Contains("세 장")) return 3;
-        if (p.Contains("두 장")) return 2;
+        if (p.Contains("다섯")) return 5;   // lang:ko
+        if (p.Contains("네 장")) return 4;   // lang:ko
+        if (p.Contains("세 장")) return 3;   // lang:ko
+        if (p.Contains("두 장")) return 2;   // lang:ko
         return 1;
     }
 

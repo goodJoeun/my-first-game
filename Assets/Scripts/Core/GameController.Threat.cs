@@ -20,7 +20,7 @@ public partial class GameController
     // 호출벨을 받았다: 가끔 무언가 있다 (RunRules.BellTrace*, StoreWorld.BellTrace.cs). 받았을 때의 문구를 돌려준다.
     string BellAnswered()
     {
-        const string plain = "계산대 앞에는 아무도 없다. 호출벨만 아직 조금 떨고 있다… 하던 순찰을 마저 하자.";
+        string plain = Lang.T("계산대 앞에는 아무도 없다. 호출벨만 아직 조금 떨고 있다… 하던 순찰을 마저 하자.");
         if (world == null || state.day < RunRules.BellTraceFromDay || Random.Range(0, 100) >= RunRules.BellTraceChance) return plain;
         var kinds = new List<string> { "ring", "breath" };
         if (state.day >= RunRules.BellCctvFromDay && setPiece != "cctv_me") { kinds.Add("cctv"); kinds.Add("cctv"); }   // CCTV 화면은 연출 cctv_me 가 쓴다
@@ -31,8 +31,8 @@ public partial class GameController
             scareLastAt = patrolElapsed;   // 바로 뒤에 다른 놀람이 겹치지 않게
             bellTrace = k;
             return k == "cctv"
-                ? "계산대 앞에는 아무도 없다. …계산대 안쪽 CCTV 모니터에서 지직거리는 소리가 난다."
-                : "계산대 앞에는 아무도 없다. 하던 순찰을 마저 하자.";
+                ? Lang.T("계산대 앞에는 아무도 없다. …계산대 안쪽 CCTV 모니터에서 지직거리는 소리가 난다.")
+                : Lang.T("계산대 앞에는 아무도 없다. 하던 순찰을 마저 하자.");
         }
         return plain;
     }
@@ -49,9 +49,9 @@ public partial class GameController
 
     // 붙잡혔다 → 얼굴 → 암전 → 계산대 (PLAN_STEAM 1-1)
     string caughtBy;              // 이번 순찰에서 붙잡은 것 (StalkerKind / 바깥 이상현상 종류). 없으면 null
-    float caughtAt = -100f;       // 붙잡힌 때 (Time.unscaledTime)
+    float caughtAt = -100f;       // 붙잡힌 때 (GameTime.Now)
     bool caughtOutside;           // 바깥에서 붙잡혔다 (깨어났을 때의 글)
-    float wakeAt = -100f;         // 계산대 안에서 정신을 차린 때 (Time.unscaledTime, 그 전 검은 화면부터 센다)
+    float wakeAt = -100f;         // 계산대 안에서 정신을 차린 때 (GameTime.Now, 그 전 검은 화면부터 센다)
     const float CatchBlackSec = 0.8f;   // 얼굴이 사라지고 검은 화면에서 순찰을 끝내기까지
     const float WakeBlackSec = 1.6f, WakeFadeSec = 2.4f, WakeHoldSec = 2.5f;
     bool wakeHold;          // UpdateCaught 가 부른 EndPatrol 이다
@@ -127,7 +127,7 @@ public partial class GameController
                 patrolActive[RunRules.StalkerKind] = new AnomalyData
                 {
                     id = "threat_stalker", kind = RunRules.StalkerKind, day = state.day,
-                    label = "등 뒤의 형체", text = "등을 돌릴 때마다 새카만 사람이 조금씩 다가오고 있었습니다."
+                    label = Lang.T("등 뒤의 형체"), text = Lang.T("등을 돌릴 때마다 새카만 사람이 조금씩 다가오고 있었습니다.")
                 };
         }
         if (world.TakeStalkerCatch())
@@ -154,7 +154,7 @@ public partial class GameController
             bellDeadline = patrolElapsed + RunRules.BellSec;
             bellAgainAt = patrolElapsed + 8f;
             world.CounterBell(1);
-            patrolMessage = "…계산대 쪽에서 호출벨이 울렸다. 누가 계산대 앞에서 기다린다. (" + (int)RunRules.BellSec + "초 안에 계산대 앞으로)";
+            patrolMessage = Lang.F("…계산대 쪽에서 호출벨이 울렸다. 누가 계산대 앞에서 기다린다. ({0}초 안에 계산대 앞으로)", (int)RunRules.BellSec);
         }
         if (bellRung && !bellLate && patrolElapsed >= bellDeadline - RunRules.BellSec + 1.5f && world.NearCounterDesk)   // 계산대까지 왔으면 받은 것이다. 순찰은 이어서 한다 (울린 바로 그 순간은 빼고)
         {
@@ -174,7 +174,7 @@ public partial class GameController
                 bellLate = true;
                 dayBellRisk += RunRules.BellRisk;
                 state.risk = Mathf.Clamp(state.risk + RunRules.BellRisk, 0, RiskLimit);
-                patrolMessage = "벨 소리가 뚝 그쳤다. 계산대를 너무 오래 비웠다. (위험도 +" + RunRules.BellRisk + ")";
+                patrolMessage = Lang.F("벨 소리가 뚝 그쳤다. 계산대를 너무 오래 비웠다. (위험도 +{0})", RunRules.BellRisk);
             }
         }
 
@@ -183,7 +183,7 @@ public partial class GameController
         {
             patrolWarned = true;
             if (!bellRung || bellLate)
-                patrolMessage = "곧 다음 손님이 올 시간이다. " + (int)RunRules.PatrolWarnSec + "초 안에 " + (patrolOutside ? "매장으로" : "계산대로") + " 돌아가야 한다.";
+                patrolMessage = Lang.F("곧 다음 손님이 올 시간이다. {0}초 안에 {1} 돌아가야 한다.", (int)RunRules.PatrolWarnSec, (patrolOutside ? Lang.T("매장으로") : Lang.T("계산대로")));
         }
         if (PatrolLeft <= 0f && !patrolTimeUp)
         {
@@ -198,7 +198,7 @@ public partial class GameController
         patrolActive.Remove(kind);
         state.risk = Mathf.Clamp(state.risk + risk, 0, RiskLimit);
         caughtBy = kind;
-        caughtAt = Time.unscaledTime;
+        caughtAt = GameTime.Now;
         caughtOutside = patrolOutside;
         notesOpen = phoneOpen = eatOpen = false;
         patrolMessage = null;
@@ -207,9 +207,9 @@ public partial class GameController
 
     void UpdateCaught()
     {
-        if (Time.unscaledTime - caughtAt < StoreWorld.CatchSceneSec + CatchBlackSec) return;
+        if (GameTime.Now - caughtAt < StoreWorld.CatchSceneSec + CatchBlackSec) return;
         // 검은 화면 속에서: 순찰이 여기서 끝난다 (남은 이상현상·못 한 잡무는 평소처럼 센다)
-        wakeAt = Time.unscaledTime;
+        wakeAt = GameTime.Now;
         wakeTextEnd = WakeBlackSec + WakeFadeSec + WakeHoldSec + 0.6f;
         wakeHold = true;
         EndPatrol();   // 위험도 10 이면 여기서 배드 엔딩, 아니면 HoldForWake 가 Phase.Wake 로
@@ -230,7 +230,7 @@ public partial class GameController
     // 검은 화면이 걷히고 글을 읽을 만큼 두었다가 (그 뒤엔 아무 키·클릭으로 넘긴다) 다음 슬롯으로
     void UpdateWake()
     {
-        float w = Time.unscaledTime - wakeAt;
+        float w = GameTime.Now - wakeAt;
         bool cleared = w > WakeBlackSec + WakeFadeSec;
         if (w > WakeBlackSec + WakeFadeSec + WakeHoldSec || (cleared && Input.anyKeyDown))
         {
@@ -251,7 +251,7 @@ public partial class GameController
     // 깨어나는 화면: 검게 있다가 걷히며 계산대가 보인다. OnGUI 맨 끝에서 (단계와 상관없이)
     void DrawCaught(float W, float H)
     {
-        float now = Time.unscaledTime;
+        float now = GameTime.Now;
         float a = 0f;
         if (Caught)
         {
@@ -268,8 +268,8 @@ public partial class GameController
         float ta = Mathf.Clamp01((w - 0.5f) / 0.6f) * Mathf.Clamp01((wakeTextEnd - w) / 0.6f);
         if (ta <= 0f) return;
         string text = caughtOutside
-            ? "정신을 차리니 계산대 안이다. 어떻게 들어왔는지 모르겠다.\n시계가 " + CaughtMinutes + "분 지나 있다."
-            : "정신을 차리니 계산대 안이다.\n시계가 " + CaughtMinutes + "분 지나 있다.";
+            ? Lang.F("정신을 차리니 계산대 안이다. 어떻게 들어왔는지 모르겠다.\n시계가 {0}분 지나 있다.", CaughtMinutes)
+            : Lang.F("정신을 차리니 계산대 안이다.\n시계가 {0}분 지나 있다.", CaughtMinutes);
         var st = Ui.St(22, false, TextAnchor.MiddleCenter, true);
         var r = new Rect(W / 2 - 420, H * 0.36f, 840, 90);
         var keep = GUI.color;
@@ -279,7 +279,7 @@ public partial class GameController
     }
 
     // 붙잡혀 계산대로 돌아온 화면이 아직 검다 (그동안은 계산대 일을 받지 않는다)
-    bool WakeDark { get { return Time.unscaledTime - wakeAt < WakeBlackSec + WakeFadeSec * 0.5f; } }
+    bool WakeDark { get { return GameTime.Now - wakeAt < WakeBlackSec + WakeFadeSec * 0.5f; } }
 
     // EndPatrol 에서 (월드의 순찰이 끝나기 전에)
     void ThreatsEndPatrol()
@@ -293,11 +293,11 @@ public partial class GameController
     // 정산 순찰 칸
     void ThreatSettleLines(System.Text.StringBuilder sb)
     {
-        if (dayTimeUp) sb.AppendLine("  시간이 다 돼 순찰을 마치지 못하고 돌아옴");
-        if (dayBellRisk > 0) sb.AppendLine("  계산대 호출벨을 듣고도 늦게 돌아옴  (위험도 +" + dayBellRisk + ")");
-        if (dayBellAnswered > 0) sb.AppendLine("  호출벨을 듣고 계산대로 감 (아무도 없었다)");
-        if (dayStalkerRisk > 0) sb.AppendLine("  등 뒤에서 다가온 것에 붙잡힘. 정신을 차리니 계산대 안, 순찰은 거기서 끝남  (위험도 +" + dayStalkerRisk + ")");
-        if (dayOutsideRisk > 0) sb.AppendLine("  바깥에서 달려든 것에 덮침. 정신을 차리니 계산대 안, 순찰은 거기서 끝남  (위험도 +" + dayOutsideRisk + ")");
+        if (dayTimeUp) sb.AppendLine(Lang.T("  시간이 다 돼 순찰을 마치지 못하고 돌아옴"));
+        if (dayBellRisk > 0) sb.AppendLine(Lang.F("  계산대 호출벨을 듣고도 늦게 돌아옴  (위험도 +{0})", dayBellRisk));
+        if (dayBellAnswered > 0) sb.AppendLine(Lang.T("  호출벨을 듣고 계산대로 감 (아무도 없었다)"));
+        if (dayStalkerRisk > 0) sb.AppendLine(Lang.F("  등 뒤에서 다가온 것에 붙잡힘. 정신을 차리니 계산대 안, 순찰은 거기서 끝남  (위험도 +{0})", dayStalkerRisk));
+        if (dayOutsideRisk > 0) sb.AppendLine(Lang.F("  바깥에서 달려든 것에 덮침. 정신을 차리니 계산대 안, 순찰은 거기서 끝남  (위험도 +{0})", dayOutsideRisk));
     }
 
     // 순찰 화면: 패널 머리의 남은 시간, 붙잡힌 순간의 검은 번쩍임
@@ -306,7 +306,7 @@ public partial class GameController
         float left = PatrolLeft;
         bool warn = left <= RunRules.PatrolWarnSec;
         int s = Mathf.CeilToInt(left);
-        string txt = "남은 시간  " + (s / 60) + ":" + (s % 60).ToString("00");
+        string txt = Lang.F("남은 시간  {0}:{1}", (s / 60), (s % 60).ToString("00"));
         var st = Ui.St(14, true, TextAnchor.UpperRight, false, false);
         var col = warn ? Ui.A(Ui.Danger, 0.65f + 0.35f * Ui.Pulse(5f)) : Ui.Dim;
         Ui.Label(new Rect(panel.xMax - 222, panel.y + 15, 200, 18), txt, st, col);

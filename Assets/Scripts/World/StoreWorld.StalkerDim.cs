@@ -39,7 +39,7 @@ public partial class StoreWorld
             if (stalkerDimBuzz == null)
             {
                 var go = new GameObject("StalkerDimBuzz");
-                stalkerDimBuzz = go.AddComponent<AudioSource>();
+                stalkerDimBuzz = Mix.Route(go.AddComponent<AudioSource>(), Mix.Kind.Sfx);
                 stalkerDimBuzz.clip = BallastBuzzClip();
                 stalkerDimBuzz.loop = true;
                 stalkerDimBuzz.spatialBlend = 1f;
@@ -72,7 +72,7 @@ public partial class StoreWorld
         stalkerDimRoot = new GameObject("StalkerDimTargets");
         a.spawned.Add(stalkerDimRoot);
         foreach (var i in stalkerDimNow)
-            Target(RunRules.StalkerKind, a, stalkerDimRoot.transform, lightTubes[i].bounds.center, new Vector3(1.6f, 0.4f, 0.6f), "형광등");
+            Target(RunRules.StalkerKind, a, stalkerDimRoot.transform, lightTubes[i].bounds.center, new Vector3(1.6f, 0.4f, 0.6f), Lang.T("형광등"));
     }
 
     // UpdatePatrol 에서 (형체가 사라진 뒤 돌아오는 것까지)

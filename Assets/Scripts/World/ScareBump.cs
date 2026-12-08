@@ -15,7 +15,7 @@ public class ScareBump : MonoBehaviour
         last = Time.time;
         var go = new GameObject("Scare_Bump");
         go.transform.position = transform.position;
-        var s = go.AddComponent<AudioSource>();
+        var s = Mix.Route(go.AddComponent<AudioSource>(), Mix.Kind.Sfx);
         s.clip = clip;
         s.volume = volume * Mathf.Clamp01(v / 2.6f);
         s.pitch = Random.Range(0.9f, 1.12f);

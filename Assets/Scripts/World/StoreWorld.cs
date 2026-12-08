@@ -104,7 +104,7 @@ public partial class StoreWorld : MonoBehaviour
         counterLightRot = counterLight.transform.localRotation;
         CacheBakedLight();
 
-        audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource = Mix.Route(gameObject.AddComponent<AudioSource>(), Mix.Kind.Sfx);
         chime = Sound("chime") ?? Tone("chime", new[] { 880f, 660f }, 0.35f, false);
         ring = Sound("ring") ?? Tone("ring", new[] { 440f, 480f, 440f, 480f }, 0.12f, false);
         alarm = Sound("alarm") ?? Tone("alarm", new[] { 950f, 700f, 950f, 700f, 950f, 700f }, 0.15f, true);
@@ -136,10 +136,14 @@ public partial class StoreWorld : MonoBehaviour
 
         if (cctvCamera != null && cctvMonitor != null)
         {
-            var rt = new RenderTexture(512, 384, 16);   // 들어오는 손님 발자국까지 보이게
+            // 들어오는 손님 발자국까지 보이게. 12-08: 512x384 → 768x576·MSAA 2 (계산대에서 C 로 당겨 볼 때 뭉개지지 않게),
+            // 화면 판은 조금 더 밝게 (밤 매장·화면 질감 B 아래에서 어둡게 가라앉았다)
+            var rt = new RenderTexture(768, 576, 24) { antiAliasing = 2, filterMode = FilterMode.Bilinear, anisoLevel = 2 };
             cctvCamera.targetTexture = rt;
             cctvCamera.cullingMask = ~(1 << HiddenFromCctvLayer);
-            cctvMonitor.material.mainTexture = rt;
+            var screenMat = cctvMonitor.material;
+            screenMat.mainTexture = rt;
+            if (screenMat.HasProperty("_BaseColor")) screenMat.SetColor("_BaseColor", new Color(1.3f, 1.3f, 1.3f, 1f));
             BuildClerk();
         }
     }
@@ -148,6 +152,7 @@ public partial class StoreWorld : MonoBehaviour
 
     public void ResetDay()
     {
+        EndEndingScene();   // 엔딩 장면: 카메라·점원·전화기 (StoreWorld.Endings.cs)
         EndCommute();
         HideSenior();   // 전 타임 알바 (StoreWorld.Senior.cs)
         if (patrolling) EndPatrol();
@@ -281,6 +286,13 @@ public partial class StoreWorld : MonoBehaviour
             if (choice == "sell" && TryStay(e, takes, prints)) return;   // 컵라면을 먹고 가는 손님, 파라솔 탁자의 취객 (StoreWorld.Stay.cs)
             StartCoroutine(Leave(Pace(customer.transform) * Random.Range(0.95f, 1.05f), prints, takes));
         }
+    }
+
+    // CCTV 모니터 화면 가운데 (계산대에서 C 로 당겨 볼 때 그쪽을 본다)
+    public bool CctvScreenCenter(out Vector3 c)
+    {
+        c = cctvMonitor != null ? cctvMonitor.bounds.center : Vector3.zero;
+        return cctvMonitor != null && cctvCamera != null;
     }
 
     public void SetFlicker(bool on) { flicker = on; if (!on && !blackout) SetLights(1f); }
@@ -530,7 +542,7 @@ public partial class StoreWorld : MonoBehaviour
             {
                 yield return FaceSlow(c.transform, step.look);
                 if (step.point.x > 3f && step.look.x > step.point.x && fridgeDoor != null)
-                    AudioSource.PlayClipAtPoint(fridgeDoor, new Vector3(StoreLayout.FridgeFrontX, 1.2f, step.point.z), 0.5f);   // 냉장고를 열어 본다
+                    Mix.At(fridgeDoor, new Vector3(StoreLayout.FridgeFrontX, 1.2f, step.point.z), 0.5f);   // 냉장고를 열어 본다
                 yield return new WaitForSeconds(step.pause);
             }
         }
@@ -1171,7 +1183,7 @@ public partial class StoreWorld : MonoBehaviour
         switch (id)
         {
             case "water": k = "pt_wat"; break;
-            case "kimbap": k = name != null && name.StartsWith("삼각") ? "tr_kim" : "gb_rol"; break;
+            case "kimbap": k = name != null && Lang.Ko(name).StartsWith("삼각") ? "tr_kim" : "gb_rol"; break;
             case "energy": case "bacchus": case "hangover": k = "cn_gra"; break;
             case "cupramen": case "cupsoup": k = "cup_fire"; break;
             case "beer": k = "cn_be1"; break;
@@ -1179,7 +1191,7 @@ public partial class StoreWorld : MonoBehaviour
             case "icecoffee": k = "cn_cof"; break;
             case "gum": case "mint": k = "gm_min"; break;
             case "soju": k = "bt_soj"; break;
-            case "snack": k = name == "오징어땅콩" ? "bg_squ" : "sn_shr"; break;
+            case "snack": k = Lang.Ko(name) == "오징어땅콩" ? "bg_squ" : "sn_shr"; break;
             case "babysnack": k = "sn_corn"; break;
             case "chocobar": k = "bx_cho"; break;
             case "cola": k = "pt_col"; break;
@@ -1210,7 +1222,25 @@ public partial class StoreWorld : MonoBehaviour
 
     // ------------------------------------------------------------ 조명 / 소리
 
+    // 번쩍임 줄이기 (설정, PLAN_STEAM 6-3): 켜 두면 조명이 한 번에 바뀌지 않고 0.3초쯤에 걸쳐 따라간다.
+    // 형광등 깜빡임·잡히는 장면의 번쩍임·정전이 부드러운 어두워짐이 된다. 끄면 예전 그대로 바로 바뀐다.
+    float lightTarget = 1f;
+    bool lightFromOutside;   // 마지막으로 준 것이 StoreLightsFromOutside 인가 (StoreWorld.Frights.cs)
+
     void SetLights(float k)
+    {
+        lightTarget = k; lightFromOutside = false;
+        if (!GameSettings.ReduceFlash) ApplyLights(k);
+    }
+
+    void UpdateSoftLights()
+    {
+        if (Mathf.Approximately(lightK, lightTarget)) return;
+        float k = GameSettings.ReduceFlash ? Mathf.MoveTowards(lightK, lightTarget, Time.deltaTime * 3.2f) : lightTarget;
+        if (lightFromOutside) ApplyOutsideLights(k); else ApplyLights(k);
+    }
+
+    void ApplyLights(float k)
     {
         lightK = k;
         for (int i = 0; i < lights.Length; i++) lights[i].intensity = baseIntensity[i] * k;
@@ -1288,6 +1318,8 @@ public partial class StoreWorld : MonoBehaviour
 
     void Update()
     {
+        if (GameTime.Paused) return;   // 일시정지: 마우스로 고개를 돌리는 것까지 멈춘다 (UI/GameController.PauseScreen.cs)
+        UpdateSoftLights();            // 번쩍임 줄이기 (아래 SetLights)
         UpdateClock();
         UpdatePosScreen();   // StoreWorld.Pos.cs
         UpdatePatrol();
@@ -1474,7 +1506,7 @@ public partial class StoreWorld : MonoBehaviour
         lastStep[kind] = i;
         var go = new GameObject("Step");
         go.transform.position = new Vector3(at.x, 0.1f, at.z);
-        var s = go.AddComponent<AudioSource>();
+        var s = Mix.Route(go.AddComponent<AudioSource>(), Mix.Kind.Sfx);
         s.clip = clips[i];
         s.spatialBlend = 0.9f;
         s.minDistance = 1.6f;
@@ -1493,7 +1525,7 @@ public partial class StoreWorld : MonoBehaviour
     {
         var clip = Sound(file);
         if (clip == null) return;
-        var s = new GameObject("Hum_" + file).AddComponent<AudioSource>();
+        var s = Mix.Route(new GameObject("Hum_" + file).AddComponent<AudioSource>(), Mix.Kind.Amb);
         s.transform.SetParent(transform, false);
         s.transform.position = at;
         s.clip = clip;

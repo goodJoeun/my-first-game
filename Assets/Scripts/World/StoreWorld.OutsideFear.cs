@@ -126,7 +126,7 @@ public partial class StoreWorld
     void FearRunner(string kind, Anomaly a, Transform root, Vector3 at, float yaw)
     {
         var fig = Figure(root, at, yaw, new Color(0.05f, 0.05f, 0.06f), 0);
-        Target(kind, a, fig, at + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), "사람");
+        Target(kind, a, fig, at + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), Lang.T("사람"));
         var f = new Fear { kind = kind, root = fig, walk = fig.GetComponentInChildren<ProceduralWalk>(), home = at, yaw = yaw };
         if (f.walk != null)
         {
@@ -159,7 +159,7 @@ public partial class StoreWorld
         }
         var mat = ArtLit(Art("window_face", ref artWindow), 0.16f);
         var q = Card(root, center + nrm * front, Quaternion.LookRotation(-nrm), size, mat);
-        var tgt = Target(kind, a, root, c + nrm * 0.15f, new Vector3(1.8f, 1.6f, 0.6f), "창문");
+        var tgt = Target(kind, a, root, c + nrm * 0.15f, new Vector3(1.8f, 1.6f, 0.6f), Lang.T("창문"));
         tgt.transform.rotation = Quaternion.LookRotation(nrm);
         var f = new Fear { kind = kind, root = q.transform, face = q.GetComponent<Renderer>(), mat = mat, home = center, normal = nrm };
         WindowZoom(f, WindowFar, 0.16f);
@@ -199,7 +199,7 @@ public partial class StoreWorld
         var hq = Card(root, new Vector3(fx + 0.2f, 0.012f, z - n * 0.34f), Quaternion.LookRotation(Vector3.down, -outward), new Vector2(HandLen * 0.658f, HandLen), handMat);
         hq.SetActive(false);
         a.undo = () => { shutter.position = pos; };
-        Target(kind, a, root, new Vector3(b.center.x, 0.9f, z + n * 0.3f), new Vector3(width + 0.4f, 1.9f, 0.9f), "셔터");
+        Target(kind, a, root, new Vector3(b.center.x, 0.9f, z + n * 0.3f), new Vector3(width + 0.4f, 1.9f, 0.9f), Lang.T("셔터"));
         fears.Add(new Fear
         {
             kind = kind, root = fq.transform, face = fq.GetComponent<Renderer>(), hand = hq.GetComponent<Renderer>(), mat = faceMat,
@@ -222,7 +222,7 @@ public partial class StoreWorld
             glints[i] = g.GetComponent<Renderer>();
             glints[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
-        Target(kind, a, holder, at, new Vector3(0.8f, 0.7f, 0.8f), "어둠 속");
+        Target(kind, a, holder, at, new Vector3(0.8f, 0.7f, 0.8f), Lang.T("어둠 속"));
         var f = new Fear { kind = kind, root = holder, face = q.GetComponent<Renderer>(), glints = glints, home = at, wait = Time.time + Random.Range(2f, 4f) };
         FaceMe(f, OutsideLayout.Start, 1000f);
         fears.Add(f);
@@ -236,7 +236,7 @@ public partial class StoreWorld
         var fwd = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
         var fig = Figure(holder, p, yaw, new Color(0.22f, 0.22f, 0.23f), 0);
         fig.SetPositionAndRotation(p + fwd * 0.85f + Vector3.up * 0.11f, Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(-90f, 0, 0));
-        var tgt = Target(kind, a, root, p + new Vector3(0, 0.25f, 0), new Vector3(0.9f, 0.6f, 2.3f), "사람");
+        var tgt = Target(kind, a, root, p + new Vector3(0, 0.25f, 0), new Vector3(0.9f, 0.6f, 2.3f), Lang.T("사람"));
         tgt.transform.rotation = Quaternion.Euler(0, yaw, 0);
         var f = new Fear { kind = kind, root = fig, walk = fig.GetComponentInChildren<ProceduralWalk>(), home = p, yaw = yaw };
         if (f.walk != null) f.head = FindBone(fig, "Head");

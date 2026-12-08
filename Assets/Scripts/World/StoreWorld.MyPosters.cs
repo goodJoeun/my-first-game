@@ -83,8 +83,8 @@ public partial class StoreWorld
                     }
         float cx = (0.85f + StoreLayout.HalfWidth) / 2f;
         foreach (float sd in new[] { -1f, 1f })
-            Target(kind, a, root, new Vector3(sd * cx, 1.45f, front - 0.05f), new Vector3(StoreLayout.HalfWidth - 0.85f, 2.3f, 0.3f), "유리창");
-        where[kind] = "출입문 양옆 유리창 (" + count + "장)";
+            Target(kind, a, root, new Vector3(sd * cx, 1.45f, front - 0.05f), new Vector3(StoreLayout.HalfWidth - 0.85f, 2.3f, 0.3f), Lang.T("유리창"));
+        where[kind] = Lang.F("출입문 양옆 유리창 ({0}장)", count);
         return true;
     }
 

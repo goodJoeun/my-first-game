@@ -77,8 +77,8 @@ public partial class GameController
         {
             int listed = current.delivery != null ? current.delivery.Listed : 0;
             log.Add(DeliveryBoxes == listed
-                ? "(상자 " + DeliveryBoxes + "개. 송장과 맞는다.)"
-                : "(상자 " + DeliveryBoxes + "개. 송장에는 " + listed + "상자뿐이다.)");
+                ? Lang.F("(상자 {0}개. 송장과 맞는다.)", DeliveryBoxes)
+                : Lang.F("(상자 {0}개. 송장에는 {1}상자뿐이다.)", DeliveryBoxes, listed));
         }
     }
 
@@ -86,8 +86,8 @@ public partial class GameController
     {
         switch (choice)
         {
-            case "sell": return "검수 서명하기";
-            case "refuse": return "서명 거부 · 돌려보내기";
+            case "sell": return Lang.T("검수 서명하기");
+            case "refuse": return Lang.T("서명 거부 · 돌려보내기");
         }
         return null;
     }

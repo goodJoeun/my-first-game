@@ -27,11 +27,11 @@ public static class OutsideLayout
 
     public static readonly Vector3 Payphone = new Vector3(-8.4f, 0, 10.17f);   // 왼쪽 옆 건물 앞벽 (벽걸이)
     public static readonly Vector3[] Manholes = { new Vector3(6.5f, RoadY, 17.2f), new Vector3(0.8f, 0, -5.4f) };
-    public static readonly string[] ManholeWhere = { "도로 위 맨홀", "뒷마당 맨홀" };
+    public static readonly string[] ManholeWhere = { Lang.K("도로 위 맨홀"), Lang.K("뒷마당 맨홀") };
 
     // 셔터 내린 가게: 오른쪽 옆 건물 1층, 건너편 건물 1층
     public static readonly Vector3[] Shutters = { new Vector3(13f, 0, 10f), new Vector3(3f, 0, FarFacade) };
-    public static readonly string[] ShutterWhere = { "오른쪽 옆 가게 셔터", "길 건너편 가게 셔터" };
+    public static readonly string[] ShutterWhere = { Lang.K("오른쪽 옆 가게 셔터"), Lang.K("길 건너편 가게 셔터") };
 
     // 어두운 창문 (중심, 바깥을 향하는 방향). 이상현상 '창문의 얼굴' 은 이 중 하나에 나온다.
     public static readonly Vector3[] Windows =
@@ -57,7 +57,7 @@ public static class OutsideLayout
 
     // 쓰레기 더미 (골목 가운데, 뒷마당 구석)
     public static readonly Vector3[] TrashPiles = { new Vector3(8.85f, 0, 2.8f), new Vector3(8.4f, 0, -7.1f) };
-    public static readonly string[] TrashWhere = { "골목 가운데 쓰레기 더미", "뒷마당 구석 쓰레기 더미" };
+    public static readonly string[] TrashWhere = { Lang.K("골목 가운데 쓰레기 더미"), Lang.K("뒷마당 구석 쓰레기 더미") };
 
     // 문밖 파라솔 탁자 (오른쪽 앞 유리 앞). 머무는 손님(취객)이 앉는다. 손님이 걷는 인도 줄(z 11.75~)보다 유리 쪽.
     public static readonly Vector3 ParasolTable = new Vector3(2.5f, 0, 10.95f);
@@ -107,10 +107,10 @@ public static class OutsideLayout
     // 바깥 위치를 말로
     public static string Area(Vector3 p)
     {
-        if (p.z < StoreBack) return "매장 뒷마당";
-        if (p.x > AlleyLeft - 0.1f && p.z < StoreLayout.FrontZ) return "매장 오른쪽 골목";
-        if (p.z > RoadFar) return "길 건너편";
-        if (p.z > SidewalkFar) return "도로 위";
-        return p.x < -6.2f ? "매장 왼쪽 인도" : p.x > AlleyLeft ? "매장 오른쪽 인도" : "매장 앞 인도";
+        if (p.z < StoreBack) return Lang.T("매장 뒷마당");
+        if (p.x > AlleyLeft - 0.1f && p.z < StoreLayout.FrontZ) return Lang.T("매장 오른쪽 골목");
+        if (p.z > RoadFar) return Lang.T("길 건너편");
+        if (p.z > SidewalkFar) return Lang.T("도로 위");
+        return p.x < -6.2f ? Lang.T("매장 왼쪽 인도") : p.x > AlleyLeft ? Lang.T("매장 오른쪽 인도") : Lang.T("매장 앞 인도");
     }
 }

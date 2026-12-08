@@ -21,7 +21,7 @@ public partial class GameController
             if (d != null && d.day == finishedDay) { homeToday = d; break; }
         if (homeToday == null) return;
         homeDayNo = finishedDay;
-        homeAt = Time.unscaledTime;
+        homeAt = GameTime.Now;
         phase = Phase.Home;
         if (world != null) world.HomeSteps(homeToday.steps);
     }
@@ -44,7 +44,7 @@ public partial class GameController
         }
     }
 
-    float HomeSince { get { return Time.unscaledTime - homeAt; } }
+    float HomeSince { get { return GameTime.Now - homeAt; } }
     float HomeLineAt(int i) { return HomeLead + i * HomeLineSec; }
     float HomeItemAt(int j) { return HomeLead + HomeLines * HomeLineSec + j * HomeItemSec; }
     float HomeTotal { get { return HomeItemAt(HomePhoneItems - 1) + 0.6f; } }
@@ -52,7 +52,7 @@ public partial class GameController
     void HomeEnter()
     {
         if (phase != Phase.Home) return;
-        if (HomeSince < HomeTotal) { homeAt = Time.unscaledTime - HomeTotal - 30f; return; }   // 아직 뜨는 중이면 한 번에
+        if (HomeSince < HomeTotal) { homeAt = GameTime.Now - HomeTotal - 30f; return; }   // 아직 뜨는 중이면 한 번에
         Ui.Click();
         EndHome();
     }

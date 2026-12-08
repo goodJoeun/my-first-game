@@ -9,7 +9,7 @@ using UnityEngine;
 public partial class GameController
 {
     static readonly string[] AskKeys = { "where", "rain", "time" };
-    static readonly string[] AskQuestions = { "어디 다녀오세요?", "밖에 비 와요?", "늘 이 시간에 오세요?" };
+    static readonly string[] AskQuestions = { Lang.K("어디 다녀오세요?"), Lang.K("밖에 비 와요?"), Lang.K("늘 이 시간에 오세요?") };
     const int TalkSlipFromDay = 4;   // 말투 수칙 R06 이 나오는 날
 
     bool talked, talkOpen;
@@ -25,9 +25,9 @@ public partial class GameController
     {
         switch (key)
         {
-            case "where": return "밖에서 왔어. …왔어요. 밖에서.";
-            case "rain": return "네, 와요. 많이 와요. 우산 없으면 다 젖어요.";
-            default: return AskQuestions[2];   // 묻는 말을 그대로 되묻는다
+            case "where": return Lang.T("밖에서 왔어. …왔어요. 밖에서.");
+            case "rain": return Lang.T("네, 와요. 많이 와요. 우산 없으면 다 젖어요.");
+            default: return Lang.T(AskQuestions[2]);   // 묻는 말을 그대로 되묻는다
         }
     }
 
@@ -49,9 +49,9 @@ public partial class GameController
         if (def != null) return def;
         switch (key)
         {
-            case "where": return new AskLine { q = key, a = "그냥 좀 나왔어요." };
-            case "rain": return new AskLine { q = key, a = "아뇨, 안 오던데요." };
-            default: return new AskLine { q = key, a = "가끔요." };
+            case "where": return new AskLine { q = key, a = Lang.T("그냥 좀 나왔어요.") };
+            case "rain": return new AskLine { q = key, a = Lang.T("아뇨, 안 오던데요.") };
+            default: return new AskLine { q = key, a = Lang.T("가끔요.") };
         }
     }
 
@@ -60,7 +60,7 @@ public partial class GameController
         if (talked || k < 0 || k >= AskKeys.Length) return;
         talked = true;
         talkOpen = false;
-        log.Add("(" + AskQuestions[k] + ")");
+        log.Add("(" + Lang.T(AskQuestions[k]) + ")");
         var a = AnswerFor(current, AskKeys[k]);
         log.Add(a.a);
         if (a.pay != 0)

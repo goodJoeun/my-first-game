@@ -34,8 +34,16 @@ public static class RunRules
     {
         "light_off", "fridge_open", "counter_object", "standing_figure", "products_reversed", "wet_footprints",
         "phone_off_hook", "clock_backward", "cctv_figure", "handprints", "empty_shelf", "ceiling_stain",
-        "storage_door_open",
+        "storage_door_open", "unseen_steps",
     };
+    // 같은 날 함께 나오면 헷갈리는 매장 이상현상 짝 (12-08: 둘 다 바닥의 발자국). 회차 배치에서 한 날에 하나만 고른다
+    public static readonly string[][] AnomalyClash = { new[] { "unseen_steps", "wet_footprints" } };
+    public static bool AnomalyClashes(string kind, ICollection<string> picked)
+    {
+        foreach (var pair in AnomalyClash)
+            if ((pair[0] == kind && picked.Contains(pair[1])) || (pair[1] == kind && picked.Contains(pair[0]))) return true;
+        return false;
+    }
     // 바깥 순찰 이상현상 종류 (StoreWorld.Outside 에 연출이 있는 것). 매장 밖 인도·도로·골목·뒷마당을 손전등을 들고 돈다.
     public static readonly string[] OutsideKinds =
     {
@@ -47,6 +55,18 @@ public static class RunRules
     // 바깥 순찰이 처음 있는 날 (PLAN_STEAM 5-3, 12-07: 2일차에 몰린 것을 덜려고 2 → 3).
     // 수칙 R11 의 공개일, 바깥 이상현상의 가장 이른 day, 'outside' 칸이 있는 첫날이 모두 이것과 같아야 한다 (DataCheck).
     public const int OutsideFromDay = 3;
+
+    // 데모 (PLAN_STEAM 7단계, 12-08): DEMO 기호로 빌드하면(Editor/BuildGame.Demo) 1~DemoLastDay 일차만 한다. 봇 빌드에서는 명령줄 -demo.
+    // 회차 배치(RunPlanner)는 7일치를 그대로 짠다: 그래야 데모의 1~3일차가 정식판과 같다.
+    public const int DemoLastDay = 3;
+#if DEMO
+    public static readonly bool Demo = true;
+#else
+    public static readonly bool Demo = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-demo") >= 0;
+#endif
+    public static bool DemoLocked(int day) { return Demo && day > DemoLastDay; }   // 데모에서 이 날은 할 수 없다 (데모 끝 화면)
+    // Steam 상점 App ID (6-6, 사용자가 등록한 뒤 넣는다). 0 이면 데모 끝 화면에 찜하기 단추가 없다
+    public const uint StoreAppId = 0;
 
     public static bool IsOutside(AnomalyData a) { return a != null && a.area == "outside"; }
     public const int MissedAnomalyRisk = 1;      // 놓친 이상현상 하나당 위험도
@@ -62,6 +82,7 @@ public static class RunRules
     {
         new[] { "mop_prints", "wet_footprints" }, new[] { "walkin_watcher", "standing_figure" }, new[] { "freezer_hands", "handprints" },
         new[] { "recycle_shoes", "wet_footprints" }, new[] { "parcel_moved", "counter_object" }, new[] { "walkin_posters", "handprints" },
+        new[] { "mop_prints", "unseen_steps" }, new[] { "recycle_shoes", "unseen_steps" },
     };
     // 회차 배치의 잡무 한 줄: "잡무[:이상 변형][|단계,단계]" (단계를 고르는 잡무만 | 뒤가 있다). 예: "clean:prints|mop,tray"
     public static string ChoreHead(string entry) { int i = entry.IndexOf('|'); return i < 0 ? entry : entry.Substring(0, i); }
@@ -190,9 +211,13 @@ public static class RunRules
     //                     보고 있으면 그 아래에 한 글자씩 한 줄이 더 써지고 유리 안쪽에서 두드린다
     //   out_bus           안 보는 사이 정류장에 불이 다 꺼진 버스가 선다 (치익, 공회전). 보면 버스 안 불이 한순간 켜지고, 창가마다 앉은 사람이
     //                     이쪽을 본다. 내 쪽 창 하나엔 초록 조끼를 입은 내가. 다시 켜지면 비어 있다 (2단계: 빈자리 없이 꽉 차 있다). 그리고 불 꺼진 채 떠난다
+    //   out_cctv_pole     골목 벽의 방범 카메라(늘 있다)가 내가 움직이는 대로 따라 돈다. 내가 멈추면 카메라는 계속 돌아 등 뒤 어둠을 향하고,
+    //                     돌아보면 한순간 거기 누가 서 있다 (StoreWorld.SetPieceOutside.cs)
+    //   out_store_call    골목·뒷마당에 있는 동안 휴대폰이 울린다. 걸어온 번호는 이 매장 전화다 (매장엔 아무도 없다).
+    //                     이것만 중간 세기다(SetPieceMid): 센 것이 없는 순찰을 채우는 자리에는 고르지 않는다 (PlanSetPieces)
     //  그 순찰의 이상현상과 같은 자리·같은 화면을 쓰는 연출은 고르지 않는다 (SetPieceClash)
     public static readonly string[] SetPieceStore = { "counter_me:2", "ice_knock:2", "parcel_me:3", "photo_me:4", "cctv_me:3", "tag_door:3" };
-    public static readonly string[] SetPieceOutside = { "out_store_me:3", "out_glass_writing:4", "out_bus:3" };
+    public static readonly string[] SetPieceOutside = { "out_store_me:3", "out_glass_writing:4", "out_bus:3", "out_cctv_pole:3", "out_store_call:3" };
     public const int SetPieceFromDay = 3, SetPieceDay2Chance = 80, SetPieceExtraChance = 30, SetPieceExtraToDay = 5;
     public const int CounterMeSeenFromDay = 4;   // counter_me 에서 내가 보이기 시작하는 날 (그 전엔 소리만): 단계 2 의 바닥
     public const int PhotoSomeoneFromDay = 6;    // photo_me 사진 속 내 뒤에 누가 서 있기 시작하는 날: 단계 2 의 바닥
@@ -208,6 +233,8 @@ public static class RunRules
     //  cctv_me           1 화면 속 내가 멈춰 카메라 쪽으로 돌아서 렌즈를 올려다본다 / 2 그리고 화면이 튈 때마다 카메라에 더 가까이, 마지막엔 카메라 바로 밑
     //  tag_door          1 문 밑의 내 사원증이 다가가면 끌려 들어간다 / 2 그리고 문 안쪽에서 쿵, 문이 들썩인다
     //  out_bus           1 한순간 켜진 불에 창가마다 이쪽을 보는 사람과 나, 다시 켜지면 비었다 / 2 다시 켜지면 빈자리 없이 꽉 차 이쪽을 본다
+    //  out_cctv_pole     1 따라 돌다 등 뒤 어둠(3.6m), 돌아보면 한순간 사람 / 2 등 뒤 1.7m, 카메라가 도는 동안 바로 뒤에서 숨소리
+    //  out_store_call    1 매장 번호로 걸려 온 전화, 부재중 / 2 끊긴 뒤 그 번호로 문자 '밖에 추워요. 들어와요.'
     public static int SetPieceLevel(string kind, int day, IList<string> shown)
     {
         int prev = 0;
@@ -234,10 +261,14 @@ public static class RunRules
 
     public static int SetPieceMaxLevel(string kind) { return kind == "counter_me" ? 3 : 2; }
 
+    // 중간 세기 연출 (FearCheck 점수 3~5): 그 순찰에 센 것이 없어 연출이 그 자리를 채워야 할 때는 고르지 않는다
+    public static bool SetPieceMid(string kind) { return kind == "out_store_call"; }
+
     // 그 순찰의 이상현상과 부딪치는가 (같은 자리·같은 화면을 쓴다. 연출을 이상현상으로, 이상현상을 연출로 여기지 않게)
     //  cctv_me  ↔ 'CCTV에만 보이는 사람' (CCTV 화면)
     //  tag_door ↔ '열린 창고 문' (문 밑)
     //  out_bus  ↔ '도로 위 맨발 자국'·'창 안쪽 하얀 사람' (버스가 도로와 건너편 창을 가린다)
+    //  out_cctv_pole ↔ '서 있는 사람'·'어둠 속 눈' (등 뒤 어둠에 한순간 선 사람을 이상현상으로 여기지 않게, 골목 안쪽을 같이 쓴다)
     public static bool SetPieceClash(string kind, ICollection<string> kinds)
     {
         if (kinds == null) return false;
@@ -246,6 +277,7 @@ public static class RunRules
             case "cctv_me": return kinds.Contains("cctv_figure");
             case "tag_door": return kinds.Contains("storage_door_open");
             case "out_bus": return kinds.Contains("out_road_footprints") || kinds.Contains("out_window_face");
+            case "out_cctv_pole": return kinds.Contains("out_figure") || kinds.Contains("out_eyes");
         }
         return false;
     }
@@ -329,7 +361,7 @@ public static class RunRules
                 {
                     var kinds = kindsOf(p, outside);
                     string threat = outside ? "" : PatrolThreat(seed, day, kinds, p.chores, p.empty_store);
-                    var cands = SetPieceCandidates(seed, day, outside, kinds, p.chores, threat);
+                    var cands = SetPiecePlanCandidates(seed, day, outside, kinds, p.chores, threat);
                     for (int i = cands.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); var t = cands[i]; cands[i] = cands[j]; cands[j] = t; }
                     int best = int.MaxValue;
                     foreach (var k in cands)
@@ -354,6 +386,15 @@ public static class RunRules
             p.setpiece_planned = true;
             yesterday = today;
         }
+    }
+
+    // 회차 배치가 고르는 후보 (DataCheck 도 같은 것으로 센다): 센 것이 없는 순찰(3일차~)이면 연출이 그 자리를 채우니 중간 세기는 뺀다 (남는 것이 있을 때만)
+    public static List<string> SetPiecePlanCandidates(int seed, int day, bool outside, ICollection<string> kinds, IList<string> chores, string threat)
+    {
+        var cands = SetPieceCandidates(seed, day, outside, kinds, chores, threat);
+        if (day >= SetPieceFromDay && !StrongPlanned(day, outside, kinds, chores, threat) && cands.Exists(k => !SetPieceMid(k)))
+            cands.RemoveAll(SetPieceMid);
+        return cands;
     }
 
     static bool SetPieceBound(string kind) { return kind == "ice_knock" || kind == "parcel_me"; }
@@ -538,11 +579,12 @@ public static class RunTracker
     public static string GiftName(string label)
     {
         if (string.IsNullOrEmpty(label)) return "";
-        if (label.Contains("캔커피")) return "따뜻한 캔커피";
-        if (label.Contains("핫팩")) return "핫팩";
-        if (label.Contains("두유")) return "따뜻한 두유";
-        foreach (var cut in new[] { " 건네기", " 얹어 주기", " 하나 더", " 하나", " 한 개" }) label = label.Replace(cut, "");
-        return label.Trim();
+        label = Lang.Ko(label);   // 한국어 원문으로 가린다
+        if (label.Contains("캔커피")) return Lang.T("따뜻한 캔커피");   // lang:ko
+        if (label.Contains("핫팩")) return Lang.T("핫팩");   // lang:ko
+        if (label.Contains("두유")) return Lang.T("따뜻한 두유");   // lang:ko
+        foreach (var cut in new[] { " 건네기", " 얹어 주기", " 하나 더", " 하나", " 한 개" }) label = label.Replace(cut, "");   // lang:ko 원문에서 덜어 낸다
+        return Lang.T(label.Trim());
     }
 
     public static string ItemText(Item[] items)

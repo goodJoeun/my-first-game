@@ -77,7 +77,32 @@ public class DataRepository
         var hm = Resources.Load<TextAsset>("Data/story/home");
         if (hm != null) Home = Parse<HomeData>(hm);
         Rules.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
+        Translate();
         Validate();
+    }
+
+    // 글 칸을 지금 언어로 (PLAN_STEAM 6-1). 한국어면 아무것도 하지 않는다.
+    void Translate()
+    {
+        if (Lang.Korean) return;
+        Lang.Data(Events.Values); Lang.Data(Days.Values); Lang.Data(Rules); Lang.Data(Npcs.Values); Lang.Data(Endings.Values);
+        Lang.Data(Anomalies.Values); Lang.Data(Cigarettes); Lang.Data(Prices); Lang.Data(Chores.Values);
+        Lang.Data(Messenger); Lang.Data(Handover); Lang.Data(Commute); Lang.Data(Home);
+    }
+
+    // LangCheck: 불러온 데이터의 한글 칸을 모두 (원문, 어디)로
+    public void CollectText(System.Action<string, string> add)
+    {
+        foreach (var e in Events.Values) Lang.Collect(e, "events/" + e.id, add);
+        foreach (var d in Days.Values) Lang.Collect(d, "days/day" + d.day, add);
+        foreach (var r in Rules) Lang.Collect(r, "rules/" + r.id, add);
+        foreach (var n in Npcs.Values) Lang.Collect(n, "npcs/" + n.id, add);
+        foreach (var en in Endings.Values) Lang.Collect(en, "endings/" + en.id, add);
+        foreach (var a in Anomalies.Values) Lang.Collect(a, "anomalies/" + a.id, add);
+        Lang.Collect(Cigarettes, "cigarettes", add); Lang.Collect(Prices, "goods", add);
+        foreach (var c in Chores.Values) Lang.Collect(c, "chores/" + c.id, add);
+        Lang.Collect(Messenger, "chores/messenger", add); Lang.Collect(Handover, "chores/handover", add);
+        Lang.Collect(Commute, "story/commute", add); Lang.Collect(Home, "story/home", add);
     }
 
     static T Parse<T>(TextAsset asset) where T : class

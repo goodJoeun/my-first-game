@@ -37,9 +37,9 @@ public partial class StoreWorld
 
     public string TakeSetPieceNote() { var n = setPieceNote; setPieceNote = null; return n; }
 
-    public static string GlassWritingText(int level) { return level >= 2 ? "왜 나갔어" : "들어오지 마"; }
+    public static string GlassWritingText(int level) { return level >= 2 ? Lang.T("왜 나갔어") : Lang.T("들어오지 마"); }
     // 보는 앞에서 그 아래에 써지는 줄 (그림은 글자 수만큼 한 장씩: glass_writing_{단계-1}_{글자 수})
-    public static string GlassWritingLive(int level) { return level >= 2 ? "들어와" : "아직"; }
+    public static string GlassWritingLive(int level) { return level >= 2 ? Lang.T("들어와") : Lang.T("아직"); }
     public static string GlassWritingArt(int level, int letters) { return "Anomaly/glass_writing_" + (level >= 2 ? 1 : 0) + "_" + letters; }
 
     // 계산대 안 내 자리 (순찰을 떠난 자리. CCTV 속 나는 순찰 중엔 나를 따라 걸으니 그 자리를 쓰지 않는다)
@@ -141,8 +141,8 @@ public partial class StoreWorld
         ScareSound(above, tubeTink, 0.4f, 2f, 18f).pitch = 1.12f;
         darkScare = 0;
         setPieceNote = spots.Count >= 3
-            ? "…불이 켜질 때마다 초록 조끼를 입은 내가 가까이 있었다. 계산대 안에서, 계산대 앞에서, 그리고 바로 눈앞에서. 불이 다시 켜지자 아무도 없다."
-            : "…불이 켜질 때마다 초록 조끼를 입은 내가 더 가까이 서 있었다. 불이 다시 켜지자 아무도 없다.";
+            ? Lang.T("…불이 켜질 때마다 초록 조끼를 입은 내가 가까이 있었다. 계산대 안에서, 계산대 앞에서, 그리고 바로 눈앞에서. 불이 다시 켜지자 아무도 없다.")
+            : Lang.T("…불이 켜질 때마다 초록 조끼를 입은 내가 더 가까이 서 있었다. 불이 다시 켜지자 아무도 없다.");
     }
 
     // 사람 하나가 설 수 있는 자리인가 (진열대·계산대·벽에 걸리지 않는다. 나는 빼고)
@@ -192,7 +192,7 @@ public partial class StoreWorld
         SetLights(1f);
         ScareSound(above, tubeTink, 0.4f, 2f, 18f).pitch = 1.12f;
         darkScare = 0;
-        setPieceNote = "…불이 깜빡이는 사이, 계산대 안 내 자리에 초록 조끼를 입은 사람이 서서 이쪽을 보고 있었다. 명찰까지 똑같았다. …나였다.";
+        setPieceNote = Lang.T("…불이 깜빡이는 사이, 계산대 안 내 자리에 초록 조끼를 입은 사람이 서서 이쪽을 보고 있었다. 명찰까지 똑같았다. …나였다.");
     }
 
     // 초록 조끼를 입은 나 (CCTV 속 나와 같은 모델). 꺼 둔 채 돌려준다. 조준·신고에 걸리지 않게 ScareLayer.
@@ -389,7 +389,7 @@ public partial class StoreWorld
         darkScare = 0;
         if (!follow)
         {
-            setPieceNote = "…매장 불이 다 꺼졌다가 깜빡이며 돌아오는 사이, 유리 바로 안쪽에 초록 조끼를 입은 사람이 서 있었다. 깜빡일 때마다 유리에 더 가까이. 내 얼굴이었다.";
+            setPieceNote = Lang.T("…매장 불이 다 꺼졌다가 깜빡이며 돌아오는 사이, 유리 바로 안쪽에 초록 조끼를 입은 사람이 서 있었다. 깜빡일 때마다 유리에 더 가까이. 내 얼굴이었다.");
             yield break;
         }
         // 매장 안은 비었다. 그리고 내 등 뒤에서 숨을 한 번 들이쉬고 내쉰다
@@ -400,7 +400,7 @@ public partial class StoreWorld
             var s = ScareSound(cam2.transform.position - cam2.transform.forward * 0.45f + Vector3.up * 0.05f, BreathClip(), 0.7f, 0.35f, 5f);
             s.spatialBlend = 0.85f;
         }
-        setPieceNote = "…불이 깜빡일 때마다 유리 안쪽의 내가 내 앞으로 따라왔다. 마지막엔 유리에 얼굴을 붙이고. 불이 켜지자 매장 안은 비었고, 내 등 뒤에서 숨소리가 났다.";
+        setPieceNote = Lang.T("…불이 깜빡일 때마다 유리 안쪽의 내가 내 앞으로 따라왔다. 마지막엔 유리에 얼굴을 붙이고. 불이 켜지자 매장 안은 비었고, 내 등 뒤에서 숨소리가 났다.");
     }
 
     // 유리 안쪽에 설 x (창살·출입문 틀에 걸리지 않게)
@@ -524,13 +524,13 @@ public partial class StoreWorld
                     Dull(ScareSound(hit, glassSlam, 1f, 4f, 45f), 4200f);
                     yield return new WaitForSeconds(0.38f);
                     Dull(ScareSound(hit + new Vector3(-0.3f, -0.05f, 0f), glassSlam, 1f, 4f, 45f), 4200f).pitch = 0.94f;
-                    setPieceNote = "…보는 앞에서, 그 아래에 한 글자씩 써졌다. '" + live + "'. 그리고 유리 안쪽에서 손바닥으로 쾅, 쾅. 매장 안에는 아무도 없다.";
+                    setPieceNote = Lang.F("…보는 앞에서, 그 아래에 한 글자씩 써졌다. '{0}'. 그리고 유리 안쪽에서 손바닥으로 쾅, 쾅. 매장 안에는 아무도 없다.", live);
                 }
                 else
                 {
                     if (glassKnock == null) glassKnock = GlassKnockClip();
                     Dull(ScareSound(hit, glassKnock, 1f, 3f, 35f), 3600f);
-                    setPieceNote = "…보는 앞에서, 그 아래에 한 글자씩 글씨가 늘었다. '" + live + "'. 그리고 유리 안쪽에서 똑, 한 번.";
+                    setPieceNote = Lang.F("…보는 앞에서, 그 아래에 한 글자씩 글씨가 늘었다. '{0}'. 그리고 유리 안쪽에서 똑, 한 번.", live);
                 }
                 LastScareNote = "out_glass_writing_live L" + glassWritingLevel;
             }

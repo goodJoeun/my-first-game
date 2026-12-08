@@ -48,15 +48,15 @@ public partial class GameController
         patrolFalsePending = 0;
         if (!patrolBlind) return;
         patrolMessage += state.day == RunRules.BlindReportFromDay
-            ? " 오늘부터 신고하면 기록만 남는다. 맞았는지는 아침 정산에서 안다."
-            : " 신고는 기록만 남는다.";
+            ? Lang.T(" 오늘부터 신고하면 기록만 남는다. 맞았는지는 아침 정산에서 안다.")
+            : Lang.T(" 신고는 기록만 남는다.");
     }
 
     // ReportAnomaly 에서. 처리했으면 true (맞서는 것을 맞게 신고했으면 false: 평소처럼 사라지고 바로 안다)
     bool BlindReport(string kind, string what, string spot)
     {
-        string place = string.IsNullOrEmpty(what) ? "그쪽" : what;
-        if (spot != null && patrolLogged.Contains(spot)) { patrolMessage = place + ": 이미 기록했다."; return true; }
+        string place = string.IsNullOrEmpty(what) ? Lang.T("그쪽") : what;
+        if (spot != null && patrolLogged.Contains(spot)) { patrolMessage = Lang.F("{0}: 이미 기록했다.", place); return true; }
         AnomalyData a = null;
         bool right = kind != "" && patrolActive.TryGetValue(kind, out a);
         if (right && RunRules.VanishOnReport(kind)) return false;
@@ -65,15 +65,15 @@ public partial class GameController
         {
             patrolActive.Remove(kind);
             patrolFound.Add(a);
-            dayReportLog.Add("  기록: " + place + "  — 맞음: " + a.label);
+            dayReportLog.Add(Lang.F("  기록: {0}  — 맞음: {1}", place, a.label));
         }
         else
         {
             patrolFalse++;
             patrolFalsePending++;
-            dayReportLog.Add("  기록: " + place + "  — 아무 이상 없었다  (" + Won(RunRules.FalseReportPay, true) + ")");
+            dayReportLog.Add(Lang.F("  기록: {0}  — 아무 이상 없었다  ({1})", place, Won(RunRules.FalseReportPay, true)));
         }
-        patrolMessage = "기록했다: " + place + ".";
+        patrolMessage = Lang.F("기록했다: {0}.", place);
         return true;
     }
 
@@ -90,7 +90,7 @@ public partial class GameController
     void BlindSettleLines(System.Text.StringBuilder sb)
     {
         if (dayReportLog.Count == 0) return;
-        sb.AppendLine("  아침에 확인한 기록 " + dayReportLog.Count + "건");
+        sb.AppendLine(Lang.F("  아침에 확인한 기록 {0}건", dayReportLog.Count));
         foreach (var line in dayReportLog) sb.AppendLine(line);
     }
 
@@ -146,12 +146,12 @@ public partial class GameController
     // 정산 순찰 칸
     void PatrolJudgeSettleLines(System.Text.StringBuilder sb)
     {
-        for (int i = 0; i < dayEmptyCleared; i++) sb.AppendLine("  이상이 없던 순찰을 '이상 없음'으로 보고함  (위험도 " + RunRules.EmptyReportRisk + ")");
-        for (int i = 0; i < dayEmptyMissed; i++) sb.AppendLine("  이상이 하나도 없던 순찰이었다");
+        for (int i = 0; i < dayEmptyCleared; i++) sb.AppendLine(Lang.F("  이상이 없던 순찰을 '이상 없음'으로 보고함  (위험도 {0})", RunRules.EmptyReportRisk));
+        for (int i = 0; i < dayEmptyMissed; i++) sb.AppendLine(Lang.T("  이상이 하나도 없던 순찰이었다"));
         foreach (var a in dayReturned)
-            sb.AppendLine("  전에 놓친 것이 더 가까이 다시 나옴: " + a.label + (patrolMissed.Contains(a) ? "  (또 놓침)" : "  (이번엔 찾음)"));
+            sb.AppendLine(Lang.F("  전에 놓친 것이 더 가까이 다시 나옴: {0}{1}", a.label, (patrolMissed.Contains(a) ? Lang.T("  (또 놓침)") : Lang.T("  (이번엔 찾음)"))));
         int back = 0;
         foreach (var a in patrolMissed) if (a != null && state.returning != null && state.returning.Contains(a.id)) back++;
-        if (back > 0 && repo.HasDay(state.day + 1)) sb.AppendLine("  놓친 것 " + back + "개는 다음에 그곳을 돌 때 더 가까이 다시 나온다");
+        if (back > 0 && repo.HasDay(state.day + 1)) sb.AppendLine(Lang.F("  놓친 것 {0}개는 다음에 그곳을 돌 때 더 가까이 다시 나온다", back));
     }
 }

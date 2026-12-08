@@ -10,19 +10,19 @@ public partial class GameController
     void DrawCommute(float W, float H)
     {
         if (commuteToday == null || world == null) return;
-        float now = Time.unscaledTime, since = now - commuteStartAt;
+        float now = GameTime.Now, since = now - commuteStartAt;
         var stage = world.Commute;
 
         // 왼쪽 위: 날짜와 시각
         Ui.FadeDown(new Rect(0, 0, W, 120), new Color(0f, 0f, 0f, 0.6f));
         var cap = Ui.St(13, true, TextAnchor.UpperLeft, false, false);
-        Ui.LabelShadow(new Rect(30, 16, 200, 18), day.day + "일차 · 출근길", cap, Ui.Accent);
+        Ui.LabelShadow(new Rect(30, 16, 200, 18), Lang.F("{0}일차 · 출근길", day.day), cap, Ui.Accent);
         Ui.LabelShadow(new Rect(28, 29, 160, 40), commuteToday.time, Ui.St(32, true, TextAnchor.UpperLeft, false, false), Ui.Text);
 
         var line = CommuteLineNow();
-        if (line != null) CommuteSpeech(W, "점장", line, now - commuteLineAt, "다음");
+        if (line != null) CommuteSpeech(W, Lang.T("점장"), line, now - commuteLineAt, Lang.T("다음"));
         else if (stage == StoreWorld.CommuteStage.Arrived && !string.IsNullOrEmpty(commuteToday.arrive) && now >= commuteLineAt)
-            CommuteSpeech(W, null, commuteToday.arrive, now - commuteLineAt, "매장으로 들어가기");
+            CommuteSpeech(W, null, commuteToday.arrive, now - commuteLineAt, Lang.T("매장으로 들어가기"));
         else if (stage == StoreWorld.CommuteStage.Walk && since < CommuteCaptionSec && !string.IsNullOrEmpty(commuteToday.caption))
         {
             float a = Mathf.Clamp01((CommuteCaptionSec - since) / 1.2f) * Mathf.Clamp01((since - 1.2f) / 0.5f);
@@ -37,10 +37,10 @@ public partial class GameController
         if (stage == StoreWorld.CommuteStage.Walk)
         {
             float hx = 40;
-            hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, "걷기");
-            hx = Ui.Hint(hx, HintY, "Shift", "빨리 걷기");
-            hx = Ui.Hint(hx, HintY, "마우스", "둘러보기");
-            Ui.Hint(hx, HintY, "Esc", "건너뛰기");
+            hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, Lang.T("걷기"));
+            hx = Ui.Hint(hx, HintY, "Shift", Lang.T("빨리 걷기"));
+            hx = Ui.Hint(hx, HintY, Lang.T("마우스"), Lang.T("둘러보기"));
+            Ui.Hint(hx, HintY, "Esc", Lang.T("건너뛰기"));
         }
 
         // 버스에서 내리는 순간: 검은 화면에서 밝아진다
@@ -77,7 +77,7 @@ public partial class GameController
             Ui.Label(new Rect(panel.x + 22, y, tw, h + 2), s, st, p.Key ? Ui.Dim : who != null ? Ui.Text : Ui.A(Ui.Text, 0.9f));
             y += h + 6f;
         }
-        if (next != null && Ui.TypedDone(new string('·', total), since)) Ui.Hint(panel.xMax - 200f, panel.yMax + 10f, "Enter · 클릭", next);
+        if (next != null && Ui.TypedDone(new string('·', total), since)) Ui.Hint(panel.xMax - 200f, panel.yMax + 10f, Lang.T("Enter · 클릭"), next);
     }
 
     // CommuteSpeech 의 글자가 다 나왔는가

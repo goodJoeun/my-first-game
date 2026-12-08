@@ -161,8 +161,8 @@ public partial class StoreWorld
         if (hiss != null) Destroy(hiss.gameObject);
         LastScareNote = "cctv_me_seen L" + level + (came ? " came" : "");
         setPieceNote = level >= 2 && came
-            ? "…화면 속 내가 나를 따라 하지 않았다. 멈춰 서서 카메라 쪽으로 돌아서더니 렌즈를 올려다봤다. 화면이 튈 때마다 카메라에 더 가까이 서 있었다. 마지막엔 카메라 바로 밑에서 렌즈를 올려다보고 있었다. 지직— 화면 속 나는 다시 내 자리에 있다."
-            : "…화면 속 내가 나를 따라 하지 않았다. 멈춰 서서 천천히 카메라 쪽으로 돌아서더니 렌즈를 올려다봤다. 나는 모니터를 보고 있는데. 지직— 화면 속 나는 다시 나를 따라 한다.";
+            ? Lang.T("…화면 속 내가 나를 따라 하지 않았다. 멈춰 서서 카메라 쪽으로 돌아서더니 렌즈를 올려다봤다. 화면이 튈 때마다 카메라에 더 가까이 서 있었다. 마지막엔 카메라 바로 밑에서 렌즈를 올려다보고 있었다. 지직— 화면 속 나는 다시 내 자리에 있다.")
+            : Lang.T("…화면 속 내가 나를 따라 하지 않았다. 멈춰 서서 천천히 카메라 쪽으로 돌아서더니 렌즈를 올려다봤다. 나는 모니터를 보고 있는데. 지직— 화면 속 나는 다시 나를 따라 한다.");
     }
 
     // CCTV 카메라 앞 dMin~dMax m 에서 CCTV 속 내가 설 수 있고 머리가 화면 안에 드는 자리 (카메라가 보는 쪽에 가까운 것부터)
@@ -244,7 +244,7 @@ public partial class StoreWorld
                 {
                     noted = true;
                     seenAt = Time.time;
-                    setPieceNote = "창고 문 밑으로 사원증 하나가 반쯤 밀려 나와 있다. …내 사진이다. 이름 칸은 손톱으로 긁혀 있다.";
+                    setPieceNote = Lang.T("창고 문 밑으로 사원증 하나가 반쯤 밀려 나와 있다. …내 사진이다. 이름 칸은 손톱으로 긁혀 있다.");
                     LastScareNote = "tag_door_seen d=" + d.ToString("F1");
                 }
             }
@@ -284,9 +284,9 @@ public partial class StoreWorld
                 if (storageDoor != null) Run(Jolt(storageDoor, 0.24f, 1.8f));
                 yield return new WaitForSeconds(0.55f);
             }
-            setPieceNote = "…다가가자 사원증이 문 밑으로 홱 끌려 들어갔다. 그리고 문 안쪽에서 쿵, 쿵. 문이 들썩였다.";
+            setPieceNote = Lang.T("…다가가자 사원증이 문 밑으로 홱 끌려 들어갔다. 그리고 문 안쪽에서 쿵, 쿵. 문이 들썩였다.");
         }
-        else setPieceNote = "…다가가자 사원증이 문 밑으로 홱 끌려 들어갔다. 안쪽에서 누가 목줄을 잡아당긴 것처럼.";
+        else setPieceNote = Lang.T("…다가가자 사원증이 문 밑으로 홱 끌려 들어갔다. 안쪽에서 누가 목줄을 잡아당긴 것처럼.");
         LastScareNote = "tag_door_pulled L" + level;
     }
 
@@ -337,7 +337,7 @@ public partial class StoreWorld
 
     IEnumerator DarkBusRun(Transform bus, int level)
     {
-        var engine = bus.gameObject.AddComponent<AudioSource>();
+        var engine = Mix.Route(bus.gameObject.AddComponent<AudioSource>(), Mix.Kind.Amb);
         engine.clip = busEngineClip ?? (busEngineClip = BusEngine());
         engine.loop = true;
         engine.spatialBlend = 1f;
@@ -406,8 +406,8 @@ public partial class StoreWorld
             yield return new WaitForSeconds(level >= 2 ? 0.4f : 0.3f);
             Destroy(b);
             setPieceNote = level >= 2
-                ? "…불 꺼진 버스 안에 불이 한순간 켜졌다. 창가 자리마다 얼굴 없는 사람이, 내 앞 창에는 초록 조끼를 입은 내가 앉아 이쪽을 보고 있었다. …다시 켜졌을 땐 빈자리가 없었다. 전부 이쪽을 보고 있었다."
-                : "…불 꺼진 버스 안에 불이 한순간 켜졌다. 창가 자리마다 얼굴 없는 사람이 앉아 이쪽을 보고 있었다. 내 앞 창에는 초록 조끼를 입은 내가. …다시 켜졌을 땐 아무도 없었다.";
+                ? Lang.T("…불 꺼진 버스 안에 불이 한순간 켜졌다. 창가 자리마다 얼굴 없는 사람이, 내 앞 창에는 초록 조끼를 입은 내가 앉아 이쪽을 보고 있었다. …다시 켜졌을 땐 빈자리가 없었다. 전부 이쪽을 보고 있었다.")
+                : Lang.T("…불 꺼진 버스 안에 불이 한순간 켜졌다. 창가 자리마다 얼굴 없는 사람이 앉아 이쪽을 보고 있었다. 내 앞 창에는 초록 조끼를 입은 내가. …다시 켜졌을 땐 아무도 없었다.");
             LastScareNote = "out_bus_seen L" + level + " pane=" + mine;
             yield return new WaitForSeconds(1.1f);
         }

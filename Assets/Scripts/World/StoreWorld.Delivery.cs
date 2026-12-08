@@ -514,7 +514,7 @@ public partial class StoreWorld
 
     void PlayAt(AudioClip clip, Vector3 at, float volume)
     {
-        if (clip != null) AudioSource.PlayClipAtPoint(clip, at, volume);
+        if (clip != null) Mix.At(clip, at, volume);
     }
 
     // 둔탁한 소리: 낮은 울림 + 짧은 잡음. knocks 번을 gap 초 간격으로.

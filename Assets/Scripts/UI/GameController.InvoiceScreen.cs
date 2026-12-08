@@ -39,21 +39,21 @@ public partial class GameController
         int counted = DeliveryCounted, boxes = DeliveryBoxes;
         if (folded)
         {
-            Ui.Label(new Rect(ix, ly, iw, 30), "물류 입고 송장", head, Ui.Ink);
-            Ui.Label(new Rect(ix, ly, iw, 30), "합계 " + d.Listed + " 상자", Ui.St(17, true, TextAnchor.MiddleRight, false, false), Ui.Ink);
+            Ui.Label(new Rect(ix, ly, iw, 30), Lang.T("물류 입고 송장"), head, Ui.Ink);
+            Ui.Label(new Rect(ix, ly, iw, 30), Lang.F("합계 {0} 상자", d.Listed), Ui.St(17, true, TextAnchor.MiddleRight, false, false), Ui.Ink);
             ly += 30 + 8;
             Ui.Label(new Rect(ix, ly, iw, 26), CountStatus(d, counted, boxes, out var fc), Ui.St(13, true, TextAnchor.MiddleLeft, false, false), fc);
             return;
         }
-        Ui.Label(new Rect(ix, ly, iw, 26), "물류 입고 송장", head, Ui.Ink);
+        Ui.Label(new Rect(ix, ly, iw, 26), Lang.T("물류 입고 송장"), head, Ui.Ink);
         Ui.Label(new Rect(ix, ly, iw, 26), currentTime, Ui.St(14, true, TextAnchor.MiddleRight, false, false), Ui.InkSoft);
         ly += 26;
-        Ui.Label(new Rect(ix, ly, iw, 18), StoreName + "  ·  야간 정기 배송", small, Ui.InkSoft);
+        Ui.Label(new Rect(ix, ly, iw, 18), Lang.F("{0}  ·  야간 정기 배송", StoreName), small, Ui.InkSoft);
         ly += 18 + 6;
         Ui.HLine(ix, ly, iw, Ui.A(Ui.Ink, 0.35f));
         ly += 8;
-        Ui.Label(new Rect(ix, ly, iw, 22), "품목", Ui.St(12, true, TextAnchor.MiddleLeft, false, false), Ui.InkSoft);
-        Ui.Label(new Rect(ix, ly, iw, 22), "상자", smallR, Ui.InkSoft);
+        Ui.Label(new Rect(ix, ly, iw, 22), Lang.T("품목"), Ui.St(12, true, TextAnchor.MiddleLeft, false, false), Ui.InkSoft);
+        Ui.Label(new Rect(ix, ly, iw, 22), Lang.T("상자"), smallR, Ui.InkSoft);
         ly += 22;
         for (int i = 0; i < rows; i++)
         {
@@ -65,8 +65,8 @@ public partial class GameController
         ly += 4;
         Ui.HLine(ix, ly, iw, Ui.A(Ui.Ink, 0.35f));
         ly += 6;
-        Ui.Label(new Rect(ix, ly, iw, 30), "합계", Ui.St(15, true, TextAnchor.MiddleLeft, false, false), Ui.InkSoft);
-        Ui.Label(new Rect(ix, ly, iw, 30), d.Listed + " 상자", Ui.St(20, true, TextAnchor.MiddleRight, false, false), Ui.Ink);
+        Ui.Label(new Rect(ix, ly, iw, 30), Lang.T("합계"), Ui.St(15, true, TextAnchor.MiddleLeft, false, false), Ui.InkSoft);
+        Ui.Label(new Rect(ix, ly, iw, 30), Lang.F("{0} 상자", d.Listed), Ui.St(20, true, TextAnchor.MiddleRight, false, false), Ui.Ink);
         ly += 30 + 12;
 
         // 센 상자
@@ -76,20 +76,20 @@ public partial class GameController
         ly += 26 + 6;
 
         // 검수자 서명란 (서명하면 판단이 끝난다)
-        Ui.Label(new Rect(ix, ly, 90, 30), "검수자 서명", small, Ui.InkSoft);
+        Ui.Label(new Rect(ix, ly, 90, 30), Lang.T("검수자 서명"), small, Ui.InkSoft);
         Ui.HLine(ix + 82, ly + 24, iw - 82, Ui.A(Ui.Ink, 0.55f));
     }
 
     string CountStatus(DeliveryData d, int counted, int boxes, out Color c)
     {
-        if (!BoxesReady) { c = Ui.InkSoft; return "기사가 상자를 계산대에 올리는 중"; }
+        if (!BoxesReady) { c = Ui.InkSoft; return Lang.T("기사가 상자를 계산대에 올리는 중"); }
         if (counted < boxes)
         {
             c = Color.Lerp(new Color(0.55f, 0.32f, 0.05f), new Color(0.75f, 0.45f, 0.08f), Ui.Pulse(4f));
-            return "센 상자 " + counted + "  ·  계산대 위 상자를 눌러 세세요";
+            return Lang.F("센 상자 {0}  ·  계산대 위 상자를 눌러 세세요", counted);
         }
-        if (counted == d.Listed) { c = new Color(0.12f, 0.42f, 0.32f); return "센 상자 " + counted + "  ·  송장과 맞습니다"; }
+        if (counted == d.Listed) { c = new Color(0.12f, 0.42f, 0.32f); return Lang.F("센 상자 {0}  ·  송장과 맞습니다", counted); }
         c = new Color(0.62f, 0.14f, 0.10f);
-        return "센 상자 " + counted + "  ·  송장은 " + d.Listed + "상자";
+        return Lang.F("센 상자 {0}  ·  송장은 {1}상자", counted, d.Listed);
     }
 }

@@ -71,7 +71,7 @@ public partial class StoreWorld
 
         var bag = MakeBag();
         bag.t.SetPositionAndRotation(stand, flat);
-        var tracked = new Goods { id = "bag", name = "봉투", t = bag.t, size = new Vector3(BagW, BagH + BagLoop, 0.12f) };
+        var tracked = new Goods { id = "bag", name = Lang.T("봉투"), t = bag.t, size = new Vector3(BagW, BagH + BagLoop, 0.12f) };
         Track(c.transform, tracked);
         WearLook(c.transform, tracked);
         PlayAt(Rustle(1), stand - up * BagH, 0.25f);

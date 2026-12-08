@@ -436,7 +436,7 @@ public partial class StoreWorld
             bool hand = PickHand(w, taken, total, habit);
             yield return Reach(w, hand, DoorHandle(spot.door), 0.40f, 0.10f);
             if (Gone(c)) yield break;
-            if (fridgeDoor != null) AudioSource.PlayClipAtPoint(fridgeDoor, new Vector3(StoreLayout.FridgeFrontX, 1.2f, spot.item.z), 0.5f);
+            if (fridgeDoor != null) Mix.At(fridgeDoor, new Vector3(StoreLayout.FridgeFrontX, 1.2f, spot.item.z), 0.5f);
             doorWant[spot.door] = 56f;
             for (float s = 0f; s < 0.40f; s += Time.deltaTime)
             {

@@ -136,7 +136,7 @@ public partial class GameController
         if (m.replies != null && m.replies.Length > 0)
         {
             msgPending.Add(m);
-            if (string.IsNullOrEmpty(m.text)) Toast("휴대폰", "점장님께 보낼 문자가 있다.", false);   // 내가 먼저 보내는 문자
+            if (string.IsNullOrEmpty(m.text)) Toast(Lang.T("휴대폰"), Lang.T("점장님께 보낼 문자가 있다."), false);   // 내가 먼저 보내는 문자
         }
     }
 
@@ -144,7 +144,7 @@ public partial class GameController
     {
         if (string.IsNullOrEmpty(text)) return;
         chat.Add(new ChatLine { mine = false, text = text, time = currentTime });
-        if (!phoneOpen) { msgUnread++; Toast("점장님", text, true); }
+        if (!phoneOpen) { msgUnread++; Toast(Lang.T("점장님"), text, true); }
         else Ui.Buzz();   // 보고 있으면 알림 없이 진동만
     }
 
@@ -152,7 +152,7 @@ public partial class GameController
     {
         toastFrom = from;
         toastText = text;
-        toastAt = Time.unscaledTime;
+        toastAt = GameTime.Now;
         if (buzz) Ui.Buzz();
     }
 

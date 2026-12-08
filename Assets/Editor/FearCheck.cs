@@ -153,6 +153,7 @@ public static class FearCheck
                     if (sp == "out_store_me") odone.Add("out_store_dark");
                     if (sp == "out_glass_writing") odone.Add("out_glass");
                     if (sp == "out_bus") odone.Add("out_car");
+                    if (sp == "out_cctv_pole") odone.Add("out_steps");
                     Scares(RunRules.ScareOutside, day, rng, odone, today, "outside", "scare:");
                 }
                 // ---- 계산대
@@ -314,6 +315,7 @@ public static class FearCheck
             // 매장 이상현상: 가만히 놓여 있고 내가 찾아간다 (놓치면 위험도: 대가 1)
             case "standing_figure": case "cctv_figure": return 3;            // 2·0·0·0·0·1
             case "wet_footprints": case "handprints": return 2;              // 1·0·0·0·0·1
+            case "unseen_steps": return 4;                                   // 혼자 찍히는 발자국: 소리가 멀리서 부르고, 내 앞에서 멈춘다 1·1·1·0·0·1
             // 바깥 이상현상 (StoreWorld.OutsideFear: 다가가면 움직인다)
             case "out_figure": return day >= RunRules.RunnerFromDay ? 8 : 5; // 달려와 덮침 2·2·2·0·0·2 / 돌아보고 몇 걸음 2·0·2·0·0·1
             case "out_lying_figure": return day >= 6 ? 7 : 6;                // 6일차~ 1.9m에서 일어남 2·2·2·0·0·1 / 고개를 홱 2·1·2·0·0·1
@@ -371,6 +373,10 @@ public static class FearCheck
             case "set:tag_door@2": return 7;                                 // + 문 안쪽에서 쿵, 문이 들썩인다 1·2·2·1·1·0
             case "set:out_bus@1": return 6;                                  // 불 꺼진 버스, 한순간 창가마다 이쪽을 보는 사람과 나 2·0·2·2·0·0
             case "set:out_bus@2": return 7;                                  // 다시 켜지면 꽉 차 모두 이쪽 창에서 본다 2·1·2·2·0·0
+            case "set:out_cctv_pole@1": return 7;                            // 따라 돌던 카메라가 등 뒤 어둠(3.6m)을 향하고, 돌아보면 한순간 사람 2·1·1·1·2·0
+            case "set:out_cctv_pole@2": return 9;                            // 등 뒤 1.7m, 카메라가 도는 동안 바로 뒤 숨소리 2·2·2·1·2·0
+            case "set:out_store_call@1": return 4;                           // 빈 매장 번호로 걸려 온 전화 0·0·1·2·1·0
+            case "set:out_store_call@2": return 5;                           // + 그 번호로 '밖에 추워요. 들어와요.' 0·0·1·2·2·0
             // 손님 (계산대 1m, 판단이 엔딩 집계에 들어간다)
             case "cust:disguise": case "story:fake_yoon": case "story:senior_fake": case "story:manager_fake": return 6;   // 나를 아는 척 1·2·0·1·0·2
             case "cust:mimic": case "story:shadow": return 5;                // 1·2·0·0·0·2
@@ -403,6 +409,7 @@ public static class FearCheck
         { "set:out_glass_writing", "연출 · 김 서린 유리 글씨 '들어오지 마', 보는 앞에서 한 줄 더" }, { "set:photo_me", "연출 · 모르는 번호가 보낸 내 뒷모습 사진" },
         { "set:cctv_me", "연출 · CCTV 속 내가 따라 하지 않고 렌즈를 본다" }, { "set:tag_door", "연출 · 창고 문 밑 내 사원증이 끌려 들어간다" },
         { "set:out_bus", "연출 · 불 꺼진 버스, 한순간 창가마다 이쪽을 보는 사람과 나" },
+        { "set:out_cctv_pole", "연출 · 골목 방범 카메라가 따라 돌다 등 뒤 어둠을 향한다, 돌아보면 한순간 사람" }, { "set:out_store_call", "연출 · 빈 매장 번호로 걸려 온 전화 (2 '밖에 추워요. 들어와요.')" },
         { "story:yoon_followed", "윤 간호사 마지막 방문 · 뒤따라가는 사람" }, { "story:fake_yoon", "실종 뒤 찾아온 가짜 윤 간호사" },
         { "story:senior_fake", "6일차 하은의 얼굴을 한 것" }, { "story:manager_fake", "7일차 밤에 온 가짜 점장" }, { "story:commute_follower", "7일차 출근길 따라오는 사람" },
         { "story:shadow", "1일차 그림자 손님" }, { "story:commute_watcher", "4일차 출근길 지켜보는 사람" }, { "story:home_follow", "퇴근길 따라오는 구두 소리" },

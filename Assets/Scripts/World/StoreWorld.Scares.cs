@@ -157,6 +157,7 @@ public partial class StoreWorld
         EndDarkScare();
         RestoreCctvFeed();   // 호출벨 뒤 CCTV 지직거림 (StoreWorld.BellTrace.cs)
         EndSetPieceMore();   // CCTV 속 나·창고 문·불 꺼진 버스 (StoreWorld.SetPieceMore.cs)
+        EndAlleyCam();       // 골목 방범 카메라 (StoreWorld.SetPieceOutside.cs)
         if (carBeam != null) { carBeam.intensity = CarBeamOff; carBeam.transform.position = new Vector3(0, -50f, 0); }
     }
 
@@ -183,7 +184,7 @@ public partial class StoreWorld
     {
         var go = new GameObject("Scare_Sound");
         go.transform.position = at;
-        var s = go.AddComponent<AudioSource>();
+        var s = Mix.Route(go.AddComponent<AudioSource>(), Mix.Kind.Sfx);
         s.clip = clip;
         s.volume = volume;
         s.spatialBlend = 1f;

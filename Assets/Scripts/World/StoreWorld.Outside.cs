@@ -39,6 +39,7 @@ public partial class StoreWorld
         propsRoot = storeRoot.Find("Props");
         if (outsideRoot == null) return;
         BuildParkedCar();   // 뒷마당 차 (StoreWorld.Car.cs)
+        BuildAlleyCam();    // 골목 벽 방범 카메라 (StoreWorld.SetPieceOutside.cs)
         for (int i = 0; ; i++)
         {
             var sl = outsideRoot.Find("Streetlight_" + i);
@@ -70,7 +71,7 @@ public partial class StoreWorld
         }
         var unlit = Shader.Find("Universal Render Pipeline/Unlit");
         glowMaterial = new Material(unlit != null ? unlit : Shader.Find("Unlit/Color"));
-        ambience = gameObject.AddComponent<AudioSource>();
+        ambience = Mix.Route(gameObject.AddComponent<AudioSource>(), Mix.Kind.Amb);
         ambience.loop = true;
         ambience.playOnAwake = false;
         ambience.volume = 0.35f;
@@ -168,11 +169,11 @@ public partial class StoreWorld
                 var car = CarBounds();
                 var spots = new[]
                 {
-                    new KeyValuePair<Vector3, string>(new Vector3(8.6f, 0, -1.6f), "매장 오른쪽 골목 안쪽"),
-                    new KeyValuePair<Vector3, string>(new Vector3(-5.2f, 0, -7.3f), "뒷마당 왼쪽 구석"),
-                    new KeyValuePair<Vector3, string>(new Vector3(Random.Range(-6f, 14f), 0, OutsideLayout.FarFacade - 0.7f), "길 건너편 건물 앞"),
-                    new KeyValuePair<Vector3, string>(new Vector3(car.max.x + 0.55f, 0, car.center.z - 0.3f), "뒷마당에 세워 둔 차 옆"),
-                    new KeyValuePair<Vector3, string>(new Vector3(-9.2f, 0, 12.9f), "매장 왼쪽 인도 끝"),
+                    new KeyValuePair<Vector3, string>(new Vector3(8.6f, 0, -1.6f), Lang.T("매장 오른쪽 골목 안쪽")),
+                    new KeyValuePair<Vector3, string>(new Vector3(-5.2f, 0, -7.3f), Lang.T("뒷마당 왼쪽 구석")),
+                    new KeyValuePair<Vector3, string>(new Vector3(Random.Range(-6f, 14f), 0, OutsideLayout.FarFacade - 0.7f), Lang.T("길 건너편 건물 앞")),
+                    new KeyValuePair<Vector3, string>(new Vector3(car.max.x + 0.55f, 0, car.center.z - 0.3f), Lang.T("뒷마당에 세워 둔 차 옆")),
+                    new KeyValuePair<Vector3, string>(new Vector3(-9.2f, 0, 12.9f), Lang.T("매장 왼쪽 인도 끝")),
                 };
                 var s = spots[PickSpot(kind, spots.Length, j => spots[j].Key)];
                 var look = OutsideLayout.Start - s.Key;
@@ -187,7 +188,7 @@ public partial class StoreWorld
                 var phoneBox = propsRoot != null ? propsRoot.Find("Prop_Payphone") : null;
                 if (phoneBox == null) return true;
                 var b = BoundsOf(phoneBox);
-                var src = new GameObject("Ring").AddComponent<AudioSource>();
+                var src = Mix.Route(new GameObject("Ring").AddComponent<AudioSource>(), Mix.Kind.Sfx);
                 src.transform.SetParent(root, false);
                 src.transform.position = b.center + Vector3.up * 0.3f;
                 src.clip = payphoneRing;
@@ -198,8 +199,8 @@ public partial class StoreWorld
                 src.maxDistance = 22f;
                 src.volume = 0.9f;
                 src.Play();
-                Target(kind, a, root, b.center, b.size + new Vector3(0.4f, 0.2f, 0.4f), "공중전화");
-                where[kind] = "매장 왼쪽 인도 공중전화 (벨이 울렸다)";
+                Target(kind, a, root, b.center, b.size + new Vector3(0.4f, 0.2f, 0.4f), Lang.T("공중전화"));
+                where[kind] = Lang.T("매장 왼쪽 인도 공중전화 (벨이 울렸다)");
                 break;
             }
 
@@ -221,8 +222,8 @@ public partial class StoreWorld
                 var baseColor = streetLightColors[i];
                 a.undo = () => { if (l != null) l.color = baseColor; if (lamp != null) lamp.SetPropertyBlock(new MaterialPropertyBlock()); };
                 var p = OutsideLayout.Streetlights[i];
-                Target(kind, a, root, new Vector3(p.x, OutsideLayout.StreetlightHeight / 2f, p.z + 0.6f), new Vector3(1.0f, OutsideLayout.StreetlightHeight + 0.2f, 2.2f), "가로등");
-                where[kind] = OutsideLayout.Area(p) + " 가로등";
+                Target(kind, a, root, new Vector3(p.x, OutsideLayout.StreetlightHeight / 2f, p.z + 0.6f), new Vector3(1.0f, OutsideLayout.StreetlightHeight + 0.2f, 2.2f), Lang.T("가로등"));
+                where[kind] = Lang.F("{0} 가로등", OutsideLayout.Area(p));
                 break;
             }
 
@@ -240,8 +241,8 @@ public partial class StoreWorld
                 var hole = Part(PrimitiveType.Cylinder, root, new Vector3(b.center.x, b.min.y + 0.004f, b.center.z), new Vector3(d, 0.002f, d), glowMaterial, Color.black);
                 hole.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 a.undo = () => { cover.SetPositionAndRotation(pos, rot); };
-                Target(kind, a, root, new Vector3(b.center.x, b.min.y + 0.15f, b.center.z), new Vector3(1.9f, 0.4f, 1.9f), "맨홀");
-                where[kind] = OutsideLayout.ManholeWhere[k];
+                Target(kind, a, root, new Vector3(b.center.x, b.min.y + 0.15f, b.center.z), new Vector3(1.9f, 0.4f, 1.9f), Lang.T("맨홀"));
+                where[kind] = Lang.T(OutsideLayout.ManholeWhere[k]);
                 break;
             }
 
@@ -262,9 +263,9 @@ public partial class StoreWorld
                     Print(root, "bare_pale", new Vector3(p.x, y, p.z), Quaternion.Euler(0, i % 2 == 0 ? -7f : 7f, 0) * dir, i % 2 == 0, 0.95f);
                 }
                 var mid = (from + to) / 2f;
-                var tgt = Target(kind, a, root, new Vector3(mid.x, OutsideLayout.RoadY + 0.12f, mid.z), new Vector3(0.7f, 0.35f, Vector3.Distance(from, to) + 0.6f), "도로");
+                var tgt = Target(kind, a, root, new Vector3(mid.x, OutsideLayout.RoadY + 0.12f, mid.z), new Vector3(0.7f, 0.35f, Vector3.Distance(from, to) + 0.6f), Lang.T("도로"));
                 tgt.transform.rotation = Quaternion.LookRotation(dir);
-                where[kind] = "도로 위 (길 건너편에서 이어지다 끊긴 맨발 자국)";
+                where[kind] = Lang.T("도로 위 (길 건너편에서 이어지다 끊긴 맨발 자국)");
                 break;
             }
 
@@ -272,7 +273,7 @@ public partial class StoreWorld
             {
                 int k = PickSpot(kind, OutsideLayout.Shutters.Length, j => OutsideLayout.Shutters[j]);
                 FearShutter(kind, a, root, k);
-                where[kind] = OutsideLayout.ShutterWhere[k] + " (반쯤 열려 있었다)";
+                where[kind] = Lang.F("{0} (반쯤 열려 있었다)", Lang.T(OutsideLayout.ShutterWhere[k]));
                 break;
             }
 
@@ -282,7 +283,7 @@ public partial class StoreWorld
                 var p = OutsideLayout.TrashPiles[k] + (k == 0 ? new Vector3(-0.95f, 0, -0.7f) : new Vector3(-0.7f, 0, 1.0f));
                 float yaw = k == 0 ? Random.Range(-15f, 15f) : 90f + Random.Range(-15f, 15f);
                 FearLying(kind, a, root, p, yaw);
-                where[kind] = OutsideLayout.TrashWhere[k] + " 옆";
+                where[kind] = Lang.F("{0} 옆", Lang.T(OutsideLayout.TrashWhere[k]));
                 break;
             }
 
@@ -293,7 +294,7 @@ public partial class StoreWorld
                     if (System.Array.IndexOf(OutsideLayout.LitWindows, i) < 0) dark.Add(i);
                 int w = dark[PickSpot(kind, dark.Count, j => OutsideLayout.Windows[dark[j]])];
                 FearWindow(kind, a, root, w);
-                where[kind] = WindowWhere(w) + " 창문";
+                where[kind] = Lang.F("{0} 창문", WindowWhere(w));
                 break;
             }
 
@@ -302,10 +303,10 @@ public partial class StoreWorld
                 var car = CarBounds();
                 var spots = new[]
                 {
-                    new KeyValuePair<Vector3, string>(new Vector3(9.3f, 1.15f, -1.0f), "매장 오른쪽 골목 안쪽 어둠"),
-                    new KeyValuePair<Vector3, string>(new Vector3(-5.95f, 0.45f, -7.75f), "뒷마당 왼쪽 구석 바닥"),
-                    new KeyValuePair<Vector3, string>(new Vector3(car.min.x + 0.02f, 0.28f, car.center.z + 0.3f), "뒷마당에 세워 둔 차 밑"),
-                    new KeyValuePair<Vector3, string>(new Vector3(9.35f, 0.5f, 7.9f), "골목 입구 전기함 옆"),
+                    new KeyValuePair<Vector3, string>(new Vector3(9.3f, 1.15f, -1.0f), Lang.T("매장 오른쪽 골목 안쪽 어둠")),
+                    new KeyValuePair<Vector3, string>(new Vector3(-5.95f, 0.45f, -7.75f), Lang.T("뒷마당 왼쪽 구석 바닥")),
+                    new KeyValuePair<Vector3, string>(new Vector3(car.min.x + 0.02f, 0.28f, car.center.z + 0.3f), Lang.T("뒷마당에 세워 둔 차 밑")),
+                    new KeyValuePair<Vector3, string>(new Vector3(9.35f, 0.5f, 7.9f), Lang.T("골목 입구 전기함 옆")),
                 };
                 var s = spots[PickSpot(kind, spots.Length, j => spots[j].Key)];
                 FearEyes(kind, a, root, s.Key);   // 비추면 감았다가 더 가까이에서 뜬다 (StoreWorld.OutsideFear.cs)
@@ -318,39 +319,39 @@ public partial class StoreWorld
 
     static string WindowWhere(int i)
     {
-        if (i < 4) return i < 2 ? "매장 위 건물 2층" : "매장 위 건물 3층";
-        if (i < 6) return "오른쪽 옆 건물 2층";
-        if (i < 8) return "골목 쪽 옆 건물 2층";
-        return OutsideLayout.Windows[i].y > 6f ? "길 건너편 건물 3층" : "길 건너편 건물 2층";
+        if (i < 4) return i < 2 ? Lang.T("매장 위 건물 2층") : Lang.T("매장 위 건물 3층");
+        if (i < 6) return Lang.T("오른쪽 옆 건물 2층");
+        if (i < 8) return Lang.T("골목 쪽 옆 건물 2층");
+        return OutsideLayout.Windows[i].y > 6f ? Lang.T("길 건너편 건물 3층") : Lang.T("길 건너편 건물 2층");
     }
 
     // 바깥 물체 이름 (조준 보조). 바깥 것이 아니면 null.
     static string OutsideLabel(string n)
     {
-        if (n.StartsWith("Streetlight") || n == "Lamp") return "가로등";
-        if (n == "Prop_AlleyLamp" || n == "Prop_BackLamp") return "보안등";
-        if (n == "Prop_Payphone") return "공중전화";
-        if (n.StartsWith("Prop_Shutter")) return "셔터";
-        if (n.StartsWith("Prop_Manhole")) return "맨홀";
-        if (n.StartsWith("Prop_Trash")) return "쓰레기봉투";
-        if (n == "Prop_Tyre") return "폐타이어";
-        if (n == "Prop_Car") return "세워 둔 차";
-        if (n == "Prop_UtilityBox") return "전기함";
-        if (n == "Prop_Crate") return "우유 상자";
-        if (n == "Prop_Box") return "골판지 상자";
-        if (n == "Prop_Chair") return "의자";
-        if (n.StartsWith("Parasol") || n == "Prop_ParasolChair") return "파라솔 탁자";
-        if (n.StartsWith("BusStop")) return "버스 정류장";
-        if (n == "Prop_Extinguisher") return "소화기";
-        if (n == "Prop_WetFloorSign") return "미끄럼 주의 표지판";
-        if (n == "Prop_Cctv") return "CCTV 카메라";
-        if (n.StartsWith("Window")) return "창문";
-        if (n.StartsWith("Sign")) return "간판";
-        if (n.StartsWith("Back_Door")) return "뒷문";
-        if (n.StartsWith("Building") || n.StartsWith("Facade")) return "건물 벽";
-        if (n == "Road" || n == "Road_Paint" || n == "Curb") return "도로";
-        if (n.StartsWith("Sidewalk")) return "인도";
-        if (n == "Alley_Ground" || n == "Backlot_Ground") return "바닥";
+        if (n.StartsWith("Streetlight") || n == "Lamp") return Lang.T("가로등");
+        if (n == "Prop_AlleyLamp" || n == "Prop_BackLamp") return Lang.T("보안등");
+        if (n == "Prop_Payphone") return Lang.T("공중전화");
+        if (n.StartsWith("Prop_Shutter")) return Lang.T("셔터");
+        if (n.StartsWith("Prop_Manhole")) return Lang.T("맨홀");
+        if (n.StartsWith("Prop_Trash")) return Lang.T("쓰레기봉투");
+        if (n == "Prop_Tyre") return Lang.T("폐타이어");
+        if (n == "Prop_Car") return Lang.T("세워 둔 차");
+        if (n == "Prop_UtilityBox") return Lang.T("전기함");
+        if (n == "Prop_Crate") return Lang.T("우유 상자");
+        if (n == "Prop_Box") return Lang.T("골판지 상자");
+        if (n == "Prop_Chair") return Lang.T("의자");
+        if (n.StartsWith("Parasol") || n == "Prop_ParasolChair") return Lang.T("파라솔 탁자");
+        if (n.StartsWith("BusStop")) return Lang.T("버스 정류장");
+        if (n == "Prop_Extinguisher") return Lang.T("소화기");
+        if (n == "Prop_WetFloorSign") return Lang.T("미끄럼 주의 표지판");
+        if (n == "Prop_Cctv") return Lang.T("CCTV 카메라");
+        if (n.StartsWith("Window")) return Lang.T("창문");
+        if (n.StartsWith("Sign")) return Lang.T("간판");
+        if (n.StartsWith("Back_Door")) return Lang.T("뒷문");
+        if (n.StartsWith("Building") || n.StartsWith("Facade")) return Lang.T("건물 벽");
+        if (n == "Road" || n == "Road_Paint" || n == "Curb") return Lang.T("도로");
+        if (n.StartsWith("Sidewalk")) return Lang.T("인도");
+        if (n == "Alley_Ground" || n == "Backlot_Ground") return Lang.T("바닥");
         return null;
     }
 

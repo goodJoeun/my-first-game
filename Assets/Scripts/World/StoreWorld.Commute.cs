@@ -152,8 +152,8 @@ public partial class StoreWorld
         }
         else if (patrolInput && !CommuteAuto && (MouseLook || Input.GetMouseButton(1)))
         {
-            patrolYaw += Input.GetAxis("Mouse X") * LookSpeed;
-            patrolPitch = Mathf.Clamp(patrolPitch - Input.GetAxis("Mouse Y") * LookSpeed, -60f, 60f);
+            patrolYaw += Input.GetAxis("Mouse X") * LookSpeed * GameSettings.LookSens;
+            patrolPitch = Mathf.Clamp(patrolPitch - Input.GetAxis("Mouse Y") * LookSpeed * GameSettings.LookSens, -60f, 60f);
         }
 
         var move = Vector3.zero;
@@ -394,7 +394,7 @@ public partial class StoreWorld
     {
         var bus = BuildBus();
         commuteObjects.Add(bus.gameObject);
-        var src = bus.gameObject.AddComponent<AudioSource>();
+        var src = Mix.Route(bus.gameObject.AddComponent<AudioSource>(), Mix.Kind.Amb);
         src.clip = busEngineClip ?? (busEngineClip = BusEngine());
         src.loop = true;
         src.spatialBlend = 1f;

@@ -224,8 +224,10 @@ public static class IdCardArt
         Ui.Outline(r, red, 2.2f, 2f);
         Ui.Outline(new Rect(r.x + 3.5f, r.y + 3.5f, r.width - 7f, r.height - 7f), new Color(red.r, red.g, red.b, 0.6f), 1f, 1f);
         var st = Ui.St(Mathf.Max(8, Mathf.RoundToInt(r.height * 0.27f)), true, TextAnchor.MiddleCenter, true, false);
-        Ui.Label(new Rect(r.x, r.y + r.height * 0.14f, r.width, r.height * 0.36f), line1, st, red);
-        Ui.Label(new Rect(r.x, r.y + r.height * 0.50f, r.width, r.height * 0.36f), line2, st, red);
+        var r1 = new Rect(r.x, r.y + r.height * 0.14f, r.width, r.height * 0.36f);
+        var r2 = new Rect(r.x, r.y + r.height * 0.50f, r.width, r.height * 0.36f);
+        Ui.Label(r1, line1, Ui.Shrink(r1, line1, st, 6), red);   // 번역(Gwangjin-gu 등)은 도장 안에 들게 줄인다. 한국어는 그대로
+        Ui.Label(r2, line2, Ui.Shrink(r2, line2, st, 6), red);
         if (mottle == null) mottle = Mottle();
         Ui.Image(r, mottle, new Color(paper.r, paper.g, paper.b, 0.9f));
     }
@@ -235,10 +237,10 @@ public static class IdCardArt
     {
         if (Event.current.type != EventType.Repaint) return;
         if (holoRings == null) { holoRings = Holo(false); holoPetals = Holo(true); gloss = Gloss(); wear = Wear(); }
-        // 마우스 위치에 따라 빛깔이 바뀐다 (카드를 기울여 보는 느낌)
-        var m = Event.current.mousePosition / Mathf.Max(Ui.S, 0.01f);
-        float tiltX = Mathf.Clamp((m.x - r.center.x) / r.width, -1f, 1f), tiltY = Mathf.Clamp((m.y - r.center.y) / r.height, -1f, 1f);
-        float hue = Frac(0.55f + tiltX * 0.35f + tiltY * 0.15f + Time.unscaledTime * 0.02f);
+        // 기울기는 고정 (12-08: 예전엔 마우스를 따라 광택 띠가 미끄러졌다. 눌러서 하는 것이 없는 카드라 마우스에 반응하지 않고,
+        // 광택이 사진·생년월일 위로 지나가지 않게 오른쪽 위 모서리 쪽에 둔다). 홀로그램 빛깔만 천천히 돈다
+        const float tiltX = -0.75f, tiltY = -0.4f;
+        float hue = Frac(0.55f + tiltX * 0.35f + tiltY * 0.15f + GameTime.Now * 0.02f);
         var hr = new Rect(holo.x - holoR, holo.y - holoR, holoR * 2f, holoR * 2f);
         var c1 = Color.HSVToRGB(hue, 0.55f, 1f); c1.a = 0.26f;
         var c2 = Color.HSVToRGB(Frac(hue + 0.38f), 0.6f, 1f); c2.a = 0.30f;

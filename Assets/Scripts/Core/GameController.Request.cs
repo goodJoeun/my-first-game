@@ -47,13 +47,13 @@ public partial class GameController
     {
         switch (r.kind)
         {
-            case "microwave": return "전자레인지 돌리기";
-            case "storage": return "창고에서 꺼내 오기";
-            case "key": return "화장실 열쇠 찾기";
-            case "charger": return "충전기 찾아 주기";
-            case "transit": return "교통카드 충전하기";
+            case "microwave": return Lang.T("전자레인지 돌리기");
+            case "storage": return Lang.T("창고에서 꺼내 오기");
+            case "key": return Lang.T("화장실 열쇠 찾기");
+            case "charger": return Lang.T("충전기 찾아 주기");
+            case "transit": return Lang.T("교통카드 충전하기");
         }
-        return "들어주기";
+        return Lang.T("들어주기");
     }
 
     // 들어준다
@@ -93,7 +93,7 @@ public partial class GameController
         if (r == null || req != Req.Pending) return;
         req = Req.Refused;
         reqOpen = transitOpen = false;
-        log.Add("(부탁을 거절했다.)");
+        log.Add(Lang.T("(부탁을 거절했다.)"));
         if (!string.IsNullOrEmpty(r.refused)) log.Add(r.refused);
     }
 
@@ -136,7 +136,7 @@ public partial class GameController
                 var to = StoreWorld.InsideCounterSpot - new Vector3(eye.x, 0f, eye.z);
                 if (cam != null) { cam.locked = true; cam.LookAt(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 3f); }
             }
-            log.Add("(돌아보니 손님이 계산대 안쪽, 바로 옆에 서 있다.)");
+            log.Add(Lang.T("(돌아보니 손님이 계산대 안쪽, 바로 옆에 서 있다.)"));
             errandPeek = true;
             peekEnd = Time.time + PeekSec + 0.3f;
             return;
@@ -151,7 +151,7 @@ public partial class GameController
         errandPeek = false;
         var cam = CounterCam;
         if (cam != null) { cam.locked = false; cam.LookAt(0f, 0f); }
-        log.Add("(형광등이 깜빡이자, 손님은 계산대 앞 제자리에 서 있다.)");
+        log.Add(Lang.T("(형광등이 깜빡이자, 손님은 계산대 앞 제자리에 서 있다.)"));
         var r = Request;
         if (r != null && !string.IsNullOrEmpty(r.done)) log.Add(r.done);
         phase = Phase.Event;
@@ -187,14 +187,14 @@ public partial class GameController
         if (r == null || !transitOpen || amount <= 0) return;
         transitOpen = false;
         req = Req.Done;
-        AddPosLine("교통카드 충전", amount, 1, "충전");
-        posMessage = "교통카드 충전  " + Won(amount);
-        posMessageAt = Time.unscaledTime;
+        AddPosLine(Lang.T("교통카드 충전"), amount, 1, Lang.T("충전"));
+        posMessage = Lang.F("교통카드 충전  {0}", Won(amount));
+        posMessageAt = GameTime.Now;
         if (world != null) world.ScanBeep();
         if (amount != r.amount)
         {
             transitWrong = true;
-            log.Add(string.IsNullOrEmpty(r.wrong) ? "…그 금액 아닌데요." : r.wrong);
+            log.Add(string.IsNullOrEmpty(r.wrong) ? Lang.T("…그 금액 아닌데요.") : r.wrong);
         }
         else if (!string.IsNullOrEmpty(r.done)) log.Add(r.done);
     }

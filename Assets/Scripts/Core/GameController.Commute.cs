@@ -26,7 +26,7 @@ public partial class GameController
         commuteLine = 0;
         commuteGave = false;
         commuteArriveAt = -1f;
-        commuteStartAt = commuteLineAt = Time.unscaledTime;
+        commuteStartAt = commuteLineAt = GameTime.Now;
         world.BeginCommute(commuteToday, ManagerLook(), StrangerLook(), SeniorLook());
         phase = Phase.Commute;
     }
@@ -59,8 +59,8 @@ public partial class GameController
         if (world.NotebookTaken && !commuteGave) { commuteGave = true; Ui.PaperSound(); }
         if (world.Commute == StoreWorld.CommuteStage.Arrived)
         {
-            if (commuteArriveAt < 0f) { commuteArriveAt = Time.unscaledTime; commuteLineAt = commuteArriveAt + 0.6f; }
-            if (string.IsNullOrEmpty(commuteToday.arrive) && Time.unscaledTime - commuteArriveAt > 0.9f) EndCommute();
+            if (commuteArriveAt < 0f) { commuteArriveAt = GameTime.Now; commuteLineAt = commuteArriveAt + 0.6f; }
+            if (string.IsNullOrEmpty(commuteToday.arrive) && GameTime.Now - commuteArriveAt > 0.9f) EndCommute();
         }
     }
 
@@ -76,7 +76,7 @@ public partial class GameController
     void CommuteEnter()
     {
         if (world == null || commuteToday == null) return;
-        float now = Time.unscaledTime;
+        float now = GameTime.Now;
         var line = CommuteLineNow();
         if (line != null)
         {

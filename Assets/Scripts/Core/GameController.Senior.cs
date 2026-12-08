@@ -22,7 +22,7 @@ public partial class GameController
         return new EventData
         {
             id = "Senior_haeun",
-            label = "하은",
+            label = Lang.T("하은"),
             truth = "human",
             appearance = new Appearance
             {
@@ -43,7 +43,7 @@ public partial class GameController
         if (d == null || !d.senior || d.lines == null || d.lines.Length == 0 || world == null) return;
         seniorTalk = true;
         seniorLine = 0;
-        seniorLineAt = Time.unscaledTime + 0.6f;   // 한숨 돌린 뒤 말을 건다
+        seniorLineAt = GameTime.Now + 0.6f;   // 한숨 돌린 뒤 말을 건다
         world.ShowSenior(SeniorLook());
         var cam = Camera.main != null ? Camera.main.GetComponent<CounterCamera>() : null;
         if (cam != null) cam.LookAt(0f, 0f);
@@ -53,10 +53,10 @@ public partial class GameController
     {
         if (!SeniorTalking) return;
         var lines = handoverToday.lines;
-        if (Time.unscaledTime < seniorLineAt) return;
-        if (!SpeechTyped(lines[seniorLine], true, Time.unscaledTime - seniorLineAt)) { seniorLineAt = -999f; return; }   // 다 나오기 전엔 한 번에 보인다
+        if (GameTime.Now < seniorLineAt) return;
+        if (!SpeechTyped(lines[seniorLine], true, GameTime.Now - seniorLineAt)) { seniorLineAt = -999f; return; }   // 다 나오기 전엔 한 번에 보인다
         Ui.Click();
-        if (seniorLine + 1 < lines.Length) { seniorLine++; seniorLineAt = Time.unscaledTime; return; }
+        if (seniorLine + 1 < lines.Length) { seniorLine++; seniorLineAt = GameTime.Now; return; }
         SeniorFinish();
     }
 

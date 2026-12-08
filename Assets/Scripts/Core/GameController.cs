@@ -23,9 +23,9 @@ public partial class GameController : MonoBehaviour
     {
         switch (code)
         {
-            case "card": return "카드";
-            case "cash": return "현금";
-            case "cash_crumpled": return "구겨진 현금";
+            case "card": return Lang.T("카드");
+            case "cash": return Lang.T("현금");
+            case "cash_crumpled": return Lang.T("구겨진 현금");
             default: return code;
         }
     }
@@ -33,15 +33,15 @@ public partial class GameController : MonoBehaviour
     static string Who(Record r) { return r.time + " " + r.ev.label; }
 
     // 매장 이름: 간판(Tools/story/store_sign.py)·영수증·인수인계·송장·포스기 화면·통장 입금 (PLAN_POLISH 4-5). 게임 제목 "새벽 3시 편의점"과 다르다.
-    public const string StoreName = "새벽편의점 24";
+    public static string StoreName { get { return Lang.T("새벽편의점 24"); } }
 
     static readonly Dictionary<string, string> ChoiceLabels = new Dictionary<string, string>
     {
-        { "sell", "계산해 주기" },
-        { "refuse", "거절하고 내보내기" },
-        { "alarm", "비상벨 누르기" },
-        { "answer", "전화 받기" },
-        { "ignore", "무시하기" },
+        { "sell", Lang.K("계산해 주기") },
+        { "refuse", Lang.K("거절하고 내보내기") },
+        { "alarm", Lang.K("비상벨 누르기") },
+        { "answer", Lang.K("전화 받기") },
+        { "ignore", Lang.K("무시하기") },
     };
 
     public StoreWorld world;   // 없으면 UI 만으로 동작
@@ -114,6 +114,7 @@ public partial class GameController : MonoBehaviour
     {
         state = new GameState();
         state.rackSeed = Random.Range(1, int.MaxValue);
+        EndingBook.NewRun();   // 엔딩 모음의 회차 수
         EnsurePlan();
         StartDay();
     }
@@ -123,6 +124,7 @@ public partial class GameController : MonoBehaviour
         var saved = SaveFile.Load();
         state = saved ?? new GameState();
         if (!string.IsNullOrEmpty(state.ending)) { phase = Phase.Ending; return; }
+        if (DemoLocked) { phaseAt = GameTime.Now; phase = Phase.DayEnd; return; }   // 데모는 여기까지 (GameController.DemoScreen.cs)
         if (!repo.HasDay(state.day)) state.day = 1;
         EnsurePlan();
         StartDay();
@@ -140,7 +142,9 @@ public partial class GameController : MonoBehaviour
 
     void StartDay()
     {
+        if (DemoLocked) { phaseAt = GameTime.Now; phase = Phase.DayEnd; return; }   // 데모 끝 화면 (다음 날은 없다)
         day = repo.Days[state.day];
+        EndingBook.Reach(state.day);   // 엔딩 모음의 '가장 멀리 간 날'
         state.followups.RemoveAll(f => FollowupDay(f) < state.day);
         startSnapshot = JsonUtility.ToJson(state);
         SaveFile.Save(state);
@@ -417,8 +421,8 @@ public partial class GameController : MonoBehaviour
         }
         returnAt = day.slots != null ? Mathf.Max(1, day.slots.Length / 2) : 0;
         dayNote = "";
-        if (lurk.Count > 0) dayNote += "\n어제 계산해 준 손님의 젖은 발자국이 매장 안쪽으로 이어져 있다. 나간 자국은 없다.";
-        if (returnsToday.Count > 0) dayNote += "\n길 건너편에 어제 돌려보낸 손님이 서 있었다. 벨을 누르지 않은 것은, 다시 온다.";
+        if (lurk.Count > 0) dayNote += Lang.T("\n어제 계산해 준 손님의 젖은 발자국이 매장 안쪽으로 이어져 있다. 나간 자국은 없다.");
+        if (returnsToday.Count > 0) dayNote += Lang.T("\n길 건너편에 어제 돌려보낸 손님이 서 있었다. 벨을 누르지 않은 것은, 다시 온다.");
         if (world != null) world.SetLurkers(lurk);
     }
 
@@ -476,10 +480,10 @@ public partial class GameController : MonoBehaviour
         AddReturning(outdoor);   // 어제 놓친 것이 더 가까이 다시 나온다
         patrolFoundAt = patrolFound.Count;
         patrolFalseAt = patrolFalse;
-        patrolStartedAt = Time.unscaledTime;
+        patrolStartedAt = GameTime.Now;
         patrolMessage = outdoor
-            ? "손전등을 들고 매장 밖을 한 바퀴 돈다. 앞 인도와 도로, 오른쪽 골목, 뒷마당까지. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다. (F: 손전등)"
-            : "계산대를 떠나 매장을 한 바퀴 돈다. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다.";
+            ? Lang.T("손전등을 들고 매장 밖을 한 바퀴 돈다. 앞 인도와 도로, 오른쪽 골목, 뒷마당까지. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다. (F: 손전등)")
+            : Lang.T("계산대를 떠나 매장을 한 바퀴 돈다. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다.");
         world.SetClock(time);
         world.BeginPatrol(new List<string>(patrolActive.Keys), outdoor, patrolReturning);
         ChoresBeginPatrol();
@@ -507,21 +511,21 @@ public partial class GameController : MonoBehaviour
         string what, spot;
         string kind = world.Report(out what, out spot, patrolBlind);
         AnomalyData a;
-        if (kind == null) patrolMessage = "너무 멀다. 가까이 가서 확인하자.";
+        if (kind == null) patrolMessage = Lang.T("너무 멀다. 가까이 가서 확인하자.");
         else if (patrolBlind && BlindReport(kind, what, spot)) { }   // 기록만 된다: 맞았는지는 정산에서 (GameController.PatrolJudge.cs)
         else if (kind == "" || !patrolActive.TryGetValue(kind, out a))
         {
             patrolFalse++;
             dayPay += RunRules.FalseReportPay;
-            patrolMessage = what + ": …아무 이상도 없다. 괜히 신고했다. (" + Won(RunRules.FalseReportPay, true) + ")";
+            patrolMessage = Lang.F("{0}: …아무 이상도 없다. 괜히 신고했다. ({1})", what, Won(RunRules.FalseReportPay, true));
         }
         else
         {
             patrolActive.Remove(kind);
             patrolFound.Add(a);
             patrolMessage = kind == RunRules.StalkerKind || kind == "out_figure"
-                ? "신고했다: " + a.label + ". 눈을 한 번 깜빡이자 아무도 없다. 발소리도 그쳤다."
-                : "신고했다: " + a.label + ". 다시 보니 원래대로 돌아와 있다.";
+                ? Lang.F("신고했다: {0}. 눈을 한 번 깜빡이자 아무도 없다. 발소리도 그쳤다.", a.label)
+                : Lang.F("신고했다: {0}. 다시 보니 원래대로 돌아와 있다.", a.label);
         }
     }
 
@@ -583,31 +587,31 @@ public partial class GameController : MonoBehaviour
         int total = Mathf.Max(0, basePay + dayPay);
         // 정산 나레이션(settle.narration)은 화면 위쪽에 따로 띄운다. 이 글은 영수증에 찍힌다.
 
-        sb.AppendLine("<b>오늘 급여</b>");
-        sb.AppendLine("기본 급여  " + Won(basePay));
+        sb.AppendLine(Lang.T("<b>오늘 급여</b>"));
+        sb.AppendLine(Lang.F("기본 급여  {0}", Won(basePay)));
         foreach (var r in records)
             if (r.outcome.pay != 0)
                 sb.AppendLine(Who(r) + "  " + Won(r.outcome.pay, true));
-        if (dayCigWrong > 0) sb.AppendLine("담배 잘못 꺼냄 " + dayCigWrong + "번  " + Won(CigaretteWrongPay * dayCigWrong, true));
-        if (dayTalkAngry > 0) sb.AppendLine("손님이 화냄(말 걸기) " + dayTalkAngry + "번  " + Won(dayTalkPay, true));
-        if (dayQueueLeft > 0) sb.AppendLine("기다리다 나간 손님 " + dayQueueLeft + "명  " + Won(QueueLeavePay * dayQueueLeft, true));
-        if (dayRequestRefused > 0) sb.AppendLine("부탁 거절·충전 실수 " + dayRequestRefused + "번  " + Won(dayRequestPay, true));
-        if (dayChoreSkipped > 0) sb.AppendLine("잡무를 다 못 함 " + dayChoreSkipped + "개  " + Won(dayChoreSkipPay, true));
-        if (dayWastePay != 0) sb.AppendLine("폐기로 저녁을 때움  " + Won(dayWastePay, true));
-        if (dayMsgIgnored > 0) sb.AppendLine("점장 문자에 답 안 함 " + dayMsgIgnored + "번  " + Won(MessengerIgnorePay * dayMsgIgnored, true));
-        if (dayPhonePay != 0) sb.AppendLine("손님 앞에서 휴대폰  " + Won(dayPhonePay, true));
+        if (dayCigWrong > 0) sb.AppendLine(Lang.F("담배 잘못 꺼냄 {0}번  {1}", dayCigWrong, Won(CigaretteWrongPay * dayCigWrong, true)));
+        if (dayTalkAngry > 0) sb.AppendLine(Lang.F("손님이 화냄(말 걸기) {0}번  {1}", dayTalkAngry, Won(dayTalkPay, true)));
+        if (dayQueueLeft > 0) sb.AppendLine(Lang.F("기다리다 나간 손님 {0}명  {1}", dayQueueLeft, Won(QueueLeavePay * dayQueueLeft, true)));
+        if (dayRequestRefused > 0) sb.AppendLine(Lang.F("부탁 거절·충전 실수 {0}번  {1}", dayRequestRefused, Won(dayRequestPay, true)));
+        if (dayChoreSkipped > 0) sb.AppendLine(Lang.F("잡무를 다 못 함 {0}개  {1}", dayChoreSkipped, Won(dayChoreSkipPay, true)));
+        if (dayWastePay != 0) sb.AppendLine(Lang.F("폐기로 저녁을 때움  {0}", Won(dayWastePay, true)));
+        if (dayMsgIgnored > 0) sb.AppendLine(Lang.F("점장 문자에 답 안 함 {0}번  {1}", dayMsgIgnored, Won(MessengerIgnorePay * dayMsgIgnored, true)));
+        if (dayPhonePay != 0) sb.AppendLine(Lang.F("손님 앞에서 휴대폰  {0}", Won(dayPhonePay, true)));
         HandoverSettle(sb);
-        sb.AppendLine("합계  <b>" + Won(total) + "</b>").AppendLine();
+        sb.AppendLine(Lang.F("합계  <b>{0}</b>", Won(total))).AppendLine();
 
         var wrong = new List<Record>();
         foreach (var r in records)
             if ((r.ev.truth == "human" || r.ev.truth == "mimic") && !r.outcome.correct) wrong.Add(r);
 
-        sb.AppendLine("<b>CCTV 리플레이</b>");
-        if (wrong.Count == 0) sb.AppendLine("놓친 판단이 없습니다.");
+        sb.AppendLine(Lang.T("<b>CCTV 리플레이</b>"));
+        if (wrong.Count == 0) sb.AppendLine(Lang.T("놓친 판단이 없습니다."));
         foreach (var r in wrong)
         {
-            sb.AppendLine("[" + Who(r) + "]  선택: " + Label(r.ev, r.choice));
+            sb.AppendLine(Lang.F("[{0}]  선택: {1}", Who(r), Label(r.ev, r.choice)));
             if (r.ev.replay != null && !string.IsNullOrEmpty(r.ev.replay.text))
                 sb.AppendLine("  \"" + r.ev.replay.text + "\"");
         }
@@ -619,33 +623,33 @@ public partial class GameController : MonoBehaviour
             {
                 if (string.IsNullOrEmpty(v.flag) || state.Has(v.flag))
                 {
-                    sb.AppendLine("<b>점장 문자</b>").AppendLine("\"" + v.text + "\"").AppendLine();
+                    sb.AppendLine(Lang.T("<b>점장 문자</b>")).AppendLine("\"" + v.text + "\"").AppendLine();
                     break;
                 }
             }
             if (!string.IsNullOrEmpty(settle.regular_news))
-                sb.AppendLine("<b>단골 근황</b>").AppendLine(settle.regular_news).AppendLine();
+                sb.AppendLine(Lang.T("<b>단골 근황</b>")).AppendLine(settle.regular_news).AppendLine();
         }
 
         if (patrolDone)
         {
-            sb.AppendLine("<b>순찰</b>");
-            sb.AppendLine("찾은 이상현상 " + patrolFound.Count + "개, 놓친 이상현상 " + patrolMissed.Count + "개, 오인 신고 " + patrolFalse + "번");
+            sb.AppendLine(Lang.T("<b>순찰</b>"));
+            sb.AppendLine(Lang.F("찾은 이상현상 {0}개, 놓친 이상현상 {1}개, 오인 신고 {2}번", patrolFound.Count, patrolMissed.Count, patrolFalse));
             BlindSettleLines(sb);   // 기록만 된 신고 하나하나가 맞았는지 (GameController.PatrolJudge.cs)
             for (int i = 0; i < patrolMissed.Count; i++)
             {
                 string at = patrolMissedWhere[i];
-                sb.AppendLine("  놓침: \"" + patrolMissed[i].text + "\"" + (string.IsNullOrEmpty(at) ? "" : "  — " + at) + "  (위험도 +" + RunRules.MissedAnomalyRisk + ")");
+                sb.AppendLine(Lang.F("  놓침: \"{0}\"{1}  (위험도 +{2})", patrolMissed[i].text, (string.IsNullOrEmpty(at) ? "" : "  — " + at), RunRules.MissedAnomalyRisk));
             }
-            if (patrolFalse > 0) sb.AppendLine("  오인 신고  " + Won(RunRules.FalseReportPay * patrolFalse, true));
-            if (dayChimeRisk > 0) sb.AppendLine("  워크인에서 차임을 듣고도 늦게 돌아옴  (위험도 +" + dayChimeRisk + ")");
+            if (patrolFalse > 0) sb.AppendLine(Lang.F("  오인 신고  {0}", Won(RunRules.FalseReportPay * patrolFalse, true)));
+            if (dayChimeRisk > 0) sb.AppendLine(Lang.F("  워크인에서 차임을 듣고도 늦게 돌아옴  (위험도 +{0})", dayChimeRisk));
             ThreatSettleLines(sb);   // 시간 초과·호출벨·등 뒤의 형체 (GameController.Threat.cs)
             PatrolJudgeSettleLines(sb);   // '이상 없음' 보고·다시 나온 이상현상 (GameController.PatrolJudge.cs)
             sb.AppendLine();
         }
 
         HandoverSettleRisk(sb);
-        sb.AppendLine("위험도  " + state.risk + " / " + RiskLimit);
+        sb.AppendLine(Lang.F("위험도  {0} / {1}", state.risk, RiskLimit));
         return sb.ToString();
     }
 
@@ -654,6 +658,7 @@ public partial class GameController : MonoBehaviour
         homePay = Mathf.Max(0, (settle != null ? settle.base_pay : 0) + dayPay);
         state.money += homePay;
         state.Add("D" + state.day + "_cleared");
+        if (state.day == 1) Achievements.Unlock(Achievements.FirstNight);   // 업적 (Core/Achievements.cs)
         if (repo.HasDay(state.day + 1))
         {
             int done = state.day;
@@ -683,7 +688,7 @@ public partial class GameController : MonoBehaviour
     // 노트·전화기·폐기 고르기처럼 눌러야 하는 창이 열리면 커서가 다시 나온다. 계산대 시점은 커서를 늘 보이고 화면 가장자리로 돈다.
     void UpdateCursor()
     {
-        bool overlay = notesOpen || phoneOpen || eatOpen;
+        bool overlay = notesOpen || phoneOpen || eatOpen || menu != Menu.None;
         bool walking = world != null && world.FreeWalking && (phase == Phase.Patrol || phase == Phase.Errand || phase == Phase.Commute);
         bool look = (walking || Caught) && !overlay && Application.isFocused && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt);   // 붙잡힌 동안도 커서는 숨긴다 (고개는 돌아가지 않는다)
         if (world != null) world.MouseLook = look;
@@ -702,6 +707,7 @@ public partial class GameController : MonoBehaviour
     void Update()
     {
         UpdateCursor();
+        if (GameTime.Paused) return;   // 일시정지 (UI/GameController.PauseScreen.cs): 입력도 시간도 멈춘다
         UpdateMessenger();   // 점장 메신저 (모든 단계)
         // 위험도에 따라 창밖에 선 사람·냉장고 소리 (StoreWorld.Watchers.cs). 계산대 일을 하는 동안만.
         if (world != null) world.SetRiskAmbience(state.risk, phase == Phase.Briefing || phase == Phase.Event || phase == Phase.Reaction || phase == Phase.Errand || phase == Phase.Wake);
@@ -742,7 +748,7 @@ public partial class GameController : MonoBehaviour
         {
             if (world != null && !world.CustomerArrived) return;
             arrived = true;
-            arrivedAt = Time.unscaledTime;
+            arrivedAt = GameTime.Now;
             eventStart = Time.time;
             if (current.dialogue != null && !string.IsNullOrEmpty(current.dialogue.enter)) log.Add(current.dialogue.enter);
             if (cigRequest != null) log.Add(cigRequest);
@@ -784,7 +790,7 @@ public partial class GameController : MonoBehaviour
 
     static string Won(int v, bool signed = false)
     {
-        string s = Mathf.Abs(v).ToString("N0") + "원";
+        string s = Lang.F("{0}원", Mathf.Abs(v).ToString("N0"));
         if (!signed) return v < 0 ? "-" + s : s;
         return (v >= 0 ? "+" : "-") + s;
     }
@@ -802,7 +808,7 @@ public partial class GameController : MonoBehaviour
     static string Label(string choice)
     {
         string s;
-        return ChoiceLabels.TryGetValue(choice, out s) ? s : choice;
+        return ChoiceLabels.TryGetValue(choice, out s) ? Lang.T(s) : choice;
     }
 
     // ---------------------------------------------------------------- 담배 진열장
@@ -829,11 +835,11 @@ public partial class GameController : MonoBehaviour
     string CigaretteRequest(CigaretteBrand b, int qty)
     {
         float roll = Random.value;
-        string count = qty + "갑";
-        if (state.day <= 2 && roll < 0.5f) return (SlotOf(cigWant) + 1) + "번 " + count + "이요.";
+        string count = Lang.F("{0}갑", qty);
+        if (state.day <= 2 && roll < 0.5f) return Lang.F("{0}번 {1}이요.", (SlotOf(cigWant) + 1), count);
         if (state.day >= 5 ? roll < 0.6f : (state.day >= 3 && roll < 0.5f))
-            return b.family + " 중에 " + b.color + " 갑으로 " + count + "이요. 이름이 기억이 안 나네.";
-        return BrandName(b) + " " + count + "이요.";
+            return Lang.F("{0} 중에 {1} 갑으로 {2}이요. 이름이 기억이 안 나네.", b.family, b.color, count);
+        return Lang.F("{0} {1}이요.", BrandName(b), count);
     }
 
     void PickCigarette(int slot)
@@ -843,12 +849,12 @@ public partial class GameController : MonoBehaviour
             cigFetched = true;
             if (world != null) world.ShowCigarettes(cigQty);
             rackOpen = false;
-            log.Add("(" + BrandName(repo.Cigarettes[cigWant]) + " " + cigQty + "갑을 꺼내 건넸다.)");
+            log.Add(Lang.F("({0} {1}갑을 꺼내 건넸다.)", BrandName(repo.Cigarettes[cigWant]), cigQty));
             return;
         }
         dayCigWrong++;
         dayPay += CigaretteWrongPay;
-        log.Add("아뇨, 그거 말고요. " + cigRequest);
+        log.Add(Lang.F("아뇨, 그거 말고요. {0}", cigRequest));
     }
 
     // 전에 온 적 있는 단골에게만 물을 수 있다. 위장한 것도 같은 얼굴이라 똑같이 물을 수 있다.
@@ -863,7 +869,7 @@ public partial class GameController : MonoBehaviour
         var m = state.MemoryOf(current.npc);
         var npc = repo.Npc(current.npc);
         string template = npc == null ? null : (m.sold ? npc.recall : npc.recall_refused);
-        if (string.IsNullOrEmpty(template)) template = "지난번엔 {items} 샀죠.";
+        if (string.IsNullOrEmpty(template)) template = Lang.T("지난번엔 {items} 샀죠.");
         return template.Replace("{items}", m.items);
     }
 }

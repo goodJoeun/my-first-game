@@ -30,6 +30,9 @@ public static class Ui
     public static Color A(Color c, float a) { c.a *= a; return c; }
 
     public static Font Sans, Serif;
+    static bool bundledFonts;
+    // 크레딧의 글꼴 줄 (UI/GameController.EndingsScreen.cs)
+    public static string FontCredit { get { return bundledFonts ? "Noto Sans KR · Noto Serif KR (SIL Open Font License 1.1)" : Lang.T("맑은 고딕 · 바탕 (Windows 글꼴)"); } }
     static GUISkin skin;
     static Texture2D shadowTex, fadeVTex, fadeHTex, vignetteTex, grainTex, thumbTex, trackTex;
     static AudioSource audio;
@@ -81,9 +84,13 @@ public static class Ui
 
     static void Init(GameObject host)
     {
-        // 맑은 고딕이 없는 PC 는 다음 이름으로 넘어간다. 명조는 제목·수칙 머리글·메모에만 쓴다.
-        Sans = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 20);
-        Serif = Font.CreateDynamicFontFromOSFont(new[] { "Batang", "바탕", "AppleMyungjo", "Noto Serif CJK KR", "Malgun Gothic" }, 40);
+        // 게임에 넣은 글꼴(Resources/Fonts/NotoSansKR·NotoSerifKR, SIL OFL)이 있으면 그것 (PLAN_STEAM 6-1: Steam Deck 처럼 맑은 고딕이 없는 곳).
+        // 없으면 OS 글꼴: 맑은 고딕이 없는 PC 는 다음 이름으로 넘어간다. 명조는 제목·수칙 머리글·메모에만 쓴다.
+        var sans = Resources.Load<Font>("Fonts/NotoSansKR");
+        var serif = Resources.Load<Font>("Fonts/NotoSerifKR");
+        bundledFonts = sans != null && serif != null;
+        Sans = sans != null ? sans : Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 20);   // lang:ko
+        Serif = serif != null ? serif : Font.CreateDynamicFontFromOSFont(new[] { "Batang", "바탕", "AppleMyungjo", "Noto Serif CJK KR", "Malgun Gothic" }, 40);   // lang:ko
 
         shadowTex = MakeShadow();
         fadeVTex = MakeFade(true);
@@ -214,7 +221,7 @@ public static class Ui
         if (host == null) return;
         var go = new GameObject("UiAudio");
         go.transform.SetParent(host.transform, false);
-        audio = go.AddComponent<AudioSource>();
+        audio = Mix.Route(go.AddComponent<AudioSource>(), Mix.Kind.Sfx);
         audio.playOnAwake = false;
         audio.spatialBlend = 0f;
         audio.ignoreListenerPause = true;
@@ -335,9 +342,56 @@ public static class Ui
 
     public static void Label(Rect r, string text, GUIStyle st) { Label(r, text, st, Text); }
 
+    // 글이 칸을 넘치는지 적는다 (PLAN_STEAM 6-1 가짜 영어 시험, 명령줄 -langfit). 같은 칸은 한 번만.
+    // 칸 = 가상 좌표의 사각형과 글자 크기 (글은 언어마다 달라서 열쇠에 넣지 않는다) → 한국어 실행과 견주어 새로 넘친 칸을 찾는다.
+    public static readonly bool FitLog = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-langfit") >= 0;
+    static readonly HashSet<string> fitSeen = new HashSet<string>();
+    static void Fit(Rect r, string text, GUIStyle st, float needW = -1f)
+    {
+        if (!FitLog || !Repaint || string.IsNullOrEmpty(text)) return;
+        float w = needW >= 0f ? needW : (st.wordWrap ? 0f : Width(text, st));
+        float h = st.wordWrap && needW < 0f ? Height(text, st, r.width) : 0f;
+        if (needW >= 0f ? w <= r.width + 1f : !Overflows(r, text, st)) return;
+        string k = Mathf.RoundToInt(r.x) + "," + Mathf.RoundToInt(r.y) + "," + Mathf.RoundToInt(r.width) + "," + Mathf.RoundToInt(r.height) + "," + st.fontSize;
+        if (!fitSeen.Add(k)) return;
+        string t = text.Replace("\n", " ");
+        Debug.Log("LANGFIT over at=" + k + " need=" + Mathf.RoundToInt(Mathf.Max(w, 0f)) + "x" + Mathf.RoundToInt(h) + " text=" + (t.Length > 70 ? t.Substring(0, 70) : t));
+    }
+
+    // 칸을 넘치는가: 한 줄 글은 폭, 줄바꿈 글은 높이 (한 줄 반까지는 봐준다 — 한국어 화면이 모두 이 안에 든다)
+    static bool Overflows(Rect r, string text, GUIStyle st)
+    {
+        if (!st.wordWrap) return Width(text, st) > r.width + 1f;
+        float line = st.fontSize * 1.45f;
+        return Height(text, st, r.width) > Mathf.Max(r.height, line) + line * 0.5f;
+    }
+
+    // 한국어가 아니면 칸을 넘치는 글의 글자를 줄인다 (0.72배까지). 번역 글은 길이가 제각각이라, 칸을 하나하나 고치기 전의 안전망이다.
+    // 한국어는 그대로 둔다 (지금 화면이 바뀌지 않게).
+    public const float MinShrink = 0.72f;
+    static readonly Dictionary<GUIStyle, GUIStyle[]> shrunk = new Dictionary<GUIStyle, GUIStyle[]>();
+    // minSize: 작은 도장처럼 글이 그림인 곳은 더 줄여도 된다 (IdCardArt.Seal)
+    public static GUIStyle Shrink(Rect r, string text, GUIStyle st, int minSize = 0)
+    {
+        if (Lang.Korean || string.IsNullOrEmpty(text) || !Overflows(r, text, st)) return st;
+        int min = minSize > 0 ? minSize : Mathf.Max(7, Mathf.CeilToInt(st.fontSize * MinShrink));
+        GUIStyle[] a;
+        if (!shrunk.TryGetValue(st, out a)) { a = new GUIStyle[st.fontSize]; shrunk[st] = a; }
+        GUIStyle s = st;
+        for (int size = st.fontSize - 1; size >= min; size--)
+        {
+            if (a[size] == null) a[size] = new GUIStyle(st) { fontSize = size };
+            s = a[size];
+            if (!Overflows(r, text, s)) break;
+        }
+        return s;
+    }
+
     public static void Label(Rect r, string text, GUIStyle st, Color c)
     {
         if (string.IsNullOrEmpty(text)) return;
+        st = Shrink(r, text, st);
+        Fit(r, text, st);
         var p = Px(st);
         p.normal.textColor = c;
         GUI.Label(P(r), text, p);
@@ -349,6 +403,8 @@ public static class Ui
     public static void LabelShadow(Rect r, string text, GUIStyle st, Color c, float shadow = 0.75f)
     {
         if (string.IsNullOrEmpty(text)) return;
+        st = Shrink(r, text, st);
+        Fit(r, text, st);
         var p = Px(st);
         var pr = P(r);
         float o = Mathf.Max(1f, Mathf.Round(S));
@@ -371,7 +427,7 @@ public static class Ui
     }
 
     // 타자 치듯 나오는 글. 아직 안 나온 부분은 투명하게 그려서 줄바꿈 위치가 흔들리지 않게 한다.
-    public const float TypeSpeed = 38f;   // 초당 글자 수
+    public static float TypeSpeed { get { return GameSettings.TypeSpeed; } }   // 초당 글자 수 (설정의 글자 속도, 보통 38)
 
     public static string Typed(string text, float since)
     {
@@ -654,6 +710,39 @@ public static class Ui
         return Interactive && GUI.enabled && P(r).Contains(Event.current.mousePosition);
     }
 
+    // 끌어서 값을 고르는 막대 (설정 화면, PLAN_STEAM 6-3). 고른 값을 돌려준다. 손을 뗄 때 딸깍.
+    static int sliderDrag;   // 끄는 중인 막대
+    public static float Slider(Rect r, float v, float min, float max)
+    {
+        int id = Id("slider", r);
+        var e = Event.current;
+        var pr = P(r);
+        float t = Mathf.InverseLerp(min, max, v);
+        bool on = Interactive && GUI.enabled;
+        switch (e.type)
+        {
+            case EventType.MouseDown:
+                if (on && e.button == 0 && pr.Contains(e.mousePosition)) { sliderDrag = id; t = Mathf.Clamp01((e.mousePosition.x - pr.x) / pr.width); e.Use(); }
+                break;
+            case EventType.MouseDrag:
+                if (sliderDrag == id) { t = Mathf.Clamp01((e.mousePosition.x - pr.x) / pr.width); e.Use(); }
+                break;
+            case EventType.MouseUp:
+                if (sliderDrag == id) { sliderDrag = 0; e.Use(); Click(); }
+                break;
+            case EventType.Repaint:
+                bool hot = sliderDrag == id;
+                float h = Ease(id, hot || Over(r));
+                float cy = r.center.y, x1 = r.x + r.width * t;
+                Box(new Rect(r.x, cy - 2f, r.width, 4f), new Color(1f, 1f, 1f, 0.12f), 2f);
+                Box(new Rect(r.x, cy - 2f, x1 - r.x, 4f), A(Accent, on ? 0.75f + 0.25f * h : 0.35f), 2f);
+                Circle(new Vector2(x1, cy), 7f + 2f * h, on ? Color.Lerp(Text, Accent, h) : Mute);
+                break;
+        }
+        MarkPointer(r);
+        return Mathf.Lerp(min, max, t);
+    }
+
     // 누르면 true. key 는 버튼에 같이 그리는 단축키 표시.
     public static bool Button(Rect r, string text, Look look = Look.Secondary, string key = null)
     {
@@ -664,7 +753,8 @@ public static class Ui
         MarkPointer(r);
         if (Repaint)
         {
-            if (over) { hotNow = id; if (hotLast != id) HoverSound(); }
+            // 올렸을 때 소리는 제목·일시정지 메뉴에만 (12-08: 계산대에서 둘러보느라 마우스를 움직일 때마다 틱틱거리지 않게)
+            if (over) { hotNow = id; if (hotLast != id && look == Look.Menu) HoverSound(); }
             bool down = over && Input.GetMouseButton(0);
             // IMGUI 는 GUI.enabled 가 false 면 모든 그림을 반투명하게 그린다. 꺼진 모습은 직접 그리므로 잠깐 켠다.
             GUI.enabled = true;
@@ -694,7 +784,7 @@ public static class Ui
                 edge = on ? new Color(1f, 0.9f, 0.7f, 0.5f) : new Color(1f, 1f, 1f, 0.14f);
                 ink = on ? new Color(0.10f, 0.07f, 0.03f) : new Color(0.58f, 0.58f, 0.62f);
                 lightKey = on;
-                if (on) Shadow(r, 10f + h * 8f, A(Accent, 0.18f + 0.22f * h), 2f);
+                if (on) Shadow(r, 10f, A(Accent, 0.18f), 2f);   // 올렸을 때 번지는 빛은 뺐다 (12-08: 색만 조금 밝아진다)
                 break;
             case Look.Danger:
             case Look.ChoiceDanger:
@@ -722,20 +812,14 @@ public static class Ui
 
         if (look == Look.Menu)
         {
-            // 제목 화면 메뉴: 왼쪽 막대와 옅은 빛만
-            if (h > 0f)
-            {
-                FadeRight(r, A(Accent, 0.16f * h));
-                Box(new Rect(r.x, r.y + 6f, 3f, r.height - 12f), A(Accent, h));
-            }
+            // 제목 화면 메뉴: 올린 줄에 왼쪽 막대만 (12-08: 옆으로 번지는 빛·글씨가 밀리는 움직임은 뺐다)
+            if (h > 0f) Box(new Rect(r.x, r.y + 8f, 3f, r.height - 16f), A(Accent, h));
         }
         else
         {
             if (look != Look.Paper && look != Look.Primary) Shadow(r, 10f, new Color(0f, 0f, 0f, on ? 0.35f : 0.2f), 3f);
             Box(r, fill, radius);
-            Outline(r, edge, 1f, radius);
-            if (on && h > 0f && (look == Look.Secondary || look == Look.Choice))
-                Box(new Rect(r.x + 1f, r.y + r.height * (0.5f - 0.3f * h), 3f, r.height * 0.6f * h), Accent, 1.5f);
+            Outline(r, edge, 1f, radius);   // 올렸을 때는 바탕·테두리 색만 바뀐다 (12-08: 왼쪽에서 자라던 막대는 뺐다)
         }
 
         var st = St(size, bold, leftAlign ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, false, false);
@@ -743,7 +827,7 @@ public static class Ui
         float kw = key != null ? KeyWidth(key, keyH) : 0f;
         if (leftAlign)
         {
-            float x = r.x + (look == Look.Menu ? 18f + 10f * h : 14f);
+            float x = r.x + (look == Look.Menu ? 18f : 14f);
             if (key != null && look != Look.Menu)
             {
                 Key(x, r.y + (r.height - keyH) / 2f - 1f, key, keyH, lightKey);
@@ -753,8 +837,11 @@ public static class Ui
         }
         else
         {
+            float keyW = key != null ? kw + 10f : 0f;
+            st = Shrink(new Rect(r.x + 8f, r.y, r.width - 16f - keyW, r.height), text, st);
             float tw = Width(text, st);
-            float total = tw + (key != null ? kw + 10f : 0f);
+            float total = tw + keyW;
+            Fit(new Rect(r.x + 8f, r.y, r.width - 16f, r.height), text, st, total);   // 단추 안에 들어가는지
             float x = r.center.x - total / 2f;
             Label(new Rect(x, r.y, tw + 4f, r.height), text, st, ink);
             if (key != null) Key(x + tw + 10f, r.y + (r.height - keyH) / 2f - 1f, key, keyH, lightKey);
@@ -768,7 +855,7 @@ public static class Ui
         float h = Ease(Id(text, r), over);
         if (Repaint)
         {
-            if (over) { hotNow = Id(text, r); if (hotLast != hotNow) HoverSound(); }
+            if (over) hotNow = Id(text, r);
             var radii = new Vector4(6f, 6f, 0f, 0f);
             if (on) Box(r, Paper, radii);
             else

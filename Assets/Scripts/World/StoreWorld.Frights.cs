@@ -297,6 +297,12 @@ public partial class StoreWorld
     // (SetLights 는 라이트맵을 통째로 바꿔서 바깥 인도·도로까지 어두워진다)
     void StoreLightsFromOutside(float k)
     {
+        lightTarget = k; lightFromOutside = true;
+        if (!GameSettings.ReduceFlash) ApplyOutsideLights(k);
+    }
+
+    void ApplyOutsideLights(float k)
+    {
         lightK = k;
         for (int i = 0; i < lights.Length; i++) lights[i].intensity = baseIntensity[i] * k;
         for (int i = 0; i < lightTubes.Length; i++) TubeGlow(lightTubes[i], k);

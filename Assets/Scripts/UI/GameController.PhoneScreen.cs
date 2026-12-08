@@ -27,7 +27,7 @@ public partial class GameController
     {
         if (!PhoneHud) return;
         var btn = new Rect(W - 214 - 10 - 124, 16, 124, 42);
-        float since = Time.unscaledTime - toastAt;
+        float since = GameTime.Now - toastAt;
         if (toastText != null && since < ToastSec)
         {
             float bw = Mathf.Min(470f, btn.xMax - 624f);
@@ -49,7 +49,7 @@ public partial class GameController
             return;
         }
         GUI.enabled = PhoneAllowed;
-        if (Ui.Button(btn, "휴대폰", phoneOpen ? Ui.Look.Primary : Ui.Look.Secondary, "P")) TogglePhone();
+        if (Ui.Button(btn, Lang.T("휴대폰"), phoneOpen ? Ui.Look.Primary : Ui.Look.Secondary, "P")) TogglePhone();
         GUI.enabled = true;
         if (msgUnread > 0)
         {
@@ -73,10 +73,10 @@ public partial class GameController
 
         // 머리: 상대
         Ui.Circle(new Vector2(s.x + 26, s.y + 25), 13f, new Color(0.26f, 0.28f, 0.32f));
-        Ui.Label(new Rect(s.x + 13, s.y + 12, 26, 26), "점", Ui.St(13, true, TextAnchor.MiddleCenter, false, false), Ui.Dim);
-        Ui.Label(new Rect(s.x + 48, s.y + 8, 200, 20), "점장님", Ui.St(16, true, TextAnchor.MiddleLeft, false, false), Ui.Text);
+        Ui.Label(new Rect(s.x + 13, s.y + 12, 26, 26), Lang.T("점"), Ui.St(13, true, TextAnchor.MiddleCenter, false, false), Ui.Dim);
+        Ui.Label(new Rect(s.x + 48, s.y + 8, 200, 20), Lang.T("점장님"), Ui.St(16, true, TextAnchor.MiddleLeft, false, false), Ui.Text);
         Ui.Label(new Rect(s.x + 48, s.y + 27, 200, 16), "010-****-2741", Ui.St(11, false, TextAnchor.MiddleLeft, false, false), Ui.Mute);
-        Ui.Label(new Rect(s.xMax - 90, s.y + 14, 78, 20), "Esc 닫기", Ui.St(12, false, TextAnchor.MiddleRight, false, false), Ui.Mute);
+        Ui.Label(new Rect(s.xMax - 90, s.y + 14, 78, 20), Lang.T("Esc 닫기"), Ui.St(12, false, TextAnchor.MiddleRight, false, false), Ui.Mute);
         Ui.HLine(s.x + 10, s.y + 49, s.width - 20, new Color(1f, 1f, 1f, 0.07f));
 
         // 아래: 답(보낼 말)
@@ -90,10 +90,10 @@ public partial class GameController
         }
         var foot = new Rect(s.x + 10, s.yMax - footer - 6, cw, footer);
         if (pend == null)
-            Ui.Label(new Rect(foot.x, foot.y + 4, cw, 24), "답할 문자가 없다.", Ui.St(13, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
+            Ui.Label(new Rect(foot.x, foot.y + 4, cw, 24), Lang.T("답할 문자가 없다."), Ui.St(13, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
         else
         {
-            Ui.Label(new Rect(foot.x + 2, foot.y, cw, 18), string.IsNullOrEmpty(pend.text) ? "보낼 문자" : "답장", Ui.St(12, true, TextAnchor.MiddleLeft, false, false), Ui.Accent);
+            Ui.Label(new Rect(foot.x + 2, foot.y, cw, 18), string.IsNullOrEmpty(pend.text) ? Lang.T("보낼 문자") : Lang.T("답장"), Ui.St(12, true, TextAnchor.MiddleLeft, false, false), Ui.Accent);
             float y = foot.y + 22;
             foreach (var rp in pend.replies)
             {
@@ -120,7 +120,7 @@ public partial class GameController
         if (chat.Count != phoneLines) { phoneLines = chat.Count; phoneToBottom = true; }
         if (phoneToBottom) { phoneScroll.y = Ui.ScrollBottom(view, total); phoneToBottom = false; }
         phoneScroll = Ui.BeginScroll(view, phoneScroll, new Rect(0, 0, tw, total));
-        Ui.Label(new Rect(0, 2, tw, 16), state.day + "일차", Ui.St(11, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
+        Ui.Label(new Rect(0, 2, tw, 16), Lang.F("{0}일차", state.day), Ui.St(11, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
         float by = 26f;
         for (int i = 0; i < chat.Count; i++)
         {
@@ -138,7 +138,7 @@ public partial class GameController
                 Ui.Label(new Rect(sx, b.yMax - 29, 36, 14), "1", Ui.St(11, true, TextAnchor.LowerRight, false, false), Ui.Accent);
             by += bh + 8f;
         }
-        if (chat.Count == 0) Ui.Label(new Rect(0, 40, tw, 20), "새 문자가 없다.", Ui.St(13, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
+        if (chat.Count == 0) Ui.Label(new Rect(0, 40, tw, 20), Lang.T("새 문자가 없다."), Ui.St(13, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
         Ui.EndScroll();
     }
 

@@ -54,7 +54,7 @@ public partial class StoreWorld
             microwaveLight.range = 0.9f;
             microwaveLight.shadows = LightShadows.None;
             microwaveLight.transform.position = MicrowaveAt + new Vector3(0f, 0f, 0.32f);
-            microwaveSource = new GameObject("MicrowaveSound").AddComponent<AudioSource>();
+            microwaveSource = Mix.Route(new GameObject("MicrowaveSound").AddComponent<AudioSource>(), Mix.Kind.Amb);
             microwaveSource.transform.position = MicrowaveAt;
             microwaveSource.clip = Hum();
             microwaveSource.loop = true;
@@ -68,7 +68,7 @@ public partial class StoreWorld
         yield return new WaitForSeconds(sec);
         microwaveSource.Stop();
         microwaveLight.enabled = false;
-        if (microwaveDing != null) AudioSource.PlayClipAtPoint(microwaveDing, MicrowaveAt, 0.7f);
+        if (microwaveDing != null) Mix.At(microwaveDing, MicrowaveAt, 0.7f);
     }
 
     // 전자레인지 웅웅 소리 (2초, 120Hz 가 딱 맞아 떨어져서 이어 붙여도 튀지 않는다)
@@ -149,14 +149,14 @@ public partial class StoreWorld
             // 문 안쪽은 불 꺼진 창고 (순찰의 '열린 창고 문'과 같이)
             dark = Part(PrimitiveType.Quad, storeRoot, new Vector3(-StoreLayout.HalfWidth + 0.01f, pos.y, pos.z), new Vector3(1.0f, 2.1f, 1f), itemMaterial, Color.black);
             dark.transform.rotation = Quaternion.Euler(0, -90f, 0);
-            if (fridgeDoor != null) AudioSource.PlayClipAtPoint(fridgeDoor, pos, 0.5f);
+            if (fridgeDoor != null) Mix.At(fridgeDoor, pos, 0.5f);
         }
         yield return new WaitForSeconds(FetchSec);
         if (dark != null) Destroy(dark);
         if (storageDoor != null)
         {
             storageDoor.SetPositionAndRotation(pos, rot);
-            if (putDown != null) AudioSource.PlayClipAtPoint(putDown, pos, 0.4f);
+            if (putDown != null) Mix.At(putDown, pos, 0.4f);
         }
         fetching = false;
         ErrandFetched = true;
