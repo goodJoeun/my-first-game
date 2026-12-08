@@ -62,6 +62,7 @@ public partial class StoreWorld : MonoBehaviour
     readonly Dictionary<Transform, float> paces = new Dictionary<Transform, float>();   // 손님마다 걷는 속도 (m/s)
     readonly Dictionary<Transform, Vector3> walkOffsets = new Dictionary<Transform, Vector3>();   // 다른 손님을 피해 길에서 비켜선 만큼 (구간이 바뀌어도 이어진다)
     readonly Dictionary<Transform, float> walkPace = new Dictionary<Transform, float>();      // 지금 걷는 속도 (구간이 바뀌어도 이어진다)
+    readonly Dictionary<Transform, Vector3> walkVel = new Dictionary<Transform, Vector3>();  // 걷는 중인 손님의 속도 (m/s). 서 있으면 없다
     struct Strike { public int count; public Vector3 at; public bool left; public float height; }
     readonly Dictionary<Transform, Strike> strikes = new Dictionary<Transform, Strike>();   // 손님마다 마지막으로 바닥에 닿은 발
     static readonly Dictionary<string, Material> footMats = new Dictionary<string, Material>();
@@ -623,7 +624,7 @@ public partial class StoreWorld : MonoBehaviour
             if (t == null) yield break;
             float want, slow;
             var right = Vector3.Cross(Vector3.up, dir);
-            Avoid(t, t.position, dir, right, Vector3.Dot(offset, right), out want, out slow);
+            Avoid(t, t.position, dir, right, Vector3.Dot(offset, right), pace, out want, out slow);
             // 비켜 가는 것은 걸으면서 조금씩 비스듬히: 옆으로 가는 빠르기는 걷는 빠르기의 40% 남짓까지 (미끄러지듯 순간이동하지 않게)
             offset = Vector3.SmoothDamp(offset, right * want, ref aside, 0.45f, Mathf.Max(0.2f, pace * 0.42f));
             if (d >= cornerFrom) slow *= cornerSlow;   // 모퉁이에서는 조금 늦춘다
@@ -645,6 +646,7 @@ public partial class StoreWorld : MonoBehaviour
             step.y = 0;
             if (step.sqrMagnitude > 0.000001f) dir = step.normalized;
             Turn(t, dir * Mathf.Max(0.3f, pace) + aside);   // 비켜 가는 쪽으로 몸을 돌린다
+            walkVel[t] = dir * pace + aside;                 // 다른 손님이 마주 오는지 보고 미리 비키게 (Avoid)
             // 좌우 흔들림: 구간 처음과 끝에서는 0 이라 서는 자리는 그대로다
             float sway = (Mathf.PerlinNoise(swaySeed, d * 0.45f) - 0.5f) * 2f * SwayWidth * Mathf.Clamp01(Mathf.Min(d, dist - d) / 0.9f);
             p += Vector3.Cross(Vector3.up, dir) * sway + offset;
@@ -653,6 +655,7 @@ public partial class StoreWorld : MonoBehaviour
             t.position = p;
             yield return null;
         }
+        walkVel.Remove(t);
         if (t == null) yield break;
         t.position = path[n - 1] + offset;
         walkOffsets[t] = offset;
@@ -733,7 +736,7 @@ public partial class StoreWorld : MonoBehaviour
         Vector3 at = t.position;
         yield return null;
         if (t == null) yield break;
-        if (Vector3.Distance(t.position, at) < 0.0005f) { SetSpeed(t, 0f); walkPace.Remove(t); }
+        if (Vector3.Distance(t.position, at) < 0.0005f) { SetSpeed(t, 0f); walkPace.Remove(t); walkVel.Remove(t); }
     }
 
     // 걷는 쪽으로 부드럽게 돈다 (한 프레임에 홱 돌지 않게)
@@ -801,23 +804,30 @@ public partial class StoreWorld : MonoBehaviour
     const float PassGap = 0.62f;    // 비켜 지나갈 때 두 사람 몸 가운데 사이
     const float MaxAside = 0.85f;   // 길에서 이보다 더 비키지는 않는다
 
-    // 겹치지 않게: 앞 2m 안에서 길을 막는 사람이 있으면 지나갈 만큼만 옆으로 비킨다. 처음에는 그 사람의 반대쪽
+    const float SeeAhead = 1.6f;    // 이만큼(초) 뒤에 마주칠 사람부터 미리 비키기 시작한다
+
+    // 겹치지 않게: 앞에서 길을 막는 사람이 있으면 지나갈 만큼만 옆으로 비킨다. 처음에는 그 사람의 반대쪽
     // (가운데면 오른쪽 — 마주 오면 둘 다 자기 오른쪽으로 지나간다)으로 가고, 한번 비켜 가기 시작한 쪽은 바꾸지 않는다.
-    // 바로 앞이면 걸음을 늦춘다. 들어오는 손님은 나가는 손님과 마주치면 멈춰서 먼저 지나가게 한다 (내리고 타기).
-    // now 는 지금 길에서 비켜 있는 거리, want 는 비킬 거리 (둘 다 오른쪽 +), slow 는 속도 배율.
-    void Avoid(Transform self, Vector3 here, Vector3 dir, Vector3 right, float now, out float want, out float slow)
+    // 마주 오는 사람은 만날 때까지 남은 시간으로 더 멀리서부터 본다 (옆으로 천천히 비켜도 늦지 않게).
+    // 비켜서 지나갈 틈이 있으면 걸음은 그대로다 (사람은 스칠 때 속도를 줄이지 않는다). 비켜도 틈이 없을 때만
+    // (좁은 데 서 있는 사람 등) 다가가며 차츰 늦춰 멈춘다. 들어오는 손님이 문에서 나가는 손님을 기다리는 것은 Enter 가 한다.
+    // now 는 지금 길에서 비켜 있는 거리, want 는 비킬 거리 (둘 다 오른쪽 +), pace 는 지금 걷는 빠르기, slow 는 속도 배율.
+    void Avoid(Transform self, Vector3 here, Vector3 dir, Vector3 right, float now, float pace, out float want, out float slow)
     {
         want = 0;
         slow = 1f;
         float nearest = float.MaxValue;
-        bool entering = (customer != null && self == customer.transform) || (queued != null && self == queued.transform);
         foreach (var o in Crowd())
         {
             if (o == self) continue;
             var to = o.position - here;
             to.y = 0;
             float ahead = Vector3.Dot(to, dir), lateral = Vector3.Dot(to, right);
-            if (ahead < -0.3f || ahead > 2.0f || Mathf.Abs(lateral) > 1.0f) continue;
+            Vector3 v;
+            walkVel.TryGetValue(o, out v);
+            float closing = Mathf.Max(0f, pace - Vector3.Dot(v, dir));   // 둘 사이가 줄어드는 빠르기
+            float look = Mathf.Clamp(0.8f + closing * SeeAhead, 2.0f, 4.2f);
+            if (ahead < -0.3f || ahead > look || Mathf.Abs(lateral) > 1.0f) continue;
             float onPath = lateral + now;   // 길에서 본 그 사람의 자리
             float side = Mathf.Abs(now) > 0.08f ? Mathf.Sign(now) : lateral > 0.15f ? -1f : 1f;
             float need = side > 0f ? Mathf.Max(0f, onPath + PassGap) : Mathf.Min(0f, onPath - PassGap);
@@ -831,8 +841,10 @@ public partial class StoreWorld : MonoBehaviour
             if (want == 0f || want * need > 0f) want = need > 0f ? Mathf.Max(want, need) : Mathf.Min(want, need);   // 같은 쪽이면 가장 많이
             else if (ahead < nearest) want = need;                                                                 // 엇갈리면 가까운 사람
             nearest = Mathf.Min(nearest, ahead);
-            if (entering && leavers.Contains(o.gameObject) && ahead > -0.2f && ahead < 1.4f && Mathf.Abs(lateral) < 0.8f) slow = 0f;
-            else if (ahead > 0f && ahead < 0.8f && Mathf.Abs(lateral) < 0.55f) slow = Mathf.Min(slow, 0.2f);
+            if (ahead <= 0f) continue;
+            float room = Mathf.Abs(onPath - need);   // 이 사람만큼 비킨 뒤 둘 사이
+            if (room < PassGap - 0.08f) slow = Mathf.Min(slow, Mathf.Clamp01((ahead - 0.5f) / 1.3f));       // 비켜도 틈이 없다: 차츰 늦춰 앞 0.5m 에서 선다
+            else if (ahead < 0.6f && Mathf.Abs(lateral) < 0.35f) slow = Mathf.Min(slow, 0.65f);         // 아직 다 비키지 못했는데 코앞이면 조금만
         }
     }
 
@@ -1136,7 +1148,7 @@ public partial class StoreWorld : MonoBehaviour
             t.rotation = Quaternion.RotateTowards(t.rotation, want, rate * Time.deltaTime);
             yield return null;
         }
-        if (t != null) { SetSpeed(t, 0f); walkPace.Remove(t); }
+        if (t != null) { SetSpeed(t, 0f); walkPace.Remove(t); walkVel.Remove(t); }
     }
 
     static void Face(Transform t, Vector3 target)
