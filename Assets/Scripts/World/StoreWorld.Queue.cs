@@ -105,13 +105,19 @@ public partial class StoreWorld
             Faint(print, true);
             queuedPrints.Add(print);
         }
-        else footprints.Add(print);
+        else
+        {
+            footprints.Add(print);
+            if (print != null) print.AddComponent<PrintDry>();   // 시간이 지나면 마르며 옅어진다
+        }
     }
 
     void Faint(GameObject print, bool on)
     {
         var r = print != null ? print.GetComponent<MeshRenderer>() : null;
         if (r == null) return;
+        var dry = print.GetComponent<PrintDry>();
+        if (dry != null) dry.enabled = !on;
         if (!on) { r.SetPropertyBlock(null); return; }
         if (faintBlock == null) faintBlock = new MaterialPropertyBlock();
         var c = r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseColor") ? r.sharedMaterial.GetColor("_BaseColor") : Color.black;
@@ -209,5 +215,28 @@ public partial class StoreWorld
         }
         leavers.Remove(c);
         if (c != null) Destroy(c);
+    }
+}
+
+// 젖은 발자국이 마른다: 찍히고 12초 뒤부터 50초에 걸쳐 0.55배까지 옅어진다 (다 사라지지는 않는다 — 판별 단서).
+public class PrintDry : MonoBehaviour
+{
+    float born, shown = 1f;
+    MeshRenderer r;
+    MaterialPropertyBlock block;
+
+    void Awake() { born = Time.time; r = GetComponent<MeshRenderer>(); }
+    void OnEnable() { shown = 1f; }   // 흐림(Faint)이 풀리면 재질 값으로 돌아가 있다
+
+    void Update()
+    {
+        float k = Mathf.Lerp(1f, 0.55f, Mathf.InverseLerp(12f, 62f, Time.time - born));
+        if (r == null || r.sharedMaterial == null || Mathf.Abs(k - shown) < 0.01f) return;
+        shown = k;
+        if (block == null) block = new MaterialPropertyBlock();
+        var c = r.sharedMaterial.HasProperty("_BaseColor") ? r.sharedMaterial.GetColor("_BaseColor") : Color.black;
+        c.a *= k;
+        block.SetColor("_BaseColor", c);
+        r.SetPropertyBlock(block);
     }
 }

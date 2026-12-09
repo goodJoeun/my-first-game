@@ -30,7 +30,7 @@ public static class StoreStreet
         var coil = new Geo();
         Lathe(coil, Prof(0.19f, 0f, 0.235f, 0.03f, 0.235f, 0.10f, 0.19f, 0.13f), 14);
         Make(st, "Street_WireCoil", coil, black, pole + new Vector3(0, 5.3f, 0), Quaternion.identity);
-        SceneBuilder.Box(st, "Street_PoleBand", pole + new Vector3(0, 1.5f, 0), new Vector3(0.31f, 0.9f, 0.31f), SceneBuilder.Mat("Street_PoleBand", new Color(0.75f, 0.62f, 0.12f), 0.2f));   // 노랑·검정 띠 자리
+        SceneBuilder.Box(st, "Street_PoleBand", pole + new Vector3(0, 1.5f, 0), new Vector3(0.31f, 0.9f, 0.31f), StoreExtras.TexMat("Street_PoleBand", "Pole_Band", new Color(0.62f, 0.60f, 0.56f), 0.2f));   // 노랑·검정 띠 자리
         // 전선: 길을 따라 양쪽으로 (가운데가 처진다), 건물로 들어가는 인입선
         foreach (float y in new[] { 8.1f, 7.3f })
             foreach (float dz in new[] { -0.85f, 0f, 0.85f })

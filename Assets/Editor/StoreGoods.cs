@@ -372,7 +372,7 @@ public static class StoreGoods
         {
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Footprints/" + kind + ".png");
             if (tex == null) { Debug.LogWarning("발자국 무늬 없음: " + kind); continue; }
-            SaveFoot(kind, tex, new Color(0.02f, 0.024f, 0.028f, 1f), 0.45f);
+            SaveFoot(kind, tex, new Color(0.035f, 0.04f, 0.046f, 0.62f), 0.6f);   // 새까만 스티커가 아니라 바닥이 비치는 물자국 (PLAN_REVIEW O5)
             if (kind == "bare") SaveFoot("bare_pale", tex, new Color(0.78f, 0.75f, 0.70f, 0.95f), 0.15f);   // 어두운 도로 위의 맨발 자국
         }
     }
@@ -721,6 +721,7 @@ public static class StoreGoods
         }
         var d = new Vector3(hw.x + 0.58f, 1.17f, hw.z - 0.06f);
         SceneBuilder.Box(s, "Hotwater_Dispenser", d, new Vector3(0.3f, 0.54f, 0.32f), steel);
+        StoreExtras.Pic(s, "Hotwater_DispenserFace", "Dispenser_Front", d + new Vector3(0, 0, 0.1612f), Quaternion.Euler(0, 180f, 0), 0.29f, 0.53f, 0f);   // 표시창·꼭지 홈 (PLAN_REVIEW O6)
         SceneBuilder.Box(s, "Hotwater_Tray", d + new Vector3(0, -0.24f, 0.2f), new Vector3(0.28f, 0.03f, 0.12f), black);
         foreach (float x in new[] { -0.07f, 0.07f }) SceneBuilder.Box(s, "Hotwater_Tap", d + new Vector3(x, -0.06f, 0.19f), new Vector3(0.03f, 0.05f, 0.07f), black);
         Sign(s, "Hotwater_Warn", d + new Vector3(0, 0.15f, 0.162f), Vector3.left, Vector3.up, 0.26f, 0.065f, 1920, 2048, 0.5f, 1f);

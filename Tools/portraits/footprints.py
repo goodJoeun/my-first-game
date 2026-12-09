@@ -49,7 +49,7 @@ def make(kind):
     if kind == "bare": m = np.where(n > .86, m * .7, m)
     k = .80; sm_ = Image.fromarray((np.clip(m, 0, 1) * 255).astype(np.uint8)).resize((int(W * k), int(H * k)), Image.LANCZOS); big = Image.new("L", (W, H), 0); big.paste(sm_, ((W - sm_.width) // 2, (H - sm_.height) // 2))
     halo = np.array(big.filter(ImageFilter.MaxFilter(23)).filter(ImageFilter.GaussianBlur(7))).astype(float) / 255; nn = np.array(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H))).astype(float) / 255
-    a = np.maximum(np.array(big.filter(ImageFilter.GaussianBlur(.9))).astype(float) / 255, halo * .46 * np.clip(.6 + .8 * nn, 0, 1)); a = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+    a = np.maximum(np.array(big.filter(ImageFilter.GaussianBlur(2.2))).astype(float) / 255, halo * .46 * np.clip(.6 + .8 * nn, 0, 1)); a = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
     return Image.merge("RGBA", (Image.new("L", a.size, 255),) * 3 + (a,))
 
 

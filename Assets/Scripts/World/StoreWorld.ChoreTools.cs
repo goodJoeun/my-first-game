@@ -44,6 +44,8 @@ public partial class StoreWorld
     {
         if (choreTool != null) StopCoroutine(choreTool);
         choreTool = null;
+        MicrowaveRestore();
+        TrayRestore();
         mop = binOverflow = cigGaps = trayMess = soupSpill = freezerFrost = null;
         smudges.Clear();
     }
@@ -54,6 +56,8 @@ public partial class StoreWorld
         if (choreTool != null) StopCoroutine(choreTool);
         choreTool = null;
         if (key == "clean.mop" && mop != null) choreTool = StartCoroutine(MopSweep(sec));
+        if (key == "clean.micro") choreTool = StartCoroutine(MicrowaveOpen(sec));   // 문을 열고 속을 닦는다
+        if (key == "clean.tray") choreTool = StartCoroutine(TrayPull(sec));         // 물받이를 빼서 비운다
     }
 
     // ChoreDone 에서: 결과
@@ -77,8 +81,16 @@ public partial class StoreWorld
                 cigGaps = null;
                 break;
             case "clean.tray":
+                if (choreTool != null) StopCoroutine(choreTool);
+                choreTool = null;
                 if (trayMess != null) Destroy(trayMess.gameObject);
                 trayMess = null;
+                TrayRestore();
+                break;
+            case "clean.micro":
+                if (choreTool != null) StopCoroutine(choreTool);
+                choreTool = null;
+                MicrowaveRestore();
                 break;
             case "trash.soup":
                 if (soupSpill != null) Destroy(soupSpill.gameObject);
@@ -303,5 +315,145 @@ public partial class StoreWorld
         gap(3, 15, 4);
         gap(1, 31, 2);
         return t;
+    }
+
+    // ------------------------------------------------------------ 전자레인지 문·물받이 (PLAN_REVIEW O6)
+
+    // 전자레인지는 장면에서 통짜 상자와 앞판 그림이다 (StoreGoods.Hotwater). 닦는 동안만 그것을 감추고, 속이 빈 몸통과 열리는 문으로 바꿔 세운다.
+    readonly List<Renderer> microHidden = new List<Renderer>();
+    readonly List<Transform> microDoors = new List<Transform>();
+    Transform microRoot, trayBox;
+    Vector3 trayHome, trayMessHome;
+    const float MicroU0 = 0.25f, MicroU1 = 0.499f, MicroV0 = 0f, MicroV1 = 0.125f;   // 앞판 그림이 간판 지도에서 차지하는 자리 (Sign(..., 1792, 2048, 0.25, 0.499))
+    const float MicroDoor = 0.325f;                                                    // 앞판 0.48 가운데 문 너비 (나머지는 조작판)
+
+    IEnumerator MicrowaveOpen(float sec)
+    {
+        MicrowaveRestore();
+        if (storeRoot == null || sec < 1.2f) yield break;
+        Material bodyMat = null, faceMat = null;
+        foreach (var r in storeRoot.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (!r.name.StartsWith("Hotwater_Microwave")) continue;
+            if (r.name == "Hotwater_Microwave") bodyMat = r.sharedMaterial;
+            if (r.name == "Hotwater_MicrowaveFace") faceMat = r.sharedMaterial;
+            if (r.enabled) { r.enabled = false; microHidden.Add(r); }
+        }
+        if (bodyMat == null || faceMat == null) { MicrowaveRestore(); yield break; }
+        microRoot = new GameObject("Chore_Microwave").transform;
+        microRoot.SetParent(storeRoot, false);
+        var hw = StoreLayout.HotwaterStation;
+        var liner = new Color(0.66f, 0.66f, 0.63f);
+        for (int k = 0; k < 2; k++)
+        {
+            // 원점은 몸통 가운데 (0.5 × 0.28 × 0.38). 앞(+z)에서 볼 때 문은 왼쪽(+x), 조작판은 오른쪽(-x)
+            var t = new GameObject("Microwave").transform;
+            t.SetParent(microRoot, false);
+            t.position = new Vector3(hw.x - 0.5f + k * 0.56f, 1.04f, hw.z - 0.04f);
+            float split = 0.24f - MicroDoor;   // 문과 조작판의 경계 x
+            MicroBox(t, new Vector3(0, 0.131f, 0), new Vector3(0.5f, 0.018f, 0.38f), bodyMat, Color.white);        // 지붕
+            MicroBox(t, new Vector3(0, -0.131f, 0), new Vector3(0.5f, 0.018f, 0.38f), bodyMat, Color.white);       // 바닥
+            MicroBox(t, new Vector3(0, 0, -0.181f), new Vector3(0.5f, 0.28f, 0.018f), bodyMat, Color.white);       // 뒤
+            MicroBox(t, new Vector3(0.241f, 0, 0), new Vector3(0.018f, 0.28f, 0.38f), bodyMat, Color.white);       // 문 쪽 옆
+            MicroBox(t, new Vector3((split - 0.25f) / 2f, 0, 0), new Vector3(split + 0.25f, 0.28f, 0.38f), bodyMat, Color.white);   // 조작판 뒤는 막혀 있다
+            // 속: 밝은 법랑 벽과 유리 접시
+            float cx = (split + 0.232f) / 2f, cw = 0.232f - split;
+            MicroBox(t, new Vector3(cx, 0, -0.170f), new Vector3(cw, 0.244f, 0.004f), itemMaterial, liner);
+            MicroBox(t, new Vector3(cx, 0.120f, 0.005f), new Vector3(cw, 0.004f, 0.35f), itemMaterial, liner * 0.92f);
+            MicroBox(t, new Vector3(cx, -0.120f, 0.005f), new Vector3(cw, 0.004f, 0.35f), itemMaterial, liner * 0.86f);
+            MicroBox(t, new Vector3(0.230f, 0, 0.005f), new Vector3(0.004f, 0.244f, 0.35f), itemMaterial, liner * 0.9f);
+            MicroBox(t, new Vector3(split + 0.002f, 0, 0.005f), new Vector3(0.004f, 0.244f, 0.35f), itemMaterial, liner * 0.9f);
+            Part(PrimitiveType.Cylinder, t, new Vector3(cx, -0.112f, 0.01f), new Vector3(0.25f, 0.003f, 0.25f), itemMaterial, new Color(0.80f, 0.86f, 0.86f));
+            // 조작판: 앞판 그림의 오른쪽 조각
+            MicroFace(t, new Vector3((split - 0.24f) / 2f, 0, 0.192f), split + 0.24f, 0.26f, MicroU0 + (MicroU1 - MicroU0) * (MicroDoor / 0.48f), MicroU1, faceMat, false);
+            // 문: 경첩은 앞에서 볼 때 왼쪽 모서리. 바깥 면은 앞판 그림의 왼쪽 조각, 손잡이는 문에 붙어 같이 돈다
+            var door = new GameObject("Microwave_Door").transform;
+            door.SetParent(t, false);
+            door.localPosition = new Vector3(0.24f, 0, 0.19f);
+            MicroBox(door, new Vector3(-MicroDoor / 2f, 0, 0.007f), new Vector3(MicroDoor, 0.26f, 0.014f), bodyMat, Color.white);
+            MicroFace(door, new Vector3(-MicroDoor / 2f, 0, 0.0145f), MicroDoor, 0.26f, MicroU0, MicroU0 + (MicroU1 - MicroU0) * (MicroDoor / 0.48f), faceMat, false);
+            MicroBox(door, new Vector3(-MicroDoor / 2f, 0, -0.001f), new Vector3(MicroDoor - 0.05f, 0.19f, 0.002f), itemMaterial, new Color(0.10f, 0.11f, 0.12f));   // 안쪽 유리창
+            MicroBox(door, new Vector3(-MicroDoor + 0.015f, 0, 0.026f), new Vector3(0.015f, 0.2f, 0.02f), itemMaterial, new Color(0.62f, 0.64f, 0.66f));
+            microDoors.Add(door);
+        }
+        float open = 0.45f, close = 0.4f, hold = Mathf.Max(0.1f, sec - open - close - 0.15f);
+        for (float e = 0; e < open; e += Time.deltaTime) { MicroSwing(Mathf.SmoothStep(0, 1, e / open)); yield return null; }
+        MicroSwing(1f);
+        if (fridgeDoor != null) Mix.At(fridgeDoor, microRoot.GetChild(0).position, 0.25f);
+        yield return new WaitForSeconds(hold);
+        for (float e = 0; e < close; e += Time.deltaTime) { MicroSwing(1f - Mathf.SmoothStep(0, 1, e / close)); yield return null; }
+        MicrowaveRestore();
+        choreTool = null;
+    }
+
+    // 문 둘을 연다 (0 닫힘 ~ 1 은 80°). 경첩이 +x 모서리이고 문은 -x 로 뻗어 있어, +y 로 돌면 앞(+z)으로 나온다
+    void MicroSwing(float k)
+    {
+        foreach (var d in microDoors) if (d != null) d.localRotation = Quaternion.Euler(0, 80f * k, 0);
+    }
+
+    void MicrowaveRestore()
+    {
+        foreach (var r in microHidden) if (r != null) r.enabled = true;
+        microHidden.Clear();
+        microDoors.Clear();
+        if (microRoot != null) Destroy(microRoot.gameObject);
+        microRoot = null;
+    }
+
+    void MicroBox(Transform parent, Vector3 pos, Vector3 size, Material mat, Color tint)
+    {
+        Part(PrimitiveType.Cube, parent, pos, size, mat, tint).GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    // 앞판 그림의 한 조각 (u0~u1). 면은 +z 를 본다
+    void MicroFace(Transform parent, Vector3 pos, float w, float h, float u0, float u1, Material mat, bool flip)
+    {
+        var m = new Mesh { name = "MicroFace" };
+        m.vertices = new[] { new Vector3(w / 2, -h / 2, 0), new Vector3(-w / 2, -h / 2, 0), new Vector3(-w / 2, h / 2, 0), new Vector3(w / 2, h / 2, 0) };
+        m.uv = new[] { new Vector2(u0, MicroV0), new Vector2(u1, MicroV0), new Vector2(u1, MicroV1), new Vector2(u0, MicroV1) };
+        m.normals = new[] { Vector3.forward, Vector3.forward, Vector3.forward, Vector3.forward };
+        m.triangles = new[] { 0, 3, 2, 0, 2, 1 };   // +z 에서 보아 시계 방향
+        m.RecalculateBounds();
+        var go = new GameObject("Microwave_Face");
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.AddComponent<MeshFilter>().sharedMesh = m;
+        var r = go.AddComponent<MeshRenderer>();
+        r.sharedMaterial = mat;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    // 물받이를 앞으로 빼서 기울여 비우고 다시 끼운다 (고인 찻물은 물받이와 같이 움직인다)
+    IEnumerator TrayPull(float sec)
+    {
+        TrayRestore();
+        if (storeRoot == null || sec < 1.2f) yield break;
+        foreach (var r in storeRoot.GetComponentsInChildren<MeshRenderer>()) if (r.name == "Hotwater_Tray") trayBox = r.transform;
+        if (trayBox == null) yield break;
+        trayHome = trayBox.position;
+        if (trayMess != null) trayMessHome = trayMess.position;
+        float move = 0.4f, hold = Mathf.Max(0.1f, sec - move * 2 - 0.15f);
+        for (float e = 0; e < move; e += Time.deltaTime) { TrayAtK(Mathf.SmoothStep(0, 1, e / move), 0f); yield return null; }
+        for (float e = 0; e < hold; e += Time.deltaTime) { TrayAtK(1f, Mathf.Sin(Mathf.Clamp01(e / hold) * Mathf.PI)); yield return null; }
+        for (float e = 0; e < move; e += Time.deltaTime) { TrayAtK(1f - Mathf.SmoothStep(0, 1, e / move), 0f); yield return null; }
+        TrayRestore();
+        choreTool = null;
+    }
+
+    void TrayAtK(float k, float tilt)
+    {
+        if (trayBox == null) return;
+        var off = new Vector3(0, 0.035f * k, 0.15f * k);
+        trayBox.position = trayHome + off;
+        trayBox.rotation = Quaternion.Euler(-16f * tilt, 0, 0);
+        if (trayMess != null) { trayMess.position = trayMessHome + off; trayMess.rotation = trayBox.rotation; }
+    }
+
+    void TrayRestore()
+    {
+        if (trayBox != null) { trayBox.position = trayHome; trayBox.rotation = Quaternion.identity; }
+        if (trayMess != null && trayBox != null) { trayMess.position = trayMessHome; trayMess.rotation = Quaternion.identity; }
+        trayBox = null;
     }
 }

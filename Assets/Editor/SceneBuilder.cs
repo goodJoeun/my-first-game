@@ -145,11 +145,17 @@ public static class SceneBuilder
                 if (rng.NextDouble() < 0.12) continue;
                 int copies = 1 + rng.Next(0, 3);
                 var c = Color.HSVToRGB((float)rng.NextDouble(), 0.25f + 0.3f * (float)rng.NextDouble(), 0.55f + 0.35f * (float)rng.NextDouble());
-                var mm = Mat("Product_" + (int)(c.r * 9) + (int)(c.g * 9) + (int)(c.b * 9), c, 0.35f);
+                // 색종이 칸이 아니라 표지가 보이게: 맨 위 단은 신문, 아래 두 단은 잡지 (Tools/story/review_art.py). c 는 난수 순서를 지키려고 그대로 뽑는다.
+                // 상자에 그림을 바로 입히면 안 된다: 굽는 상자는 UV 가 미터 단위로 바뀌어(StoreLighting) 표지의 귀퉁이만 늘어나 보였다.
+                // 상자는 종이 색으로 두고, 맨 앞 권의 앞면에 표지 그림 판을 한 장 붙인다.
+                string cover = tier == 2 ? "News_" + k : "Mag_" + (k + tier * 2) % 5;
+                var mm = Mat("Rack_Paper", new Color(0.80f, 0.80f, 0.78f), 0.3f);
                 for (int q = 0; q < copies; q++)
                 {
                     var it = Box(mag, "Magazine_Item", new Vector3(mg.x - 0.33f + k * 0.165f + q * 0.006f, 0.555f + tier * 0.30f, mg.z - 0.172f - q * 0.007f), new Vector3(0.152f, 0.235f, 0.006f), mm);
                     it.transform.rotation = Quaternion.Euler(-9f + 2f * (float)rng.NextDouble(), 0, 5f * ((float)rng.NextDouble() - 0.5f));
+                    if (q == copies - 1)
+                        StoreExtras.Pic(mag, "Magazine_Cover", cover, it.transform.position + it.transform.rotation * new Vector3(0, 0, -0.0036f), it.transform.rotation, 0.152f, 0.235f, 0f);
                 }
             }
         }

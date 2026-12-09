@@ -81,8 +81,11 @@ public partial class StoreWorld
         foreach (var o in dayObjects) if (o != null && o.name.StartsWith("Glass_Poster_Yoon")) return;   // 이미 붙어 있다
         var front = PosterMaterial(YoonPoster);
         if (front == null) return;
+        // 안에서 보면 흰 뒷면이다: 거울상 글씨가 아니라 앞면이 옅게 비치는 종이와 네 귀의 테이프 (PLAN_REVIEW O7, Tools/story/review_art.py)
         var back = new Material(front);
-        if (back.HasProperty("_BaseColor")) back.SetColor("_BaseColor", new Color(0.5f, 0.49f, 0.46f));   // 종이 너머로 비친 뒷면
+        var paper = Resources.Load<Texture2D>("Posters/flyer_back");
+        if (paper != null) { if (back.HasProperty("_BaseMap")) back.SetTexture("_BaseMap", paper); back.mainTexture = paper; }
+        if (back.HasProperty("_BaseColor")) back.SetColor("_BaseColor", paper != null ? new Color(0.80f, 0.80f, 0.78f) : new Color(0.5f, 0.49f, 0.46f));
         var at = YoonPosterAt;
         dayObjects.Add(PosterQuad("Glass_Poster_Yoon", new Vector3(at.x, at.y, at.z + 0.072f), Quaternion.Euler(0, 180f, 2.5f), new Vector3(YoonPosterW, YoonPosterH, 1f), front));
         dayObjects.Add(PosterQuad("Glass_Poster_YoonBack", new Vector3(at.x, at.y, at.z + 0.028f), Quaternion.Euler(0, 0, -2.5f), new Vector3(-YoonPosterW, YoonPosterH, 1f), back));

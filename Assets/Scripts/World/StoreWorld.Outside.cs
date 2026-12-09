@@ -128,6 +128,7 @@ public partial class StoreWorld
     void UpdateOutside()
     {
         if (patrolInput && flashlight != null && Input.GetKeyDown(KeyCode.F)) SetFlashlight(!FlashlightLit);
+        DimFlashlightNear();
 
         // 골목 보안등은 늘 가끔 깜빡인다 (이상현상 아님)
         if (alleyLight != null)
@@ -151,11 +152,33 @@ public partial class StoreWorld
         UpdateFears();   // 다가가면 움직이는 바깥 이상현상 (StoreWorld.OutsideFear.cs)
     }
 
-    bool FlashlightLit { get { return flashlight != null && flashlight.intensity > FlashlightOff * 2f; } }
+    bool flashlightOn;
+    float flashlightNear = 1f;
+    const float FlashlightNearDist = 3.2f;   // 이보다 가까운 면을 비추면 세기를 줄인다
+
+    bool FlashlightLit { get { return flashlight != null && flashlightOn; } }
 
     void SetFlashlight(bool on)
     {
-        if (flashlight != null) flashlight.intensity = on ? FlashlightOn : FlashlightOff;
+        flashlightOn = on;
+        if (flashlight != null) flashlight.intensity = on ? FlashlightOn * flashlightNear : FlashlightOff;
+    }
+
+    // 가까운 면을 비추면 빛이 거리 제곱으로 세져 전봇대 띠·셔터가 하얗게 날아갔다 (PLAN_REVIEW O1).
+    // 눈이 밝기에 적응하듯, 화면 한가운데에 맞는 면까지의 거리에 맞춰 세기를 낮춘다 (가장 가까울 때 1/7 쯤).
+    void DimFlashlightNear()
+    {
+        if (flashlight == null || !flashlightOn) return;
+        var t = flashlight.transform;
+        float want = 1f;
+        RaycastHit hit;
+        if (Physics.SphereCast(new Ray(t.position, t.forward), 0.12f, out hit, FlashlightNearDist, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            float d = Mathf.Max(0.55f, hit.distance + 0.12f) / FlashlightNearDist;
+            want = Mathf.Clamp(d * d * 1.15f, 0.14f, 1f);
+        }
+        flashlightNear = Mathf.MoveTowards(flashlightNear, want, Time.deltaTime * (want < flashlightNear ? 3.5f : 1.6f));
+        flashlight.intensity = FlashlightOn * flashlightNear;
     }
 
     // 바깥 이상현상. kind 가 바깥 종류가 아니면 false.

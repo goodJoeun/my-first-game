@@ -22,7 +22,7 @@ public partial class StoreWorld
     Transform basketBento;    // 폐기 바구니 속 도시락 (다시 진열되면 바구니에서 사라진다)
     Vector3 mopCenter;
     // 소품 자리: 왼쪽 벽 뒤쪽(창고 문과 계산대 뒷벽 사이)은 비어 있다. 택배는 계산대 왼쪽 끝 바닥에 쌓여 있다가 창고 문 옆으로 옮긴다.
-    static readonly Vector3 RecycleAt = new Vector3(-5.42f, 0, -1.2f);
+    static readonly Vector3 RecycleAt = new Vector3(-5.42f, 0, -0.68f);   // 구석의 우유 상자(z -1.55)와 겹치지 않게 문 쪽으로 (PLAN_REVIEW O4)
     static readonly Vector3 ParcelAt = new Vector3(-2.2f, 0, 0.42f);
     static readonly Vector3 ParcelShelfAt = new Vector3(-5.45f, 0, -0.12f);
     Transform recycleRoot, parcelRoot, cigCarton, newsStack;
@@ -571,14 +571,32 @@ public partial class StoreWorld
     Transform RecycleSacks(bool tied)
     {
         var t = Prop("Chore_Recycle", RecycleAt, 0f);
-        Color[] cols = { new Color(0.36f, 0.5f, 0.72f), new Color(0.78f, 0.8f, 0.82f), new Color(0.56f, 0.43f, 0.29f) };
+        Color[] cols = { new Color(0.30f, 0.42f, 0.60f), new Color(0.74f, 0.76f, 0.78f), new Color(0.56f, 0.43f, 0.29f) };
         for (int k = 0; k < 3; k++)
         {
             float h = tied ? 0.6f : 0.42f;
             var z = (k - 1) * 0.44f;
-            if (k == 2) RoundPart(t, new Vector3(0, h / 2f, z), new Vector3(0.4f, h, 0.36f), 0.02f, Quaternion.Euler(0, 5f, 0), cols[k]);   // 종이: 골판지 상자
-            else RoundPart(t, new Vector3(0, h / 2f, z), new Vector3(0.42f, h, 0.4f), 0.17f, Quaternion.Euler(0, k * 20f, tied ? 3f : -4f), cols[k]);
-            if (tied && k < 2) RoundPart(t, new Vector3(0, h + 0.04f, z), new Vector3(0.1f, 0.1f, 0.08f), 0.04f, Quaternion.Euler(0, 0, 15f), cols[k]);
+            if (k == 2)
+            {
+                // 종이: 골판지 상자. 윗날개 이음매와 테이프, 옆면 손잡이 구멍
+                var card = cols[k];
+                RoundPart(t, new Vector3(0, h / 2f, z), new Vector3(0.4f, h, 0.36f), 0.012f, Quaternion.Euler(0, 5f, 0), card);
+                RoundPart(t, new Vector3(0, h + 0.001f, z), new Vector3(0.402f, 0.004f, 0.012f), 0.001f, Quaternion.Euler(0, 5f, 0), card * 0.45f);
+                RoundPart(t, new Vector3(0, h + 0.002f, z), new Vector3(0.404f, 0.004f, 0.06f), 0.001f, Quaternion.Euler(0, 5f, 0), new Color(0.66f, 0.56f, 0.38f));
+                RoundPart(t, new Vector3(0.201f, h * 0.72f, z + 0.017f), new Vector3(0.004f, 0.03f, 0.10f), 0.001f, Quaternion.Euler(0, 5f, 0), card * 0.3f);
+                if (!tied) RoundPart(t, new Vector3(0.03f, h + 0.012f, z - 0.02f), new Vector3(0.34f, 0.016f, 0.26f), 0.004f, Quaternion.Euler(0, 31f, 4f), card * 0.9f);   // 접어 올려 둔 상자 한 장
+                continue;
+            }
+            // 비닐 자루: 공이 아니라 아래가 퍼지고 위가 모이는 자루 (묶기 전에는 입이 벌어져 있다)
+            var turn = Quaternion.Euler(0, k * 20f, tied ? 3f : -4f);
+            RoundPart(t, new Vector3(0, h * 0.36f, z), new Vector3(0.44f, h * 0.72f, 0.40f), 0.13f, turn, cols[k]);
+            RoundPart(t, new Vector3(0, h * 0.76f, z), new Vector3(tied ? 0.26f : 0.36f, h * 0.36f, tied ? 0.24f : 0.33f), 0.09f, turn, cols[k] * 0.94f);
+            if (tied)
+            {
+                RoundPart(t, new Vector3(0, h * 0.96f, z), new Vector3(0.09f, 0.07f, 0.08f), 0.03f, Quaternion.Euler(0, k * 40f, 15f), cols[k] * 0.86f);
+                RoundPart(t, new Vector3(0.03f, h * 1.02f, z), new Vector3(0.13f, 0.03f, 0.05f), 0.012f, Quaternion.Euler(0, k * 40f + 20f, 28f), cols[k] * 0.9f);
+            }
+            else RoundPart(t, new Vector3(0, h * 0.93f, z), new Vector3(0.28f, 0.012f, 0.25f), 0.005f, turn, cols[k] * 0.22f);   // 벌어진 입 안쪽
         }
         if (!tied)
         {

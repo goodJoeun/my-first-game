@@ -263,4 +263,35 @@ public partial class StoreWorld
             Part(PrimitiveType.Cube, item, new Vector3(sx * (size.x * 0.5f + 0.0008f), size.y - 0.03f, 0f), new Vector3(0.0016f, 0.06f, 0.048f), itemMaterial, tape);
         Part(PrimitiveType.Cube, item, new Vector3(size.x * 0.22f, size.y + 0.0012f, size.z * 0.27f), new Vector3(0.09f, 0.0016f, 0.06f), itemMaterial, new Color(0.93f, 0.93f, 0.90f));
     }
+
+    static Material newsMaterial;
+
+    // 신문: 글씨 없는 흰 종이로 보이지 않게 앞뒤에 1면 그림 (Tools/story/review_art.py)
+    void NewsDress(Transform item, Vector3 size)
+    {
+        if (newsMaterial == null)
+        {
+            var tex = Resources.Load<Texture2D>("Goods/newspaper_face");
+            if (tex == null) return;
+            newsMaterial = new Material(itemMaterial) { name = "Newspaper" };
+            newsMaterial.SetTexture("_BaseMap", tex);
+            newsMaterial.mainTexture = tex;
+        }
+        for (int s = -1; s <= 1; s += 2)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(q.GetComponent<Collider>());
+            q.name = "News_Face";
+            q.transform.SetParent(item, false);
+            q.transform.localPosition = new Vector3(0f, size.y * 0.5f, -s * (size.z * 0.5f + 0.0006f));
+            q.transform.localRotation = Quaternion.Euler(0f, s > 0 ? 0f : 180f, 0f);
+            q.transform.localScale = new Vector3(size.x - 0.004f, size.y - 0.004f, 1f);
+            var r = q.GetComponent<Renderer>();
+            r.sharedMaterial = newsMaterial;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", new Color(0.80f, 0.80f, 0.78f));
+            r.SetPropertyBlock(block);
+        }
+    }
 }

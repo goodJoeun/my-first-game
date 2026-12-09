@@ -44,6 +44,13 @@ public static class StoreExtras
         SceneBuilder.Box(a, "Atm_Slot", at + new Vector3(0.15f, 0.86f, 0.264f), new Vector3(0.09f, 0.012f, 0.006f), SceneBuilder.Mat("Fixture_Black", new Color(0.045f, 0.048f, 0.055f), 0.6f));
         SceneBuilder.Box(a, "Atm_Slot", at + new Vector3(0, 0.66f, 0.255f), new Vector3(0.34f, 0.03f, 0.012f), SceneBuilder.Mat("Fixture_Black", new Color(0.045f, 0.048f, 0.055f), 0.6f));
         Pic(a, "Atm_Sign", "Poster_S_Atm", at + new Vector3(0, 1.52f, 0.292f), Quaternion.Euler(0, 180f, 0), 0.44f, 0.13f, 0.35f, new Vector2(1f, 0.56f), new Vector2(0f, 0.42f));
+        Pic(a, "Atm_ScreenFace", "Screen_Atm", at + new Vector3(0, 1.10f, 0.2685f), Quaternion.Euler(0, 180f, 0), 0.30f, 0.22f, 0.6f);   // 화면 글씨 (PLAN_REVIEW O2)
+
+        // --- 창고 문 표지와 비상구 유도등에 글씨 (Tools/story/review_art.py)
+        var sd = StoreLayout.StorageDoor;
+        var signs = store.Find("Storage") ?? store;
+        Pic(signs, "Storage_SignFace", "Sign_Staff", sd + new Vector3(0.0515f, 0.75f, 0), Quaternion.Euler(0, -90f, 0), 0.50f, 0.18f, 0f);
+        Pic(signs, "Storage_ExitFace", "Sign_Exit", sd + new Vector3(0.0815f, 1.3f, 0), Quaternion.Euler(0, -90f, 0), 0.36f, 0.16f, 0.9f);
 
         // --- 우산꽂이: 문 오른쪽 안 (유리 밑)
         var u = new GameObject("Umbrella_Stand").transform;
@@ -86,6 +93,7 @@ public static class StoreExtras
         var bun = SceneBuilder.Mat("Steamer_Bun", new Color(0.93f, 0.9f, 0.84f), 0.25f);
         SceneBuilder.Box(st, "Steamer_Base", sp + new Vector3(0, 0.05f, 0), new Vector3(0.30f, 0.10f, 0.30f), steel);
         SceneBuilder.Box(st, "Steamer_Back", sp + new Vector3(0, 0.30f, -0.135f), new Vector3(0.28f, 0.40f, 0.01f), warm);
+        Pic(st, "Steamer_BackFace", "Steamer_Back", sp + new Vector3(0, 0.30f, -0.1408f), Quaternion.identity, 0.28f, 0.40f, 0f);   // 계산대 안쪽에서 보이는 뒷면: 통풍구·명판
         SceneBuilder.Box(st, "Steamer_Top", sp + new Vector3(0, 0.53f, 0), new Vector3(0.30f, 0.06f, 0.30f), SceneBuilder.Mat("Steamer_Red", new Color(0.62f, 0.1f, 0.08f), 0.45f));
         foreach (float ex in new[] { -0.14f, 0.14f }) foreach (float ez in new[] { -0.14f, 0.14f })
             SceneBuilder.Box(st, "Steamer_Post", sp + new Vector3(ex, 0.30f, ez), new Vector3(0.014f, 0.40f, 0.014f), steel);
@@ -111,6 +119,7 @@ public static class StoreExtras
         SceneBuilder.Box(cf, "Coffee_Machine", cp + new Vector3(-0.12f, 1.19f, -0.03f), new Vector3(0.34f, 0.58f, 0.40f), SceneBuilder.Mat("Fixture_Black", new Color(0.045f, 0.048f, 0.055f), 0.6f));
         SceneBuilder.Box(cf, "Coffee_Front", cp + new Vector3(-0.12f, 1.30f, 0.172f), new Vector3(0.30f, 0.30f, 0.012f), steel);
         SceneBuilder.Box(cf, "Coffee_Screen", cp + new Vector3(-0.12f, 1.36f, 0.180f), new Vector3(0.14f, 0.08f, 0.004f), SceneBuilder.Mat("Atm_Screen", new Color(0.1f, 0.25f, 0.45f), 0.8f, new Color(0.12f, 0.4f, 0.75f))).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        Pic(cf, "Coffee_ScreenFace", "Screen_Coffee", cp + new Vector3(-0.12f, 1.36f, 0.1835f), Quaternion.Euler(0, 180f, 0), 0.14f, 0.08f, 0.6f);
         SceneBuilder.Box(cf, "Coffee_Spout", cp + new Vector3(-0.12f, 1.13f, 0.20f), new Vector3(0.07f, 0.05f, 0.06f), steel);
         SceneBuilder.Box(cf, "Coffee_Tray", cp + new Vector3(-0.12f, 0.915f, 0.21f), new Vector3(0.26f, 0.02f, 0.14f), steel);
         SceneBuilder.Box(cf, "Coffee_Hopper", cp + new Vector3(-0.12f, 1.54f, -0.05f), new Vector3(0.22f, 0.12f, 0.22f), SceneBuilder.Mat("Coffee_Beans", new Color(0.16f, 0.09f, 0.05f), 0.5f));
@@ -151,6 +160,20 @@ public static class StoreExtras
     }
 
     // 그림 한 장 (Assets/Art/Textures/Outside). glow > 0 이면 속에서 비친다. 그림의 일부만 쓸 때 scale·offset.
+    // 그림을 입힌 재질 (상자에 바로 쓴다: 신문·잡지 표지, 전봇대 띠)
+    public static Material TexMat(string name, string file, Color tint, float smooth)
+    {
+        var m = SceneBuilder.Mat(name, tint, smooth);
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/Outside/" + file + ".png");
+        if (tex != null) { m.SetTexture("_BaseMap", tex); EditorUtility.SetDirty(m); }
+        return m;
+    }
+
+    public static void Pic(Transform parent, string name, string file, Vector3 pos, Quaternion rot, float w, float h, float glow)
+    {
+        Pic(parent, name, file, pos, rot, w, h, glow, Vector2.one, Vector2.zero);
+    }
+
     static void Pic(Transform parent, string name, string file, Vector3 pos, Quaternion rot, float w, float h, float glow, Vector2 scale, Vector2 offset)
     {
         var tex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/Outside/" + file + ".png");

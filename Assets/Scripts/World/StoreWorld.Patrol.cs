@@ -100,7 +100,8 @@ public partial class StoreWorld
             if (mf.GetComponent<Collider>() == null) mf.gameObject.AddComponent<BoxCollider>();
             if (mf.name == "Storage_Door") storageDoor = mf.transform;
             // 속에서 비치는 판: 저장된 재질은 빌드에서 _EMISSION 이 꺼져 있다 (형광등 TubeGlow 와 같은 까닭) → 여기서 켠다
-            if (mf.name == "Vend_Face" || mf.name == "Atm_Sign" || mf.name == "Atm_Screen" || mf.name == "Coffee_Screen" || mf.name == "Steamer_Back")
+            if (mf.name == "Vend_Face" || mf.name == "Atm_Sign" || mf.name == "Atm_Screen" || mf.name == "Coffee_Screen" || mf.name == "Steamer_Back"
+                || mf.name == "Atm_ScreenFace" || mf.name == "Coffee_ScreenFace" || mf.name == "Storage_ExitFace")
             {
                 var glow = mf.GetComponent<Renderer>();
                 if (glow != null && glow.sharedMaterial != null) { glow.sharedMaterial.EnableKeyword("_EMISSION"); glow.sharedMaterial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }

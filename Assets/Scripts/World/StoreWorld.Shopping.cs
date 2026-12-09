@@ -243,6 +243,7 @@ public partial class StoreWorld
             g.t.SetParent(parent, false);
             SoftBox(g.t, g.size, color);
             if (g.id == "parcel") ParcelDress(g.t, g.size);   // 테이프와 송장 (StoreWorld.Props.cs)
+            if (g.id == "newspaper") NewsDress(g.t, g.size);  // 1면 (제호·머리기사)
         }
         // 들고 있는 동안은 손님과 똑같이: 그림자 없는 손님의 물건만 그림자를 드리우거나 CCTV 에 물건만 떠다니지 않게
         if (owner != null) WearLook(owner, g);
