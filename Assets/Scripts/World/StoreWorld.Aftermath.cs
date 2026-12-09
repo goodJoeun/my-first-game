@@ -150,7 +150,7 @@ public partial class StoreWorld
             if (!blackout) { SetLights(1f); PauseHums(false); }
         }
         if (c == null) yield break;   // 순찰을 나가면 치워진다 (ClearLeavers)
-        if (body != null) body.lookAt = null;
+        if (body != null) { body.lookAt = null; body.lookTarget = null; }
         yield return FaceSlow(c.transform, doorOutside.position);
         var exit = ExitRoute();
         if (c != null) yield return Walk(c.transform, doorOutside.position, speed, false, exit.Count > 0 ? exit[0] : (Vector3?)null);

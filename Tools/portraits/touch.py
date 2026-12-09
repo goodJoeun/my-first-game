@@ -65,17 +65,72 @@ def ears_in(D, fid, keep=.55):
     """귀를 머리 쪽으로 붙인다: 머리카락이 없어 귀가 그대로 드러나는 짧게 깎은 머리 (relief.py 가 내민 것을 줄인다)"""
     M = Model(f"{D}/{fid}.bytes"); P = M.P; sp = M.c.spots; k = P[:, 1].max() / 1.74
     ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; ch = np.array(sp["mole_chin"]); x = P[:, 0] - ey[0]; y = P[:, 1]; z = P[:, 2]
+    head = M.weight(lambda n: n in ("Head", "Neck")); skin = np.maximum(M.hair < .3, hair) * sm(head, .3, .7)      # hair: 귀가 머리카락 영역에 든 손님 (f_16·f_33)
+    side = skin * sm(np.abs(x), .055 * k, .07 * k) * (1 - sm(z, ey[2] - .075 * k, ey[2] - .05 * k)) * sm(z, ey[2] - .16 * k, ey[2] - .13 * k) * sm(y, ch[1], ch[1] + .02) * (1 - sm(y, ey[1] + .02 * k, ey[1] + .04 * k))
+    b2 = smooth(M.F, P, 120 if hair else 20, np.clip(side * 1.5, 0, 1)); ex = np.clip((P[:, 0] - b2[:, 0]) * np.sign(x), 0, None); Q = P.copy(); Q[:, 0] -= np.sign(x) * ex * (1 - keep) * side
+    print(fid, "ears in: max %.1f mm" % (np.abs(Q - P).max() * 1000)); M.save(Q)
+
+
+def ears_fit(D, fid, target=.0115, over=.014, hair=False):
+    """귀가 정면에서 지느러미처럼 옆으로 나온 손님: 한쪽씩, 머리 옆면에서 over 넘게 나온 귀만 target 까지 붙인다.
+    (다시 돌려도 더 줄지 않는다. 2026-12-10 PLAN_REVIEW C2)"""
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; sp = M.c.spots; k = P[:, 1].max() / 1.74
+    ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; ch = np.array(sp["mole_chin"]); x = P[:, 0] - ey[0]; y = P[:, 1]; z = P[:, 2]
     head = M.weight(lambda n: n in ("Head", "Neck")); skin = (M.hair < .3) * sm(head, .3, .7)
     side = skin * sm(np.abs(x), .055 * k, .07 * k) * (1 - sm(z, ey[2] - .075 * k, ey[2] - .05 * k)) * sm(z, ey[2] - .16 * k, ey[2] - .13 * k) * sm(y, ch[1], ch[1] + .02) * (1 - sm(y, ey[1] + .02 * k, ey[1] + .04 * k))
-    b2 = smooth(M.F, P, 20, np.clip(side * 1.5, 0, 1)); ex = np.clip((P[:, 0] - b2[:, 0]) * np.sign(x), 0, None); Q = P.copy(); Q[:, 0] -= np.sign(x) * ex * (1 - keep) * side
-    print(fid, "ears in: max %.1f mm" % (np.abs(Q - P).max() * 1000)); M.save(Q)
+    b2 = smooth(M.F, P, 20, np.clip(side * 1.5, 0, 1)); ex = np.clip((P[:, 0] - b2[:, 0]) * np.sign(x), 0, None); Q = P.copy(); note = []
+    for sg in (-1, 1):
+        m = (np.sign(x) == sg) & (side > .5)
+        if m.sum() < 30: continue
+        top = ex[m].max()
+        if top <= over * k: continue
+        keep = target * k / top; Q[:, 0] -= sg * ex * (1 - keep) * side * (np.sign(x) == sg); note.append("%s %.1f->%.1f mm" % ("L" if sg < 0 else "R", top * 1000, target * k * 1000))
+    if note: M.save(Q)
+    print(fid, "ears fit:", ", ".join(note) or "-", flush=True)
+
+
+def ears_clamp(D, fid, extra=.014, keep=.25):
+    """ears_fit 로도 정면에서 귀가 옆으로 뻗은 손님 (f_16·f_33: 귀 둘레가 통째로 부풀어 있어 '머리 옆면에서 나온 만큼'으로는 잡히지 않는다).
+    광대 너비 + extra 를 넘는 귀 높이의 옆면을 그 선으로 당긴다 (넘친 만큼의 keep 배만 남긴다). 다시 돌려도 조금만 더 준다."""
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; sp = M.c.spots; k = P[:, 1].max() / 1.74
+    ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; ch = np.array(sp["mole_chin"]); x = P[:, 0] - ey[0]; y = P[:, 1]; z = P[:, 2]
+    head = M.weight(lambda n: n in ("Head", "Neck"))
+    cheek = (head > .5) & (M.hair < .3) & (z > ey[2] - .05 * k) & (y > ey[1] - .05 * k) & (y < ey[1]); lim = np.percentile(np.abs(x[cheek]), 97) + extra * k
+    side = sm(head, .3, .7) * (1 - sm(z, ey[2] - .075 * k, ey[2] - .05 * k)) * sm(z, ey[2] - .17 * k, ey[2] - .14 * k) * sm(y, ch[1] - .01, ch[1] + .02) * (1 - sm(y, ey[1] + .015 * k, ey[1] + .04 * k))
+    over = np.clip(np.abs(x) - lim, 0, None); Q = P.copy(); Q[:, 0] -= np.sign(x) * over * (1 - keep) * side; M.save(Q)
+    print(fid, "ears clamp: limit %.1f mm, widest %.1f -> %.1f mm" % (lim * 1000, np.abs(x[side > .5]).max() * 1000, np.abs(Q[side > .5, 0] - ey[0]).max() * 1000), flush=True)
+
+
+def chest_smooth(D, fid, lo=1.17, hi=1.47, keep=.15):
+    """윗가슴을 가로지르는 M 자 물결 능선 (PLAN_REVIEW C4): 색이 아니라 메시의 굴곡이다. 앞가슴(깃 아래 ~ 명치)의 깊이(z)를
+    x·y 의 4차 곡면으로 맞추고 그 곡면 쪽으로 당긴다: 가슴의 큰 둥글기는 남고 2~5 cm 물결만 사라진다 (keep 만큼은 남긴다).
+    돌린 뒤 maps.py 를 다시 돌린다. 여러 번 돌려도 더 변하지 않는다."""
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; k = P[:, 1].max() / 1.74; y = P[:, 1] / k; x = P[:, 0] / k
+    arm = M.weight(lambda b: "Arm" in b or b.startswith("Hand")); body = M.weight(lambda b: b in ("Chest", "Spine", "Hips"))
+    zc = np.median(P[(y > lo) & (y < hi) & (np.abs(x) < .05) & (P[:, 2] > 0), 2])
+    m = sm(y, lo, lo + .04) * (1 - sm(y, hi - .035, hi)) * (1 - sm(np.abs(x), .12, .165)) * sm(P[:, 2], zc - .09 * k, zc - .05 * k) * sm(body, .3, .6) * (1 - sm(arm, .15, .4)) * (M.hair < .3)
+    sel = m > .02; u, v = x[sel] / .16, (y[sel] - (lo + hi) / 2) / ((hi - lo) / 2)
+    A = np.stack([u ** a * v ** b for a in range(5) for b in range(5 - a)], 1); w = np.sqrt(.05 + m[sel])
+    co, *_ = np.linalg.lstsq(A * w[:, None], P[sel, 2] * w, rcond=None)
+    Q = P.copy(); Q[sel, 2] += (A @ co - P[sel, 2]) * m[sel] * (1 - keep); d = np.abs(Q[:, 2] - P[:, 2]); M.save(Q)
+    print(fid, "chest smooth: %d verts, moved max %.1f mm, mean %.2f mm" % ((m > .5).sum(), d.max() * 1000, d[m > .5].mean() * 1000), flush=True)
 
 
 if __name__ == "__main__":
     D = sys.argv[1]
     only = sys.argv[2:]
-    if not only or "f_30" in only: gray_hair(D, "f_30")
-    if not only or "f_12" in only: flat_back(D, "f_12")
-    if not only or "f_20" in only: slim_neck(D, "f_20")
+    one = not {"earsfit", "chest", "earsclamp"} & set(only)                        # earsfit 뒤의 id 는 귀만 손본다 (아래 셋은 한 번만 돌려야 한다)
+    if one and (not only or "f_30" in only): gray_hair(D, "f_30")
+    if one and (not only or "f_12" in only): flat_back(D, "f_12")
+    if one and (not only or "f_20" in only): slim_neck(D, "f_20")
     if "ears" in only: ears_in(D, "f_29"); ears_in(D, "f_40")   # relief.py 를 돌린 뒤에 한 번
+    if "earsfit" in only:                              # python touch.py <폴더> earsfit [id ...]  (긴 머리·후드는 뺀다)
+        import glob
+        skip = {"f_05", "f_07", "f_27", "f_31", "f_36", "f_39", "f_43", "f_44"}; ids = [i for i in only if i != "earsfit"] or sorted(os.path.basename(f)[:-6] for f in glob.glob(D + "/*.bytes"))
+        for i in ids:
+            if i not in skip: ears_fit(D, i, hair=i in ("f_16", "f_33"))
+    if "earsclamp" in only:                            # python touch.py <폴더> earsclamp  (f_16·f_33, 한 번만)
+        for i in ("f_16", "f_33"): ears_clamp(D, i)
+    if "chest" in only:                                # python touch.py <폴더> chest [id ...]  (한 번만. 어두운 점퍼의 윗가슴 물결)
+        for i in [i for i in only if i != "chest"] or ["f_18", "f_22", "f_29", "f_32", "f_35", "f_42"]: chest_smooth(D, i)
     if "side" in only: side_face(D, "f_22")            # relief.py 를 돌린 뒤에: python touch.py <폴더> side

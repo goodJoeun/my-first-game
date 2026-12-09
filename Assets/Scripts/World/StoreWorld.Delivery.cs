@@ -286,7 +286,7 @@ public partial class StoreWorld
         var c = customer;
         bool mimic = e.truth == "mimic";
         var body = c.GetComponentInChildren<ProceduralWalk>();
-        if (body != null) body.lookAt = null;
+        if (body != null) { body.lookAt = null; body.lookTarget = null; }
         if (choice == "alarm")
         {
             PlayOnce(alarm);
@@ -358,7 +358,7 @@ public partial class StoreWorld
             var body = c.GetComponentInChildren<ProceduralWalk>();
             if (body != null) body.lookAt = eye;
             yield return new WaitForSeconds(1.8f);
-            if (body != null) body.lookAt = null;
+            if (body != null) { body.lookAt = null; body.lookTarget = null; }
             if (dimmed && !blackout) { SetLights(1f); PauseHums(false); }
             if (c == null) yield break;
         }

@@ -16,8 +16,11 @@ public partial class ProceduralWalk
     }
 
     public float front = 0.12f;               // 가슴·배의 앞면 (모델 공간 z)
+    public float frontHigh = 0.12f;           // 가슴 위쪽(키의 72~82%)의 앞면: 키 큰 물건의 윗부분이 가슴을 뚫지 않게
     public SkinnedMeshRenderer skin;
     public Vector3? lookAt;                   // 바라보는 곳 (세계 좌표)
+    public Transform lookTarget;              // lookAt 이 비어 있을 때 계속 따라 보는 상대 (계산대 앞 손님 → 점원의 눈). 손이 물건으로 갈 때만 lookAt 이 이긴다
+    Vector3? LookPoint { get { return lookAt.HasValue ? lookAt : lookTarget != null ? lookTarget.position : (Vector3?)null; } }
     public float crouch;                      // 쪼그려 앉는 정도 (0~1)
     public bool cradleLeft = true;            // 물건을 안는 팔
     public float elbowOut = 0.45f;             // 팔꿈치가 바깥으로 벌어지는 버릇
@@ -459,6 +462,11 @@ public partial class ProceduralWalk
                     pos = along + n * c.off + up * c.lift;
                     // 몸을 뚫지 않게: 뒷면이 배 앞에 오도록 앞으로 민다
                     float gap = Vector3.Dot(pos - belly, bellyN) - c.size.z * 0.5f - 0.004f;
+                    // 키 큰 것(과자 봉지)은 윗부분이 가슴 높이까지 올라온다: 배보다 나온 가슴 앞면에도 닿지 않게
+                    var topAt = pos + rot * Vector3.up * c.size.y;
+                    float high = Mathf.InverseLerp(0.68f, 0.74f, transform.InverseTransformPoint(topAt).y / Mathf.Max(0.5f, height));
+                    if (high > 0f)
+                        gap = Mathf.Min(gap, Vector3.Dot(topAt - belly, bellyN) - high * Mathf.Max(0f, frontHigh - Mathf.Max(front, 0.10f * k)) - c.size.z * 0.5f - 0.006f);
                     if (gap < 0f) pos -= bellyN * gap;
                 }
                 c.local = l.low.InverseTransformPoint(pos);
@@ -551,7 +559,8 @@ public partial class ProceduralWalk
         var d = inv * (wrist - l.up.position);
         float scale = Mathf.Max(0.01f, transform.lossyScale.y);
         d /= scale;
-        float len = Mathf.Clamp(d.magnitude, Mathf.Abs(l.la - l.lb) + 0.03f, l.la + l.lb - 0.002f);
+        // 다 펴도 팔꿈치는 조금 굽어 있다 (끝까지 펴면 팔이 곧은 대롱처럼 보인다): 길이의 97% 까지만
+        float len = Mathf.Clamp(d.magnitude, Mathf.Abs(l.la - l.lb) + 0.03f, (l.la + l.lb) * 0.97f);
         if (d.sqrMagnitude < 1e-6f) return;
         var dir = d.normalized;
         float cosA = Mathf.Clamp((l.la * l.la + len * len - l.lb * l.lb) / (2f * l.la * len), -1f, 1f);
@@ -679,19 +688,22 @@ public partial class ProceduralWalk
 
     // ------------------------------------------------------------ 고개와 눈
 
-    // 바라보는 곳으로 고개를 돌린다. 가끔 눈길을 옆으로 뗐다가 돌아온다 (가만히 노려보는 인형 같지 않게).
+    // 바라보는 곳으로 고개를 돌린다.
     void Look(float dt, float time)
     {
         float yaw = 0f, pitch = 0f;
-        if (lookAt.HasValue)
+        var look = LookPoint;
+        if (look.HasValue)
         {
-            var d = transform.InverseTransformPoint(lookAt.Value) - (hipsBase + Vector3.up * (height * 0.93f - hipsBase.y));
+            var d = transform.InverseTransformPoint(look.Value) - (hipsBase + Vector3.up * (height * 0.93f - hipsBase.y));
             yaw = Mathf.Clamp(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -62f, 62f);
             pitch = Mathf.Clamp(-Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg, -25f, 38f);
             if (time > glanceAt)
             {
+                // 예전에는 셋에 한 번 ±22° 로 몇 초씩 눈길을 떼서, 말하는 내내 시선을 피하는 것처럼 보였다 (12-09).
+                // 이제는 상대를 계속 보고, 인형처럼 굳지 않을 만큼만 아주 조금 흔들린다.
                 glanceAt = time + UnityEngine.Random.Range(1.6f, 4.5f);
-                glanceYaw = UnityEngine.Random.value < 0.35f ? UnityEngine.Random.Range(-22f, 22f) : UnityEngine.Random.Range(-3f, 3f);
+                glanceYaw = UnityEngine.Random.Range(-1.5f, 1.5f);
             }
             yaw += glanceYaw;
         }

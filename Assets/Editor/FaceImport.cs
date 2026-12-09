@@ -15,10 +15,13 @@ public class FaceImport : AssetPostprocessor
             t.textureType = TextureImporterType.Default;
             // 질감 지도(maps.py 의 _nrm, _msk)는 색이 아니라 값이다
             t.sRGBTexture = !(assetPath.EndsWith("_nrm.jpg") || assetPath.EndsWith("_msk.jpg"));
-            t.alphaSource = TextureImporterAlphaSource.None;
+            // 덧칠 지도(dress.py 의 _ov_)만 알파를 쓴다 (덧칠 세기)
+            t.alphaSource = assetPath.Contains("_ov_") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
             t.textureCompression = TextureImporterCompression.CompressedHQ;
             t.anisoLevel = 8;
             t.mipMapBias = -0.5f;   // 먼 얼굴이 뭉개지지 않게 한 단계 선명한 밉맵 쪽으로
+            // 감은 눈 그림(lidtex.py 의 _lid): 두 눈이 한 장에 나란히 있어 칸 밖을 되풀이하면 안 된다
+            if (assetPath.EndsWith("_lid.jpg")) t.wrapMode = UnityEngine.TextureWrapMode.Clamp;
             return;
         }
         if (assetPath.StartsWith("Assets/Art/Products/"))   // 상품 포장 아틀라스·간판: 글자가 읽히게 크게, 비스듬히 봐도 선명하게

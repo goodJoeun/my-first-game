@@ -195,7 +195,7 @@ public partial class StoreWorld
         var r = go.AddComponent<MeshRenderer>();
         r.sharedMaterial = itemMaterial;
         var block = new MaterialPropertyBlock();
-        var color = new Color(0.93f, 0.93f, 0.90f);
+        var color = new Color(0.72f, 0.72f, 0.70f);   // 형광등 바로 밑이라 0.93 이면 하얗게 날아가 주름이 안 보였다
         block.SetColor("_BaseColor", color);
         block.SetColor("_Color", color);
         block.SetFloat("_Smoothness", 0.55f);

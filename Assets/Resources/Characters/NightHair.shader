@@ -9,6 +9,7 @@ Shader "Night/Hair"
         [MainTexture] _BaseMap("Albedo", 2D) = "white" {}
         [MainColor] _BaseColor("Color", Color) = (1,1,1,1)
         _HairColor("Hair", Color) = (0.06,0.05,0.05,1)
+        _Wet("Wet", Range(0, 1)) = 0
         _Length("Shell length", Float) = 0.008
         _Cutoff("Cutoff", Float) = 0.5
         _Cull("Cull", Float) = 0
@@ -23,7 +24,7 @@ Shader "Night/Hair"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         float4 _BaseColor, _HairColor;
-        float _Length;
+        float _Length, _Wet;   // _Wet: 젖은 머리 (어둡고 윤기가 세다, StoreWorld.Dress)
 
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 layer : TEXCOORD1; float3 rest : TEXCOORD2; };
         struct Varyings
@@ -110,7 +111,7 @@ Shader "Night/Hair"
                 half th1 = dot(normalize(t + n * (0.10 + strand * 0.22)), h), th2 = dot(normalize(t - n * (0.06 - strand * 0.18)), h);
                 half s1 = pow(saturate(sqrt(1 - th1 * th1)), 90) * 0.30, s2 = pow(saturate(sqrt(1 - th2 * th2)), 22) * 0.55;
                 half side = saturate(nl * 0.7 + 0.3);
-                return light.color * atten * (albedo * saturate(nl * 0.62 + 0.38) + (s1 * half3(0.05, 0.052, 0.056) + s2 * albedo * 0.8) * side * (0.35 + strand));
+                return light.color * atten * (albedo * saturate(nl * 0.62 + 0.38) + (s1 * half3(0.05, 0.052, 0.056) + s2 * albedo * 0.8) * (1 + 4 * _Wet) * side * (0.35 + strand));
             }
 
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
@@ -127,7 +128,7 @@ Shader "Night/Hair"
                     clip(min(0.16 - d, hl * 1.9 + 0.20 - l));
                 }
                 half3 albedo = card ? _HairColor.rgb * 1.05 + 0.004 : tex;
-                albedo *= _BaseColor.rgb;
+                albedo *= _BaseColor.rgb * (1 - 0.42 * _Wet);
                 albedo *= 0.62 + 0.66 * strand;
                 albedo *= card ? lerp(0.62, 1.05, saturate(i.uv.y * 3)) : lerp(0.74, 1.06, i.layer.x);      // 뿌리는 어둡다
                 half3 n = normalize(i.normalWS);

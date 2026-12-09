@@ -86,12 +86,14 @@ public static class CharacterModels
         }
 
         // 가슴·배의 앞면 (물건을 안거나 들 때 손이 옷에 파묻히지 않게)
-        float front = 0.1f, top = 0f;
+        float front = 0.1f, frontHigh = 0.1f, top = 0f;
         foreach (var p in pos) top = Mathf.Max(top, p.y);
         for (int i = 0; i < nv; i++)
         {
             string n = bones[weights[i].boneIndex0].name;
             if ((n == "Spine" || n == "Chest") && pos[i].y > 0.56f * top && pos[i].y < 0.72f * top && Mathf.Abs(pos[i].x) < 0.16f) front = Mathf.Max(front, pos[i].z);
+            // 가슴 위쪽 (키 큰 과자 봉지의 윗부분이 닿는 곳): 두꺼운 옷·가슴은 배보다 앞으로 나온다
+            if (n == "Chest" && pos[i].y >= 0.72f * top && pos[i].y < 0.82f * top && Mathf.Abs(pos[i].x) < 0.15f) frontHigh = Mathf.Max(frontHigh, pos[i].z);
         }
         AddFingers(ref bones, ref at, pos, weights, top);
         nb = bones.Length;
@@ -99,6 +101,14 @@ public static class CharacterModels
         var mesh = new Mesh { name = face };
         if (nv > 65535) mesh.indexFormat = IndexFormat.UInt32;
         mesh.vertices = pos; mesh.normals = nrm; mesh.uv = uv; mesh.triangles = tris;
+        // 처음 자세의 자리를 둘째 좌표로 싣는다 (감은 눈 그림 _lid.jpg, Tools/portraits/lidtex.py): 셰이더가 픽셀마다 가까운 눈에서
+        // 잰 자리를 계산해 눈꺼풀을 그린다. 텍스처 지도는 조각나 있어 눈 둘레를 지도 좌표로는 따라갈 수 없고, 정점에서 미리
+        // 눈 기준으로 바꿔 실으면 미간을 건너는 삼각형에서 두 눈의 좌표가 섞여 콧등에 눈꺼풀 조각이 떴다.
+        mesh.SetUVs(1, pos);
+        Vector3 eyeL, eyeR;
+        bool eyes = spots.TryGetValue("eye_left", out eyeL) & spots.TryGetValue("eye_right", out eyeR);
+        float[] fix;
+        if (eyes && LidEyes().TryGetValue(face, out fix)) { eyeL += new Vector3(fix[0], fix[1], 0f); eyeR += new Vector3(fix[2], fix[3], 0f); }
         mesh.boneWeights = weights;
         var bind = new Matrix4x4[nb];
         for (int i = 0; i < nb; i++) bind[i] = Matrix4x4.Translate(-at[i]);   // 뼈는 돌지 않은 채 모델 공간에 있다
@@ -116,6 +126,8 @@ public static class CharacterModels
         b.Expand(new Vector3(0.6f, 0.4f, 1.2f));   // 걸을 때 팔다리가 나가는 만큼
         skin.localBounds = b;
         skin.sharedMaterial = SkinMaterial(face, tex, baseMaterial);
+        if (eyes && skin.sharedMaterial.HasProperty("_EyeL")) { skin.sharedMaterial.SetVector("_EyeL", eyeL); skin.sharedMaterial.SetVector("_EyeR", eyeR); }
+        else if (skin.sharedMaterial.HasProperty("_HasLid")) skin.sharedMaterial.SetFloat("_HasLid", 0f);
         AddHair(root, skin, face, tex, hairColor, hairy, cards, pos, nrm, uv, tris, weights, bones, bind);
 
         // 팔을 내렸을 때 손이 허벅지·옷에 파묻히지 않게 벌릴 각도: 손 높이에서 몸통이 얼마나 나왔는지로 정한다
@@ -203,15 +215,28 @@ public static class CharacterModels
         walk.height = height;
         walk.armSpread = spread;
         walk.front = front;
+        walk.frontHigh = Mathf.Max(front, frontHigh);
         walk.skin = skin;
         return root;
     }
 
     // ------------------------------------------------------------ 재질
 
-    [System.Serializable] class Lid { public string id; public float[] rgb; }
+    [System.Serializable] class Lid { public string id; public float[] rgb; public float[] eyes; }
     [System.Serializable] class Lids { public Lid[] lids; }
-    static Dictionary<string, Color> lidColors;
+    static Dictionary<string, float[]> lidEyes;
+
+    // 눈 자리 고침 (lids.json 의 eyes: 왼쪽 x·y, 오른쪽 x·y 미터). 눈 자리가 사진의 눈과 어긋난 얼굴만 0 이 아니다 (lidtex.py 의 FIX)
+    static Dictionary<string, float[]> LidEyes()
+    {
+        if (lidEyes != null) return lidEyes;
+        lidEyes = new Dictionary<string, float[]>();
+        var json = Resources.Load<TextAsset>(Dir + "lids");
+        var data = json != null ? JsonUtility.FromJson<Lids>(json.text) : null;
+        if (data != null && data.lids != null)
+            foreach (var l in data.lids) if (l.eyes != null && l.eyes.Length == 4) lidEyes[l.id] = l.eyes;
+        return lidEyes;
+    }
 
     // 피부·옷·머리카락이 다르게 빛을 받는 재질 (NightCharacter.shader, 지도는 Tools/portraits/maps.py).
     // 셰이더가 없으면 예전처럼 baseMaterial 에 텍스처만 입힌다.
@@ -236,16 +261,9 @@ public static class CharacterModels
             mat.SetTexture("_MaskMap", mask);
             mat.SetFloat("_HasMaps", 1f);
         }
-        if (lidColors == null)
-        {
-            lidColors = new Dictionary<string, Color>();
-            var json = Resources.Load<TextAsset>(Dir + "lids");
-            var data = json != null ? JsonUtility.FromJson<Lids>(json.text) : null;
-            if (data != null && data.lids != null)
-                foreach (var l in data.lids) if (l.rgb != null && l.rgb.Length == 3) lidColors[l.id] = new Color(l.rgb[0], l.rgb[1], l.rgb[2]);
-        }
-        Color lid;
-        if (lidColors.TryGetValue(face, out lid)) mat.SetColor("_LidColor", lid);
+        // 감은 눈 그림 (lidtex.py). 없으면 눈을 깜빡이지 않는다
+        var lid = Resources.Load<Texture2D>(Dir + face + "_lid");
+        if (lid != null) { mat.SetTexture("_LidMap", lid); mat.SetFloat("_HasLid", 1f); }
         return mat;
     }
 

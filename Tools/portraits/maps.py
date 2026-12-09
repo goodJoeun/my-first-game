@@ -1,6 +1,6 @@
 # 3D 손님의 질감 지도를 만든다 (모델·색 텍스처는 그대로 두고 덧붙인다).
 #   {id}_nrm.jpg  탄젠트 공간 노멀: 옷 주름(관절·허리에 몰리는 주름 + 사진의 주름), 피부 결, 머리카락 결
-#   {id}_msk.jpg  R 재질 (0 옷, 0.5 머리카락·신발, 1 피부)  G 옴폭한 곳의 그늘(AO)  B 눈꺼풀 (아래 0.3 ~ 위 1, 눈이 아니면 0)
+#   {id}_msk.jpg  R 재질 (0 옷, 0.5 머리카락·신발, 1 피부)  G 옴폭한 곳의 그늘(AO)  B 눈꺼풀 (위 0.3 ~ 아래 1, 눈이 아니면 0)
 #   lids.json     눈꺼풀 색
 # 사용: python maps.py <Characters 폴더> [id ...]
 import os, sys, json, glob
@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import npr
 from chr_io import Chr
 
-D = sys.argv[1]; only = sys.argv[2:]
+D = sys.argv[1] if len(sys.argv) > 1 else "."; only = sys.argv[2:]
 LUM = np.array([.3, .59, .11])
 LONG = {"f_05", "f_07", "f_27", "f_31", "f_36", "f_39", "f_43"}      # heads.py 와 같다
 TAN = {"f_30", "f_27", "f_36"}                                       # 살색과 닮은 옷
@@ -38,6 +38,21 @@ def weave(x, seed): return noise(x * [1, .22, 1], 520., seed + 5.) + noise(x * [
 def folds(x, near, seed): return ridged(x, 11., 24., seed) * (.0027 + .0045 * near) + ridged(x, 26., 46., seed + 11) * (.0005 + .0008 * near) + noise(x, 160., seed) * .00006 + weave(x, seed) * .00005
 def pores(x, near, seed): return noise(x, 420., 2.) * .00006 + noise(x, 190., 9.) * .00009
 def strands(x, near, seed): return noise(x * [1, .16, 1], 330., 4.) * .00016 + noise(x * [1, .22, 1], 130., 8.) * .00026
+
+
+LID_A, LID_B = .0170, .0069     # 눈꺼풀이 덮는 타원의 반지름 (가로, 세로). lidtex.py 의 감은 눈 그림도 같은 타원을 쓴다
+
+
+def lid_value(c, p, n):
+    """눈꺼풀 지도 (B): 눈 위쪽 가장자리 0.3 ~ 아래 눈꺼풀 1, 눈이 아니면 0. 값이 같은 선은 아래로 볼록한 활(눈꼬리가 높다)이라
+    감은 눈의 속눈썹 선이 아래 눈꺼풀을 따라 휜다. 위가 낮은 값인 까닭: 지도가 흐려지는 테두리에서 값이 0 으로 떨어질 때
+    속눈썹 값(높은 쪽)을 지나는 곳이 아래쪽뿐이어야 눈 둘레에 검은 테가 안 생긴다 (NightCharacter.shader, lidmask.py)."""
+    lid = np.zeros(len(p))
+    for k in ("eye_left", "eye_right"):
+        if k not in c.spots: continue
+        e = p - c.spots[k]; inside = ((e[:, 0] / LID_A) ** 2 + (e[:, 1] / LID_B) ** 2 < 1) & (n[:, 2] > .1) & (np.abs(e[:, 2]) < .025)
+        lid[inside] = 1. - .7 * np.clip((e[inside, 1] - .6 * LID_B * (e[inside, 0] / LID_A) ** 2 + LID_B) / (2 * LID_B), 0, 1)
+    return lid
 
 
 def build(fid, lids):
@@ -107,10 +122,10 @@ def build(fid, lids):
         Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)).resize(size, Image.BOX).save(f"{D}/{fid}_{name}.jpg", quality=q_, subsampling=0)
     save(nt * .5 + .5, "nrm", (W, H), 90)
     # 눈꺼풀
-    lid = np.zeros(len(p)); lc = []
+    lid = lid_value(c, p, n); lc = []
     for k in ("eye_left", "eye_right"):
         if k not in c.spots: continue
-        e = p - c.spots[k]; inside = ((e[:, 0] / .0158) ** 2 + (e[:, 1] / .0062) ** 2 < 1) & (n[:, 2] > .1) & (np.abs(e[:, 2]) < .025); lid[inside] = .3 + .7 * np.clip((e[inside, 1] + .0062) / .0124, 0, 1)
+        e = p - c.spots[k]
         m = (np.abs(e[:, 0]) < .010) & (e[:, 1] > .0085) & (e[:, 1] < .0125) & (n[:, 2] > .1) & (np.abs(e[:, 2]) < .025)
         if m.sum() > 4: lc.append(np.median(col[m], 0))
     lids[fid] = [round(float(x), 3) for x in (np.mean(lc, 0) if lc else sk)]
@@ -119,7 +134,8 @@ def build(fid, lids):
     print(fid, "mpt %.2fmm skin %.2f hair %.2f lid %d slope50 %.2f slope95 %.2f" % (mpt * 1000, skin.mean(), hair.mean(), (lid > 0).sum(), np.percentile(np.hypot(tx, ty), 50), np.percentile(np.hypot(tx, ty), 95)), flush=True)
 
 
-path = f"{D}/lids.json"; old = json.load(open(path)) if os.path.exists(path) else None
-lids = {x["id"]: x["rgb"] for x in old["lids"]} if old else {}
-for f in sorted(only or [os.path.basename(x)[:-6] for x in glob.glob(D + "/*.bytes")]): build(f, lids)
-json.dump({"lids": [{"id": k, "rgb": v} for k, v in sorted(lids.items())]}, open(path, "w"))      # JsonUtility 가 읽는 모양
+if __name__ == "__main__":
+    path = f"{D}/lids.json"; old = json.load(open(path)) if os.path.exists(path) else None
+    lids = {x["id"]: x["rgb"] for x in old["lids"]} if old else {}
+    for f in sorted(only or [os.path.basename(x)[:-6] for x in glob.glob(D + "/*.bytes")]): build(f, lids)
+    json.dump({"lids": [{"id": k, "rgb": v} for k, v in sorted(lids.items())]}, open(path, "w"))      # JsonUtility 가 읽는 모양

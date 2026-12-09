@@ -14,7 +14,7 @@
     "sex": "f",
     "age": 29,
     "marks": ["mole_right_cheek"],
-    "fx": []
+    "fx": [], "dress": "blood"
   },
   "look": ["하늘색 병원 근무복 점퍼, 지친 얼굴.", "목에 청진기를 건 채다. 퇴근길인 모양이다.", "점퍼 소매 끝과 바지에 피가 튀어 있다."],
   "items": [ { "id": "soymilk", "name": "따뜻한 두유", "qty": 1 }, { "id": "wetwipe", "name": "물티슈", "qty": 1 } ],

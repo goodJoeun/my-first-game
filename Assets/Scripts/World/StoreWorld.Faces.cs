@@ -15,7 +15,8 @@ public partial class StoreWorld
     const float AdultHeight = 1.7f;
     const int PhotoW = 224, PhotoH = 280;                         // 신분증 사진 비율 (96×120 과 같다)
     static readonly Vector3 PhotoBooth = new Vector3(0, -500f, 0);  // 매장 조명이 닿지 않는 곳
-    static readonly Color MoleColor = new Color(0.23f, 0.135f, 0.10f);   // 새까만 점은 스티커처럼 보인다: 짙은 갈색
+    static readonly Color MoleColor = new Color(0.29f, 0.175f, 0.13f);   // 새까만 점은 스티커처럼 보인다: 짙은 갈색
+    static readonly Color MoleEdge = new Color(0.40f, 0.26f, 0.20f);     // 점 둘레의 옅은 테 (살색과 점 사이)
     static readonly Color ScarColor = new Color(0.62f, 0.37f, 0.34f);
 
     // 키 1.7m 성인 기준, FaceAnchor 에서 잰 단서 자리 (m). 손님의 왼쪽이 -x.
@@ -51,8 +52,16 @@ public partial class StoreWorld
                      Vector3.zero, Vector3.one, customerMaterial, scar ? ScarColor : MoleColor);
                 part.transform.localRotation = scar ? Quaternion.Euler(0, 0, m.Contains("left") ? -30f : 30f) : Quaternion.identity;
                 part.transform.localPosition = at;
-                // 계산대(약 2m)에서도 알아보게 실제보다 조금 크게
-                SetWorldScale(part.transform, (scar ? new Vector3(0.0036f, 0.030f, 0.0016f) : new Vector3(0.0080f, 0.0074f, 0.0018f)) * k);
+                // 계산대(약 2m)에서도 알아보게 실제보다 조금 크게. 점은 반듯한 검은 원이면 스티커 같다:
+                // 조금 작고 길쭉하게 기울이고, 밑에 옅고 넓은 테를 깔아 가장자리가 번져 보이게 한다.
+                if (scar) { SetWorldScale(part.transform, new Vector3(0.0036f, 0.030f, 0.0016f) * k); continue; }
+                float tilt = ((m.Length * 5 + m[m.Length - 1]) % 7 - 3) * 14f;   // 단서마다 정해진 기울기
+                part.transform.localRotation = Quaternion.Euler(0, 0, tilt);
+                SetWorldScale(part.transform, new Vector3(0.0064f, 0.0054f, 0.0016f) * k);
+                var edge = Part(PrimitiveType.Sphere, parent, Vector3.zero, Vector3.one, customerMaterial, MoleEdge);
+                edge.transform.localRotation = Quaternion.Euler(0, 0, tilt);
+                edge.transform.localPosition = at;
+                SetWorldScale(edge.transform, new Vector3(0.0076f, 0.0066f, 0.0010f) * k);
             }
 
         var own = FindDeep(model, "Glasses");

@@ -182,8 +182,9 @@ public partial class StoreWorld
         t.position = InsideCounterSpot;
         // 바로 뒤 계산대 등이 0.7m 앞의 얼굴·옷을 하얗게 띄워 목 이음매까지 드러났다 (PLAN_POLISH 2-5): 엿보는 동안만 낮춘다.
         // 계산대 등은 lights[0] 이라 끝의 SetLights(1f) 가 원래 세기로 되돌린다
-        float keep = counterLight != null ? counterLight.intensity : 0f;
-        if (counterLight != null) counterLight.intensity = keep * 0.35f;
+        // 세기를 직접 고치면 깜빡임(flicker 의 SetLights)이 다음 프레임에 원래대로 되돌려 얼굴이 다시 날아갔다: 배율로 건다
+        counterDim = 0.3f;
+        ApplyLights(lightK);
         if (cam != null)
         {
             var to = cam.position - InsideCounterSpot;
@@ -192,6 +193,7 @@ public partial class StoreWorld
             if (body != null) body.lookAt = cam.position;
         }
         yield return new WaitForSeconds(hold);
+        counterDim = 1f;
         SetLights(0.03f);
         yield return new WaitForSeconds(0.14f);
         if (t != null)

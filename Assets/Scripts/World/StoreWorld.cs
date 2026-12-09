@@ -72,6 +72,7 @@ public partial class StoreWorld : MonoBehaviour
     readonly List<GameObject> footprints = new List<GameObject>();
     float[] baseIntensity;
     Quaternion counterLightRot;
+    float counterDim = 1f;   // 계산대 등만 따로 낮추는 배율: 깜빡임(SetLights)이 매 프레임 세기를 다시 써도 유지된다
     bool flicker, sway, phoneRinging, blackout;
     AudioSource audioSource;
     AudioClip chime, ring, alarm, beep, fridgeDoor;
@@ -264,7 +265,7 @@ public partial class StoreWorld : MonoBehaviour
         bool takes = choice == "sell" && onCounter.Count > 0;   // 산 물건을 챙겨 나간다. 거절하면 계산대에 두고 간다 (다음 손님 때 치운다).
         if (takes && bag) bagFor.Add(customer.transform);
         var body = customer.GetComponentInChildren<ProceduralWalk>();
-        if (body != null) body.lookAt = null;
+        if (body != null) { body.lookAt = null; body.lookTarget = null; }
 
         bool mimic = e.truth == "mimic";
         var prints = mimic ? null : StartCoroutine(LeaveFootprints(customer.transform, false));
@@ -325,6 +326,7 @@ public partial class StoreWorld : MonoBehaviour
             var model = AttachModel(root.transform, prefab);
             Gait(e, model.GetComponentInChildren<ProceduralWalk>(), root.transform);
             AddModelFace(model.transform, ModelBounds(model), e.appearance != null ? e.appearance.marks : null, IdCards.Glasses(e));   // StoreWorld.Faces.cs
+            Dress(e, model);   // 얼룩·피·분장·젖은 머리·흰 천 (StoreWorld.Dress.cs)
         }
         else
         {
@@ -587,7 +589,7 @@ public partial class StoreWorld : MonoBehaviour
         yield return SetPropDown(c);                          // 든 소품은 계산대 왼쪽 끝에 (StoreWorld.Props.cs)
         if (Gone(c)) yield break;
         var eye = Camera.main;
-        if (body != null && eye != null) body.lookAt = eye.transform.position;   // 점원을 본다
+        if (body != null && eye != null) { body.lookAt = null; body.lookTarget = eye.transform; }   // 점원을 본다: 말하는 내내 눈을 따라온다 (손이 물건으로 갈 때만 잠깐 그쪽)
         CustomerArrived = true;
     }
 
@@ -906,6 +908,8 @@ public partial class StoreWorld : MonoBehaviour
         customer = null;
         if (c == null) yield break;
         leavers.Add(c);
+        var leaving = c.GetComponentInChildren<ProceduralWalk>();
+        if (leaving != null) leaving.lookTarget = null;   // 나가는 길에는 점원을 따라 보지 않는다
         yield return TakeAll(c, takes);   // 산 물건과 계산대에 내려놓은 소품 (StoreWorld.Props.cs)
         if (c == null) yield break;
         yield return FaceSlow(c.transform, doorOutside.position);   // 돌아선 다음 걷는다
@@ -1162,6 +1166,7 @@ public partial class StoreWorld : MonoBehaviour
     {
         if (customer != null) Destroy(customer);
         customer = null;
+        if (counterDim < 1f) { counterDim = 1f; ApplyLights(lightK); }   // 엿보는 도중에 손님이 치워져도 계산대 등은 되돌린다
         ClearItems();
         TidyProps();
     }
@@ -1256,6 +1261,7 @@ public partial class StoreWorld : MonoBehaviour
     {
         lightK = k;
         for (int i = 0; i < lights.Length; i++) lights[i].intensity = baseIntensity[i] * k;
+        if (counterDim < 1f && counterLight != null) counterLight.intensity *= counterDim;   // 계산대 안쪽 엿보기 (StoreWorld.Errand.cs)
         SetBakedLight(k > 0.5f);
         for (int i = 0; i < lightTubes.Length; i++)
             TubeGlow(lightTubes[i], k);

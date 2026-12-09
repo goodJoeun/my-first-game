@@ -157,7 +157,8 @@ public partial class ProceduralWalk : MonoBehaviour
 
         // 고개는 앞을 본다: 몸통의 돌기와 기울기를 되돌린다. 서 있을 때는 천천히 둘러본다.
         float back = turn * 0.70f, nod = twice * Mathf.Lerp(0.5f, 1.4f, r) * a;
-        float wander = idle * (lookAt.HasValue ? 0.25f : 1f), level = lookAt.HasValue ? 0.5f : 0.45f;
+        bool looking = lookAt.HasValue || lookTarget != null;
+        float wander = idle * (looking ? 0.08f : 1f), level = looking ? 0.5f : 0.45f;
         Rot(neck, -lean * level + inhale * 0.18f + lookPitch * 0.4f, back * 0.5f + Mathf.Sin(t * 0.23f) * 4f * wander + lookYaw * 0.4f - reachTwist * 0.5f, -hipRoll * 0.5f);
         Rot(head, -lean * level + nod + Mathf.Sin(t * 0.31f) * 1.2f * idle + lookPitch * 0.6f, back * 0.5f + Mathf.Sin(t * 0.17f + 1f) * 3.5f * wander + lookYaw * 0.6f - reachTwist * 0.5f, -hipRoll * 0.3f + Mathf.Sin(t * 0.13f) * 1.2f * idle);
         Hands(dt);

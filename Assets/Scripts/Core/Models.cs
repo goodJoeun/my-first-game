@@ -25,6 +25,7 @@ public class Appearance
     public string[] marks;    // 얼굴의 점·흉터 (손님 기준 좌우): mole_left_cheek, mole_right_brow, scar_left_brow, mole_chin …
     public bool glasses;
     public string[] fx;
+    public string dress;      // 눈에 보이는 차림 (StoreWorld.Dress.cs): stain(셔츠 얼룩) / blood(소매·바지의 피) / zombie(회색 분장) / wet(젖은 머리) / ghost(흰 천)
 }
 
 // 신분증. 비워 두면 손님 외형(나이·성별·점)으로 정상 신분증을 만든다 (IdCards.For).
