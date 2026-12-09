@@ -1,0 +1,56 @@
+# 손님 한 명씩의 손질 (neck.py·neck front·neck even 다음, maps.py 앞). 여러 번 돌리면 겹치므로 한 번만.
+#   python touch.py <Characters 폴더> [id ...]
+import sys, os, numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from PIL import Image
+from reshape import Model, sm, smooth
+
+LUM = np.array([.299, .587, .114])
+
+
+def gray_hair(D, fid, keep=.12):
+    """머리카락 빛깔을 뺀다: 앞은 흰머리인데 옆·뒤는 누렇게 나온 손님 (색만)"""
+    import npr
+    from scipy.ndimage import distance_transform_edt
+    M = Model(f"{D}/{fid}.bytes"); c = M.c; path = f"{D}/{fid}_tex.jpg"; tex = np.asarray(Image.open(path).convert("RGB")).astype(np.float32) / 255; H, W = tex.shape[:2]
+    o = npr.raster(np.stack([c.UV[:, 0] * W, (1 - c.UV[:, 1]) * H], 1), np.zeros(len(c.P)), c.F, M.hair[M.inv][:, None], W, H); ok = ~np.isnan(o[..., 0])
+    w = np.zeros((H, W), np.float32); w[ok] = sm(o[ok][:, 0], .35, .7)
+    dd, (iy, ix) = distance_transform_edt(~ok, return_indices=True); pad = (~ok) & (dd < 6); w[pad] = w[iy[pad], ix[pad]]
+    g = (tex @ LUM)[..., None] * np.array([.99, 1., 1.03]); out = tex + (g - tex) * (w * (1 - keep))[..., None]
+    Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype(np.uint8)).save(path, quality=95, subsampling=0); print(fid, "hair greyed: %d px" % (w > .5).sum())
+
+
+def flat_back(D, fid, back=.85, front=.5):
+    """부푼 점퍼의 등·아랫배 혹을 누른다: 어깨뼈 높이와 밑단을 잇는 곧은 선보다 튀어나온 만큼"""
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; J = M.J; y = P[:, 1]; z = P[:, 2]
+    arm = M.weight(lambda n: "Arm" in n or "Hand" in n or "Shoulder" in n); body = M.weight(lambda n: n in ("Hips", "Spine", "Chest"))
+    y0 = J["Hips"][1] + .01; y1 = J["Chest"][1] + .10; t = (body > .5) & (arm < .3) & (np.abs(P[:, 0]) < .19)
+    ys = np.arange(y0, y1 + .005, .01); zb = np.array([np.percentile(z[t & (np.abs(y - v) < .012)], 4) for v in ys]); zf = np.array([np.percentile(z[t & (np.abs(y - v) < .012)], 96) for v in ys])
+    cz = (zb + zf) / 2; u = (ys - y0) / (y1 - y0); tb = zb[0] + (zb[-1] - zb[0]) * u; tf = zf[0] + (zf[-1] - zf[0]) * u
+    eb = np.clip(tb - zb, 0, None) * back; ef = np.clip(zf - tf, 0, None) * front
+    print(fid, "back bulge max %.1f cm, front %.1f cm" % (np.clip(tb - zb, 0, None).max() * 100, np.clip(zf - tf, 0, None).max() * 100))
+    I = lambda a: np.interp(y, ys, a); c_, zb_, zf_ = I(cz), I(zb), I(zf); inr = sm(y, y0 - .03, y0 + .02) * (1 - sm(y, y1 - .02, y1 + .03)) * (body > .3) * (1 - sm(arm, .2, .6))
+    dz = np.where(z < c_, I(eb) * np.clip((c_ - z) / np.maximum(c_ - zb_, 1e-3), 0, 1.2), -I(ef) * np.clip((z - c_) / np.maximum(zf_ - c_, 1e-3), 0, 1.2)) * inr
+    d = np.zeros_like(P); d[:, 2] = dz; d = smooth(M.F, d, 6, np.clip(smooth(M.F, (np.abs(dz) > 1e-5).astype(float), 3) * 1.5, 0, 1) * .6); M.save(P + d)
+
+
+def slim_neck(D, fid, rx=.046, rz=.053, low=.075):
+    """목을 두른 깃 뭉치(고리 모양으로 튀어나온 곳)를 목 굵기로 누른다: 목 둘레 타원 밖 1~2배 사이를 안으로 당긴다"""
+    import neck
+    M = Model(f"{D}/{fid}.bytes"); m = neck.measure(M, D, fid); P = M.P; y = P[:, 1]; d = m["chin"] - y; k = P[:, 1].max() / 1.74
+    grow = 1 + .30 * sm(d, .035, low + .02)                                   # 아래로 갈수록 조금 굵게 (어깨로 이어진다)
+    dx = P[:, 0] - m["x0"]; dz = P[:, 2] - m["cz"]; s = np.hypot(dx / (rx * k * grow), dz / (rz * k * grow))
+    s2 = np.where(s < 1, s, np.where(s < 2, 1 + (s - 1) ** 2, s)); arm = M.weight(lambda n: "Arm" in n or "Hand" in n)
+    up = .028 * sm(m["th"], 45, 85)                                         # 옆·뒤는 턱선 위(귀 밑)까지: 고리가 턱 옆으로 올라와 있다
+    w = sm(d + up, .004, .022) * (1 - sm(d, low, low + .045)) * (M.hair < .3) * (1 - sm(arm, .2, .6)); f = 1 + (s2 / np.maximum(s, 1e-6) - 1) * w
+    Q = P.copy(); Q[:, 0] = m["x0"] + dx * f; Q[:, 2] = m["cz"] + dz * f
+    mv = np.linalg.norm(Q - P, axis=1); print(fid, "neck ring pressed: max %.1f cm, %d verts" % (mv.max() * 100, (mv > .002).sum()))
+    ws = np.clip(smooth(M.F, (mv > 5e-4).astype(float), 3) * 1.5, 0, 1) * (M.hair < .3); Q = P + smooth(M.F, Q - P, 4, ws * .6); Q = smooth(M.F, Q, 5, ws * .7 * sm(d + up, .012, .03)); M.save(Q)
+
+
+if __name__ == "__main__":
+    D = sys.argv[1]
+    only = sys.argv[2:]
+    if not only or "f_30" in only: gray_hair(D, "f_30")
+    if not only or "f_12" in only: flat_back(D, "f_12")
+    if not only or "f_20" in only: slim_neck(D, "f_20")
