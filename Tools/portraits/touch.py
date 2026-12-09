@@ -48,9 +48,23 @@ def slim_neck(D, fid, rx=.046, rz=.053, low=.075):
     ws = np.clip(smooth(M.F, (mv > 5e-4).astype(float), 3) * 1.5, 0, 1) * (M.hair < .3); Q = P + smooth(M.F, Q - P, 4, ws * .6); Q = smooth(M.F, Q, 5, ws * .7 * sm(d + up, .012, .03)); M.save(Q)
 
 
+def side_face(D, fid, back=.82, lips=.006, under=.012, nape=.022):
+    """옆모습 손질 (relief.py 다음): 뒤로 부푼 뒷머리를 당기고, 코만큼 나온 입을 넣고, 턱 밑·목 앞을 뒤로 물린다"""
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; sp = M.c.spots; k = P[:, 1].max() / 1.74
+    ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; x = (P[:, 0] - ey[0]) / k; y = (P[:, 1] - ey[1]) / k; z = (P[:, 2] - ey[2]) / k
+    head = M.weight(lambda n: n in ("Head", "Neck"))
+    wm = sm(y, -.115, -.095) * (1 - sm(y, -.05, -.04)) * sm(z, -.045, -.02) * (1 - sm(np.abs(x), .03, .05)) * (M.hair < .3); Q = smooth(M.F, P, 8, wm * .6)   # 입·턱의 패인 곳
+    zc = -.11; wb = sm(y, -.045, .0) * sm(-(z - zc), 0, .03) * sm(head, .3, .7); Q[:, 2] += (zc + (z - zc) * back - z) * wb * k          # 뒷머리
+    wl = np.exp(-((y + .062) / .016) ** 2 - (x / .028) ** 2) * sm(z, -.03, .0) * (M.hair < .3); Q[:, 2] -= lips * k * wl                   # 입
+    wu = np.exp(-((y + .128) / .030) ** 2) * (1 - sm(np.abs(x), .035, .075)) * sm(z, -.07, -.03) * (M.hair < .3) * sm(head, .2, .6); Q[:, 2] -= under * k * wu   # 턱 밑
+    arm = M.weight(lambda n: "Arm" in n or "Shoulder" in n); wn = np.exp(-((y + .085) / .038) ** 2) * sm(-z, .085, .11) * sm(head, .2, .6) * (1 - sm(arm, .1, .4)); Q[:, 2] -= nape * k * wn   # 뒷목: 앞뒤로 얇아 뒷머리가 선반처럼 나와 있다
+    d = smooth(M.F, Q - P, 3, np.full(len(P), .5)); mv = np.linalg.norm(d, axis=1); print(fid, "side face: max %.1f mm" % (mv.max() * 1000)); M.save(P + d)
+
+
 if __name__ == "__main__":
     D = sys.argv[1]
     only = sys.argv[2:]
     if not only or "f_30" in only: gray_hair(D, "f_30")
     if not only or "f_12" in only: flat_back(D, "f_12")
     if not only or "f_20" in only: slim_neck(D, "f_20")
+    if "side" in only: side_face(D, "f_22")            # relief.py 를 돌린 뒤에: python touch.py <폴더> side
