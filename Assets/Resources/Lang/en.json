@@ -10519,6 +10519,22 @@
   {
    "ko": "취식대",
    "en": "Eating counter"
+  },
+  {
+   "ko": "행사 안내판",
+   "en": "Promo sign"
+  },
+  {
+   "ko": "현금인출기",
+   "en": "ATM"
+  },
+  {
+   "ko": "우산꽂이",
+   "en": "Umbrella stand"
+  },
+  {
+   "ko": "옆 가게 간판",
+   "en": "Shop sign next door"
   }
  ]
 }

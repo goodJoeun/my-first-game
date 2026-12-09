@@ -193,6 +193,7 @@ public static class SceneBuilder
         StoreDevices.Notes(store);
         // --- 실사 소품: 소화기, 미끄럼 주의 표지판, 우유·골판지 상자, 점원 의자 (StoreProps)
         StoreProps.Add(store);
+        StoreExtras.Inside(store);   // 매달린 행사 안내판·현금인출기·우산꽂이·걸레받이 (12-09)
         // --- 매장 바깥: 바깥 순찰 무대 (OutsideBuilder, 좌표는 OutsideLayout)
         OutsideBuilder.Build(store);
 
@@ -257,7 +258,6 @@ public static class SceneBuilder
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         EditorSettings.defaultBehaviorMode = EditorBehaviorMode.Mode3D;
-        PlayerSettings.productName = "새벽 3시 편의점";
         AssetDatabase.SaveAssets();
         Debug.Log("Main scene built: " + ScenePath);
     }

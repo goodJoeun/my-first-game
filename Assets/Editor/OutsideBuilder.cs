@@ -162,6 +162,7 @@ public static class OutsideBuilder
         StoreProps.Place(props, "plastic_crate_01", "Crate", new Vector3(8.95f, 0, -0.2f), 12f);
         StoreParasol.Build(root, props);   // 문밖 파라솔 탁자 (머무는 손님)
         StoreBusStop.Build(root);          // 건너편 인도 버스 정류장 (출근길 시작점)
+        StoreExtras.Outside(root);         // 옆 가게의 불 꺼진 간판
         StoreStreet.Build(root, props);    // 전봇대·실외기·가스 배관·고깔 (12-09)
 
         // --- 보이지 않는 벽: 앞쪽 인도·도로 양 끝

@@ -18,10 +18,19 @@
 
 ## 남긴 것
 - 출입문에 문짝이 없다(뚫린 자리). 손님 동선과 얽혀 있어 손대지 않았다.
-- 천장에 매달린 행사 안내판, 원두커피 기계·호빵 찜기·ATM 기기, 우산꽂이.
-- 벽 생활감(콘센트·테이프 자국), 젖은 아스팔트 반사(바깥 반사 프로브가 필요), 차 바퀴 덮개가 아직 각진 판.
-- 옆 가게 간판, 배달 오토바이, 자판기.
+- 원두커피 기계·호빵 찜기.
+- 벽 생활감(콘센트·테이프 자국), 젖은 아스팔트 반사(바깥 반사 프로브가 필요).
+- 배달 오토바이, 자판기.
 
 ## 장면을 다시 만들 때
 에디터를 닫고 `Unity -batchmode -projectPath D:/game -executeMethod RenderSetup.Run -quit` (굽기 10초쯤). 재질·메타 파일이 많이 바뀐 것으로 나온다.
 그 뒤 `git checkout -- Assets/Resources/Footprints/*.mat`. 플레이 복사본으로는 `bash D:/sdgen/syncplay.sh`, 빌드·촬영은 `bash D:/sdgen/envshot.sh <번호> <이름>`.
+
+## 둘째 묶음 (12-09 밤, 확인 빌드 storebuild81)
+`Assets/Editor/StoreExtras.cs` — 사진 `Docs/qa/env_1209/extras_before_after.jpg`.
+- 매달린 행사 안내판 둘(양쪽 통로 위 2.42m, Promo_*): 계산대에서 시계와 창밖을 보는 시선은 가리지 않는다.
+- 현금인출기(뒷벽 앞 x 3.0, Atm_*), 문 오른쪽 안 우산꽂이(Umbrella_*), 벽 걸레받이(Wall_Base).
+- 옆 가게의 불 꺼진 간판 둘(ShopSign_*, 그림은 `Tools/story/shop_signs.py`).
+- 차 바퀴 덮개를 각진 판에서 둥근 원판으로.
+- SceneBuilder 가 장면을 지을 때마다 제품 이름을 한국어로 되돌리던 줄을 뺐다 (이름은 ReleaseIdentity).
+- 우산꽂이는 촬영 지점에 안 잡혀 화면으로는 확인하지 못했다.

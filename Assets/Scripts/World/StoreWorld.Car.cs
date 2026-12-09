@@ -61,7 +61,9 @@ public partial class StoreWorld
                 var hub = Part(PrimitiveType.Cylinder, car, new Vector3(x, 0.31f, s * 0.81f), new Vector3(0.36f, 0.09f, 0.36f), steel, Color.white);
                 hub.transform.localRotation = Quaternion.Euler(90f, 0, 0);
                 hub.name = "Car_Hub";
-                BusBox(car, "Car_Arch", new Vector3(x, 0.40f, s * 0.842f), new Vector3(0.72f, 0.56f, 0.045f), 0.02f, under, false);   // 바퀴 위 그늘
+                var arch = Part(PrimitiveType.Cylinder, car, new Vector3(x, 0.33f, s * 0.846f), new Vector3(0.78f, 0.012f, 0.78f), under, Color.white);
+                arch.transform.localRotation = Quaternion.Euler(90f, 0, 0);
+                arch.name = "Car_Arch";   // 바퀴 위 그늘
             }
         }
         BusBox(car, "Car_Grille", new Vector3(2.135f, 0.68f, 0), new Vector3(0.04f, 0.09f, 0.62f), 0.02f, plastic);
