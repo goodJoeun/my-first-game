@@ -60,6 +60,68 @@ public static class StoreExtras
             Make(u, "Umbrella_Item", um, SceneBuilder.Mat("Umbrella_Cloth" + i, cols[i], i == 2 ? 0.6f : 0.3f), up + new Vector3(-0.05f + i * 0.05f, 0, (i - 1) * 0.04f), Quaternion.Euler(7f - i * 6f, i * 70f, 5f - i * 5f));
         }
 
+        // --- 출입문 문짝: 뚫린 자리였다 → 바깥으로 활짝 열어 받쳐 둔 유리문 두 짝 (손님 길은 그대로, 12-09 밤)
+        var doorGlass = SceneBuilder.GlassMat("Glass_Door", new Color(0.05f, 0.07f, 0.09f, 0.16f));
+        foreach (float sx in new[] { -1f, 1f })
+        {
+            var leaf = new GameObject("Door_Leaf").transform;
+            leaf.SetParent(store, false);
+            leaf.position = new Vector3(sx * 0.73f, 0, StoreLayout.FrontZ + 0.12f);
+            float L = 0.70f;
+            SceneBuilder.Box(leaf, "Door_LeafGlass", leaf.position + new Vector3(0, 1.36f, L / 2f), new Vector3(0.012f, 2.0f, L - 0.08f), doorGlass).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            SceneBuilder.Box(leaf, "Door_LeafRail", leaf.position + new Vector3(0, 0.36f, L / 2f), new Vector3(0.035f, 0.10f, L), steel);
+            SceneBuilder.Box(leaf, "Door_LeafRail", leaf.position + new Vector3(0, 2.40f, L / 2f), new Vector3(0.035f, 0.08f, L), steel);
+            SceneBuilder.Box(leaf, "Door_LeafRail", leaf.position + new Vector3(0, 1.38f, 0.02f), new Vector3(0.035f, 2.12f, 0.04f), steel);
+            SceneBuilder.Box(leaf, "Door_LeafRail", leaf.position + new Vector3(0, 1.38f, L - 0.02f), new Vector3(0.035f, 2.12f, 0.04f), steel);
+            foreach (float side in new[] { -1f, 1f })
+                SceneBuilder.Box(leaf, "Door_LeafHandle", leaf.position + new Vector3(side * 0.04f, 1.12f, L - 0.10f), new Vector3(0.022f, 0.42f, 0.022f), steel);
+            leaf.RotateAround(leaf.position, Vector3.up, sx * 7f);   // 살짝 더 벌어져 있다
+        }
+
+        // --- 호빵 찜기: 계산대 오른쪽 끝
+        var st = new GameObject("Steamer").transform;
+        st.SetParent(store, false);
+        var sp = new Vector3(1.43f, 0.96f, 0.30f);
+        var warm = SceneBuilder.Mat("Steamer_Glow", new Color(0.95f, 0.85f, 0.6f), 0.3f, new Color(1f, 0.72f, 0.35f) * 0.55f);
+        var bun = SceneBuilder.Mat("Steamer_Bun", new Color(0.93f, 0.9f, 0.84f), 0.25f);
+        SceneBuilder.Box(st, "Steamer_Base", sp + new Vector3(0, 0.05f, 0), new Vector3(0.30f, 0.10f, 0.30f), steel);
+        SceneBuilder.Box(st, "Steamer_Back", sp + new Vector3(0, 0.30f, -0.135f), new Vector3(0.28f, 0.40f, 0.01f), warm);
+        SceneBuilder.Box(st, "Steamer_Top", sp + new Vector3(0, 0.53f, 0), new Vector3(0.30f, 0.06f, 0.30f), SceneBuilder.Mat("Steamer_Red", new Color(0.62f, 0.1f, 0.08f), 0.45f));
+        foreach (float ex in new[] { -0.14f, 0.14f }) foreach (float ez in new[] { -0.14f, 0.14f })
+            SceneBuilder.Box(st, "Steamer_Post", sp + new Vector3(ex, 0.30f, ez), new Vector3(0.014f, 0.40f, 0.014f), steel);
+        SceneBuilder.Box(st, "Steamer_Glass", sp + new Vector3(0, 0.30f, 0), new Vector3(0.27f, 0.40f, 0.27f), SceneBuilder.GlassMat("Glass_Case", new Color(0.8f, 0.85f, 0.9f, 0.10f))).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        for (int tier = 0; tier < 3; tier++)
+        {
+            SceneBuilder.Box(st, "Steamer_Rack", sp + new Vector3(0, 0.14f + tier * 0.125f, 0), new Vector3(0.25f, 0.006f, 0.25f), steel);
+            for (int k = 0; k < 4; k++)
+            {
+                if (tier == 2 && k > 1) continue;
+                var b = new Geo();
+                Lathe(b, Prof(0.0f, 0.0f, 0.042f, 0.0f, 0.05f, 0.022f, 0.036f, 0.05f, 0.0f, 0.062f), 12);
+                Make(st, "Steamer_Bun", b, bun, sp + new Vector3(-0.058f + (k % 2) * 0.116f, 0.144f + tier * 0.125f, -0.058f + (k / 2) * 0.116f), Quaternion.identity);
+            }
+        }
+
+        // --- 원두커피 기계: 뒷벽 앞 작은 장 위 (현금인출기 오른쪽)
+        var cf = new GameObject("Coffee").transform;
+        cf.SetParent(store, false);
+        var cp = new Vector3(3.78f, 0, StoreLayout.BackZ + 0.30f);
+        SceneBuilder.Box(cf, "Coffee_Cabinet", cp + new Vector3(0, 0.43f, 0), new Vector3(0.74f, 0.86f, 0.50f), dark);
+        SceneBuilder.Box(cf, "Coffee_Top", cp + new Vector3(0, 0.88f, 0), new Vector3(0.78f, 0.04f, 0.54f), white);
+        SceneBuilder.Box(cf, "Coffee_Machine", cp + new Vector3(-0.12f, 1.19f, -0.03f), new Vector3(0.34f, 0.58f, 0.40f), SceneBuilder.Mat("Fixture_Black", new Color(0.045f, 0.048f, 0.055f), 0.6f));
+        SceneBuilder.Box(cf, "Coffee_Front", cp + new Vector3(-0.12f, 1.30f, 0.172f), new Vector3(0.30f, 0.30f, 0.012f), steel);
+        SceneBuilder.Box(cf, "Coffee_Screen", cp + new Vector3(-0.12f, 1.36f, 0.180f), new Vector3(0.14f, 0.08f, 0.004f), SceneBuilder.Mat("Atm_Screen", new Color(0.1f, 0.25f, 0.45f), 0.8f, new Color(0.12f, 0.4f, 0.75f))).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        SceneBuilder.Box(cf, "Coffee_Spout", cp + new Vector3(-0.12f, 1.13f, 0.20f), new Vector3(0.07f, 0.05f, 0.06f), steel);
+        SceneBuilder.Box(cf, "Coffee_Tray", cp + new Vector3(-0.12f, 0.915f, 0.21f), new Vector3(0.26f, 0.02f, 0.14f), steel);
+        SceneBuilder.Box(cf, "Coffee_Hopper", cp + new Vector3(-0.12f, 1.54f, -0.05f), new Vector3(0.22f, 0.12f, 0.22f), SceneBuilder.Mat("Coffee_Beans", new Color(0.16f, 0.09f, 0.05f), 0.5f));
+        for (int k = 0; k < 2; k++)   // 컵 더미 둘
+        {
+            var cup = new Geo();
+            Lathe(cup, Prof(0.0f, 0.0f, 0.028f, 0.0f, 0.040f, 0.20f + k * 0.06f, 0.0f, 0.20f + k * 0.06f), 14);
+            Make(cf, "Coffee_Cups", cup, SceneBuilder.Mat("Coffee_Cup", new Color(0.9f, 0.88f, 0.84f), 0.3f), cp + new Vector3(0.18f + k * 0.10f, 0.90f, 0.02f + k * 0.08f), Quaternion.identity);
+        }
+        Pic(cf, "Coffee_Sign", "Poster_S_Coffee", cp + new Vector3(0.20f, 1.50f, -0.285f), Quaternion.Euler(0, 180f, 0), 0.30f, 0.20f, 0f, Vector2.one, Vector2.zero);
+
         // --- 걸레받이: 뒷벽과 양옆 벽의 빈 구간
         var basem = SceneBuilder.Mat("Wall_Base", new Color(0.2f, 0.21f, 0.22f), 0.35f);
         float hw = StoreLayout.HalfWidth, bz = StoreLayout.BackZ;
@@ -78,6 +140,14 @@ public static class StoreExtras
         Pic(root, "ShopSign_Face", "ShopSign_Laundry", new Vector3(s0.x, 3.05f, s0.z + 0.205f), Quaternion.Euler(0, 180f, 0), 3.2f, 0.6f, 0f, Vector2.one, Vector2.zero);
         SceneBuilder.Box(root, "ShopSign_Body", new Vector3(s1.x, 3.05f, s1.z - 0.10f), new Vector3(3.3f, 0.66f, 0.2f), frame);
         Pic(root, "ShopSign_Face", "ShopSign_Snack", new Vector3(s1.x, 3.05f, s1.z - 0.205f), Quaternion.identity, 3.2f, 0.6f, 0f, Vector2.one, Vector2.zero);
+
+        // 자판기: 건너편 건물 앞 (불 든 앞면이 어두운 길 건너에서 혼자 빛난다)
+        var v = new GameObject("Vend").transform;
+        v.SetParent(root, false);
+        var vp = new Vector3(-3.2f, 0, OutsideLayout.FarFacade - 0.42f);
+        SceneBuilder.Box(v, "Vend_Body", vp + new Vector3(0, 0.92f, 0), new Vector3(1.0f, 1.84f, 0.72f), SceneBuilder.Mat("Vend_Body", new Color(0.55f, 0.1f, 0.09f), 0.45f));
+        Pic(v, "Vend_Face", "Vend_Front", vp + new Vector3(0, 1.0f, -0.365f), Quaternion.identity, 0.92f, 1.56f, 0.9f, Vector2.one, Vector2.zero);
+        SceneBuilder.Box(v, "Vend_Foot", vp + new Vector3(0, 0.04f, 0), new Vector3(0.96f, 0.08f, 0.68f), frame);
     }
 
     // 그림 한 장 (Assets/Art/Textures/Outside). glow > 0 이면 속에서 비친다. 그림의 일부만 쓸 때 scale·offset.
@@ -88,7 +158,7 @@ public static class StoreExtras
         if (tex != null)
         {
             m.SetTexture("_BaseMap", tex); m.SetTextureScale("_BaseMap", scale); m.SetTextureOffset("_BaseMap", offset);
-            if (glow > 0f) { m.SetTexture("_EmissionMap", tex); }
+            if (glow > 0f) { m.SetTexture("_EmissionMap", tex); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.white * glow); }
             EditorUtility.SetDirty(m);
         }
         var q = GameObject.CreatePrimitive(PrimitiveType.Quad);

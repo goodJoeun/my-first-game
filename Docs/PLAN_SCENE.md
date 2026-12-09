@@ -17,10 +17,10 @@
 5. **차**(`StoreWorld.Car.cs`, 실행 중에 짓는다): 상자 둘 → 단면을 이어 만든 차체·유리 온실·지붕(`Loft`), 기울인 기둥, 문 틈.
 
 ## 남긴 것
-- 출입문에 문짝이 없다(뚫린 자리). 손님 동선과 얽혀 있어 손대지 않았다.
-- 원두커피 기계·호빵 찜기.
+- (출입문 문짝·커피 기계·찜기·자판기는 셋째 묶음에서 넣었다.)
+
 - 벽 생활감(콘센트·테이프 자국), 젖은 아스팔트 반사(바깥 반사 프로브가 필요).
-- 배달 오토바이, 자판기.
+- 배달 오토바이.
 
 ## 장면을 다시 만들 때
 에디터를 닫고 `Unity -batchmode -projectPath D:/game -executeMethod RenderSetup.Run -quit` (굽기 10초쯤). 재질·메타 파일이 많이 바뀐 것으로 나온다.
@@ -34,3 +34,12 @@
 - 차 바퀴 덮개를 각진 판에서 둥근 원판으로.
 - SceneBuilder 가 장면을 지을 때마다 제품 이름을 한국어로 되돌리던 줄을 뺐다 (이름은 ReleaseIdentity).
 - 우산꽂이는 촬영 지점에 안 잡혀 화면으로는 확인하지 못했다.
+
+## 셋째 묶음: 남긴 것 마저 (12-09 밤, 확인 빌드 storebuild85)
+사진 `Docs/qa/env_1209/rest_inside_before_after.jpg`, `rest_outside_before_after.jpg`. 코드는 `StoreExtras.cs`, 그림은 `Tools/story/extras_art.py`.
+- 출입문 유리문 두 짝(Door_Leaf*): 바깥으로 활짝 열어 둔 채라 손님·출근 길은 그대로다.
+- 호빵 찜기(계산대 오른쪽 끝, Steamer_*), 원두커피 기계(현금인출기 오른쪽 작은 장 위, Coffee_*), 길 건너 자판기(Vend_*).
+- 함정: 저장된 재질은 빌드에서 `_EMISSION` 이 꺼져 있어 속에서 비치는 판이 안 켜진다 (형광등 TubeGlow 와 같은 까닭).
+  `StoreWorld.Patrol.SetupWalkable` 에서 Vend_Face·Atm_Sign·Atm_Screen·Coffee_Screen·Steamer_Back 의 키워드를 켠다. 새로 빛나는 판을 만들면 여기에 이름을 더한다.
+- 젖은 도로 반사: 거리용 반사 프로브(ReflectionProbe_Street)를 더했지만 화면에서 차이가 없다. 못 풀었다.
+- 배달 오토바이는 기본 도형으로는 조잡해서 넣지 않았다 (모델 자산이 필요).

@@ -10535,6 +10535,18 @@
   {
    "ko": "옆 가게 간판",
    "en": "Shop sign next door"
+  },
+  {
+   "ko": "호빵 찜기",
+   "en": "Bun steamer"
+  },
+  {
+   "ko": "원두커피 기계",
+   "en": "Coffee machine"
+  },
+  {
+   "ko": "자판기",
+   "en": "Vending machine"
   }
  ]
 }

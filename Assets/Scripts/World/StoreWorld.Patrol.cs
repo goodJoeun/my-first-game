@@ -99,6 +99,12 @@ public partial class StoreWorld
             if (mf.name == "WalkIn_Strip") continue;   // 워크인 냉장고 문간의 비닐 커튼: 지나간다 (StoreWorld.WalkIn.cs 가 젖힌다)
             if (mf.GetComponent<Collider>() == null) mf.gameObject.AddComponent<BoxCollider>();
             if (mf.name == "Storage_Door") storageDoor = mf.transform;
+            // 속에서 비치는 판: 저장된 재질은 빌드에서 _EMISSION 이 꺼져 있다 (형광등 TubeGlow 와 같은 까닭) → 여기서 켠다
+            if (mf.name == "Vend_Face" || mf.name == "Atm_Sign" || mf.name == "Atm_Screen" || mf.name == "Coffee_Screen" || mf.name == "Steamer_Back")
+            {
+                var glow = mf.GetComponent<Renderer>();
+                if (glow != null && glow.sharedMaterial != null) { glow.sharedMaterial.EnableKeyword("_EMISSION"); glow.sharedMaterial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }
+            }
             if (!mf.name.StartsWith("Product")) continue;
             string key = mf.transform.parent.name + "/" + (mf.name == "Product_N" ? "N" : "P");
             List<Renderer> list;
@@ -268,6 +274,8 @@ public partial class StoreWorld
             if (n.StartsWith("Fresh")) return Lang.T("도시락 냉장고");
             if (n.StartsWith("Magazine")) return Lang.T("신문 진열대");
             if (n.StartsWith("Eat_")) return Lang.T("취식대");
+            if (n.StartsWith("Steamer")) return Lang.T("호빵 찜기");
+            if (n.StartsWith("Coffee")) return Lang.T("원두커피 기계");
             if (n.StartsWith("Promo_")) return Lang.T("행사 안내판");
             if (n.StartsWith("Atm")) return Lang.T("현금인출기");
             if (n.StartsWith("Umbrella_")) return Lang.T("우산꽂이");

@@ -14,7 +14,7 @@ public static class StoreLighting
     // 런타임에 숨기거나 움직이는 것(이상현상), 얇거나 투명한 것은 굽지 않고 프로브로 밝힌다.
     static readonly string[] DynamicPrefixes =
     {
-        "Product", "Fridge_Bottle", "Counter_Rack_Item", "Fridge_Price", "Fridge_Sign", "Fridge_Led", "Fridge_Vent", "Fridge_Shelf", "Fridge_Handle", "Shelf_Sign", "Shelf_Post", "Shelf_Header", "Counter_Rack_Price", "Counter_Rack_Plate", "Cigarette_", "Register", "Counter_Scanner", "Counter_Card", "Counter_Mat", "Counter_Tray", "Counter_Small", "Promo_", "Atm_Key", "Atm_Sign", "Atm_Screen", "Umbrella_", "ShopSign_Face", "Eat_Stool", "Eat_Cup", "Street_Wire", "Street_Cone", "Street_UtilityPole", "Street_Transformer", "Street_WireCoil", "Street_GasPipe", "Street_CondenserFan", "Counter_Coin", "Counter_Note", "Hotwater_Bin", "Hotwater_Tap", "Hotwater_Sign", "Hotwater_Warn", "Hotwater_Microwave", "Hotwater_BinHole", "Freezer_", "Fresh_", "Magazine_", "Shelf_End_", "Store_Note", "Wall_Note", "Monitor_", "Storage_Door", "Storage_Handle",
+        "Product", "Fridge_Bottle", "Counter_Rack_Item", "Fridge_Price", "Fridge_Sign", "Fridge_Led", "Fridge_Vent", "Fridge_Shelf", "Fridge_Handle", "Shelf_Sign", "Shelf_Post", "Shelf_Header", "Counter_Rack_Price", "Counter_Rack_Plate", "Cigarette_", "Register", "Counter_Scanner", "Counter_Card", "Counter_Mat", "Counter_Tray", "Counter_Small", "Door_Leaf", "Steamer_", "Coffee_Cups", "Coffee_Sign", "Coffee_Screen", "Coffee_Spout", "Vend_Face", "Promo_", "Atm_Key", "Atm_Sign", "Atm_Screen", "Umbrella_", "ShopSign_Face", "Eat_Stool", "Eat_Cup", "Street_Wire", "Street_Cone", "Street_UtilityPole", "Street_Transformer", "Street_WireCoil", "Street_GasPipe", "Street_CondenserFan", "Counter_Coin", "Counter_Note", "Hotwater_Bin", "Hotwater_Tap", "Hotwater_Sign", "Hotwater_Warn", "Hotwater_Microwave", "Hotwater_BinHole", "Freezer_", "Fresh_", "Magazine_", "Shelf_End_", "Store_Note", "Wall_Note", "Monitor_", "Storage_Door", "Storage_Handle",
         "Phone", "Tube_", "Shelf_Price", "Monitor_Screen", "Glass_", "Fridge_Front",
         "Lamp", "Road_Paint", "Window_Frame",
         "WalkIn_Strip", "WalkIn_Thermo", "WalkIn_Temp", "Tube_WalkIn",
@@ -213,5 +213,20 @@ public static class StoreLighting
         rp.blendDistance = 0.5f;
         rp.resolution = 512;
         rp.hdr = true;
+        rp.importance = 2;
+
+        // 거리: 젖은 아스팔트에 간판·매장 불빛이 번지게 (12-09 밤). 매장 안은 위 프로브가 우선한다.
+        var so = new GameObject("ReflectionProbe_Street");
+        so.transform.SetParent(store);
+        so.transform.position = new Vector3(2f, 1.5f, 15.5f);
+        var sr = so.AddComponent<ReflectionProbe>();
+        sr.mode = ReflectionProbeMode.Baked;
+        sr.boxProjection = true;
+        sr.size = new Vector3(30f, 9.4f, 13f);
+        sr.center = new Vector3(2f, 3.05f, 1f);
+        sr.blendDistance = 0.5f;
+        sr.resolution = 256;
+        sr.hdr = true;
+        sr.importance = 1;
     }
 }
