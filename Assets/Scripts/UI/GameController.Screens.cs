@@ -17,6 +17,7 @@ public partial class GameController
     // 넓은 대화창: 왼쪽 끝에서 판단 단추 앞까지 (판단 뒤 반응 창·심부름 창과 같다). 아주 넓은 화면에서는 읽기 좋게 960 까지
     static float WideDialogW(float W) { return Mathf.Min(W - 80f - ChoiceW - 16f, 960f); }
     Rect dialogRect, choiceRect;     // 이번 프레임에 그린 대화창·판단 버튼 (그 위를 누르면 물건을 찍지 않는다)
+    float dialogBoxW;                // 지난 프레임의 대화창 너비. 계산대 보기로 좁아지면 줄이 늘어나니 맨 아래로 다시 내린다 (12-09, 16:10 에서 새 줄이 잘렸다)
 
     Phase shownPhase = (Phase)(-1);
     float phaseAt;            // 지금 화면이 뜬 시각 (나타나기 효과)
@@ -599,8 +600,9 @@ public partial class GameController
         dialogWide = dw > SideW(W) + 1f;
         var dbox = new Rect(40, DialogY + slide, dw, DialogH);
         dialogRect = new Rect(dbox.x, DialogY - 20f, dbox.width, DialogH + 20f);
-        bool toBottom = log.Count != dialogLines;
+        bool toBottom = log.Count != dialogLines || Mathf.Abs(dw - dialogBoxW) > 0.5f;
         dialogLines = log.Count;
+        dialogBoxW = dw;
         string speaker = customer || current.type == "event" ? current.label : null;
         if (DialogueBox(dbox, speaker, log, typedAt, ref dialogScroll, toBottom, false)) { PoliceHurry(); typedAt = -999f; }   // 눌러도 Enter 와 같다
 

@@ -2,7 +2,7 @@ using UnityEngine;
 
 // 데모 끝 화면 (PLAN_STEAM 7단계, 12-08). 데모(RunRules.Demo)에서 DemoLastDay 일차 정산을 마치면, 그리고 이어하기로 그 뒤 날을 열면 나온다.
 //  - 한 일(누적 급여·위험도), 4~7일차 예고 셋, 찜하기 단추, 처음으로.
-//  - 예고: Resources/Demo/teaser_1..3 그림이 있으면 그림과 한 줄, 없으면 어두운 칸에 한 줄만.
+//  - 예고: Resources/Demo/teaser_1..3 그림과 한 줄 (12-09, 봇 글 없는 화면에서 Tools/store/make_teasers.py). 그림이 하나도 없으면 글 칸만.
 //  - 찜하기: RunRules.StoreAppId 가 정해지면 나온다 (Steam 이 켜져 있으면 오버레이, 아니면 브라우저로 상점 페이지).
 //  - 데모 저장은 정식판에서 이어 하지 않는다 (결정 7): 데모 빌드는 제품 이름이 달라 저장 폴더가 따로다 (Editor/BuildGame.cs).
 public partial class GameController
@@ -31,23 +31,30 @@ public partial class GameController
             demoPics = new Texture2D[DemoTeasers.Length];
             for (int i = 0; i < demoPics.Length; i++) demoPics[i] = Resources.Load<Texture2D>("Demo/teaser_" + (i + 1));
         }
-        const float cw = 300f, gap = 20f, ih = 169f;
+        bool anyPic = false;
+        foreach (var p in demoPics) anyPic |= p != null;
+        // 그림이 하나도 없으면 큰 검은 칸 대신 글 칸만 그리고 아래를 그만큼 올린다 (PLAN_RELEASE 3-4)
+        const float cw = 300f, gap = 20f;
+        float ih = anyPic ? 169f : 0f, lift = anyPic ? 0f : 169f;
         float x0 = W / 2 - (cw * 3 + gap * 2) / 2, y0 = 224f;
         for (int i = 0; i < DemoTeasers.Length; i++)
         {
             var card = new Rect(x0 + i * (cw + gap), y0, cw, ih + 58f);
             Ui.Panel(card);
-            var pic = new Rect(card.x + 1, card.y + 1, cw - 2, ih);
-            if (demoPics[i] != null) Ui.Image(pic, demoPics[i], Color.white, 7f);
-            else Ui.Box(pic, new Color(0.02f, 0.02f, 0.03f, 1f), 7f);
+            if (anyPic)
+            {
+                var pic = new Rect(card.x + 1, card.y + 1, cw - 2, ih);
+                if (demoPics[i] != null) Ui.Image(pic, demoPics[i], Color.white, 7f);
+                else Ui.Box(pic, new Color(0.02f, 0.02f, 0.03f, 1f), 7f);
+            }
             Ui.Label(new Rect(card.x + 12, card.y + ih + 8, cw - 24, 44), Lang.T(DemoTeasers[i]), Ui.St(14, false, TextAnchor.UpperLeft, false, true), Ui.Text);
         }
 
-        Ui.Label(new Rect(0, 470, W, 22), Lang.F("누적 급여 {0}  ·  위험도 {1} / {2}", Won(state.money), state.risk, RiskLimit),
+        Ui.Label(new Rect(0, 470 - lift, W, 22), Lang.F("누적 급여 {0}  ·  위험도 {1} / {2}", Won(state.money), state.risk, RiskLimit),
             Ui.St(15, false, TextAnchor.MiddleCenter, false, false), Ui.Dim);
         GUI.color = Color.white;
 
-        float y = 508;
+        float y = 508 - lift;
         if (RunRules.StoreAppId != 0)
         {
             if (Ui.Button(new Rect(W / 2 - 160, y, 320, 54), Lang.T("찜하기 (Steam)"), Ui.Look.Primary, "Enter")) OpenStorePage();

@@ -477,6 +477,15 @@ public static class Ui
         {
             int j = i;   // 다음 낱말 [i, j)
             while (j < plain.Length && plain[j] != ' ' && plain[j] != '\n') j++;
+            // 글자·숫자 없이 기호뿐인 낱말('−)', '→')은 앞 낱말에 붙여 혼자 다음 줄로 넘어가지 않게 한다 (12-09: '(거절하면 급여 / −)')
+            int glued = 0;
+            while (j < plain.Length && plain[j] == ' ')
+            {
+                int k = j + 1;
+                while (k < plain.Length && plain[k] != ' ' && plain[k] != '\n') k++;
+                if (k == j + 1 || !SymbolsOnly(plain, j + 1, k)) break;
+                j = k; glued++;
+            }
             string word = plain.Substring(i, j - i);
             if (!started) { line.Append(word); started = true; }
             else
@@ -491,12 +500,19 @@ public static class Ui
                     line.Append(word);
                 }
             }
+            space += glued;   // 붙인 낱말 앞의 띄어쓰기도 센다 (거기서는 나누지 않는다)
             if (j >= plain.Length) break;
             if (plain[j] == ' ') space++;
             else { line.Length = 0; started = false; }   // 문단이 바뀌면 줄을 새로
             i = j + 1;
         }
         return list == null ? NoBreaks : list.ToArray();
+    }
+
+    static bool SymbolsOnly(string s, int from, int to)
+    {
+        for (int i = from; i < to; i++) if (char.IsLetterOrDigit(s[i])) return false;
+        return true;
     }
 
     static readonly Regex colorTag = new Regex("</?color[^>]*>");
@@ -734,7 +750,9 @@ public static class Ui
             float rad = size * 0.5f;
             Circle(center, rad, A(c, 0.85f), 2.5f);
             Circle(center, rad - 5f, A(c, 0.6f), 1f);
-            Label(new Rect(center.x - rad, center.y - rad, size, size), text, St(Mathf.RoundToInt(size * 0.24f), true, TextAnchor.MiddleCenter, true), A(c, 0.9f));
+            // 줄은 글의 '\n' 으로만 나눈다. 영어 'MGR / CHECKED'가 'CHECK / ED'로 끊기던 것(12-09) → 안쪽 원 너비에 맞게 글자를 줄인다
+            float iw = size * 0.84f;
+            Label(new Rect(center.x - iw * 0.5f, center.y - rad, iw, size), text, St(Mathf.RoundToInt(size * 0.24f), true, TextAnchor.MiddleCenter, true, false), A(c, 0.9f));
         });
     }
 
