@@ -61,10 +61,21 @@ def side_face(D, fid, back=.82, lips=.006, under=.012, nape=.022):
     d = smooth(M.F, Q - P, 3, np.full(len(P), .5)); mv = np.linalg.norm(d, axis=1); print(fid, "side face: max %.1f mm" % (mv.max() * 1000)); M.save(P + d)
 
 
+def ears_in(D, fid, keep=.55):
+    """귀를 머리 쪽으로 붙인다: 머리카락이 없어 귀가 그대로 드러나는 짧게 깎은 머리 (relief.py 가 내민 것을 줄인다)"""
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; sp = M.c.spots; k = P[:, 1].max() / 1.74
+    ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; ch = np.array(sp["mole_chin"]); x = P[:, 0] - ey[0]; y = P[:, 1]; z = P[:, 2]
+    head = M.weight(lambda n: n in ("Head", "Neck")); skin = (M.hair < .3) * sm(head, .3, .7)
+    side = skin * sm(np.abs(x), .055 * k, .07 * k) * (1 - sm(z, ey[2] - .075 * k, ey[2] - .05 * k)) * sm(z, ey[2] - .16 * k, ey[2] - .13 * k) * sm(y, ch[1], ch[1] + .02) * (1 - sm(y, ey[1] + .02 * k, ey[1] + .04 * k))
+    b2 = smooth(M.F, P, 20, np.clip(side * 1.5, 0, 1)); ex = np.clip((P[:, 0] - b2[:, 0]) * np.sign(x), 0, None); Q = P.copy(); Q[:, 0] -= np.sign(x) * ex * (1 - keep) * side
+    print(fid, "ears in: max %.1f mm" % (np.abs(Q - P).max() * 1000)); M.save(Q)
+
+
 if __name__ == "__main__":
     D = sys.argv[1]
     only = sys.argv[2:]
     if not only or "f_30" in only: gray_hair(D, "f_30")
     if not only or "f_12" in only: flat_back(D, "f_12")
     if not only or "f_20" in only: slim_neck(D, "f_20")
+    if "ears" in only: ears_in(D, "f_29"); ears_in(D, "f_40")   # relief.py 를 돌린 뒤에 한 번
     if "side" in only: side_face(D, "f_22")            # relief.py 를 돌린 뒤에: python touch.py <폴더> side

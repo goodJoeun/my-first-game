@@ -10,7 +10,12 @@ from reshape import Model, sm, smooth
 
 LUM = np.array([.299, .587, .114])
 # 건드리면 나빠지는 손님: 짧게 깎은 머리(살로 칠해진다), 주름 많은 노인(주름이 조각난다), 모자, 밝게 물들인 머리, 안경다리·짙은 그늘
-SKIP = {"f_17", "f_20", "f_24", "f_25", "f_27", "f_29", "f_30", "f_36", "f_38", "f_40", "f_44"}
+SKIP = {"f_27", "f_30", "f_36", "f_44"}   # 긴 물들인 머리, 살빛이 얼굴과 달라지는 노인, 모자
+# 따로 맞춘 손님. top: 눈 위 이 높이(m)까지만 (짧게 깎은 머리·물들인 머리가 살로 칠해지지 않게), keep·clip: 잔결을 남기는 정도 (주름),
+# lo: 이보다 어두운 살은 그늘로 보고 둔다 (낮추면 짙은 그늘도 살빛으로)
+OPT = {"f_29": dict(top=-.005), "f_40": dict(top=-.005), "f_17": dict(top=-.01),
+       "f_24": dict(keep=1., clip=.14, top=.0),
+       "f_25": dict(lo=.08), "f_20": dict(lo=.08, top=-.02), "f_38": dict(keep=1., clip=.2, top=.0, lo=.04, ctol=2.2)}
 
 
 def mblur(a, m, s):
@@ -18,19 +23,19 @@ def mblur(a, m, s):
     return gaussian_filter(a * m, s) / (gaussian_filter(m, s) + 1e-4)
 
 
-def paint(D, fid, keep=.45, cav=.9, under=.16):
+def paint(D, fid, keep=.45, cav=.9, under=.16, top=.05, clip=.05, lo=.18, ctol=1.):
     M = Model(f"{D}/{fid}.bytes"); c = M.c; P = M.P; sp = c.spots; k = P[:, 1].max() / 1.74
     path = f"{D}/{fid}_tex.jpg"; tex = np.asarray(Image.open(path).convert("RGB")).astype(np.float32) / 255; H, W = tex.shape[:2]
     ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; ch = np.array(sp["mole_chin"])
     N = npr.normals(P, M.F); N = N if (N * c.N[M.first]).sum(1).mean() > 0 else -N
     head = M.weight(lambda n: n in ("Head", "Neck")); ang = np.degrees(np.arctan2(np.abs(N[:, 0]), N[:, 2]))        # 0 = 정면, 90 = 옆, 180 = 뒤
-    y = (P[:, 1] - ey[1]) / k; zone = sm(head, .3, .7) * sm(y, (ch[1] - ey[1]) / k - .09, (ch[1] - ey[1]) / k - .05) * (1 - sm(y, .05, .08)) * (M.hair < .35)
+    y = (P[:, 1] - ey[1]) / k; zone = sm(head, .3, .7) * sm(y, (ch[1] - ey[1]) / k - .09, (ch[1] - ey[1]) / k - .05) * (1 - sm(y, top, top + .03)) * (M.hair < .35)
     base = smooth(M.F, P, 8, np.full(len(P), .6)); cv = ((base - P) * N).sum(1) / k; cv = smooth(M.F, cv, 1, np.full(len(P), .5))    # 오목 +, 볼록 -
     # 살빛은 UV 조각 경계를 넘지 못하므로 텍스처가 아니라 메시 위에서 퍼뜨린다
     lum = tex @ LUM; chroma = lambda a: a / (a.sum(-1, keepdims=True) + 1e-3)
     px = np.clip((c.UV[:, 0] * W).astype(int), 0, W - 1); py = np.clip(((1 - c.UV[:, 1]) * H).astype(int), 0, H - 1)
     sidev = sm(ang, 38, 62) * zone; f0 = (zone[M.inv] > .5) & (sidev[M.inv] < .2); l0 = lum[py, px]; f0 &= l0 > np.percentile(l0[f0], 25); sk = np.median(tex[py, px][f0], 0); skl = sk @ LUM
-    dc = np.abs(chroma(tex) - chroma(sk)).sum(-1); skinpx = sm(lum / skl, .18, .30) * (1 - sm(dc, .14, .22)) * sm(tex[..., 0] - tex[..., 2], .02, .05)
+    dc = np.abs(chroma(tex) - chroma(sk)).sum(-1); skinpx = sm(lum / skl, lo, lo + .12) * (1 - sm(dc, .14 * ctol, .22 * ctol)) * sm(tex[..., 0] - tex[..., 2], .02, .05)
     bl = mblur(tex, skinpx.astype(np.float32) + 1e-3, 3.); cnt = np.bincount(M.inv, minlength=len(P)).astype(float)
     vc = np.stack([np.bincount(M.inv, bl[py, px][:, i], len(P)) for i in range(3)], 1) / cnt[:, None]; vs = np.bincount(M.inv, skinpx[py, px], len(P)) / cnt
     g = vs * (1 - sm(sidev, .3, .6)) * zone * sm((vc @ LUM) / skl, .6, .75); full = np.ones(len(P))
@@ -42,7 +47,7 @@ def paint(D, fid, keep=.45, cav=.9, under=.16):
     o = npr.raster(np.stack([c.UV[:, 0] * W, (1 - c.UV[:, 1]) * H], 1), np.zeros(len(c.P)), c.F, A, W, H); ok = ~np.isnan(o[..., 0]); o = np.nan_to_num(o)
     side = o[..., 0]; field = o[..., 1:4]
     if (ok & (side > .5) & (skinpx > .5)).sum() < 300: print(fid, "skipped"); return
-    low = mblur(tex, skinpx.astype(np.float32) + 1e-3, 5.); fine = np.clip(tex - low, -.05, .05)
+    low = mblur(tex, skinpx.astype(np.float32) + 1e-3, 5.); fine = np.clip(tex - low, -clip, clip)
     rng = np.random.default_rng(7); grain = gaussian_filter(rng.standard_normal((H, W)).astype(np.float32), .8) * .012
     new = field * (1 + grain)[..., None] + fine * keep
     w = side * skinpx * ok
@@ -54,4 +59,4 @@ def paint(D, fid, keep=.45, cav=.9, under=.16):
 if __name__ == "__main__":
     D = sys.argv[1]; ids = sys.argv[2:] or sorted(f[:-6] for f in os.listdir(D) if f.endswith(".bytes"))
     for f in ids:
-        if f not in SKIP: paint(D, f)
+        if f not in SKIP: paint(D, f, **OPT.get(f, {}))

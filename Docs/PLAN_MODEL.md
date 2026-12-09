@@ -108,3 +108,16 @@ A3 의 '나왔다 들어갔다 다시 나오는' 바깥선이 그 휨을 더 키
 - **f_22 옆모습**(12-09 밤, 미커밋): 뒷머리가 2cm 더 뒤로 부풀고, 목 앞뒤 두께가 132mm(남들 170)라 뒷머리가 선반처럼 나오고, 입이 코만큼 나와 있었다. `touch.py side`(relief 다음에 한 번): 뒷머리 당김·뒷목 채움·입 6mm 넣음·턱 밑 1.2cm 물림. storebuild70, `f22_side_before_after.jpg`(위 전, 아래 후). 순서: arms → neck → front → even → touch → relief → touch side → maps.
 - **옆얼굴 살 다시 칠하기**(12-09 밤, 미커밋): `Tools/portraits/sideskin.py`(색만, 한 번만, touch side 다음 maps 앞). 정면 사진을 늘여 붙여 얼룩진 관자놀이~귀~턱선~옆목을 뺨에서 이어지는 살빛으로 바꾸고 오목한 곳(귀 안·뒤, 턱 밑)에 그늘을 굽는다. 살빛은 UV 조각 경계를 못 넘으므로 메시 위에서 퍼뜨린다(텍스처 평면에서 흐리면 조각마다 선이 생긴다). 29명 적용, SKIP 11명(짧게 깎은 머리 f_29·f_40, 주름 많은 f_24·f_30·f_38, 모자 f_36·f_44, 물들인 머리 f_17·f_27, f_20·f_25). storebuild71, `sideskin_game_before_after.jpg`(1·3줄 전, 2·4줄 후), `sideskin_game_all_profiles.jpg`.
 - 남은 것: 머리카락 모양(옆·뒤 윤곽), 옷 주름 깊이, SKIP 11명의 옆얼굴.
+- **뒷머리 윤곽·옷 주름·옆얼굴 나머지**(12-09 밤, 미커밋):
+  ① `Tools/portraits/hairshape.py`(한 번만, sideskin 다음 maps 앞): 눈 높이 기준 뒤통수 기준선(f_02·f_42)보다 1cm 넘게 나온 만큼 당기고, 뒷목이 1.2cm 넘게 얇으면 채운다. 짧은 머리 28명(긴 머리·묶은 머리·파마·모자·f_22 제외).
+  ② `maps.py`: 옷 주름 깊이(기본 .0016→.0027, 관절 근처 .0040→.0045, 사진 주름 .0090→.0125).
+  ③ `sideskin.py` 에 손님별 OPT(top·keep·clip·lo): f_17·f_20·f_24·f_25·f_29·f_40 추가(모두 35명). 남은 SKIP: f_27·f_30·f_36·f_38·f_44.
+  확인: storebuild73. 사진 `hairshape_game_before_after.jpg`, `folds_game_before_after.jpg`, `sideskin2_game_before_after.jpg`(1·3줄 전, 2·4줄 후).
+- 남은 것: 머리카락이 한 덩어리 표면인 것 자체(헬멧 느낌)·긴 머리 끝 줄무늬, f_30·f_38 옆얼굴, 옷깃 잔 얼룩(f_26·f_37·하은·f_11·f_46·f_44·f_20).
+- **남은 것 정리**(12-09 밤, 미커밋). storebuild74, 사진 `hairgrow_game_before_after.jpg`, `rest_game_before_after.jpg`(위 전, 아래 후).
+  ① `Tools/portraits/hairgrow.py`(여러 번 돌려도 됨): 긴 머리 6명의 HAIR 덮개가 정수리 쪽에만 있어 게임에서 위만 잔머리 층이 붙고 아래는 매끈한 회색 판이었다 → 원래 덮개에서 이어진 머리카락 빛깔 정점까지 넓힘(f_27 은 tol .26).
+  ② `touch.py ears`(relief 다음 한 번): f_29·f_40 귀를 머리 쪽으로(최대 1cm).
+  ③ `sideskin.py`: ctol 추가, f_38 적용(36명). SKIP 은 f_27·f_30(칠하면 얼굴보다 밝아짐)·f_36·f_44.
+  ④ `Tools/portraits/yoke.py`(색만, msk 필요): 어깨·뒷깃 얼룩을 그 아래 옷에서 메시를 따라 올라온 빛깔로. f_26·f_37·haeun·f_20.
+  순서: arms → neck → front → even → touch → relief → touch side·ears → sideskin → hairshape → hairgrow → yoke → maps.
+- 남긴 것: f_11·f_46·f_44 앞 깃 번짐(옷 안쪽 그늘과 구분 안 됨), f_39 얼굴 옆 머리 판 일부, 짧은 머리의 덩어리감.

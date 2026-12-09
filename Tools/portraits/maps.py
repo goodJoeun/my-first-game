@@ -35,7 +35,7 @@ def ridged(p, fx, fy, o):   # 비스듬히 늘어진 주름
 
 
 def weave(x, seed): return noise(x * [1, .22, 1], 520., seed + 5.) + noise(x * [.22, 1, .22], 520., seed + 9.)       # 천의 잔결: 가로·세로로 늘인 가는 결 (PLAN_POLISH 2-4)
-def folds(x, near, seed): return ridged(x, 11., 24., seed) * (.0016 + .0040 * near) + ridged(x, 26., 46., seed + 11) * (.0003 + .0007 * near) + noise(x, 160., seed) * .00006 + weave(x, seed) * .00005
+def folds(x, near, seed): return ridged(x, 11., 24., seed) * (.0027 + .0045 * near) + ridged(x, 26., 46., seed + 11) * (.0005 + .0008 * near) + noise(x, 160., seed) * .00006 + weave(x, seed) * .00005
 def pores(x, near, seed): return noise(x, 420., 2.) * .00006 + noise(x, 190., 9.) * .00009
 def strands(x, near, seed): return noise(x * [1, .16, 1], 330., 4.) * .00016 + noise(x * [1, .22, 1], 130., 8.) * .00026
 
@@ -79,7 +79,7 @@ def build(fid, lids):
     M = ok.astype(np.float32); skin = np.clip(mblur(img(skin), M, 1.6), 0, 1)[ok]; underh = (1 - sm(p[:, 1], chin[1] - .042, chin[1] - .024)) * (1 - ((lum < .30) if fid in LONG else 0)); hair = np.clip(head * (1 - skin) * (1 - underh), 0, 1) * (0 if fid in ('f_44', 'f_36') else 1); shoe = low * (1 - skin); cloth = np.clip(1 - skin - hair - shoe, 0, 1)
     # 사진의 명암에서 얻은 높이 (텍스처 공간): 잔결과 굵은 주름
     L = img(lum); L1, L2_, L3 = mblur(L, M, .8), mblur(L, M, 3.), mblur(L, M, 11.)
-    amp_f = img(cloth * .0012 + skin * .0011 + hair * .0011 + shoe * .0012); amp_m = img(cloth * .0090 + skin * .0020 + hair * .0022 + shoe * .0050)
+    amp_f = img(cloth * .0012 + skin * .0011 + hair * .0011 + shoe * .0012); amp_m = img(cloth * .0125 + skin * .0020 + hair * .0022 + shoe * .0050)
     eye = np.zeros(len(p))
     for k in ("eye_left", "eye_right"):
         if k in c.spots: e = p - c.spots[k]; eye = np.maximum(eye, 1 - sm(np.hypot(e[:, 0] / .026, e[:, 1] / .020), .75, 1.2))
