@@ -72,6 +72,8 @@ public static class SceneBuilder
         Box(store, "Door_Frame_R", new Vector3(0.75f, 1.4f, front + 0.05f), new Vector3(0.08f, 2.3f, 0.14f), frame);
         // 투명한 앞 유리: 안에서는 어두운 길과 창밖에 선 손님이, 밖에서는 환한 매장이 보인다 (아침에는 StoreWorld 가 하늘색으로 채운다)
         var glassMat = GlassMat("Glass_Night", new Color(0.05f, 0.07f, 0.09f, 0.2f));
+        // 밤의 통유리는 밝은 매장을 거울처럼 비춘다: 정면 반사를 유리 두 겹만큼 올린다 (12-09)
+        if (glassMat.HasProperty("_WorkflowMode")) { glassMat.SetFloat("_WorkflowMode", 0f); glassMat.SetColor("_SpecColor", new Color(0.13f, 0.13f, 0.14f)); glassMat.EnableKeyword("_SPECULAR_SETUP"); EditorUtility.SetDirty(glassMat); }
         float glassW = StoreLayout.HalfWidth - 0.75f, glassX = 0.75f + glassW / 2f;
         var glassL = Box(store, "Glass_Left", new Vector3(-glassX, 1.45f, front + 0.05f), new Vector3(glassW, 2.3f, 0.04f), glassMat);
         var glassR = Box(store, "Glass_Right", new Vector3(glassX, 1.45f, front + 0.05f), new Vector3(glassW, 2.3f, 0.04f), glassMat);
@@ -104,6 +106,7 @@ public static class SceneBuilder
         itemsAnchor.localPosition = new Vector3(-0.3f, 0.96f, 0.2f);
         // 담배 진열장 (플레이어 뒤)
         StoreGoods.Cigarettes(counter);
+        StoreGoods.CounterSmall(counter);
 
         // CCTV 모니터 (계산대 왼쪽)
         var monitor = StoreDevices.Monitor(counter);
@@ -310,6 +313,9 @@ public static class SceneBuilder
             m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
             m.SetFloat("_ZWrite", 0f);
             m.SetFloat("_Smoothness", 0.95f);
+            m.SetFloat("_BlendModePreserveSpecular", 1f);   // 옅은 유리에도 반사는 흐려지지 않게 (12-09)
+            m.SetFloat("_SrcBlend", (float)BlendMode.One);
+            m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
             m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             m.SetOverrideTag("RenderType", "Transparent");
             m.renderQueue = (int)RenderQueue.Transparent;

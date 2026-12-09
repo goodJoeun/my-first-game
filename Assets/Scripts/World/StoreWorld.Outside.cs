@@ -329,6 +329,10 @@ public partial class StoreWorld
     static string OutsideLabel(string n)
     {
         if (n.StartsWith("Streetlight") || n == "Lamp") return Lang.T("가로등");
+        if (n.StartsWith("Street_Condenser")) return Lang.T("실외기");
+        if (n.StartsWith("Street_Gas")) return Lang.T("가스 배관");
+        if (n.StartsWith("Street_Cone")) return Lang.T("주차 금지 고깔");
+        if (n.StartsWith("Street_")) return Lang.T("전봇대");
         if (n == "Prop_AlleyLamp" || n == "Prop_BackLamp") return Lang.T("보안등");
         if (n == "Prop_Payphone") return Lang.T("공중전화");
         if (n.StartsWith("Prop_Shutter")) return Lang.T("셔터");

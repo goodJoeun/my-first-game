@@ -267,6 +267,7 @@ public partial class StoreWorld
             if (n.StartsWith("Freezer")) return Lang.T("아이스크림 냉동고");
             if (n.StartsWith("Fresh")) return Lang.T("도시락 냉장고");
             if (n.StartsWith("Magazine")) return Lang.T("신문 진열대");
+            if (n.StartsWith("Eat_")) return Lang.T("취식대");
             if (n.StartsWith("Shelf") || n.StartsWith("Product")) return Lang.T("진열대");
             if (n.StartsWith("Counter") || n == "Register") return Lang.T("계산대");
             if (n == "Phone") return Lang.T("전화기");

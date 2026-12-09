@@ -18,7 +18,7 @@ public static class OutsideBuilder
         var props = store.Find("Props");
 
         var sidewalk = Textured("Sidewalk", new Color(0.7f, 0.68f, 0.64f), "Sidewalk_Block", 2f, 0.7f, 0.4f);
-        var road = Textured("Road", new Color(0.55f, 0.55f, 0.56f), "Road_Asphalt", 4f, 0.8f, 0.5f);
+        var road = Textured("Road", new Color(0.55f, 0.55f, 0.56f), "Road_Asphalt", 4f, 0.8f, 0.85f);   // 밤이슬에 젖은 듯 가로등·간판 빛이 번진다 (12-09)
         var concrete = Textured("Concrete_Outside", new Color(0.6f, 0.6f, 0.58f), "Concrete_Rough", 3f, 0.7f, 0.4f);
         var brick = Textured("Brick_Outside", new Color(0.62f, 0.56f, 0.52f), "Brick_Old", 2.4f, 0.8f, 0.4f);
         var facade = Textured("Facade_Upper", new Color(0.5f, 0.5f, 0.5f), "Concrete_Rough", 3f, 0.6f, 0.4f);
@@ -162,6 +162,7 @@ public static class OutsideBuilder
         StoreProps.Place(props, "plastic_crate_01", "Crate", new Vector3(8.95f, 0, -0.2f), 12f);
         StoreParasol.Build(root, props);   // 문밖 파라솔 탁자 (머무는 손님)
         StoreBusStop.Build(root);          // 건너편 인도 버스 정류장 (출근길 시작점)
+        StoreStreet.Build(root, props);    // 전봇대·실외기·가스 배관·고깔 (12-09)
 
         // --- 보이지 않는 벽: 앞쪽 인도·도로 양 끝
         Bound(root, new Vector3(OutsideLayout.LeftEnd - 0.15f, 2f, (front + ff) / 2f), new Vector3(0.3f, 4f, ff - front));

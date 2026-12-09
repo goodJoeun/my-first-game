@@ -549,11 +549,18 @@ public static class StoreGoods
     // 담배 진열장: 계산대 뒤 벽. 갑을 칸칸이.
     public static void Cigarettes(Transform counter)
     {
-        SceneBuilder.Box(counter, "Cigarette_Rack", new Vector3(0, 1.5f, -1.93f), new Vector3(3f, 1.6f, 0.12f), dark);
+        // 불이 켜진 진열장: 흰 뒤판, 어두운 옆 틀, 위에는 속에 불이 든 광고판, 칸마다 가격 띠 (12-09)
+        var lit = M("Goods_SignsLit", AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "/signs.png"), 0.25f, new Color(0.5f, 0.5f, 0.5f));
+        lit.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "/signs.png"));
+        SceneBuilder.Box(counter, "Cigarette_Rack", new Vector3(0, 1.5f, -1.93f), new Vector3(3f, 1.6f, 0.12f), white);
+        foreach (float e in new[] { -1f, 1f })
+            SceneBuilder.Box(counter, "Cigarette_Frame", new Vector3(e * 1.515f, 1.5f, -1.82f), new Vector3(0.03f, 1.6f, 0.30f), dark);
+        SceneBuilder.Box(counter, "Cigarette_Frame", new Vector3(0, 0.69f, -1.82f), new Vector3(3.06f, 0.03f, 0.30f), dark);
         for (int r = 0; r < 6; r++)
         {
             float y = 0.80f + r * 0.235f;
             SceneBuilder.Box(counter, "Cigarette_Shelf", new Vector3(0, y - 0.012f, -1.80f), new Vector3(2.96f, 0.012f, 0.2f), steel);
+            Rail(counter, "Cigarette_Price", new Vector3(0, y - 0.03f, -1.697f), Vector3.left, 2.96f, r);
             var g = new Geo();
             for (int k = 0; k < 42; k++)
             {
@@ -562,7 +569,7 @@ public static class StoreGoods
                 float x = 1.42f - k * 0.0685f;
                 float u0 = (kind * 64 + 2) / 1024f, u1 = (kind * 64 + 61) / 1024f, v0 = 1f - 1660 / 2048f, v1 = 1f - 1538 / 2048f;
                 var lo = new Vector3(x - 0.028f, y, -1.80f);
-                BoxGeo(g, lo, lo + new Vector3(0.056f, 0.088f, 0.095f), (f, u, v) => f == 0 ? new Vector2(Mathf.Lerp(u0, u1, u), Mathf.Lerp(v0, v1, v)) : new Vector2((u0 + u1) / 2, Mathf.Lerp(v0, v1, 0.12f)));
+                BoxGeo(g, lo, lo + new Vector3(0.056f, 0.088f, 0.095f), (f, u, v) => f == 0 ? new Vector2(Mathf.Lerp(u0, u1, u), Mathf.Lerp(v0, v1, v)) : new Vector2((u0 + u1) / 2, Mathf.Lerp(v0, v1, 0.5f)));
             }
             var go = new GameObject("Cigarette_Packs");
             go.transform.SetParent(counter, false);
@@ -573,7 +580,71 @@ public static class StoreGoods
             mr.sharedMaterial = signs;
             mr.shadowCastingMode = ShadowCastingMode.Off;
         }
-        Sign(counter, "Cigarette_Sign", new Vector3(0, 2.36f, -1.865f), Vector3.left, Vector3.up, 1.2f, 0.13f, 14 * 80, 15 * 80, 0, 1);
+        // 머리 광고판 (라이트 박스)과 그 밑의 LED 띠
+        SceneBuilder.Box(counter, "Cigarette_Header", new Vector3(0, 2.36f, -1.80f), new Vector3(3.06f, 0.24f, 0.30f), dark);
+        Sign(counter, "Cigarette_Sign", new Vector3(0, 2.36f, -1.648f), Vector3.left, Vector3.up, 2.98f, 0.21f, 1664, 1740, 0, 1);
+        counter.Find("Cigarette_Sign").GetComponent<Renderer>().sharedMaterial = lit;
+        var led = SceneBuilder.Box(counter, "Cigarette_Led", new Vector3(0, 2.232f, -1.69f), new Vector3(2.9f, 0.012f, 0.03f), glow);
+        led.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        foreach (float x in new[] { -0.8f, 0.8f })
+            SceneBuilder.NewLight(counter, "CigaretteLight", LightType.Point, new Vector3(x, 1.75f, -1.25f), new Color(0.9f, 0.95f, 1f), 0.34f, 1.9f, LightShadows.None);
+    }
+
+    // 계산대 위 자잘한 것: 라이터 상자, 동전 모금함, 봉투 값 표지 (12-09). 손님 물건 자리와 그림자 단서(계산대 앞 바닥)는 건드리지 않는다.
+    public static void CounterSmall(Transform counter)
+    {
+        float top = 0.96f;
+        // 라이터 상자 (왼쪽 끝 앞)
+        var box = new GameObject("Counter_Small_Lighters").transform;
+        box.SetParent(counter, false);
+        box.position = new Vector3(-1.44f, top, 0.40f); box.rotation = Quaternion.Euler(0, 188f, 0);   // 모니터 왼쪽 앞: '낯선 물건' 이상현상 자리(x -0.95~0.42)를 피한다. 손님 쪽을 본다
+        var card = SceneBuilder.Mat("Counter_Small_Card", new Color(0.93f, 0.82f, 0.2f), 0.2f);
+        Local(box, "Counter_Small_Tray", new Vector3(0, 0.012f, 0), new Vector3(0.17f, 0.024f, 0.10f), card);
+        Local(box, "Counter_Small_Back", new Vector3(0, 0.07f, -0.047f), new Vector3(0.17f, 0.14f, 0.006f), card);
+        var cols = new[] { new Color(0.85f, 0.12f, 0.12f), new Color(0.1f, 0.35f, 0.8f), new Color(0.1f, 0.6f, 0.3f), new Color(0.95f, 0.55f, 0.1f), new Color(0.55f, 0.2f, 0.65f) };
+        for (int i = 0; i < 12; i++)
+        {
+            if (i == 4 || i == 9) continue;   // 팔린 자리
+            var m = SceneBuilder.Mat("Counter_Small_Lighter" + i % 5, cols[i % 5], 0.7f);
+            float x = -0.066f + (i % 6) * 0.0265f, z = i < 6 ? 0.022f : -0.016f;
+            Local(box, "Counter_Small_Lighter", new Vector3(x, 0.024f + 0.036f, z), new Vector3(0.021f, 0.072f, 0.011f), m).localRotation = Quaternion.Euler(-9f, (i * 37 % 9) - 4f, 0);
+            Local(box, "Counter_Small_LighterCap", new Vector3(x, 0.024f + 0.078f, z - 0.012f), new Vector3(0.019f, 0.012f, 0.010f), steel).localRotation = Quaternion.Euler(-9f, 0, 0);
+        }
+        SignLocal(box, "Counter_Small_Label", new Vector3(0, 0.118f, -0.0435f), 0.16f, 0.03f, 1744, 1792, 0f, 0.25f);
+
+        // 동전 모금함 (오른쪽 앞, 스캐너와 포스기 사이)
+        var don = new GameObject("Counter_Small_Donation").transform;
+        don.SetParent(counter, false);
+        don.position = new Vector3(0.84f, top, 0.42f); don.rotation = Quaternion.Euler(0, -12f, 0);
+        var acrylic = SceneBuilder.GlassMat("Counter_Small_Acrylic", new Color(0.85f, 0.92f, 0.96f, 0.22f));
+        Local(don, "Counter_Small_Base", new Vector3(0, 0.008f, 0), new Vector3(0.115f, 0.016f, 0.095f), SceneBuilder.Mat("Counter_Small_Red", new Color(0.72f, 0.1f, 0.12f), 0.4f));
+        Local(don, "Counter_Small_Box", new Vector3(0, 0.075f, 0), new Vector3(0.105f, 0.118f, 0.085f), acrylic).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        Local(don, "Counter_Small_Lid", new Vector3(0, 0.138f, 0), new Vector3(0.115f, 0.008f, 0.095f), SceneBuilder.Mat("Counter_Small_Red", new Color(0.72f, 0.1f, 0.12f), 0.4f));
+        Local(don, "Counter_Small_Slot", new Vector3(0, 0.1425f, 0), new Vector3(0.04f, 0.002f, 0.006f), black);
+        var coin = SceneBuilder.Mat("Device_Coin", new Color(0.72f, 0.7f, 0.66f), 0.7f);
+        for (int i = 0; i < 14; i++)
+            Local(don, "Counter_Small_Coin", new Vector3(-0.036f + (i * 29 % 13) * 0.006f, 0.019f + (i / 5) * 0.004f, -0.026f + (i * 17 % 11) * 0.005f), new Vector3(0.022f, 0.0035f, 0.022f), coin).localRotation = Quaternion.Euler((i * 7 % 5) * 3f, i * 40f, 0);
+        SignLocal(don, "Counter_Small_Label", new Vector3(0, 0.075f, 0.0432f), 0.10f, 0.019f, 1744, 1792, 0.25f, 0.5f);
+
+        // 봉투 값 표지: 계산대 손님 쪽 앞면
+        Sign(counter, "Counter_Small_BagSign", new Vector3(-0.55f, 0.74f, 0.5065f), Vector3.right, Vector3.up, 0.26f, 0.049f, 1744, 1792, 0.5f, 0.75f);
+        Sign(counter, "Counter_Small_CardSign", new Vector3(-0.55f, 0.68f, 0.5065f), Vector3.right, Vector3.up, 0.26f, 0.049f, 1744, 1792, 0.75f, 1f);
+        foreach (var n in new[] { "Counter_Small_BagSign", "Counter_Small_CardSign" }) counter.Find(n).rotation = Quaternion.Euler(0, 180f, 0);
+    }
+
+    static Transform Local(Transform parent, string name, Vector3 local, Vector3 size, Material m)
+    {
+        var go = SceneBuilder.Box(parent, name, Vector3.zero, size, m);
+        go.transform.localPosition = local; go.transform.localRotation = Quaternion.identity;
+        var col = go.GetComponent<Collider>(); if (col != null) Object.DestroyImmediate(col);
+        return go.transform;
+    }
+
+    // 부모 기준 자리에 세운 작은 표지 (앞이 부모의 +z)
+    static void SignLocal(Transform parent, string name, Vector3 local, float w, float h, float px0, float px1, float u0, float u1)
+    {
+        Sign(parent, name, Vector3.zero, Vector3.left, Vector3.up, w, h, px0, px1, u0, u1);
+        var t = parent.GetChild(parent.childCount - 1); t.localPosition = local; t.localRotation = Quaternion.identity;
     }
 
     // 포스기·스캐너·카드 단말기·매트 (StoreDevices)

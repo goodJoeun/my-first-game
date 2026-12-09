@@ -14,7 +14,7 @@ public static class StoreLighting
     // 런타임에 숨기거나 움직이는 것(이상현상), 얇거나 투명한 것은 굽지 않고 프로브로 밝힌다.
     static readonly string[] DynamicPrefixes =
     {
-        "Product", "Fridge_Bottle", "Counter_Rack_Item", "Fridge_Price", "Fridge_Sign", "Fridge_Led", "Fridge_Vent", "Fridge_Shelf", "Fridge_Handle", "Shelf_Sign", "Shelf_Post", "Shelf_Header", "Counter_Rack_Price", "Counter_Rack_Plate", "Cigarette_", "Register", "Counter_Scanner", "Counter_Card", "Counter_Mat", "Counter_Tray", "Counter_Coin", "Counter_Note", "Hotwater_Bin", "Hotwater_Tap", "Hotwater_Sign", "Hotwater_Warn", "Hotwater_Microwave", "Hotwater_BinHole", "Freezer_", "Fresh_", "Magazine_", "Shelf_End_", "Store_Note", "Wall_Note", "Monitor_", "Storage_Door", "Storage_Handle",
+        "Product", "Fridge_Bottle", "Counter_Rack_Item", "Fridge_Price", "Fridge_Sign", "Fridge_Led", "Fridge_Vent", "Fridge_Shelf", "Fridge_Handle", "Shelf_Sign", "Shelf_Post", "Shelf_Header", "Counter_Rack_Price", "Counter_Rack_Plate", "Cigarette_", "Register", "Counter_Scanner", "Counter_Card", "Counter_Mat", "Counter_Tray", "Counter_Small", "Eat_Stool", "Eat_Cup", "Street_Wire", "Street_Cone", "Street_UtilityPole", "Street_Transformer", "Street_WireCoil", "Street_GasPipe", "Street_CondenserFan", "Counter_Coin", "Counter_Note", "Hotwater_Bin", "Hotwater_Tap", "Hotwater_Sign", "Hotwater_Warn", "Hotwater_Microwave", "Hotwater_BinHole", "Freezer_", "Fresh_", "Magazine_", "Shelf_End_", "Store_Note", "Wall_Note", "Monitor_", "Storage_Door", "Storage_Handle",
         "Phone", "Tube_", "Shelf_Price", "Monitor_Screen", "Glass_", "Fridge_Front",
         "Lamp", "Road_Paint", "Window_Frame",
         "WalkIn_Strip", "WalkIn_Thermo", "WalkIn_Temp", "Tube_WalkIn",
@@ -77,6 +77,8 @@ public static class StoreLighting
             if (r == null || mf.sharedMesh == null) continue;
             if (props != null && mf.transform.IsChildOf(props)) continue;
             bool dynamic = IsDynamic(mf.name);
+            // 형광등 확산판은 굽지 않지만 반사 프로브에는 찍혀야 바닥·유리에 불빛이 길게 비친다 (12-09)
+            if (mf.name.StartsWith("Tube_")) GameObjectUtility.SetStaticEditorFlags(mf.gameObject, StaticEditorFlags.ReflectionProbeStatic);
 
             if (mf.sharedMesh.name == "Cube" && !KeepCube(mf.name))
             {
@@ -209,7 +211,7 @@ public static class StoreLighting
         rp.size = new Vector3(StoreLayout.HalfWidth * 2f, StoreLayout.Height + 0.2f, StoreLayout.Depth);
         rp.center = new Vector3(0, StoreLayout.Height / 2f - 1.6f, 0);
         rp.blendDistance = 0.5f;
-        rp.resolution = 256;
+        rp.resolution = 512;
         rp.hdr = true;
     }
 }

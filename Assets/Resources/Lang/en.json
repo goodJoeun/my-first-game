@@ -10499,6 +10499,26 @@
   {
    "ko": "남은 신고  {0}",
    "en": "Reports left  {0}"
+  },
+  {
+   "ko": "실외기",
+   "en": "AC unit"
+  },
+  {
+   "ko": "가스 배관",
+   "en": "Gas pipe"
+  },
+  {
+   "ko": "주차 금지 고깔",
+   "en": "Traffic cone"
+  },
+  {
+   "ko": "전봇대",
+   "en": "Utility pole"
+  },
+  {
+   "ko": "취식대",
+   "en": "Eating counter"
   }
  ]
 }

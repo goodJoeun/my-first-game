@@ -19,6 +19,46 @@ public static class StoreFront
         Poster(store, "Parcel", new Vector3(5.15f, 1.0f, front), 0.5f, 0.586f);
         Poster(store, "Job", new Vector3(-5.3f, 1.1f, front), 0.44f, 0.59f);
         Poster(store, "Open24", new Vector3(3.5f, 2.36f, front), 0.9f, 0.176f);
+
+        // 문 옆 작은 스티커 (12-09). 지켜보는 것들이 문 오른쪽(x 1.1)에도 서므로 허리 아래와 맨 위 띠에만 붙인다.
+        Poster(store, "S_Tobacco", new Vector3(1.22f, 2.36f, front), 0.30f, 0.17f);
+        Poster(store, "S_NoMinor", new Vector3(1.12f, 0.80f, front), 0.30f, 0.20f);
+        Poster(store, "S_Cctv", new Vector3(1.48f, 0.82f, front), 0.17f, 0.17f);
+        Poster(store, "S_Card", new Vector3(1.20f, 0.56f, front), 0.30f, 0.10f);
+        Poster(store, "S_Atm", new Vector3(1.50f, 0.58f, front), 0.17f, 0.17f);
+        EatBar(store);
+    }
+
+    // 창가 취식대 (오른쪽 유리 안쪽, 창살 2.6~4.4 사이): 컵라면을 먹는 긴 선반과 둥근 의자 둘. 이름 Eat_* (조준 이름표 '취식대').
+    static void EatBar(Transform store)
+    {
+        float front = StoreLayout.FrontZ, x0 = 2.72f, x1 = 4.28f, z = front - 0.20f;
+        var t = new GameObject("Eat_Bar").transform;
+        t.SetParent(store, false);
+        var top = SceneBuilder.Mat("Eat_Top", new Color(0.86f, 0.85f, 0.82f), 0.55f);
+        var steel = SceneBuilder.Mat("Fixture_Steel", new Color(0.62f, 0.64f, 0.66f), 0.62f);
+        var seat = SceneBuilder.Mat("Eat_Seat", new Color(0.10f, 0.36f, 0.30f), 0.35f);
+        SceneBuilder.Box(t, "Eat_Top", new Vector3((x0 + x1) / 2f, 1.0f, z), new Vector3(x1 - x0, 0.04f, 0.32f), top);
+        foreach (float x in new[] { x0 + 0.06f, (x0 + x1) / 2f, x1 - 0.06f })
+        {
+            SceneBuilder.Box(t, "Eat_Leg", new Vector3(x, 0.64f, z + 0.11f), new Vector3(0.035f, 0.68f, 0.035f), steel);
+            SceneBuilder.Box(t, "Eat_Bracket", new Vector3(x, 0.965f, z), new Vector3(0.03f, 0.03f, 0.28f), steel);
+        }
+        foreach (float x in new[] { 3.1f, 3.9f })
+        {
+            var s = new StoreShapes.Geo();
+            StoreShapes.Lathe(s, StoreShapes.Prof(0.0f, 0.66f, 0.15f, 0.66f, 0.165f, 0.64f, 0.165f, 0.61f, 0.15f, 0.59f, 0.0f, 0.59f), 20);
+            StoreShapes.Make(t, "Eat_Stool", s, seat, new Vector3(x, 0, z - 0.33f), Quaternion.identity);
+            var l = new StoreShapes.Geo();
+            StoreShapes.Lathe(l, StoreShapes.Prof(0.022f, 0.59f, 0.022f, 0.05f, 0.17f, 0.02f, 0.17f, 0.0f, 0.0f, 0.0f), 16);
+            StoreShapes.Make(t, "Eat_Stool", l, steel, new Vector3(x, 0, z - 0.33f), Quaternion.identity);
+        }
+        // 선반 위: 나무젓가락 통, 냅킨, 누가 두고 간 빈 컵
+        SceneBuilder.Box(t, "Eat_Sticks", new Vector3(x0 + 0.16f, 1.07f, z + 0.06f), new Vector3(0.09f, 0.10f, 0.09f), SceneBuilder.Mat("Eat_Tin", new Color(0.55f, 0.56f, 0.56f), 0.6f));
+        SceneBuilder.Box(t, "Eat_Napkin", new Vector3(x0 + 0.32f, 1.045f, z + 0.07f), new Vector3(0.12f, 0.05f, 0.10f), SceneBuilder.Mat("Eat_Paper", new Color(0.9f, 0.9f, 0.87f), 0.1f));
+        var cup = new StoreShapes.Geo();
+        StoreShapes.Lathe(cup, StoreShapes.Prof(0.0f, 0.0f, 0.036f, 0.0f, 0.048f, 0.105f, 0.044f, 0.105f, 0.034f, 0.006f, 0.0f, 0.006f), 16);
+        StoreShapes.Make(t, "Eat_Cup", cup, SceneBuilder.Mat("Eat_CupPaper", new Color(0.85f, 0.25f, 0.2f), 0.25f), new Vector3(3.75f, 1.02f, z - 0.02f), Quaternion.identity);
     }
 
     // 유리 바깥면(front+0.07)에 인쇄면, 안쪽면(front+0.03)에 비친 뒷면
