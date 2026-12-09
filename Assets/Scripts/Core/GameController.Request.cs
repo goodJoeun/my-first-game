@@ -2,14 +2,11 @@ using UnityEngine;
 
 // 손님의 부탁 (PLAN_NEXT 3-3). 일부 손님이 계산대 앞에 서자마자 부탁한다. 최종 판단이 아니다.
 // 들어주려면 시선을 돌리거나(전자레인지·계산대 밑 서랍) 자리를 떠야(창고) 한다. 그동안 손님은 등 뒤에 있다.
-//  - 사람의 부탁을 거절하거나 모른 척 계산하면 급여가 깎인다. 교통카드 금액을 틀려도 깎인다.
+//  - 사람의 부탁을 거절하거나 모른 척 계산하면 손님이 한마디 한다 (대가는 없다. 급여는 12-09 에 뺐다).
 //  - 괴물의 부탁을 들어주면 위험도가 오르고, 돌아보면 그 손님이 계산대 안쪽 바로 옆에 서 있다 (수칙 R06B).
-//  - 부탁하는 말·거절당했을 때의 말은 사람과 괴물이 똑같다. 급여는 부탁을 거절한 순간이 아니라
-//    판단할 때 깎는다 (화면의 급여가 바로 줄지 않아야 급여로 사람·괴물을 가려낼 수 없다).
+//  - 부탁하는 말·거절당했을 때의 말은 사람과 괴물이 똑같다.
 public partial class GameController
 {
-    public const int RequestRefusePay = -500;   // 사람의 부탁을 거절함
-    public const int TransitWrongPay = -500;    // 교통카드 충전 금액을 틀림
     public const int RequestMonsterRisk = 1;    // 괴물의 부탁을 들어줌
     public const string RequestRule = "R06B";
     const float MicrowaveSec = 10f;             // 전자레인지 30초 (화면에는 30초로 센다)
@@ -19,10 +16,10 @@ public partial class GameController
 
     enum Req { None, Pending, Doing, Done, Refused }
     Req req;
-    bool reqOpen, transitOpen, transitWrong, errandWalk, errandPeek;
+    bool reqOpen, transitOpen, errandWalk, errandPeek;
     string transitInput = "";
     float errandStart, errandEnd, peekEnd;
-    int dayRequestRefused, dayRequestPay, dayRequestMonster;
+    int dayRequestMonster;
 
     RequestData Request
     {
@@ -32,7 +29,7 @@ public partial class GameController
     void BeginRequest(EventData e)
     {
         req = e.request != null && !string.IsNullOrEmpty(e.request.kind) && RunRules.IsCustomer(e) ? Req.Pending : Req.None;
-        reqOpen = transitOpen = transitWrong = errandWalk = errandPeek = false;
+        reqOpen = transitOpen = errandWalk = errandPeek = false;
         transitInput = "";
     }
 
@@ -191,17 +188,13 @@ public partial class GameController
         posMessage = Lang.F("교통카드 충전  {0}", Won(amount));
         posMessageAt = GameTime.Now;
         if (world != null) world.ScanBeep();
-        if (amount != r.amount)
-        {
-            transitWrong = true;
-            log.Add(string.IsNullOrEmpty(r.wrong) ? Lang.T("…그 금액 아닌데요.") : r.wrong);
-        }
+        if (amount != r.amount) log.Add(string.IsNullOrEmpty(r.wrong) ? Lang.T("…그 금액 아닌데요.") : r.wrong);
         else if (!string.IsNullOrEmpty(r.done)) log.Add(r.done);
     }
 
     // ---------------------------------------------------------------- 판단할 때
 
-    // 모른 척 계산하면 거절한 것으로 본다 (그 말은 사람·괴물이 똑같이 한다). 급여는 사람만 깎인다.
+    // 모른 척 계산하면 거절한 것으로 본다 (그 말은 사람·괴물이 똑같이 한다).
     string RequestOnChoose(string choice)
     {
         var r = Request;
@@ -213,12 +206,6 @@ public partial class GameController
             req = Req.Refused;
             grumble = r.refused;
         }
-        if (RunRules.IsMonster(current)) return grumble;
-        int pay = 0;
-        if (req == Req.Refused) { pay += RequestRefusePay; dayRequestRefused++; }
-        if (transitWrong) { pay += TransitWrongPay; dayRequestRefused++; }
-        dayPay += pay;
-        dayRequestPay += pay;
         return grumble;
     }
 }

@@ -30,9 +30,9 @@
   ],
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
-    "sell": { "pay": -10000, "flags": ["D1_manager_warning"] },
+    "sell": { "flags": ["D1_manager_warning"] },
     "refuse": { "correct": true },
-    "alarm": { "pay": -20000, "flags": ["D1_police_called"] }
+    "alarm": { "flags": ["D1_police_called"] }
   },
   "replay": { "focus": "school_uniform", "text": "후드 아래로 교복 바지가 보였어요. 사람이어도 팔면 안 되는 손님이었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

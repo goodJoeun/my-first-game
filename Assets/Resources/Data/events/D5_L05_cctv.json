@@ -79,7 +79,6 @@
       "risk": 1
     },
     "alarm": {
-      "pay": 5000,
       "risk": -1,
       "correct": true
     }

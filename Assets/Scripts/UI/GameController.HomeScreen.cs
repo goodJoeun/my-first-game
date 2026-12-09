@@ -55,7 +55,6 @@ public partial class GameController
     void DrawHomePhone(Rect r, float t)
     {
         var d = homeToday;
-        var h = repo.Home;
         Ui.Box(r, PhoneBezel, 26f);
         Ui.Outline(r, new Color(1f, 1f, 1f, 0.1f), 1f, 26f);
         var s = new Rect(r.x + 9, r.y + 9, r.width - 18, r.height - 18);
@@ -67,18 +66,6 @@ public partial class GameController
         int j = 0;
         var bs = Ui.St(14, false, TextAnchor.UpperLeft, false, true);
 
-        // 은행 알림
-        int bal = HomeBalance;
-        int balBeforeLoan = bal + (HomeLoanToday ? h.loan : 0);
-        if (t >= HomeItemAt(j++)) y = HomeCard(x, y, w, Lang.T("새벽은행"), Lang.F("입금 {0}  {1} 일당\n잔액 {2}", Won(homePay), StoreName, Won(balBeforeLoan)), bs);
-        if (HomeLoanToday && t >= HomeItemAt(j++)) y = HomeCard(x, y, w, Lang.T("새벽은행"), Lang.F("출금 {0}  한국장학재단 학자금 상환\n잔액 {1}", Won(h.loan), Won(bal)), bs);
-        if (t >= HomeItemAt(j++))
-        {
-            string rent = bal >= h.rent
-                ? Lang.F("월세 {0} ({1})\n내고 나면 {2} 남는다", Won(h.rent), h.rent_day, Won(bal - h.rent))
-                : Lang.F("월세 {0} ({1})까지\n{2} 모자란다", Won(h.rent), h.rent_day, Won(h.rent - bal));
-            y = HomeCard(x, y, w, Lang.T("메모"), rent, bs, bal >= h.rent ? Ui.Dim : Ui.Accent);
-        }
         if (d.missed > 0 && t >= HomeItemAt(j++))
             y = HomeCard(x, y, w, Lang.T("전화"), Lang.F("부재중 전화 {0}통 · 엄마", d.missed), bs, Ui.Danger);
 

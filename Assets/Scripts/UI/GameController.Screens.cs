@@ -248,14 +248,10 @@ public partial class GameController
         Ui.LabelShadow(new Rect(28, y + 13, 140, 40), currentTime, Ui.St(32, true, TextAnchor.UpperLeft, false, false), Ui.Text);
         Ui.VLine(142, y + 4, 44, new Color(1f, 1f, 1f, 0.16f));
 
-        int pay = Mathf.Max(0, (settle != null ? settle.base_pay : 0) + dayPay);
-        Ui.LabelShadow(new Rect(162, y, 160, 18), Lang.T("오늘 급여"), cap, Ui.Mute);
-        Ui.LabelShadow(new Rect(162, y + 20, 200, 30), Won(pay), Ui.St(22, true, TextAnchor.UpperLeft, false, false), Ui.Text);
-        Ui.VLine(318, y + 4, 44, new Color(1f, 1f, 1f, 0.16f));
-
+        // 급여 칸은 12-09 에 뺐다
         if (FirstDayStep != 0) return;   // 1일차 출근 화면: 위험도는 첫 손님을 받을 때부터 (아직 쓸 데가 없다)
-        Ui.LabelShadow(new Rect(338, y, 160, 18), Lang.T("위험도"), cap, Ui.Mute);
-        RiskMeter(338, y + 27, state.risk);
+        Ui.LabelShadow(new Rect(162, y, 160, 18), Lang.T("위험도"), cap, Ui.Mute);
+        RiskMeter(162, y + 27, state.risk);
     }
 
     void RiskMeter(float x, float y, int risk)
@@ -368,10 +364,8 @@ public partial class GameController
         Ui.Label(new Rect(0, 150, W, 22), hasNext ? Lang.F("{0}일차 근무 종료", (state.day - 1)) : Lang.T("근무 종료"), Ui.St(15, true, TextAnchor.MiddleCenter, false, false), Ui.Accent);
         Ui.LabelShadow(new Rect(0, 176, W, 64), hasNext ? Lang.T("하루가 끝났습니다") : Lang.T("여기까지 플레이 가능합니다"), Ui.St(44, true, TextAnchor.MiddleCenter, true, false), Ui.Text);
 
-        const float cw = 220f, gap = 16f;
-        float cx = W / 2 - cw - gap / 2;
-        StatCard(new Rect(cx, 268, cw, 80), Lang.T("누적 급여"), Won(state.money), Ui.Text);
-        StatCard(new Rect(cx + cw + gap, 268, cw, 80), Lang.T("위험도"), state.risk + " / " + RiskLimit, state.risk >= RiskLimit * 0.7f ? Ui.Danger : Ui.Text);
+        const float cw = 220f;
+        StatCard(new Rect(W / 2 - cw / 2, 268, cw, 80), Lang.T("위험도"), state.risk + " / " + RiskLimit, state.risk >= RiskLimit * 0.7f ? Ui.Danger : Ui.Text);
 
         float y = 384;
         if (!hasNext)
@@ -436,7 +430,6 @@ public partial class GameController
         Ui.LabelShadow(new Rect(0, 138, W, 70), e != null ? e.title : state.ending, Ui.St(48, true, TextAnchor.MiddleCenter, true, false), Ui.Text);
         Ui.HLine(W / 2 - 60, 222, 120, Ui.A(Ui.Accent, 0.6f));
         Ui.LabelShadow(new Rect(W / 2 - 400, 246, 800, 210), e != null ? e.text : "", Ui.St(19, false, TextAnchor.UpperCenter), Ui.Text);
-        Ui.LabelShadow(new Rect(0, 470, W, 22), Lang.F("7일 누적 급여  {0}", Won(state.money)), Ui.St(16, false, TextAnchor.MiddleCenter, false, false), Ui.Dim);
         if (Ui.Button(new Rect(W / 2 - 206, 528, 200, 50), Lang.T("크레딧"), Ui.Look.Secondary)) { GUI.color = Color.white; OpenCredits(); return; }
         if (Ui.Button(new Rect(W / 2 + 6, 528, 200, 50), Lang.T("처음으로"), Ui.Look.Secondary)) { GUI.color = Color.white; EndingToTitle(); return; }
         GUI.color = Color.white;

@@ -64,7 +64,6 @@
   ],
   "outcomes": {
     "sell": {
-      "pay": -10000,
       "flags": [
         "D{day}_manager_warning"
       ]
@@ -73,7 +72,6 @@
       "correct": true
     },
     "alarm": {
-      "pay": -20000,
       "flags": [
         "D{day}_police_called"
       ]

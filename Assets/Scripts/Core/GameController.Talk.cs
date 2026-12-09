@@ -13,7 +13,6 @@ public partial class GameController
     const int TalkSlipFromDay = 4;   // 말투 수칙 R06 이 나오는 날
 
     bool talked, talkOpen;
-    int dayTalkPay, dayTalkAngry;
 
     static string SlipKey(EventData e)
     {
@@ -63,11 +62,5 @@ public partial class GameController
         log.Add("(" + Lang.T(AskQuestions[k]) + ")");
         var a = AnswerFor(current, AskKeys[k]);
         log.Add(a.a);
-        if (a.pay != 0)
-        {
-            dayPay += a.pay;
-            dayTalkPay += a.pay;
-            dayTalkAngry++;
-        }
     }
 }

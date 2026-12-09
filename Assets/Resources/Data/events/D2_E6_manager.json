@@ -15,7 +15,7 @@
   "choices": ["answer", "ignore"],
   "outcomes": {
     "answer": { "correct": true },
-    "ignore": { "pay": -2000 }
+    "ignore": { }
   },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

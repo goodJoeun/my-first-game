@@ -80,7 +80,6 @@ public static class RunRules
     // 잡무 (PLAN_NEXT 4단계, Data/chores). 날마다 순찰 잡무 둘, 고른 잡무마다 이상 변형이 있을 확률
     public const int ChoresPerDay = 2;
     public const double ChoreOddChance = 0.5;
-    public const int WasteEatPay = 500;          // 폐기 삼각김밥으로 저녁을 때웠다 (식비)
     public const int WasteOddRisk = 1;           // 유통기한이 10년 전인 것을 먹었다
     // 잡무의 이상 변형 중 순찰 신고로 찾는 것 (StoreWorld.Chores 에 연출이 있는 것). 놓치면 순찰 이상현상과 같이 위험도.
     public static readonly string[] ChoreOddKinds = { "waste_back", "mop_prints", "walkin_watcher", "recycle_shoes", "freezer_hands", "parcel_moved", "walkin_posters" };
@@ -97,7 +96,9 @@ public static class RunRules
     // 워크인 냉장고: 안에서 출입문 차임이 울리면 이 시간 안에 계산대로 돌아가야 한다 (늦으면 위험도)
     public const float WalkInChimeSec = 20f;
     public const int WalkInChimeRisk = 1;
-    public const int FalseReportPay = -2000;     // 멀쩡한 곳을 신고하면
+    // 신고는 한 순찰(매장·바깥 따로)에 PatrolReportMax 번까지 (12-09, 급여를 뺀 뒤 오인 신고의 대가). 맞든 틀리든 센다.
+    // 맞서는 것(VanishOnReport)이 정말 있을 때의 신고와 "이미 기록했다"는 세지 않는다. 한 순찰의 이상현상은 보통 4개 이하.
+    public const int PatrolReportMax = 5;
     // 순찰 위협 (PLAN_NEXT 작은 수정, GameController.Threat.cs, 수칙 R10).
     //  제한 시간: 매장 순찰 PatrolLimitSec, 바깥 순찰 OutsidePatrolLimitSec. 다 되면 계산대로 돌아간다 (놓친 것·못 한 일은 평소처럼 센다).
     //  호출벨(bell): 3일차~ 매장 순찰 중 계산대 호출벨이 울린다. BellSec 안에 계산대까지 가거나 순찰을 끝내지 않으면 위험도 +BellRisk.
@@ -122,7 +123,7 @@ public static class RunRules
     // 하루에 ReturnMax 개까지. 등 뒤의 형체·잡무 이상 변형은 다시 나오지 않는다. 또 놓치면 또 +1, 다음 날 또 나온다.
     public const int ReturnMax = 2;
     // 4일차부터 신고는 '기록'만 된다 (12-06): 맞든 틀리든 "기록했다"로 같게 답하고, 이상현상은 그대로 남는다.
-    // 맞았는지와 오인 신고 벌금(FalseReportPay)은 순찰을 마칠 때 매기고 정산에서만 보여 준다. 같은 곳을 또 신고하면 "이미 기록했다"(벌금 없음).
+    // 맞았는지는 정산에서만 보여 준다. 같은 곳을 또 신고하면 "이미 기록했다"(신고 수에 세지 않는다).
     // 맞서는 것(VanishOnReport)은 그래도 사라진다: 신고가 곧 돌아보고 맞서는 일이라서.
     public const int BlindReportFromDay = 4;
     // 호출벨을 받으러 계산대에 가면 가끔 무언가 있다 (StoreWorld.BellTrace.cs, 12-06): 놀라는 일일 뿐 위험도·신고와 상관없다.
@@ -452,10 +453,9 @@ public static class RunRules
     public const string DeliveryAfter = "02:10";
     public const int DeliveryMaxBoxes = 6;      // 계산대 위에 올릴 수 있는 상자 (3칸 2단)
     // 시재 점검·교대 (Data/chores/handover.json, 수칙 R15): 출근하면 금고 지폐를 권종마다 세어 인수인계 메모와 맞춘다.
-    // 근무 시작 전 일이라 손님 수·엔딩 집계와 상관없다 (급여·위험도만).
+    // 근무 시작 전 일이라 손님 수·엔딩 집계와 상관없다 (위험도만).
     public static readonly int[] HandoverDenoms = { 50000, 10000, 5000, 1000 };
     public const int HandoverOldRisk = 1;        // 금고에 섞인 옛날 돈을 빼 두지 않고 서명했다
-    public const int HandoverFalseNotePay = -1000;   // 시재가 맞는데 차액을 적었다 (점장이 다시 센다)
     // 머무는 손님 (EventData.stay): 다음 손님 몇 명이 끝날 때까지 매장에 남는다 (순찰·아침이 오면 먼저 나간다)
     public static readonly string[] StayKinds = { "ramen", "parasol" };
     public const int StayRamenCustomers = 1;
@@ -543,7 +543,7 @@ public static class RunTracker
             if (e.suspicious && choice == "answer") s.suspicious_calls_answered++;
             return;
         }
-        if (!RunRules.IsCustomer(e) || RunRules.IsVisitor(e)) return;   // 물류 기사·경찰은 손님이 아니다 (급여·위험도만)
+        if (!RunRules.IsCustomer(e) || RunRules.IsVisitor(e)) return;   // 물류 기사·경찰은 손님이 아니다 (위험도만)
 
         s.customers_met++;
         if (!o.correct) s.customers_wrong++;

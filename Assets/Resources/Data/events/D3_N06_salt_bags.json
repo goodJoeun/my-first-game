@@ -34,7 +34,7 @@
   "outcomes": {
     "sell": { "risk": 3, "flags": ["D{day}_monster_served"] },
     "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
-    "alarm": { "pay": 10000, "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
+    "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
   "replay": { "focus": "items", "text": "소금만 12봉지. 수칙에 적힌 그대로였습니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }

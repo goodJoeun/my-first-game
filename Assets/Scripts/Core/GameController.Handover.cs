@@ -2,11 +2,11 @@ using UnityEngine;
 
 // 시재 점검·교대 (PLAN_NEXT 4단계 잡무, 수칙 R15, Data/chores/handover.json). 출근(브리핑) 화면에서
 // 금고 지폐를 권종마다 세어 인수인계 메모와 맞추고 서명해야 근무를 시작할 수 있다.
-//  - 맞으면 "시재 맞음 · 서명". 모자란데 맞다고 서명하면 모자란 만큼 내 급여에서 채운다.
-//  - 모자라면 "차액 있음 · 메모에 적기". 맞는데 차액을 적으면 점장이 다시 세느라 급여 −.
+//  - 맞으면 "시재 맞음 · 서명". 모자란데 맞다고 서명하면 결과 글이 붉다 (대가는 없다. 급여는 12-09 에 뺐다).
+//  - 모자라면 "차액 있음 · 메모에 적기". 맞는데 차액을 적으면 점장이 다시 세게 된다 (결과 글만).
 //  - 금고에 옛날 돈이 섞여 있으면(옛날 돈은 시재가 아니다) 눌러서 빼 둔다. 그대로 두고 서명하면 위험도 +.
 // 1~3일차는 전 타임 알바(하은)가 직접 건네고, 4일차부터는 메모만 있다. 메모 글씨가 바뀐다(hand).
-// 손님 수·엔딩 집계에는 넣지 않는다 (급여·위험도만).
+// 손님 수·엔딩 집계에는 넣지 않는다 (위험도만).
 public partial class GameController
 {
     class HandoverBill { public int tray; public bool old, aside; }
@@ -16,7 +16,8 @@ public partial class GameController
     readonly bool[] trayCounted = new bool[4];
     readonly System.Collections.Generic.List<HandoverBill>[] trayBills = new System.Collections.Generic.List<HandoverBill>[4];
     string handoverResult;
-    int dayHandoverPay, dayHandoverRisk;
+    int dayHandoverRisk;
+    bool handoverMistake;   // 모자란데 서명했거나 맞는데 차액을 적었다 (결과 글을 붉게)
     float handoverAt;
 
     bool HandoverPending { get { return handoverToday != null && !handoverDone; } }
@@ -27,7 +28,8 @@ public partial class GameController
         handoverToday = null;
         handoverDone = true;
         handoverResult = null;
-        dayHandoverPay = dayHandoverRisk = 0;
+        dayHandoverRisk = 0;
+        handoverMistake = false;
         handoverAt = GameTime.Now;
         for (int t = 0; t < 4; t++) { trayCounted[t] = false; trayBills[t] = new System.Collections.Generic.List<HandoverBill>(); }
         if (repo.Handover == null || repo.Handover.days == null) return;
@@ -93,8 +95,8 @@ public partial class GameController
         {
             if (shortBy > 0)
             {
-                dayHandoverPay -= shortBy;
-                handoverResult = Lang.F("시재 맞음에 서명했다. 모자란 {0}은 내 급여에서 채운다.", Won(shortBy));
+                handoverMistake = true;
+                handoverResult = Lang.F("시재 맞음에 서명했다. 금고는 {0} 모자랐다.", Won(shortBy));
             }
             else handoverResult = Lang.T("시재 맞음에 서명했다.");
         }
@@ -103,7 +105,7 @@ public partial class GameController
             if (shortBy > 0) handoverResult = Lang.F("메모에 차액 {0}을 적고 서명하지 않았다.", Won(shortBy));
             else
             {
-                dayHandoverPay += RunRules.HandoverFalseNotePay;
+                handoverMistake = true;
                 handoverResult = Lang.T("메모에 차액을 적었다. (시재는 맞았다. 점장이 다시 세게 된다)");
             }
         }
@@ -112,7 +114,6 @@ public partial class GameController
             dayHandoverRisk += RunRules.HandoverOldRisk;
             state.risk = Mathf.Clamp(state.risk + RunRules.HandoverOldRisk, 0, RiskLimit);
         }
-        dayPay += dayHandoverPay;
         // 빼 둔 진짜 지폐는 도로 넣고, 옛날 돈은 금고 밖에 둔다
         for (int t = 0; t < 4; t++)
             for (int k = trayBills[t].Count - 1; k >= 0; k--)
@@ -120,10 +121,6 @@ public partial class GameController
     }
 
     // 정산 영수증 줄
-    void HandoverSettle(System.Text.StringBuilder sb)
-    {
-        if (dayHandoverPay != 0) sb.AppendLine(Lang.F("시재 차액·메모 실수  {0}", Won(dayHandoverPay, true)));
-    }
     void HandoverSettleRisk(System.Text.StringBuilder sb)
     {
         if (dayHandoverRisk > 0) sb.AppendLine(Lang.T("<b>교대</b>")).AppendLine(Lang.F("  금고에 옛날 돈을 그대로 두고 서명함  (위험도 +{0})", dayHandoverRisk)).AppendLine();

@@ -26,7 +26,7 @@
   "outcomes": {
     "sell": { "risk": 3, "flags": ["D7_monster_served", "D7_manager_fake_served"] },
     "refuse": { "risk": 1, "flags": ["D7_manager_fake_refused"] },
-    "alarm": { "pay": 10000, "risk": -1, "correct": true, "flags": ["D7_manager_fake_alarmed"] }
+    "alarm": { "risk": -1, "correct": true, "flags": ["D7_manager_fake_alarmed"] }
   },
   "replay": { "focus": "clock", "text": "점장의 얼굴을 한 것이 들어온 뒤로 벽시계 초침이 멈춰 있었고, 존댓말과 반말이 섞였습니다. 메모에 적혀 있었습니다. '누가 오든. 나라도.'" },
   "direction": { "bgm": "last_night", "idle_10s_fx": "light_flicker" }

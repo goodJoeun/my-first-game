@@ -73,7 +73,6 @@
       ]
     },
     "alarm": {
-      "pay": 10000,
       "risk": -1,
       "correct": true,
       "flags": [

@@ -82,7 +82,6 @@ public class ChoreData
     public string label;        // 할 일 목록에 보이는 이름
     public int from_day;
     public string where;        // patrol: 매장 순찰 중
-    public int skip_pay;        // 순찰을 끝낼 때 다 못 했으면
     public int pick;            // 날마다 steps 중 이만큼만 고른다 (0 이면 모두). 같은 잡무라도 날마다 하는 일이 다르다
     public bool ordered;        // 단계를 순서대로만 할 수 있다 (폐기: 빼야 등록, 택배: 확인해야 옮김)
     public ChoreStep[] steps;
@@ -160,11 +159,6 @@ public class CommuteDay
 [Serializable]
 public class HomeData
 {
-    public int start_balance;   // 첫날 통장 잔액
-    public int rent;            // 월세
-    public string rent_day;     // 월세 나가는 날 ("11월 1일")
-    public int loan;            // 학자금 상환
-    public int loan_day;        // 이 날 퇴근길에 빠져나간다
     public HomeDay[] days;
 }
 
@@ -191,7 +185,6 @@ public class MessengerDay
     public int day;
     public bool reads;          // 점장이 내 문자를 읽는다 (4일차부터 읽지 않는다: "1" 이 남는다)
     public string scold;        // 손님 앞에서 휴대폰을 오래 보면 오는 문자
-    public int scold_pay;
     public MessengerMsg[] messages;
 }
 
@@ -203,7 +196,6 @@ public class MessengerMsg
     public float delay;         // 그때부터 이만큼 뒤에 온다 (초)
     public string text;         // 비어 있으면 내가 먼저 보내는 문자 (replies 가 보낼 말)
     public string if_anomaly;   // 오늘 이 이상현상(kind)이 있을 때만
-    public bool need;           // 정산까지 답하지 않으면 급여 −
     public string answer;       // 내가 답하면 오는 점장 답장 (reply.answer 가 먼저)
     public MessengerReply[] replies;
 }
@@ -213,7 +205,6 @@ public class MessengerReply
 {
     public string text;
     public int risk;            // 점장 번호로 온 이상한 문자를 따랐다 (수칙 R03)
-    public int pay;
     public string flag;
     public string answer;
 }
@@ -236,7 +227,6 @@ public class AskLine
 {
     public string q;
     public string a;
-    public int pay;           // 진상이 화를 내면 급여가 깎인다 (보통 0)
 }
 
 [Serializable]
@@ -259,7 +249,6 @@ public class Clue
 [Serializable]
 public class Outcome
 {
-    public int pay;           // 급여 증감 (원)
     public int risk;          // 위험도 증감
     public string[] flags;
     public string followup;   // 다음 날 후속 이벤트 ID
@@ -359,7 +348,6 @@ public class EventData
     public string radio;
 
     // settle
-    public int base_pay;
     public TextVariant[] manager_texts;
     public string regular_news;
 }
@@ -527,7 +515,6 @@ public class NpcMemory
 public class GameState
 {
     public int day = 1;
-    public int money;
     public int risk;
     public List<string> flags = new List<string>();
     public List<string> followups = new List<string>();

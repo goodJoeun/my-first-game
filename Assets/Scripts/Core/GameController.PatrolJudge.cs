@@ -9,7 +9,9 @@ using UnityEngine;
 //    자리는 StoreWorld.PickSpot 이 고른다. 그날 그 순찰이 이상 없는 순찰이면 그다음 날로 미룬다 (이상 없는 밤이 먼저다).
 //  - 계산대 호출(호출벨 GameController.Threat.cs, 워크인 차임 GameController.Chores.cs)은 계산대까지 걸어가면 받은 것이다.
 //  - 기록만 되는 신고 (RunRules.BlindReports, 4일차~): 맞든 틀리든 "기록했다"로 같게 답하고 이상현상은 그대로 남는다.
-//    오인 신고 벌금은 순찰을 마칠 때 매기고(순찰 중 급여 칸이 정답을 알려 주지 않게), 하나하나가 맞았는지는 정산에서 보여 준다.
+//    하나하나가 맞았는지는 정산에서 보여 준다.
+//  - 신고는 한 순찰에 RunRules.PatrolReportMax 번까지 (12-09, 급여를 빼며 오인 신고의 대가를 이것으로 바꿨다).
+//    맞든 틀리든 센다. 정말 있는 맞서는 것(VanishOnReport)을 신고한 것과 "이미 기록했다"는 세지 않는다.
 public partial class GameController
 {
     bool patrolEmpty;                  // 이번 순찰엔 처음부터 이상현상이 하나도 없었다
@@ -19,12 +21,33 @@ public partial class GameController
     readonly List<AnomalyData> dayReturned = new List<AnomalyData>();   // 오늘 다시 나온 이상현상
     readonly HashSet<string> patrolReturning = new HashSet<string>();   // 이번 순찰에 다시 나온 종류
     bool patrolBlind;                  // 이번 순찰은 신고가 기록만 된다
-    int patrolFalsePending;            // 이번 순찰에서 기록만 된 오인 신고 (벌금은 순찰을 마칠 때)
     readonly HashSet<string> patrolLogged = new HashSet<string>();   // 이번 순찰에 기록한 곳 (StoreWorld.Report 의 spot)
     readonly List<string> dayReportLog = new List<string>();         // 오늘 기록만 된 신고와 그 결과 (정산)
 
     // 이번 순찰에서 아무것도 신고하지 않았다 (돌아가기가 곧 '이상 없음' 보고)
     bool NothingReported { get { return patrolFound.Count == patrolFoundAt && patrolFalse == patrolFalseAt; } }
+
+    // 이번 순찰에서 쓴 신고 수 (맞서는 것을 신고한 것은 빼고)
+    int PatrolReportsUsed
+    {
+        get
+        {
+            int n = patrolFalse - patrolFalseAt;
+            for (int i = patrolFoundAt; i < patrolFound.Count; i++)
+                if (patrolFound[i] == null || !RunRules.VanishOnReport(patrolFound[i].kind)) n++;
+            return n;
+        }
+    }
+    int PatrolReportsLeft { get { return Mathf.Max(0, RunRules.PatrolReportMax - PatrolReportsUsed); } }
+
+    // ReportAnomaly 에서: 신고를 다 썼으면 true. 정말 있는 맞서는 것과 이미 기록한 곳은 그래도 받는다
+    bool ReportsFull(string kind, string spot)
+    {
+        if (PatrolReportsLeft > 0) return false;
+        if (kind != "" && RunRules.VanishOnReport(kind) && patrolActive.ContainsKey(kind)) return false;
+        if (patrolBlind && spot != null && patrolLogged.Contains(spot)) return false;
+        return true;
+    }
 
     // StartDay 에서
     void PatrolJudgeStartDay()
@@ -34,7 +57,6 @@ public partial class GameController
         patrolReturning.Clear();
         dayReportLog.Clear();
         patrolLogged.Clear();
-        patrolFalsePending = 0;
         patrolBlind = false;
     }
 
@@ -45,7 +67,6 @@ public partial class GameController
     {
         patrolBlind = RunRules.BlindReports(state.day);
         patrolLogged.Clear();
-        patrolFalsePending = 0;
         if (!patrolBlind) return;
         patrolMessage += state.day == RunRules.BlindReportFromDay
             ? Lang.T(" 오늘부터 신고하면 기록만 남는다. 맞았는지는 아침 정산에서 안다.")
@@ -70,8 +91,7 @@ public partial class GameController
         else
         {
             patrolFalse++;
-            patrolFalsePending++;
-            dayReportLog.Add(Lang.F("  기록: {0}  — 아무 이상 없었다  ({1})", place, Won(RunRules.FalseReportPay, true)));
+            dayReportLog.Add(Lang.F("  기록: {0}  — 아무 이상 없었다", place));
         }
         patrolMessage = Lang.F("기록했다: {0}.", place);
         return true;
@@ -80,8 +100,6 @@ public partial class GameController
     // EndPatrol 에서
     void BlindEndPatrol()
     {
-        dayPay += patrolFalsePending * RunRules.FalseReportPay;
-        patrolFalsePending = 0;
         patrolBlind = false;
         patrolLogged.Clear();
     }

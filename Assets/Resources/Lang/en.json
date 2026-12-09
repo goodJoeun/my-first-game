@@ -97,10 +97,6 @@
    "en": "I take a bite. The rice is cold and hard. I look at the wrapper again. It expired ten years ago. (Risk +{0})"
   },
   {
-   "ko": "폐기 삼각김밥으로 저녁을 때웠다. (식비 {0})",
-   "en": "Dinner is an expired triangle kimbap. (Meal money {0})"
-  },
-  {
    "ko": "{0}. 10. {1}.  23:00 까지",
    "en": "10/{1}/{0}  23:00"
   },
@@ -121,10 +117,6 @@
    "en": "Refuse to sign · Send it back"
   },
   {
-   "ko": "시재 맞음에 서명했다. 모자란 {0}은 내 급여에서 채운다.",
-   "en": "I signed off on the cash float as correct. The missing {0} comes out of my pay."
-  },
-  {
    "ko": "시재 맞음에 서명했다.",
    "en": "I signed off on the cash float as correct."
   },
@@ -135,10 +127,6 @@
   {
    "ko": "메모에 차액을 적었다. (시재는 맞았다. 점장이 다시 세게 된다)",
    "en": "I noted a difference in the memo. (The cash float was correct. The manager will have to count it again.)"
-  },
-  {
-   "ko": "시재 차액·메모 실수  {0}",
-   "en": "Cash float shortfall / memo error  {0}"
   },
   {
    "ko": "<b>교대</b>",
@@ -179,10 +167,6 @@
   {
    "ko": "  기록: {0}  — 맞음: {1}",
    "en": "  Logged: {0}  — Correct: {1}"
-  },
-  {
-   "ko": "  기록: {0}  — 아무 이상 없었다  ({1})",
-   "en": "  Logged: {0}  — nothing was wrong  ({1})"
   },
   {
    "ko": "기록했다: {0}.",
@@ -877,60 +861,12 @@
    "en": "Too far. I need to get closer to check."
   },
   {
-   "ko": "{0}: …아무 이상도 없다. 괜히 신고했다. ({1})",
-   "en": "{0}: …Nothing wrong. I shouldn't have reported it. ({1})"
-  },
-  {
    "ko": "신고했다: {0}. 눈을 한 번 깜빡이자 아무도 없다. 발소리도 그쳤다.",
    "en": "Reported: {0}. I blink once, and no one's there. The footsteps have stopped too."
   },
   {
    "ko": "신고했다: {0}. 다시 보니 원래대로 돌아와 있다.",
    "en": "Reported: {0}. When I look again, it's back to normal."
-  },
-  {
-   "ko": "<b>오늘 급여</b>",
-   "en": "<b>Today's Pay</b>"
-  },
-  {
-   "ko": "기본 급여  {0}",
-   "en": "Base pay  {0}"
-  },
-  {
-   "ko": "담배 잘못 꺼냄 {0}번  {1}",
-   "en": "Wrong cigarettes pulled x{0}  {1}"
-  },
-  {
-   "ko": "손님이 화냄(말 걸기) {0}번  {1}",
-   "en": "Customers angered (small talk) x{0}  {1}"
-  },
-  {
-   "ko": "기다리다 나간 손님 {0}명  {1}",
-   "en": "Customers who gave up waiting x{0}  {1}"
-  },
-  {
-   "ko": "부탁 거절·충전 실수 {0}번  {1}",
-   "en": "Requests refused / top-up errors x{0}  {1}"
-  },
-  {
-   "ko": "잡무를 다 못 함 {0}개  {1}",
-   "en": "Chores left undone x{0}  {1}"
-  },
-  {
-   "ko": "폐기로 저녁을 때움  {0}",
-   "en": "Expired stock for dinner  {0}"
-  },
-  {
-   "ko": "점장 문자에 답 안 함 {0}번  {1}",
-   "en": "Manager's texts unanswered x{0}  {1}"
-  },
-  {
-   "ko": "손님 앞에서 휴대폰  {0}",
-   "en": "Phone out in front of a customer  {0}"
-  },
-  {
-   "ko": "합계  <b>{0}</b>",
-   "en": "Total  <b>{0}</b>"
   },
   {
    "ko": "<b>CCTV 리플레이</b>",
@@ -963,10 +899,6 @@
   {
    "ko": "  놓침: \"{0}\"{1}  (위험도 +{2})",
    "en": "  Missed: \"{0}\"{1}  (Risk +{2})"
-  },
-  {
-   "ko": "  오인 신고  {0}",
-   "en": "  False reports  {0}"
   },
   {
    "ko": "  워크인에서 차임을 듣고도 늦게 돌아옴  (위험도 +{0})",
@@ -1573,10 +1505,6 @@
    "en": "The full game continues to the seventh night."
   },
   {
-   "ko": "누적 급여 {0}  ·  위험도 {1} / {2}",
-   "en": "Total Earnings {0}  ·  Risk {1} / {2}"
-  },
-  {
    "ko": "찜하기 (Steam)",
    "en": "Wishlist on Steam"
   },
@@ -1639,10 +1567,6 @@
   {
    "ko": "새벽은행",
    "en": "Dawn Bank"
-  },
-  {
-   "ko": "입금 {0}  {1} 급여",
-   "en": "Deposit {0}  {1} pay"
   },
   {
    "ko": "만든 곳",
@@ -1827,26 +1751,6 @@
   {
    "ko": "계속",
    "en": "Continue"
-  },
-  {
-   "ko": "입금 {0}  {1} 일당\n잔액 {2}",
-   "en": "Deposit {0}  {1} daily pay\nBalance {2}"
-  },
-  {
-   "ko": "출금 {0}  한국장학재단 학자금 상환\n잔액 {1}",
-   "en": "Withdrawal {0}  Korea Student Aid Foundation loan repayment\nBalance {1}"
-  },
-  {
-   "ko": "월세 {0} ({1})\n내고 나면 {2} 남는다",
-   "en": "Rent {0} ({1})\n{2} left after paying"
-  },
-  {
-   "ko": "월세 {0} ({1})까지\n{2} 모자란다",
-   "en": "Rent {0} (due {1})\n{2} short"
-  },
-  {
-   "ko": "메모",
-   "en": "Notes"
   },
   {
    "ko": "부재중 전화 {0}통 · 엄마",
@@ -2125,10 +2029,6 @@
    "en": "Scan"
   },
   {
-   "ko": "오늘 급여",
-   "en": "Today's Pay"
-  },
-  {
    "ko": "위험도",
    "en": "Risk"
   },
@@ -2181,10 +2081,6 @@
    "en": "The day is over"
   },
   {
-   "ko": "누적 급여",
-   "en": "Total Earnings"
-  },
-  {
    "ko": "다음 날은 아직 준비 중입니다.",
    "en": "The next day isn't ready yet."
   },
@@ -2199,10 +2095,6 @@
   {
    "ko": "엔딩 {0} / {1}",
    "en": "Ending {0} / {1}"
-  },
-  {
-   "ko": "7일 누적 급여  {0}",
-   "en": "Total pay over 7 days  {0}"
   },
   {
    "ko": "수칙을 확인했고 인수인계를 받았다.",
@@ -8449,10 +8341,6 @@
    "en": "Requests"
   },
   {
-   "ko": "사람의 부탁은 <b>들어주는 게 원칙</b> (거절하면 급여 −)",
-   "en": "As a rule, <b>grant people's requests</b> (refusing: pay −)"
-  },
-  {
    "ko": "부탁을 들어주고 돌아봤는데 손님이 <b>계산대 안쪽</b>에 서 있다 → <b>비상벨</b>",
    "en": "You help, turn back, and the customer is standing <b>behind the counter</b> → <b>panic button</b>"
   },
@@ -8545,10 +8433,6 @@
    "en": "<b>From Day 4</b>  Reports are only logged. Whether you were right shows at morning Settlement"
   },
   {
-   "ko": "<b>시간</b>  3분 안에 마친다",
-   "en": "<b>Time</b>  Finish within 3 minutes"
-  },
-  {
    "ko": "<b>계산대 호출벨</b>이 울리면 <b>20초 안에 계산대 앞까지</b>. 가 보고 순찰을 마저 한다",
    "en": "If the <b>counter service bell</b> rings, get <b>to the counter within 20 seconds</b>. Check, then finish the patrol"
   },
@@ -8559,10 +8443,6 @@
   {
    "ko": "<b>잠깐 그러고 마는 것</b>  소리·깜빡임·떨어진 물건·한순간 보인 것은 신고 안 함",
    "en": "<b>Things that pass</b>  Sounds, flickers, fallen items, something seen for an instant: don't report"
-  },
-  {
-   "ko": "새벽 순찰 때는 매장을 한 바퀴 돌며 평소와 다른 것을 찾아 신고할 것. 평소 매장: 형광등은 모두 켜져 있다. 냉장고 문과 창고 문은 닫혀 있다. 상품은 모두 앞을 보고 있고 진열대에 빈 칸이 없다. 계산대 위와 바닥, 유리창, 천장은 깨끗하다. 전화 수화기는 제자리에 있다. 벽시계는 오른쪽으로 돈다. 손님이 없을 때는 매장에도, CCTV 화면에도 아무도 없다. 아무것도 달라지지 않은 밤도 있다. 그런 밤에는 아무것도 신고하지 않고 그대로 돌아오는 것이 '이상 없음' 보고다. 못 본 척한 것은 사라지지 않는다. 4일차부터는 신고해도 그 자리에서 맞았는지 알려 주지 않는다. 기록만 남고, 맞았는지와 오인 신고 벌금은 아침 정산에서 확인한다. 순찰은 3분 안에 마친다. 순찰 중에 계산대 호출벨이 울리면 하던 일을 그대로 두고 20초 안에 계산대 앞까지 간다. 늦으면 위험하다. 가 보고 아무도 없으면 하던 순찰을 마저 한다. 등 뒤에서 끌리는 발소리가 나면 돌아본다. 아무도 없어야 할 매장에 누가 서 있으면 신고한다. 등을 오래 보이지 않는다. 순찰 중에는 가끔 이상한 소리가 나고, 형광등이 다 같이 깜빡이다 돌아오거나, 진열대에서 물건이 떨어지거나, 전자레인지가 혼자 돌기도 한다. 잠깐 그러고 말아 눈에 보이게 달라진 것이 남지 않으면 신고하지 않는다. 일하는 동안 무슨 일이 있어도 손을 떼고 돌아볼 필요는 없다.",
-   "en": "On the night patrol, walk one lap of the store, look for anything different from usual, and report it. The store as usual: All fluorescent lights are on. The fridge doors and the stockroom door are closed. All products face the front and the shelves have no gaps. The counter top, floor, windows and ceiling are clean. The phone receiver is on the hook. The wall clock runs clockwise. When there are no customers, there is no one in the store or on the CCTV screen. Some nights nothing has changed. On those nights, report nothing and just come back; that is the 'all clear' report. What you pretend not to see does not go away. From Day 4, you are not told on the spot whether a report was right. It is only logged; whether you were right, and any fines for false reports, come at the morning Settlement. Finish the patrol within 3 minutes. If the counter service bell rings during the patrol, drop what you are doing and get to the counter within 20 seconds. Being late is dangerous. If no one is there, finish the patrol. If you hear dragging footsteps behind you, turn around. If someone is standing in the store where no one should be, report it. Do not keep your back turned for long. During patrols there are sometimes strange sounds; the fluorescent lights may all flicker and come back, items may fall off the shelves, or the microwave may run by itself. If it passes and nothing visibly changed is left behind, do not report it. Whatever happens while you work, you do not need to stop and look around."
   },
   {
    "ko": "바깥 (손전등)",
@@ -8605,24 +8485,12 @@
    "en": "<b>People, glowing things</b>  None"
   },
   {
-   "ko": "<b>시간</b>  매장처럼 3분 안에 마친다",
-   "en": "<b>Time</b>  Finish within 3 minutes, like the store"
-  },
-  {
    "ko": "<b>다가오는 것</b>  붙잡히기 전에 바라보고 신고",
    "en": "<b>Anything approaching</b>  Look at it and report before it catches you"
   },
   {
    "ko": "<b>골목 보안등·매장 불</b>  잠깐 깜빡이는 것은 정상",
    "en": "<b>Alley security light, store lights</b>  Brief flickers are normal"
-  },
-  {
-   "ko": "바깥 순찰 때는 손전등을 들고 매장 밖(앞 인도와 도로, 오른쪽 골목, 뒷마당)을 돌며 평소와 다른 것을 찾아 신고할 것. 평소 바깥: 가로등 세 개는 모두 주황빛이다. 공중전화는 조용하다. 맨홀 뚜껑(도로, 뒷마당)은 닫혀 있다. 가게 셔터 두 개(오른쪽 옆 가게, 길 건너편 가게)는 끝까지 내려져 있다. 도로와 인도에 발자국은 없다. 쓰레기 더미에는 쓰레기봉투만 있다. 불 켜진 창문은 두 곳뿐이고 나머지 창문은 어둡고 비어 있다. 아무도 서 있지 않고, 어둠 속에서 빛나는 것도 없다. 바깥의 그것들은 가까이 가면 움직이기도 한다. 무언가 이쪽으로 다가오면 붙잡히기 전에 바라보고 신고한다. 골목 보안등은 원래 가끔 깜빡이고, 바깥에서 볼 때 매장 불이 잠깐 꺼졌다 켜지는 것도 신고할 일이 아니다. 바깥에도 아무것도 없는 밤이 있다. 그러면 그대로 매장으로 돌아오는 것이 '이상 없음' 보고다. 바깥 순찰도 매장 순찰처럼 3분 안에 마친다.",
-   "en": "On the outside patrol, take the flashlight and go around outside the store (the front sidewalk and road, the alley on the right, the back lot), look for anything different from usual, and report it. Outside as usual: All three streetlights glow orange. The payphone is silent. The manhole covers (road, back lot) are closed. The two shop shutters (the shop next door on the right, the shop across the street) are fully down. There are no footprints on the road or sidewalk. The trash pile holds only garbage bags. Only two windows are lit; the rest are dark and empty. No one is standing anywhere, and nothing glows in the dark. The things out there sometimes move when you get close. If something comes toward you, look at it and report it before it catches you. The alley security light flickers now and then anyway, and seen from outside, the store lights going off and on for a moment is nothing to report either. Some nights there is nothing outside, too. Then just come back into the store; that is the 'all clear' report. Finish the outside patrol within 3 minutes, like the store patrol."
-  },
-  {
-   "ko": "<b>잡무</b>  순찰하며 자리를 보고 F. 날마다 맡는 일이 다르다. 다 못 하고 돌아가면 급여 −",
-   "en": "<b>Chores</b>  On patrol, look at the spot and press F. Different each day. Go back with any undone: pay −"
   },
   {
    "ko": "<b>폐기 바구니</b>  뺀 도시락 하나, 삼각김밥 둘. 냉장고에 <b>다시 진열</b>돼 있으면 신고",
@@ -8639,10 +8507,6 @@
   {
    "ko": "<b>분리수거·냉동고·택배</b>  자루 옆에 <b>벗어 둔 신발</b>, 뚜껑 안쪽의 <b>손자국</b>, 보관 자리를 떠나 <b>통로에 나온 상자</b>는 신고",
    "en": "<b>Recycling, freezer, parcels</b>  Report <b>shoes left</b> by the sacks, <b>handprints</b> inside the lid, or <b>a box out in the aisle</b> away from its spot"
-  },
-  {
-   "ko": "순찰 때는 그날 맡은 잡무도 한다. 맡는 일은 날마다 다르다. 잡무 자리를 바라보고 F. 다 못 하고 계산대로 돌아가면 급여에서 뺀다. 평소 잡무: 폐기 바구니에는 뺀 도시락 하나와 삼각김밥 둘이 있다. 뺀 것이 냉장고에 다시 진열돼 있으면 신고. 폐기 삼각김밥 하나는 먹어도 되지만 유통기한이 어젯밤인 것만 먹는다. 대걸레질한 바닥에는 마를 때까지 아무 자국도 없다. 젖은 발자국이 찍혀 있으면 신고. 분리수거 자루 옆에 아무도 신발을 벗어 두지 않는다. 정리한 냉동고 뚜껑 안쪽에는 아무 자국도 없다. 보관 자리에 쌓은 택배는 아침까지 그 자리에 있다. 아니면 신고.",
-   "en": "On patrol, also do the day's chores. They change every day. Look at a chore spot and press F. If you go back to the counter with any left undone, it comes out of your pay. Chores as usual: The expired-stock basket holds the one lunch box and two triangle kimbap you pulled. If what you pulled is back on display in the fridge, report it. You may eat one expired triangle kimbap, but only one that expired last night. A mopped floor shows no marks until it dries. If wet footprints appear on it, report it. No one takes their shoes off beside the recycling sacks. The inside of the freezer lid you tidied has no marks. Parcels stacked in the holding spot stay there until morning. Otherwise, report it."
   },
   {
    "ko": "<b>워크인</b>  냉장고 뒤편. 빈 칸을 뒤에서 채운다. 칸 너머 매장은 <b>비어 있다</b>",
@@ -8689,16 +8553,8 @@
    "en": "At the start of shift, <b>count the safe's cash float by denomination</b> and check it against the handover memo"
   },
   {
-   "ko": "<b>모자라면</b> 서명하지 말고 차액을 메모에 적는다 (맞다고 서명하면 모자란 만큼 내 급여에서)",
-   "en": "<b>If it's short</b>, don't sign; write the difference on the memo (sign it as correct and the shortfall comes out of my pay)"
-  },
-  {
    "ko": "금고에 <b>옛날 돈</b>이 섞여 있으면 빼 둔다",
    "en": "If <b>old money</b> is mixed into the safe, set it aside"
-  },
-  {
-   "ko": "출근하면 전 타임 알바에게 인수인계를 받는다. 금고의 지폐를 권종마다 세어 인수인계 메모의 시재와 맞으면 서명한다. 모자라면 서명하지 말고 차액을 메모에 적는다. 맞다고 서명하면 모자란 돈은 내 급여에서 채운다. 금고에 지금은 쓰지 않는 옛날 돈이 섞여 있으면 눌러서 빼 둔다.",
-   "en": "At the start of shift, take the handover from the part-timer on the shift before. Count the bills in the safe by denomination; if they match the cash float on the handover memo, sign. If it's short, do not sign; write the difference on the memo. Sign it as correct and the shortfall comes out of my pay. If old money no longer in use is mixed into the safe, click it to set it aside."
   },
   {
    "ko": "문이 열릴 때 차임 소리가 나지 않는 손님은 사람이 아니다.",
@@ -10161,10 +10017,6 @@
    "en": "At the door, I look back. No one there."
   },
   {
-   "ko": "11월 1일",
-   "en": "Nov 1"
-  },
-  {
    "ko": "첫 근무가 끝났다. 버스 정류장까지는 길 하나.",
    "en": "First shift done. Just one street to the bus stop."
   },
@@ -10195,10 +10047,6 @@
   {
    "ko": "자니? 깨면 전화해",
    "en": "Asleep? Call me when you wake up"
-  },
-  {
-   "ko": "학자금이 빠져나갔다는 알림이 먼저 온다.",
-   "en": "First comes the alert: my student loan payment has gone out."
   },
   {
    "ko": "하은 씨는 내일부터 며칠 못 나온다고 했다. 왜인지는 묻지 못했다.",
@@ -10421,10 +10269,6 @@
    "en": "Says what <b>doesn't match</b> what you see"
   },
   {
-   "ko": "부탁은 <b>들어준다</b> (거절: 급여 −)",
-   "en": "<b>Grant requests</b> (refusing: pay −)"
-  },
-  {
    "ko": "돌아보니 <b>계산대 안쪽</b> → <b>비상벨</b>",
    "en": "Then <b>behind the counter</b> → <b>panic button</b>"
   },
@@ -10451,10 +10295,6 @@
   {
    "ko": "<b>수칙은 똑같다</b>",
    "en": "<b>The rules stay the same</b>"
-  },
-  {
-   "ko": "<b>시간</b>  3분",
-   "en": "<b>Time</b>  3 minutes"
   },
   {
    "ko": "<b>호출벨</b>  <b>20초 안에</b> 계산대 앞으로",
@@ -10495,10 +10335,6 @@
   {
    "ko": "<b>보안등·매장 불</b>  잠깐 깜빡임은 정상",
    "en": "<b>Alley light, store lights</b>  Brief flickers are normal"
-  },
-  {
-   "ko": "<b>잡무</b>  자리를 보고 F. 다 못 하면 급여 −",
-   "en": "<b>Chores</b>  Look at the spot, press F. Left undone: pay −"
   },
   {
    "ko": "<b>폐기 바구니</b>  도시락 1·삼각김밥 2. <b>다시 진열</b>되면 신고",
@@ -10545,10 +10381,6 @@
    "en": "Count the safe's <b>float</b> by denomination against the memo"
   },
   {
-   "ko": "<b>모자라면</b> 서명 말고 차액 적기 (서명하면 내 급여에서)",
-   "en": "<b>Short</b>: don't sign, write the difference (signing takes it from my pay)"
-  },
-  {
    "ko": "<b>옛날 돈</b>은 빼 두기",
    "en": "Set aside <b>old money</b>"
   },
@@ -10575,6 +10407,90 @@
   {
    "ko": "비상벨 — 이어서",
    "en": "Panic button (continued)"
+  },
+  {
+   "ko": "사람의 부탁은 <b>들어주는 게 원칙</b>",
+   "en": "As a rule, <b>grant people's requests</b>"
+  },
+  {
+   "ko": "부탁은 <b>들어준다</b>",
+   "en": "<b>Grant requests</b>"
+  },
+  {
+   "ko": "<b>시간·신고</b>  3분 안에 마친다. 신고는 5번까지",
+   "en": "<b>Time · reports</b>  Finish within 3 minutes. Up to 5 reports"
+  },
+  {
+   "ko": "<b>시간·신고</b>  3분 · 5번까지",
+   "en": "<b>Time · reports</b>  3 min · up to 5"
+  },
+  {
+   "ko": "<b>시간·신고</b>  매장처럼 3분 안에, 신고는 5번까지",
+   "en": "<b>Time · reports</b>  Like the store: 3 minutes, up to 5 reports"
+  },
+  {
+   "ko": "<b>잡무</b>  순찰하며 자리를 보고 F. 날마다 맡는 일이 다르다",
+   "en": "<b>Chores</b>  On patrol, look at the spot and press F. Different each day"
+  },
+  {
+   "ko": "<b>잡무</b>  자리를 보고 F",
+   "en": "<b>Chores</b>  Look at the spot, press F"
+  },
+  {
+   "ko": "<b>모자라면</b> 서명하지 말고 차액을 메모에 적는다",
+   "en": "<b>If it's short</b>, don't sign; write the difference on the memo"
+  },
+  {
+   "ko": "<b>모자라면</b> 서명 말고 차액 적기",
+   "en": "<b>Short</b>: don't sign, write the difference"
+  },
+  {
+   "ko": "통장에서 학자금이 빠져나갔다는 알림이 와 있다.",
+   "en": "There's an alert: my student loan payment has gone out."
+  },
+  {
+   "ko": "새벽 순찰 때는 매장을 한 바퀴 돌며 평소와 다른 것을 찾아 신고할 것. 평소 매장: 형광등은 모두 켜져 있다. 냉장고 문과 창고 문은 닫혀 있다. 상품은 모두 앞을 보고 있고 진열대에 빈 칸이 없다. 계산대 위와 바닥, 유리창, 천장은 깨끗하다. 전화 수화기는 제자리에 있다. 벽시계는 오른쪽으로 돈다. 손님이 없을 때는 매장에도, CCTV 화면에도 아무도 없다. 아무것도 달라지지 않은 밤도 있다. 그런 밤에는 아무것도 신고하지 않고 그대로 돌아오는 것이 '이상 없음' 보고다. 못 본 척한 것은 사라지지 않는다. 4일차부터는 신고해도 그 자리에서 맞았는지 알려 주지 않는다. 기록만 남고, 맞았는지는 아침 정산에서 확인한다. 순찰은 3분 안에 마친다. 신고는 한 순찰에 다섯 번까지다. 다가오는 사람을 신고하는 것은 세지 않는다. 순찰 중에 계산대 호출벨이 울리면 하던 일을 그대로 두고 20초 안에 계산대 앞까지 간다. 늦으면 위험하다. 가 보고 아무도 없으면 하던 순찰을 마저 한다. 등 뒤에서 끌리는 발소리가 나면 돌아본다. 아무도 없어야 할 매장에 누가 서 있으면 신고한다. 등을 오래 보이지 않는다. 순찰 중에는 가끔 이상한 소리가 나고, 형광등이 다 같이 깜빡이다 돌아오거나, 진열대에서 물건이 떨어지거나, 전자레인지가 혼자 돌기도 한다. 잠깐 그러고 말아 눈에 보이게 달라진 것이 남지 않으면 신고하지 않는다. 일하는 동안 무슨 일이 있어도 손을 떼고 돌아볼 필요는 없다.",
+   "en": "On the night patrol, walk one lap of the store, look for anything different from usual, and report it. The store as usual: All fluorescent lights are on. The fridge doors and the stockroom door are closed. All products face the front and the shelves have no gaps. The counter top, floor, windows and ceiling are clean. The phone receiver is on the hook. The wall clock runs clockwise. When there are no customers, there is no one in the store or on the CCTV screen. Some nights nothing has changed. On those nights, report nothing and just come back; that is the 'all clear' report. What you pretend not to see does not go away. From Day 4, you are not told on the spot whether a report was right. It is only logged; whether you were right comes at the morning Settlement. Finish the patrol within 3 minutes. You can report at most five times per patrol. Reporting someone coming toward you does not count. If the counter service bell rings during the patrol, drop what you are doing and get to the counter within 20 seconds. Being late is dangerous. If no one is there, finish the patrol. If you hear dragging footsteps behind you, turn around. If someone is standing in the store where no one should be, report it. Do not keep your back turned for long. During patrols there are sometimes strange sounds; the fluorescent lights may all flicker and come back, items may fall off the shelves, or the microwave may run by itself. If it passes and nothing visibly changed is left behind, do not report it. Whatever happens while you work, you do not need to stop and look around."
+  },
+  {
+   "ko": "바깥 순찰 때는 손전등을 들고 매장 밖(앞 인도와 도로, 오른쪽 골목, 뒷마당)을 돌며 평소와 다른 것을 찾아 신고할 것. 평소 바깥: 가로등 세 개는 모두 주황빛이다. 공중전화는 조용하다. 맨홀 뚜껑(도로, 뒷마당)은 닫혀 있다. 가게 셔터 두 개(오른쪽 옆 가게, 길 건너편 가게)는 끝까지 내려져 있다. 도로와 인도에 발자국은 없다. 쓰레기 더미에는 쓰레기봉투만 있다. 불 켜진 창문은 두 곳뿐이고 나머지 창문은 어둡고 비어 있다. 아무도 서 있지 않고, 어둠 속에서 빛나는 것도 없다. 바깥의 그것들은 가까이 가면 움직이기도 한다. 무언가 이쪽으로 다가오면 붙잡히기 전에 바라보고 신고한다. 골목 보안등은 원래 가끔 깜빡이고, 바깥에서 볼 때 매장 불이 잠깐 꺼졌다 켜지는 것도 신고할 일이 아니다. 바깥에도 아무것도 없는 밤이 있다. 그러면 그대로 매장으로 돌아오는 것이 '이상 없음' 보고다. 바깥 순찰도 매장 순찰처럼 3분 안에 마치고, 신고는 다섯 번까지다.",
+   "en": "On the outside patrol, take the flashlight and go around outside the store (the front sidewalk and road, the alley on the right, the back lot), look for anything different from usual, and report it. Outside as usual: All three streetlights glow orange. The payphone is silent. The manhole covers (road, back lot) are closed. The two shop shutters (the shop next door on the right, the shop across the street) are fully down. There are no footprints on the road or sidewalk. The trash pile holds only garbage bags. Only two windows are lit; the rest are dark and empty. No one is standing anywhere, and nothing glows in the dark. The things out there sometimes move when you get close. If something comes toward you, look at it and report it before it catches you. The alley security light flickers now and then anyway, and seen from outside, the store lights going off and on for a moment is nothing to report either. Some nights there is nothing outside, too. Then just come back into the store; that is the 'all clear' report. Finish the outside patrol within 3 minutes, like the store patrol, with at most five reports."
+  },
+  {
+   "ko": "순찰 때는 그날 맡은 잡무도 한다. 맡는 일은 날마다 다르다. 잡무 자리를 바라보고 F. 평소 잡무: 폐기 바구니에는 뺀 도시락 하나와 삼각김밥 둘이 있다. 뺀 것이 냉장고에 다시 진열돼 있으면 신고. 폐기 삼각김밥 하나는 먹어도 되지만 유통기한이 어젯밤인 것만 먹는다. 대걸레질한 바닥에는 마를 때까지 아무 자국도 없다. 젖은 발자국이 찍혀 있으면 신고. 분리수거 자루 옆에 아무도 신발을 벗어 두지 않는다. 정리한 냉동고 뚜껑 안쪽에는 아무 자국도 없다. 보관 자리에 쌓은 택배는 아침까지 그 자리에 있다. 아니면 신고.",
+   "en": "On patrol, also do the day's chores. They change every day. Look at a chore spot and press F. Chores as usual: The expired-stock basket holds the one lunch box and two triangle kimbap you pulled. If what you pulled is back on display in the fridge, report it. You may eat one expired triangle kimbap, but only one that expired last night. A mopped floor shows no marks until it dries. If wet footprints appear on it, report it. No one takes their shoes off beside the recycling sacks. The inside of the freezer lid you tidied has no marks. Parcels stacked in the holding spot stay there until morning. Otherwise, report it."
+  },
+  {
+   "ko": "출근하면 전 타임 알바에게 인수인계를 받는다. 금고의 지폐를 권종마다 세어 인수인계 메모의 시재와 맞으면 서명한다. 모자라면 서명하지 말고 차액을 메모에 적는다. 금고에 지금은 쓰지 않는 옛날 돈이 섞여 있으면 눌러서 빼 둔다.",
+   "en": "At the start of shift, take the handover from the part-timer on the shift before. Count the bills in the safe by denomination; if they match the cash float on the handover memo, sign. If it's short, do not sign; write the difference on the memo. If old money no longer in use is mixed into the safe, click it to set it aside."
+  },
+  {
+   "ko": "{0}: …아무 이상도 없다. 괜히 신고했다.",
+   "en": "{0}: …Nothing wrong. I shouldn't have reported it."
+  },
+  {
+   "ko": "  기록: {0}  — 아무 이상 없었다",
+   "en": "  Logged: {0}  — nothing was wrong"
+  },
+  {
+   "ko": "폐기 삼각김밥으로 저녁을 때웠다.",
+   "en": "Dinner is an expired triangle kimbap."
+  },
+  {
+   "ko": "시재 맞음에 서명했다. 금고는 {0} 모자랐다.",
+   "en": "I signed off on the cash float as correct. The safe was {0} short."
+  },
+  {
+   "ko": "{0} 급여가 입금되었습니다",
+   "en": "{0} pay has been deposited"
+  },
+  {
+   "ko": "신고는 한 순찰에 {0}번까지다. 더는 신고할 수 없다.",
+   "en": "Only {0} reports per patrol. I can't report anything more."
+  },
+  {
+   "ko": "남은 신고  {0}",
+   "en": "Reports left  {0}"
   }
  ]
 }

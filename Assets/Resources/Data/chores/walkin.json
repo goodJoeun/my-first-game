@@ -3,7 +3,6 @@
   "label": "워크인 냉장고",
   "from_day": 4,
   "where": "patrol",
-  "skip_pay": -1000,
   "steps": [
     { "id": "beer", "label": "냉장고 뒤편에서 맥주 칸 채우기", "verb": "맥주 채우기", "sec": 3.0,
       "busy": "상자를 뜯어 빈 칸에 캔을 밀어 넣는다…" },

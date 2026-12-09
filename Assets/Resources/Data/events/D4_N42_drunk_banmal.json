@@ -40,8 +40,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_drunk_served"] },
-    "refuse": { "pay": -5000, "flags": ["D{day}_drunk_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_drunk_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "말투가 거칠 뿐, 처음부터 끝까지 반말이었습니다. 섞어 쓰지 않았으니 수칙에 걸리지 않는 사람이었습니다." },
   "direction": { "bgm": "comic", "idle_10s_fx": "" }

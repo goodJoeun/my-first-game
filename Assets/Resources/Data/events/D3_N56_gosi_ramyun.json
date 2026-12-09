@@ -74,13 +74,11 @@
       ]
     },
     "refuse": {
-      "pay": -3000,
       "flags": [
         "D{day}_gosi_refused"
       ]
     },
     "alarm": {
-      "pay": -20000,
       "flags": [
         "D{day}_police_called"
       ]

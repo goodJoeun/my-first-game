@@ -40,8 +40,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_choi_served"] },
-    "refuse": { "pay": -5000, "flags": ["D{day}_choi_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_choi_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "금 간 헬멧과 흙투성이 무릎은 넘어진 흔적이었습니다. 그림자도 있었고, 대리운전·현금까지 최 기사님 그대로였습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

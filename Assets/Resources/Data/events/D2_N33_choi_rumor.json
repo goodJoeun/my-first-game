@@ -34,8 +34,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_choi_served"] },
-    "refuse": { "pay": -3000, "flags": ["D{day}_choi_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_choi_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "최 기사님은 사람이었습니다. 대리기사 이야기, 현금 결제, 동네가 이상하다는 말. 늘 듣던 그대로였습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

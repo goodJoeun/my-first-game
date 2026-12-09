@@ -37,8 +37,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_smoker_served"] },
-    "refuse": { "pay": -3000, "flags": ["D{day}_smoker_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_smoker_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "평범한 만 원권으로 담배를 산 어른 손님이었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

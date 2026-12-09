@@ -34,8 +34,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_park_served"] },
-    "refuse": { "pay": -3000, "flags": ["D{day}_park_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_park_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "박 대리는 사람이었습니다. 야근, 삼각김밥과 에너지드링크, 카드 결제. 늘 보던 그대로였습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

@@ -73,13 +73,11 @@
       ]
     },
     "refuse": {
-      "pay": -5000,
       "flags": [
         "D{day}_collegian_refused"
       ]
     },
     "alarm": {
-      "pay": -20000,
       "flags": [
         "D{day}_police_called"
       ]

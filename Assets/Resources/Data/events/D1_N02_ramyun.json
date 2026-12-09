@@ -66,11 +66,8 @@
     "sell": {
       "correct": true
     },
-    "refuse": {
-      "pay": -3000
-    },
+    "refuse": { },
     "alarm": {
-      "pay": -20000,
       "flags": [
         "D{day}_police_called"
       ]

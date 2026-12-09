@@ -28,7 +28,7 @@
   "outcomes": {
     "sell": { "risk": 3, "flags": ["D1_shadow_served"] },
     "refuse": { "risk": 1, "flags": ["D1_shadow_refused"] },
-    "alarm": { "pay": 10000, "correct": true, "flags": ["D1_shadow_alarmed"] }
+    "alarm": { "correct": true, "flags": ["D1_shadow_alarmed"] }
   },
   "replay": { "focus": "floor_shadow", "text": "형광등 아래, 발밑을 보세요. 그림자가 없었습니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }

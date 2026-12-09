@@ -35,8 +35,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_grandma_served"] },
-    "refuse": { "pay": -5000, "flags": ["D{day}_grandma_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_grandma_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "동전은 모두 지금 쓰는 돈이었습니다. 옛날 돈이 아니었으니 수칙에 걸리지 않았습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

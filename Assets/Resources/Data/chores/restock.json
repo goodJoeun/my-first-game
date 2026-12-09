@@ -3,7 +3,6 @@
   "label": "진열",
   "from_day": 2,
   "where": "patrol",
-  "skip_pay": -1000,
   "pick": 2,
   "steps": [
     {

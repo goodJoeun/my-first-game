@@ -37,8 +37,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_yoon_served"] },
-    "refuse": { "pay": -5000, "flags": ["D{day}_yoon_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_yoon_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "피는 환자의 것이었습니다. 그림자도 있었고, 응급실 야간 근무와 따뜻한 두유까지 윤 간호사 그대로였습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

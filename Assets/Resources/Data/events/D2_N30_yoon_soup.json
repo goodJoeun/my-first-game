@@ -35,8 +35,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_yoon_served"] },
-    "refuse": { "pay": -3000, "flags": ["D{day}_yoon_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_yoon_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "윤 간호사는 사람이었습니다. 응급실 야간 근무, 따뜻한 두유, 카드 결제. 어긋난 곳이 없었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

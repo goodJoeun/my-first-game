@@ -125,7 +125,7 @@ public partial class GameController
 
         if (done)
         {
-            Ui.Label(new Rect(rx, ry, rw, 80), handoverResult ?? "", resultSt, dayHandoverPay < 0 ? Ui.Accent : Ui.Calm);
+            Ui.Label(new Rect(rx, ry, rw, 80), handoverResult ?? "", resultSt, handoverMistake ? Ui.Accent : Ui.Calm);
             return;
         }
         bool was = GUI.enabled;

@@ -3,7 +3,6 @@
   "label": "폐기",
   "from_day": 2,
   "where": "patrol",
-  "skip_pay": -1000,
   "ordered": true,
   "steps": [
     {

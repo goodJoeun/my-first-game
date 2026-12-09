@@ -36,8 +36,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_rider_served"] },
-    "refuse": { "pay": -5000, "flags": ["D{day}_rider_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_rider_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "부은 눈과 진흙은 넘어져서 운 흔적이었습니다. 신분증도 그림자도 멀쩡한 사람이었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

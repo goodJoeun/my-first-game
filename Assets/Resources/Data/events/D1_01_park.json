@@ -26,8 +26,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D1_park_served"] },
-    "refuse": { "pay": -3000, "flags": ["D1_park_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D1_police_called"] }
+    "refuse": { "flags": ["D1_park_refused"] },
+    "alarm": { "flags": ["D1_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "박 대리는 사람이었습니다. 그림자도 있었고 수칙에 어긋난 점도 없었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

@@ -30,8 +30,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_smoker_served"] },
-    "refuse": { "pay": -3000, "flags": ["D{day}_smoker_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_smoker_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "야간 작업을 마친 평범한 어른 손님이었습니다. 신분증도 그림자도 멀쩡했습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

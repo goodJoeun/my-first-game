@@ -4,7 +4,6 @@
   "truth": "none",
   "label": "3일차 정산",
   "narration": "아침. 유리문에 소금 알갱이가 몇 개 붙어 있다.",
-  "base_pay": 60000,
   "manager_texts": [
     { "flag": "D3_fake_served", "text": "어젯밤 단골… 그거 진짜였어요? CCTV 다시 돌려 봐요." },
     { "flag": "D3_manager_warning", "text": "미성년자 판매 민원, 또예요. 정말 문 닫고 싶어요?" },

@@ -35,8 +35,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_gosi_served"] },
-    "refuse": { "pay": -3000, "flags": ["D{day}_gosi_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_gosi_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "고시원에 사는 평범한 수험생이었습니다. 그림자도 신분증도 멀쩡했습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

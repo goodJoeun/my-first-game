@@ -70,12 +70,8 @@
     "sell": {
       "correct": true
     },
-    "refuse": {
-      "pay": -3000
-    },
-    "alarm": {
-      "pay": -2000
-    }
+    "refuse": { },
+    "alarm": { }
   },
   "replay": {
     "focus": "delivery_boxes",

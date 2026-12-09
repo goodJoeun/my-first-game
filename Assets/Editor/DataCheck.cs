@@ -53,11 +53,11 @@ public static class DataCheck
     }
 
     // ------------------------------------------------------------ 점장 메신저 (Data/chores/messenger.json)
-    // 1~3일차(reads)는 진짜 점장: 답해야 하는 문자(need)가 있고, 수칙과 다른 일을 시키지 않는다(risk 없음).
+    // 1~3일차(reads)는 진짜 점장: 수칙과 다른 일을 시키지 않는다(risk 없음).
     // 4일차부터(읽지 않음)는 답하지 않아도 되고, 따르면 위험도가 오르는 문자는 정산 점장 문자로 결과가 보여야 한다.
     static int CheckMessenger(DataRepository repo)
     {
-        int bad = 0, count = 0, need = 0, obey = 0;
+        int bad = 0, count = 0, obey = 0;
         var m = repo.Messenger;
         if (m == null || m.days == null) return Fail("Data/chores/messenger.json 이 없거나 읽히지 않음");
         var kinds = new Dictionary<string, int>();
@@ -74,7 +74,6 @@ public static class DataCheck
             if (!seenDays.Add(d.day)) bad += Fail("메신저: " + d.day + "일차가 두 번");
             if (!repo.Days.ContainsKey(d.day)) bad += Fail("메신저: 없는 날 " + d.day);
             if (d.reads && string.IsNullOrEmpty(d.scold)) bad += Fail("메신저 " + d.day + "일차: 진짜 점장인데 '폰 보지 마요' 문자가 없음");
-            if (d.scold_pay > 0) bad += Fail("메신저 " + d.day + "일차: scold_pay 가 양수");
             if (d.messages == null) continue;
             foreach (var msg in d.messages)
             {
@@ -92,7 +91,6 @@ public static class DataCheck
                 bool mine = string.IsNullOrEmpty(msg.text);
                 bool hasReplies = msg.replies != null && msg.replies.Length > 0;
                 if (mine && !hasReplies) bad += Fail(at + ": 글도 보낼 말도 없음");
-                if (msg.need) { need++; if (!d.reads) bad += Fail(at + ": 점장이 읽지 않는 날인데 답해야 하는 문자(need)"); if (!hasReplies) bad += Fail(at + ": need 인데 답이 없음"); }
                 if (!string.IsNullOrEmpty(msg.if_anomaly))
                 {
                     int from;
@@ -103,7 +101,6 @@ public static class DataCheck
                 foreach (var r in msg.replies)
                 {
                     if (r == null || string.IsNullOrEmpty(r.text)) { bad += Fail(at + ": 빈 답"); continue; }
-                    if (r.pay > 0) bad += Fail(at + ": 답에 급여 +");
                     if (r.risk < 0) bad += Fail(at + ": 답에 위험도 −");
                     if (r.risk > 0)
                     {
@@ -120,7 +117,7 @@ public static class DataCheck
             }
         }
         foreach (var day in repo.Days.Keys) if (!seenDays.Contains(day)) bad += Fail("메신저: " + day + "일차가 없음");
-        Debug.Log("DATACHECK messenger days=" + seenDays.Count + " messages=" + count + " need=" + need + " obey=" + obey);
+        Debug.Log("DATACHECK messenger days=" + seenDays.Count + " messages=" + count + " obey=" + obey);
         return bad;
     }
 
@@ -268,8 +265,6 @@ public static class DataCheck
             {
                 askLines++;
                 if (System.Array.IndexOf(askKeys, l.q) < 0) bad += Fail("NPC " + n.id + ": 모르는 말 걸기 질문 '" + l.q + "'");
-                if (l.pay > 0) bad += Fail("NPC " + n.id + ": 말 걸기 대답이 급여를 올림");
-                if (l.pay < 0 && n.kind == "monster") bad += Fail("NPC " + n.id + ": 괴물의 말 걸기 대답이 급여를 깎음");
             }
         }
         int askEvents = 0;
@@ -285,7 +280,6 @@ public static class DataCheck
                     askLines++;
                     if (System.Array.IndexOf(askKeys, l.q) < 0) bad += Fail(e.id + ": 모르는 말 걸기 질문 '" + l.q + "'");
                     if (string.IsNullOrEmpty(l.a)) bad += Fail(e.id + ": 말 걸기 '" + l.q + "' 대답이 비어 있음");
-                    if (l.pay > 0 || (l.pay < 0 && RunRules.IsMonster(e))) bad += Fail(e.id + ": 말 걸기 급여는 사람의 화내기(−)만");
                     if (RunRules.IsRealRegular(e) && l.q != "rain") bad += Fail(e.id + ": 진짜 단골 변형이 고정 사실 대답('" + l.q + "')을 덮어씀");
                 }
             }
@@ -440,6 +434,7 @@ public static class DataCheck
         var counts = new Dictionary<string, int>();
         foreach (var id in RunRules.EndingOrder) unreachable[id] = 0;
         var choreSeen = new Dictionary<string, int>();   // 잡무·이상 변형이 회차에 나온 수
+        var reportPatrols = new int[10];                 // 신고할 거리가 n 개인 순찰 수 (CountPlanReports)
         int choreBad = 0, finaleBad = 0;
 
         for (int seed = 0; seed < seeds; seed++)
@@ -465,6 +460,7 @@ public static class DataCheck
             choreBad += CheckPlanChores(repo, plan, choreSeen, seed, choreBad);
             choreBad += CheckPlanDelivery(repo, plan, choreSeen, seed, choreBad);
             choreBad += CheckPlanYoon(repo, plan, choreSeen, seed, choreBad);   // 실종 전후의 윤 간호사 (GameController.Police.cs)
+            CountPlanReports(repo, plan, reportPatrols);   // 신고 5번 제한 (12-09)
             System.Func<DayPlan, bool, List<string>> kindsOf = (dp, outdoor) =>
             {
                 var ks = new List<string>();
@@ -503,6 +499,9 @@ public static class DataCheck
         var ch = new System.Text.StringBuilder();
         foreach (var kv in choreSeen) ch.Append(kv.Key).Append('=').Append(kv.Value).Append(' ');
         Debug.Log("DATACHECK chores in runs: " + ch);
+        var rp = new System.Text.StringBuilder();
+        for (int n = 0; n < reportPatrols.Length; n++) if (reportPatrols[n] > 0) rp.Append(n).Append('=').Append(reportPatrols[n]).Append(' ');
+        Debug.Log("DATACHECK reports per patrol (planned anomalies + chore oddities, not counting what you confront, max " + RunRules.PatrolReportMax + "): " + rp);
         // 잡무마다, 이상 변형마다 회차에 나오기는 해야 한다
         foreach (var c in repo.Chores.Values)
         {
@@ -762,6 +761,35 @@ public static class DataCheck
         return bad;
     }
 
+    // 순찰 하나에 신고할 거리 (배치된 이상현상 + 잡무 이상 변형). 맞서는 것(VanishOnReport)과 어제 놓쳐 다시 나오는 것은 세지 않는다.
+    // 신고는 한 순찰에 RunRules.PatrolReportMax 번까지라 이보다 많으면 다 찾을 수 없다.
+    static void CountPlanReports(DataRepository repo, List<DayPlan> plan, int[] tally)
+    {
+        foreach (var p in plan)
+        {
+            if (p.anomalies == null) continue;
+            int store = 0, outside = 0;
+            foreach (var id in p.anomalies)
+            {
+                AnomalyData a;
+                if (!repo.Anomalies.TryGetValue(id, out a) || RunRules.VanishOnReport(a.kind)) continue;
+                if (RunRules.IsOutside(a)) outside++; else store++;
+            }
+            if (p.chores != null)
+                foreach (var entry in p.chores)
+                {
+                    var parts = RunRules.ChoreHead(entry).Split(':');
+                    ChoreData c;
+                    if (parts.Length < 2 || !repo.Chores.TryGetValue(parts[0], out c) || c.odds == null) continue;
+                    foreach (var o in c.odds)
+                        if (o.id == parts[1] && System.Array.IndexOf(RunRules.ChoreOddKinds, o.kind) >= 0 && !RunRules.VanishOnReport(o.kind)) store++;
+                }
+            if (p.sequence == null) continue;
+            if (p.sequence.Contains(RunRules.PatrolToken)) tally[System.Math.Min(store, tally.Length - 1)]++;
+            if (p.sequence.Contains(RunRules.OutsideToken)) tally[System.Math.Min(outside, tally.Length - 1)]++;
+        }
+    }
+
     // 회차 배치의 물류 입고: 3일차부터 날마다 하나, 그 날 나올 수 있는 것, 첫날은 평범한 입고. 손님 배치에는 섞이지 않는다.
     static int CheckPlanDelivery(DataRepository repo, List<DayPlan> plan, Dictionary<string, int> seen, int seed, int already)
     {
@@ -812,7 +840,7 @@ public static class DataCheck
         return bad;
     }
 
-    // 퇴근길·집 (Data/story/home.json, PLAN_NEXT 5단계): 마지막 날(엔딩)을 뺀 날마다 하나. 보여 주기만 한다(급여·위험도·엔딩 없음).
+    // 퇴근길·집 (Data/story/home.json, PLAN_NEXT 5단계): 마지막 날(엔딩)을 뺀 날마다 하나. 보여 주기만 한다(위험도·엔딩 없음).
     static int CheckHomeData(DataRepository repo)
     {
         int bad = 0;
@@ -834,10 +862,7 @@ public static class DataCheck
             if (!string.IsNullOrEmpty(d.steps) && d.steps != "follow" && d.steps != "door") bad += Fail(at + ": 모르는 발소리 '" + d.steps + "'");
         }
         for (int dd = 1; dd < last; dd++) if (!seen.Contains(dd)) bad += Fail("퇴근길: " + dd + "일차 장면이 없음");
-        if (h.rent <= 0 || string.IsNullOrEmpty(h.rent_day)) bad += Fail("퇴근길: 월세·날짜가 없음");
-        if (h.loan > 0 && (h.loan_day < 1 || h.loan_day >= last)) bad += Fail("퇴근길: 학자금 날 " + h.loan_day + " 이 장면이 있는 날이 아님");
-        if (h.start_balance < 0 || h.start_balance >= h.rent) bad += Fail("퇴근길: 첫 잔액은 월세보다 적어야 급여가 의미를 갖는다");
-        Debug.Log("DATACHECK home days=" + seen.Count + " rent=" + h.rent + " start=" + h.start_balance);
+        Debug.Log("DATACHECK home days=" + seen.Count);
         return bad;
     }
 
@@ -857,7 +882,7 @@ public static class DataCheck
         if (e.condition == null || e.condition.day != RunRules.PoliceDay || e.condition.day_max != RunRules.PoliceDay) bad += Fail(at + ": " + RunRules.PoliceDay + "일차에만 나와야 함");
         if (e.choices == null || e.choices.Length != 1 || e.choices[0] != "see_off") bad += Fail(at + ": 판단은 see_off 하나 (문답은 GameController.Police.cs)");
         var o = e.outcomes != null ? e.outcomes.Get("see_off") : null;
-        if (o == null || !o.correct || o.pay != 0 || o.risk != 0 || (o.flags != null && o.flags.Length > 0)) bad += Fail(at + ": see_off 는 정답·급여 0·위험도 0·플래그 없음 (이야기뿐)");
+        if (o == null || !o.correct || o.risk != 0 || (o.flags != null && o.flags.Length > 0)) bad += Fail(at + ": see_off 는 정답·위험도 0·플래그 없음 (이야기뿐)");
         if (e.items != null && e.items.Length > 0) bad += Fail(at + ": 사는 물건이 없어야 함");
         if (e.appearance == null || e.appearance.face != "police") bad += Fail(at + ": 얼굴이 경찰 모델(police)이 아님");
         if (Resources.Load<TextAsset>("Characters/police") == null) Debug.LogWarning("DATACHECK 경찰 모델(Characters/police)이 아직 없음: 기본 도형으로 들어온다");
@@ -1119,7 +1144,7 @@ public static class DataCheck
                 if (o == null) { bad += Fail(at + ": " + c + " 결과가 없음"); continue; }
                 if (o.correct) correct++;
                 if (o.correct != (c == want)) bad += Fail(at + ": 정답은 " + want + " 하나여야 함 (" + c + ")");
-                if (!o.correct && o.pay >= 0 && o.risk <= 0) bad += Fail(at + ": 틀린 " + c + " 에 대가(급여 − 또는 위험도 +)가 없음");
+                if (!o.correct && c == "sell" && o.risk <= 0) bad += Fail(at + ": 틀린 서명에 위험도 + 가 없음");   // 급여는 12-09 에 뺐다
                 if (o.followup != null && o.followup.Length > 0) bad += Fail(at + ": 입고에는 후속 이벤트가 없다");
             }
             if (correct != 1) bad += Fail(at + ": 정답이 " + correct + "개");
@@ -1178,7 +1203,6 @@ public static class DataCheck
             if (string.IsNullOrEmpty(c.label)) bad += Fail(at + ": 이름이 없음");
             if (c.where != "patrol") bad += Fail(at + ": 모르는 때 '" + c.where + "'");
             if (c.from_day < 2) bad += Fail(at + ": 순찰은 2일차부터");
-            if (c.skip_pay >= 0) bad += Fail(at + ": 다 못 했을 때 급여가 깎이지 않음");
             first = System.Math.Min(first, c.from_day);
             foreach (var st in c.steps)
                 if (st == null || string.IsNullOrEmpty(st.id) || string.IsNullOrEmpty(st.label) || string.IsNullOrEmpty(st.verb) || st.sec <= 0f)

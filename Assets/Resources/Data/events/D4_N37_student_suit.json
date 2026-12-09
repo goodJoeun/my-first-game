@@ -30,9 +30,9 @@
   ],
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
-    "sell": { "pay": -10000, "flags": ["D{day}_manager_warning"] },
+    "sell": { "flags": ["D{day}_manager_warning"] },
     "refuse": { "correct": true },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "id_birth", "text": "큰 정장 아래 신분증은 2009년생, 만 17세였습니다. 사람이지만 술을 팔면 안 되는 손님이었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

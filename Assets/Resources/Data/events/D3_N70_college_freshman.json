@@ -39,8 +39,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_collegian_served"] },
-    "refuse": { "pay": -5000, "flags": ["D{day}_collegian_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_collegian_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "어려 보였지만 신분증은 2007년생, 판매 기준 안이었습니다. 신분증을 확인했으면 팔아도 되는 손님이었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

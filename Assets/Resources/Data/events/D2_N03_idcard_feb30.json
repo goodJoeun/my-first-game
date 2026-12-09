@@ -30,7 +30,7 @@
   "outcomes": {
     "sell": { "risk": 3, "flags": ["D{day}_monster_served"] },
     "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
-    "alarm": { "pay": 10000, "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
+    "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
   "replay": { "focus": "id_birth", "text": "신분증의 생년월일이 2월 30일이었습니다. 존재하지 않는 날짜입니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }

@@ -2,14 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 점장 메신저 (PLAN_NEXT 4단계 잡무). 데이터: Data/chores/messenger.json, 화면: UI/GameController.PhoneScreen.cs
-//  - 1~3일차: 점장이 CCTV를 보며 문자를 보낸다. 답해야 하는 문자(need)에 정산까지 답하지 않으면 급여 −.
-//    손님이 계산대 앞에 서 있는데 휴대폰을 오래 보면 "폰 보지 마요" (급여 −).
+//  - 1~3일차: 점장이 CCTV를 보며 문자를 보낸다 (답하지 않아도 대가는 없다. 급여는 12-09 에 뺐다).
+//    손님이 계산대 앞에 서 있는데 휴대폰을 오래 보면 "폰 보지 마요".
 //  - 4일차: 점장이 답이 없다. 내가 보낸 문자에 "1" 이 남는다.
 //  - 5일차~: 점장 번호로 이상한 문자가 온다. 문을 열어 두라거나 수칙과 다른 일을 시키는 문자를 따르면 위험도 + (수칙 R03).
-// 손님 판단(계산·거절·벨)에는 끼어들지 않는다. 엔딩 조건은 그대로다 (급여·위험도에 작게 더할 뿐).
+// 손님 판단(계산·거절·벨)에는 끼어들지 않는다. 엔딩 조건은 그대로다 (위험도에 작게 더할 뿐).
 public partial class GameController
 {
-    public const int MessengerIgnorePay = -1000;
     const float ScoldLookSec = 4f;            // 손님 앞에서 이만큼 휴대폰을 보고 있으면
     const float ToastSec = 5f;                // 알림이 떠 있는 시간
     const float ReadSec = 1.6f, AnswerSec = 3.2f;
@@ -37,7 +36,6 @@ public partial class GameController
     bool phoneOpen, scolded;
     float phoneLook;
     int msgUnread;
-    int dayMsgIgnored, dayMsgPay, dayPhonePay;
     string toastFrom, toastText;
     float toastAt = -99f;
 
@@ -70,7 +68,6 @@ public partial class GameController
         phoneOpen = scolded = false;
         phoneLook = 0f;
         msgUnread = 0;
-        dayMsgIgnored = dayMsgPay = dayPhonePay = 0;
         toastText = null;
         toastAt = -99f;
     }
@@ -125,8 +122,6 @@ public partial class GameController
         {
             scolded = true;
             ManagerLine(msgDay.scold);
-            dayPhonePay += msgDay.scold_pay;
-            dayPay += msgDay.scold_pay;
         }
     }
 
@@ -177,24 +172,16 @@ public partial class GameController
         float now = Time.time;
         chat.Add(new ChatLine { mine = true, text = r.text, time = currentTime, unread = true, readAt = msgDay.reads ? now + ReadSec : 0f });
         phoneToBottom = true;
-        if (r.pay != 0) { dayMsgPay += r.pay; dayPay += r.pay; }
         if (r.risk != 0) state.risk = Mathf.Clamp(state.risk + r.risk, 0, RiskLimit);
         if (!string.IsNullOrEmpty(r.flag)) state.Add(r.flag.Replace("{day}", state.day.ToString()));
         string answer = !string.IsNullOrEmpty(r.answer) ? r.answer : m.answer;
         if (!string.IsNullOrEmpty(answer)) msgDue.Add(new Due { at = now + AnswerSec, text = answer });
     }
 
-    // EnterSettlement 에서: 답하지 않은 문자
+    // EnterSettlement 에서: 답하지 않은 문자는 그대로 지나간다
     void MessengerSettle()
     {
         phoneOpen = false;
-        foreach (var m in msgPending)
-            if (m.need)
-            {
-                dayMsgIgnored++;
-                dayMsgPay += MessengerIgnorePay;
-                dayPay += MessengerIgnorePay;
-            }
         msgPending.Clear();
         msgDue.Clear();
     }

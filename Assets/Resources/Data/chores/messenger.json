@@ -1,17 +1,15 @@
 {
-  "_note": "점장 메신저 (PLAN_NEXT 4단계). 근무 중 휴대폰으로 점장 문자가 온다. at: start(근무 시작) / after:N(오늘 N번째 판단 뒤) / patrol·outside(순찰 시작) / patrol_end·outside_end(순찰 끝) / queue(대기 줄이 생김) / delivery(물류 입고)·police(5일차 경찰이 들어옴). text 가 비어 있으면 내가 먼저 보내는 문자(replies 가 보낼 말). need: 정산까지 답하지 않으면 급여 −. reads: 그 날 점장이 내 문자를 읽는지 (4일차부터 읽지 않는다). risk 가 있는 답은 점장 번호로 온 이상한 문자를 따른 것 (수칙 R03).",
+  "_note": "점장 메신저 (PLAN_NEXT 4단계). 근무 중 휴대폰으로 점장 문자가 온다. at: start(근무 시작) / after:N(오늘 N번째 판단 뒤) / patrol·outside(순찰 시작) / patrol_end·outside_end(순찰 끝) / queue(대기 줄이 생김) / delivery(물류 입고)·police(5일차 경찰이 들어옴). text 가 비어 있으면 내가 먼저 보내는 문자(replies 가 보낼 말). reads: 그 날 점장이 내 문자를 읽는지 (4일차부터 읽지 않는다). risk 가 있는 답은 점장 번호로 온 이상한 문자를 따른 것 (수칙 R03).",
   "days": [
     {
       "day": 1,
       "reads": true,
       "scold": "폰 보지 마요. 손님 앞에서.",
-      "scold_pay": -500,
       "messages": [
         {
           "id": "d1_start",
           "at": "start",
           "delay": 5,
-          "need": true,
           "text": "출근했죠? CCTV로 보고 있어요. 문자 오면 바로 답해요.",
           "replies": [
             {
@@ -27,7 +25,6 @@
           "id": "d1_shadow",
           "at": "after:2",
           "delay": 4,
-          "need": true,
           "text": "방금 손님 잘 봤어요? 형광등 밑에서 그림자부터 봐요.",
           "replies": [
             {
@@ -48,13 +45,11 @@
       "day": 2,
       "reads": true,
       "scold": "폰 보지 마요. 손님 앞에서. 두 번 말 안 해요.",
-      "scold_pay": -500,
       "messages": [
         {
           "id": "d2_start",
           "at": "start",
           "delay": 5,
-          "need": true,
           "text": "오늘부터 순찰도 돌아요. 끝나면 문자로 보고하고요.",
           "replies": [
             {
@@ -74,7 +69,6 @@
           "id": "d2_report",
           "at": "patrol_end",
           "delay": 2,
-          "need": true,
           "replies": [
             {
               "text": "순찰 끝났습니다. 이상 없습니다."
@@ -97,13 +91,11 @@
       "day": 3,
       "reads": true,
       "scold": "폰 보지 마요. 손님 앞에서.",
-      "scold_pay": -500,
       "messages": [
         {
           "id": "d3_start",
           "at": "start",
           "delay": 5,
-          "need": true,
           "text": "단골들 얼굴이랑 말투 기억하죠? 오늘 이상한 사람 있으면 바로 말해요.",
           "replies": [
             {
@@ -156,7 +148,6 @@
           "id": "d3_report",
           "at": "patrol_end",
           "delay": 2,
-          "need": true,
           "replies": [
             {
               "text": "순찰 끝났습니다. 이상 없습니다."
@@ -226,7 +217,6 @@
       "day": 5,
       "reads": false,
       "scold": "폰 보지 마요. 앞을 봐요. 앞에 있잖아요.",
-      "scold_pay": 0,
       "messages": [
         {
           "id": "d5_storage",
@@ -275,7 +265,6 @@
       "day": 6,
       "reads": false,
       "scold": "폰 보지 마요. 보고 있어요.",
-      "scold_pay": 0,
       "messages": [
         {
           "id": "d6_lock",

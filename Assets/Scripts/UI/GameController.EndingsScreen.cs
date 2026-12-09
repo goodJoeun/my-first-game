@@ -163,7 +163,7 @@ public partial class GameController
         }
         else
         {
-            if (t > 0.4f) HomeCard(x, y, w, Lang.T("새벽은행"), Lang.F("입금 {0}  {1} 급여", Won(state.money), StoreName), bs);
+            if (t > 0.4f) HomeCard(x, y, w, Lang.T("새벽은행"), Lang.F("{0} 급여가 입금되었습니다", StoreName), bs);
         }
     }
 

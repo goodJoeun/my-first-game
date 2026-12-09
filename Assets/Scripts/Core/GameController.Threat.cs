@@ -310,7 +310,13 @@ public partial class GameController
         var st = Ui.St(14, true, TextAnchor.UpperRight, false, false);
         var col = warn ? Ui.A(Ui.Danger, 0.65f + 0.35f * Ui.Pulse(5f)) : Ui.Dim;
         Ui.Label(new Rect(panel.xMax - 222, panel.y + 15, 200, 18), txt, st, col);
+        // 남은 신고 (한 순찰에 RunRules.PatrolReportMax 번, GameController.PatrolJudge.cs): 남은 시간 왼쪽
+        float tw = Ui.Width(txt, st);
+        Ui.Label(new Rect(panel.xMax - 22 - tw - 18 - 200, panel.y + 15, 200, 18), ReportsLeftText, st, ReportsLeftColor);
     }
+
+    string ReportsLeftText { get { return Lang.F("남은 신고  {0}", PatrolReportsLeft); } }
+    Color ReportsLeftColor { get { return PatrolReportsLeft == 0 ? Ui.A(Ui.Danger, 0.85f) : Ui.Dim; } }
 
     // 문구 패널이 없을 때: 오른쪽 아래 작은 남은 시간
     void DrawPatrolClock(float W, float bottom, float alpha)
@@ -318,5 +324,6 @@ public partial class GameController
         int s = Mathf.CeilToInt(PatrolLeft);
         var st = Ui.St(15, true, TextAnchor.LowerRight, false, false);
         Ui.LabelShadow(new Rect(W - 40 - 200, bottom - 26, 200, 22), (s / 60) + ":" + (s % 60).ToString("00"), st, Ui.A(Ui.Dim, 0.75f * alpha));
+        Ui.LabelShadow(new Rect(W - 40 - 200, bottom - 46, 200, 18), ReportsLeftText, Ui.St(13, true, TextAnchor.LowerRight, false, false), Ui.A(ReportsLeftColor, 0.75f * alpha));
     }
 }

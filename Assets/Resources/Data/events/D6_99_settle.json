@@ -4,7 +4,6 @@
   "truth": "none",
   "label": "6일차 정산",
   "narration": "정전이 끝나고 해가 뜬다. 벽시계가 다시 가기 시작한다.",
-  "base_pay": 60000,
   "manager_texts": [
     { "flag": "D6_monster_served", "text": "(점장) 하나만 더 버텨요. 내일이 마지막이에요. 들여보내지 마요." },
     { "flag": "D6_msg_obeyed", "text": "(점장 번호) 시킨 대로 해 줘서 고마워요. 오늘 퇴근길엔 같이 가요." },

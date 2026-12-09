@@ -4,7 +4,6 @@
   "truth": "none",
   "label": "7일차 정산",
   "narration": "일곱 번째 아침. 해가 뜨고, 새소리가 들린다. 휴대폰에 마지막 문자가 와 있다.",
-  "base_pay": 60000,
   "manager_texts": [
     { "flag": "D7_manager_fake_served", "text": "(점장 번호) 노트 잘 받았어요. 잘 받았어. 내일부터는 내가 설게요." },
     { "flag": "D7_manager_fake_alarmed", "text": "(점장) 벨 소리 들었어요. 그거, 내 얼굴이었죠. …잘했어요. 나라도 누르라고 했잖아요. 해 뜨면 진짜로 갈게요." },

@@ -3,13 +3,12 @@ using UnityEngine;
 
 // 대기 줄 (PLAN_NEXT 3-4). 2일차부터 하루에 1~2번, 앞 손님을 보는 동안 다음 손님이 들어와 뒤에 선다 (StoreWorld.Queue.cs).
 // 처음으로 시간 압박이 생긴다: 오래 끌면 줄 선 손님이 헛기침하고 발을 구르고, 앞 손님도 재촉하고,
-// 사람 손님은 끝내 물건을 바닥에 두고 나간다 (급여 −). 나간 손님은 그날 다시 오지 않는다 (판단 없이 지나간다).
+// 사람 손님은 끝내 물건을 바닥에 두고 나간다. 나간 손님은 그날 다시 오지 않는다 (판단 없이 지나간다).
 // 단골은 끝까지 기다린다 (단골 이야기가 끊기지 않게). 괴물도 나가지 않는다: 끝까지 서서 이쪽을 본다.
 // 어느 손님 뒤에 줄이 생길지는 회차·날마다 정해져 있다 (그 날을 다시 해도 같다).
 public partial class GameController
 {
     public const int QueueFromDay = 2;
-    public const int QueueLeavePay = -1000;
     const float QueueEnterMin = 2.5f, QueueEnterMax = 6f;   // 앞 손님이 계산대 앞에 선 뒤 이만큼 지나 다음 손님이 들어온다
     const float QueueCoughSec = 12f, QueueHurrySec = 20f, QueueLeaveSec = 34f;   // 줄에 선 뒤로
 
@@ -18,7 +17,6 @@ public partial class GameController
     string queuedId;
     float queueSpawnAt;
     bool queueCoughed, queueHurried;
-    int dayQueueLeft;
 
     static readonly string[] HurryLines =
     {
@@ -34,7 +32,6 @@ public partial class GameController
         gaveUp.Clear();
         queuedId = null;
         queueSpawnAt = 0f;
-        dayQueueLeft = 0;
         if (state.day < QueueFromDay || day.slots == null) return;
         var cand = new List<int>();
         for (int i = 0; i + 1 < day.slots.Length; i++)
@@ -114,8 +111,6 @@ public partial class GameController
             world.QueueGiveUp();
             gaveUp.Add(queuedId);
             queuedId = null;
-            dayQueueLeft++;
-            dayPay += QueueLeavePay;
             log.Add(Lang.T("(뒤에 서 있던 손님이 한숨을 쉬더니, 물건을 바닥에 내려놓고 나가 버린다.)"));
         }
     }

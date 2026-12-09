@@ -76,9 +76,7 @@
     "refuse": {
       "correct": true
     },
-    "alarm": {
-      "pay": -2000
-    }
+    "alarm": { }
   },
   "replay": {
     "focus": "delivery_boxes",

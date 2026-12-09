@@ -27,8 +27,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D1_drunk_served"] },
-    "refuse": { "pay": -5000, "flags": ["D1_drunk_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D1_police_called"] }
+    "refuse": { "flags": ["D1_drunk_refused"] },
+    "alarm": { "flags": ["D1_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "말이 아니라 발밑을 보세요. 그림자는 있었습니다." },
   "direction": { "bgm": "comic", "idle_10s_fx": "" }

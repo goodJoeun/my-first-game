@@ -41,8 +41,8 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "correct": true, "flags": ["D{day}_hiker_served"] },
-    "refuse": { "pay": -5000, "flags": ["D{day}_hiker_refused"] },
-    "alarm": { "pay": -20000, "flags": ["D{day}_police_called"] }
+    "refuse": { "flags": ["D{day}_hiker_refused"] },
+    "alarm": { "flags": ["D{day}_police_called"] }
   },
   "replay": { "focus": "floor_shadow", "text": "소금을 많이 샀지만 김장 재료와 함께였고, 결제도 평범한 카드였습니다. 사람이었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }

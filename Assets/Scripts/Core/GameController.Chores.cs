@@ -4,9 +4,9 @@ using UnityEngine;
 // 잡무 (PLAN_NEXT 4단계). 데이터: Data/chores/*.json, 3D: World/StoreWorld.Chores.cs, 화면: UI/GameController.ChoreScreen.cs
 // 지금의 매장 순찰을 "순찰하며 일하기"로 넓힌다 (슬롯 구조는 그대로):
 //  - 날마다 회차 배치가 고른 잡무 둘(DayPlan.chores)을 순찰하며 한다. 자리를 겨누고 F 로 일한다.
-//  - 다 못 하고 계산대로 돌아가면 잡무 하나에 급여 −.
+//  - 다 못 하고 계산대로 돌아가도 대가는 없다 (급여는 12-09 에 뺐다).
 //  - 가끔 이상 변형이 있다. 신고로 찾는 것은 순찰 이상현상과 같고(놓치면 위험도), 폐기의 유통기한은 먹을지 고를 때 본다.
-// 엔딩 조건은 그대로다 (급여·위험도에 작게 더할 뿐).
+// 엔딩 조건은 그대로다 (위험도에 작게 더할 뿐).
 public partial class GameController
 {
     class ChoreRun
@@ -28,7 +28,6 @@ public partial class GameController
     class PendingOdd { public string kind; public float at; public bool unseen; }   // unseen: 그 자리를 안 보고 있을 때만 나타난다
     readonly List<PendingOdd> oddsPending = new List<PendingOdd>();
     bool eatOpen, eatOdd;        // 폐기 삼각김밥: 먹을지 고르는 중
-    int dayChoreSkipped, dayChoreSkipPay, dayWastePay;
     // 워크인 냉장고의 차임 변형: 안에 들어가면 조금 뒤 매장 쪽 차임이 울리고, 그때부터 RunRules.WalkInChimeSec 안에 계산대로 돌아가야 한다
     bool chimeToday, chimeRung, chimeLate;
     float chimeAt, chimeDeadline;
@@ -49,7 +48,6 @@ public partial class GameController
         choreStep = -1;
         oddsPending.Clear();
         eatOpen = eatOdd = false;
-        dayChoreSkipped = dayChoreSkipPay = dayWastePay = 0;
         chimeToday = chimeRung = chimeLate = false;
         chimeAt = chimeDeadline = 0f;
         dayChimeRisk = 0;
@@ -268,12 +266,7 @@ public partial class GameController
             state.risk = Mathf.Clamp(state.risk + RunRules.WasteOddRisk, 0, RiskLimit);
             patrolMessage = Lang.F("한 입 베어 물었다. 밥알이 차갑고 딱딱하다. 포장지를 다시 본다. 유통기한이 10년 전이다. (위험도 +{0})", RunRules.WasteOddRisk);
         }
-        else
-        {
-            dayWastePay += RunRules.WasteEatPay;
-            dayPay += RunRules.WasteEatPay;
-            patrolMessage = Lang.F("폐기 삼각김밥으로 저녁을 때웠다. (식비 {0})", Won(RunRules.WasteEatPay, true));
-        }
+        else patrolMessage = Lang.T("폐기 삼각김밥으로 저녁을 때웠다.");
     }
 
     // 폐기 삼각김밥 포장지의 유통기한. 근무는 10월 마지막 주 (5·6일차가 핼러윈 무렵)
@@ -283,7 +276,7 @@ public partial class GameController
         return Lang.F("{0}. 10. {1}.  23:00 까지", (eatOdd ? IdCards.Year - 10 : IdCards.Year), d);
     }
 
-    // EndPatrol 에서: 못 한 잡무
+    // EndPatrol 에서
     void ChoresEndPatrol()
     {
         if (patrolOutside) return;
@@ -291,12 +284,5 @@ public partial class GameController
         oddsPending.Clear();
         if (chimeRung && !chimeLate) chimeLate = true;   // 제때 돌아왔다 (더 울리지 않는다)
         if (eatOpen) eatOpen = false;   // 고르지 않고 돌아가면 버린 것
-        foreach (var run in choresToday)
-            if (!run.AllDone)
-            {
-                dayChoreSkipped++;
-                dayChoreSkipPay += run.data.skip_pay;
-                dayPay += run.data.skip_pay;
-            }
     }
 }

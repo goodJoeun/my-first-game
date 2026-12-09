@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 데모 끝 화면 (PLAN_STEAM 7단계, 12-08). 데모(RunRules.Demo)에서 DemoLastDay 일차 정산을 마치면, 그리고 이어하기로 그 뒤 날을 열면 나온다.
-//  - 한 일(누적 급여·위험도), 4~7일차 예고 셋, 찜하기 단추, 처음으로.
+//  - 한 일(위험도), 4~7일차 예고 셋, 찜하기 단추, 처음으로.
 //  - 예고: Resources/Demo/teaser_1..3 그림과 한 줄 (12-09, 봇 글 없는 화면에서 Tools/store/make_teasers.py). 그림이 하나도 없으면 글 칸만.
 //  - 찜하기: RunRules.StoreAppId 가 정해지면 나온다 (Steam 이 켜져 있으면 오버레이, 아니면 브라우저로 상점 페이지).
 //  - 데모 저장은 정식판에서 이어 하지 않는다 (결정 7): 데모 빌드는 제품 이름이 달라 저장 폴더가 따로다 (Editor/BuildGame.cs).
@@ -50,7 +50,7 @@ public partial class GameController
             Ui.Label(new Rect(card.x + 12, card.y + ih + 8, cw - 24, 44), Lang.T(DemoTeasers[i]), Ui.St(14, false, TextAnchor.UpperLeft, false, true), Ui.Text);
         }
 
-        Ui.Label(new Rect(0, 470 - lift, W, 22), Lang.F("누적 급여 {0}  ·  위험도 {1} / {2}", Won(state.money), state.risk, RiskLimit),
+        Ui.Label(new Rect(0, 470 - lift, W, 22), Lang.F("위험도  {0} / {1}", state.risk, RiskLimit),
             Ui.St(15, false, TextAnchor.MiddleCenter, false, false), Ui.Dim);
         GUI.color = Color.white;
 
