@@ -158,6 +158,7 @@ public partial class StoreWorld
         RestoreCctvFeed();   // 호출벨 뒤 CCTV 지직거림 (StoreWorld.BellTrace.cs)
         EndSetPieceMore();   // CCTV 속 나·창고 문·불 꺼진 버스 (StoreWorld.SetPieceMore.cs)
         EndAlleyCam();       // 골목 방범 카메라 (StoreWorld.SetPieceOutside.cs)
+        EndShadowMe();       // 등 뒤 그림자: 등의 그림자를 원래대로 (StoreWorld.ShadowMe.cs)
         if (carBeam != null) { carBeam.intensity = CarBeamOff; carBeam.transform.position = new Vector3(0, -50f, 0); }
     }
 

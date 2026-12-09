@@ -801,6 +801,8 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:507
 골목 벽의 방범 카메라가 내 걸음을 따라 돈다. 내가 멈추면 멈춘다. …다시 걸으면 다시 돈다.	The security camera on the alley wall turns to follow my steps. When I stop, it stops. …When I walk again, it turns again.	1	35	World/StoreWorld.SetPieceOutside.cs:105
 내가 멈췄는데도 카메라는 계속 돈다. 윙— 내 어깨 너머, 등 뒤 어둠 쪽으로.	I've stopped, but the camera keeps turning. Whirr— past my shoulder, toward the dark behind me.	1	28	World/StoreWorld.SetPieceOutside.cs:120
 …돌아본 순간, 카메라가 비추던 어둠 속에 누가 서 있었다. 다음 순간엔 아무도 없었다.	…The moment I turned around, someone was standing in the dark the camera was pointed at. The next moment, no one was there.	1	33	World/StoreWorld.SetPieceOutside.cs:150
+…내 그림자 뒤에 선 그림자가 고개를 내 어깨 옆으로 기울이고, 손을 내 그림자 어깨에 얹었다. 어깨에는 아무것도 닿지 않았다. 돌아보니 아무도 없다.	…The shadow behind mine leaned its head beside my shoulder and laid a hand on my shadow's shoulder. Nothing touched me. I turned around. No one.	1	58	World/StoreWorld.ShadowMe.cs:217
+…일하는 동안 내 그림자 뒤로 그림자가 하나 더 다가와 섰다. 숨소리가 바로 뒤에서 났다. 돌아보니 아무도 없다.	…While I worked, a second shadow came up behind mine and stopped. Breathing, right behind me. I turned around. No one.	1	43	World/StoreWorld.ShadowMe.cs:218
 계산대 앞 손님 자리	the customer's spot at the counter	2	8	World/StoreWorld.UnseenSteps.cs:24 World/StoreWorld.WalkIn.cs:102
 워크인 냉장고 문 바로 앞	right in front of the walk-in cooler door	1	10	World/StoreWorld.WalkIn.cs:105
 첫 출근	First Shift	1	3	events/D1_00_briefing.label

@@ -377,6 +377,8 @@ public static class FearCheck
             case "set:out_cctv_pole@2": return 9;                            // 등 뒤 1.7m, 카메라가 도는 동안 바로 뒤 숨소리 2·2·2·1·2·0
             case "set:out_store_call@1": return 4;                           // 빈 매장 번호로 걸려 온 전화 0·0·1·2·1·0
             case "set:out_store_call@2": return 5;                           // + 그 번호로 '밖에 추워요. 들어와요.' 0·0·1·2·2·0
+            case "set:shadow_me@1": return 6;                                // 일하는 동안 내 그림자 뒤로 다가와 선 그림자, 바로 뒤 숨소리 1·2·1·0·2·0
+            case "set:shadow_me@2": return 8;                                // + 고개를 내 어깨 옆으로, 손을 내 그림자 어깨에 1·2·2·1·2·0
             // 손님 (계산대 1m, 판단이 엔딩 집계에 들어간다)
             case "cust:disguise": case "story:fake_yoon": case "story:senior_fake": case "story:manager_fake": return 6;   // 나를 아는 척 1·2·0·1·0·2
             case "cust:mimic": case "story:shadow": return 5;                // 1·2·0·0·0·2
@@ -408,6 +410,7 @@ public static class FearCheck
         { "set:parcel_me", "연출 · 내 이름이 적힌 택배, 상자 안 두드림" }, { "set:out_store_me", "연출 · 불이 깜빡일 때 유리 안쪽의 나" },
         { "set:out_glass_writing", "연출 · 김 서린 유리 글씨 '들어오지 마', 보는 앞에서 한 줄 더" }, { "set:photo_me", "연출 · 모르는 번호가 보낸 내 뒷모습 사진" },
         { "set:cctv_me", "연출 · CCTV 속 내가 따라 하지 않고 렌즈를 본다" }, { "set:tag_door", "연출 · 창고 문 밑 내 사원증이 끌려 들어간다" },
+        { "set:shadow_me", "연출 · 일하는 동안 내 그림자 뒤로 그림자가 하나 더 (2 어깨에 손)" },
         { "set:out_bus", "연출 · 불 꺼진 버스, 한순간 창가마다 이쪽을 보는 사람과 나" },
         { "set:out_cctv_pole", "연출 · 골목 방범 카메라가 따라 돌다 등 뒤 어둠을 향한다, 돌아보면 한순간 사람" }, { "set:out_store_call", "연출 · 빈 매장 번호로 걸려 온 전화 (2 '밖에 추워요. 들어와요.')" },
         { "story:yoon_followed", "윤 간호사 마지막 방문 · 뒤따라가는 사람" }, { "story:fake_yoon", "실종 뒤 찾아온 가짜 윤 간호사" },

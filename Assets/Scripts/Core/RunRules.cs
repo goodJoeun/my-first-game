@@ -213,6 +213,8 @@ public static class RunRules
     //                     멈춰 서서 천천히 카메라 쪽으로 돌아서 렌즈를 올려다본다 (2단계: 화면이 튈 때마다 카메라에 더 가까이, 마지막엔 카메라 바로 밑). 지직, 하고 다시 나를 따라 한다
     //   tag_door          창고 문 밑에서 플라스틱 긁히는 소리. 가 보면 문 밑으로 내 사원증이 반쯤 밀려 나와 있다 (내 사진, 이름 칸은 손톱으로 긁혔다).
     //                     주우려고 다가가면 문 밑으로 홱 끌려 들어간다 (2단계: 그리고 문 안쪽에서 쿵)
+    //   shadow_me         오래 걸리는 일(2.4초~)을 하는 동안 일하는 자리에 비친 내 그림자 뒤로 그림자가 하나 더 다가와 선다 (뒤에서 숨소리).
+    //                     일을 마치고 돌아보면 아무도 없다. 12-09 (PLAN_RELEASE 3-1 A: 3일차 이후 되풀이를 줄이려고 매장 것을 하나 더)
     //   잡무에 매인 것(ice_knock·parcel_me)은 그 잡무가 있는 날만 나온다.
     //  바깥
     //   out_store_me      매장 불이 다 꺼졌다 깜빡이며 돌아오는 사이 유리문 바로 안쪽에 초록 조끼를 입은 내가 서서 나를 본다
@@ -226,7 +228,7 @@ public static class RunRules
     //   out_store_call    골목·뒷마당에 있는 동안 휴대폰이 울린다. 걸어온 번호는 이 매장 전화다 (매장엔 아무도 없다).
     //                     이것만 중간 세기다(SetPieceMid): 센 것이 없는 순찰을 채우는 자리에는 고르지 않는다 (PlanSetPieces)
     //  그 순찰의 이상현상과 같은 자리·같은 화면을 쓰는 연출은 고르지 않는다 (SetPieceClash)
-    public static readonly string[] SetPieceStore = { "counter_me:2", "ice_knock:3", "parcel_me:3", "photo_me:4", "cctv_me:3", "tag_door:3" };
+    public static readonly string[] SetPieceStore = { "counter_me:2", "ice_knock:3", "parcel_me:3", "photo_me:4", "cctv_me:3", "tag_door:3", "shadow_me:3" };
     public static readonly string[] SetPieceOutside = { "out_store_me:3", "out_glass_writing:4", "out_bus:3", "out_cctv_pole:3", "out_store_call:3" };
     public const int SetPieceFromDay = 3, SetPieceDay2Chance = 100, SetPieceExtraChance = 30, SetPieceExtraToDay = 5;
     public const int FullCounterUiFromDay = 2;   // 이날부터 계산대 단추·조작 안내를 처음부터 다 보인다 (1일차는 처음 필요할 때, PLAN_RELEASE 3-2)
@@ -246,6 +248,7 @@ public static class RunRules
     //  out_bus           1 한순간 켜진 불에 창가마다 이쪽을 보는 사람과 나, 다시 켜지면 비었다 / 2 다시 켜지면 빈자리 없이 꽉 차 이쪽을 본다
     //  out_cctv_pole     1 따라 돌다 등 뒤 어둠(3.6m), 돌아보면 한순간 사람 / 2 등 뒤 1.7m, 카메라가 도는 동안 바로 뒤에서 숨소리
     //  out_store_call    1 매장 번호로 걸려 온 전화, 부재중 / 2 끊긴 뒤 그 번호로 문자 '밖에 추워요. 들어와요.'
+    //  shadow_me         1 내 그림자 뒤로 그림자가 다가와 선다 / 2 그 그림자가 고개를 내 그림자 어깨 옆으로 기울이고 손을 내 그림자 어깨에 얹는다, 돌아서면 뒤쪽 등이 한 번 깜빡
     public static int SetPieceLevel(string kind, int day, IList<string> shown)
     {
         int prev = 0;
@@ -264,6 +267,7 @@ public static class RunRules
         {
             case "counter_me": return day >= CounterMeSeenFromDay ? 2 : 1;
             case "ice_knock": case "parcel_me": return day >= 4 ? 2 : 1;
+            case "shadow_me": return day >= 5 ? 2 : 1;
             case "photo_me": return day >= PhotoSomeoneFromDay ? 2 : 1;
             case "out_glass_writing": return day >= 6 ? 2 : 1;
         }
@@ -280,6 +284,7 @@ public static class RunRules
     //  tag_door ↔ '열린 창고 문' (문 밑)
     //  out_bus  ↔ '도로 위 맨발 자국'·'창 안쪽 하얀 사람' (버스가 도로와 건너편 창을 가린다)
     //  out_cctv_pole ↔ '서 있는 사람'·'어둠 속 눈' (등 뒤 어둠에 한순간 선 사람을 이상현상으로 여기지 않게, 골목 안쪽을 같이 쓴다)
+    //  shadow_me ↔ '서 있는 사람' (돌아본 매장에 정말 사람이 서 있으면 그림자의 주인으로 여긴다). 순찰 위협 '등 뒤의 형체'도 피한다 (SetPieceNotWith)
     public static bool SetPieceClash(string kind, ICollection<string> kinds)
     {
         if (kinds == null) return false;
@@ -289,9 +294,13 @@ public static class RunRules
             case "tag_door": return kinds.Contains("storage_door_open");
             case "out_bus": return kinds.Contains("out_road_footprints") || kinds.Contains("out_window_face");
             case "out_cctv_pole": return kinds.Contains("out_figure") || kinds.Contains("out_eyes");
+            case "shadow_me": return kinds.Contains("standing_figure");
         }
         return false;
     }
+
+    // 그 순찰의 위협과 같이 나오면 안 되는 연출: 등 뒤 그림자는 '등 뒤의 형체'(돌아보면 안 된다)와 헷갈린다
+    static bool SetPieceNotWith(string kind, string threat) { return kind == "shadow_me" && threat == StalkerKind; }
     // 바깥에서 다가가면 움직이는(덮치는) 이상현상: 이것이 있는 바깥 순찰은 강한 순간이 있다
     public static readonly string[] StrongOutside = { "out_shutter_open", "out_lying_figure", "out_window_face", "out_eyes" };
 
@@ -321,7 +330,7 @@ public static class RunRules
     public static string SetPiece(int seed, int day, bool outside, ICollection<string> kinds, IList<string> chores, string threat)
     {
         if (!SetPieceDue(seed, day, outside, kinds, chores, threat)) return "";
-        var all = ScareKinds(outside ? SetPieceOutside : SetPieceStore, day).FindAll(k => !SetPieceClash(k, kinds));
+        var all = ScareKinds(outside ? SetPieceOutside : SetPieceStore, day).FindAll(k => !SetPieceClash(k, kinds) && !SetPieceNotWith(k, threat));
         var bound = all.FindAll(k => SetPieceBound(k) && SetPieceFits(k, chores));
         var pick = bound.Count > 0 ? bound : all.FindAll(k => !SetPieceBound(k));
         if (pick.Count == 0) return "";
@@ -343,7 +352,7 @@ public static class RunRules
     public static List<string> SetPieceCandidates(int seed, int day, bool outside, ICollection<string> kinds, IList<string> chores, string threat)
     {
         if (!SetPieceDue(seed, day, outside, kinds, chores, threat)) return new List<string>();
-        return ScareKinds(outside ? SetPieceOutside : SetPieceStore, day).FindAll(k => (!SetPieceBound(k) || SetPieceFits(k, chores)) && !SetPieceClash(k, kinds));
+        return ScareKinds(outside ? SetPieceOutside : SetPieceStore, day).FindAll(k => (!SetPieceBound(k) || SetPieceFits(k, chores)) && !SetPieceClash(k, kinds) && !SetPieceNotWith(k, threat));
     }
 
     // 회차 7일치 연출을 한 번에 정한다 (12-07, PLAN_STEAM 2-1). 그날 그 순찰에 나오는지는 SetPiece 와 같다(SetPieceDue).

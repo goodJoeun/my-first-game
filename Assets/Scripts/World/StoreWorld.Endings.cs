@@ -14,6 +14,12 @@ using UnityEngine.Rendering;
 //   happy      아침 햇살이 비추는 빈 계산대, 열린 문 쪽으로 밝은 매장
 //   ordinary   아침, 버스 정류장에서 돌아본 매장 (휴대폰의 급여 입금 문자는 화면 그림)
 // 끝: EndEndingScene (ResetDay 가 부른다). 카메라·점원·전화기·조명을 되돌린다.
+// 아침 엔딩 (receiver·fired 를 뺀 여섯, 12-09 PLAN_RELEASE): 글이 '아침'인데 바깥이 가로등 켜진 밤거리였다 → MorningLook.
+//   하늘(카메라 배경)·안개를 옅은 아침 하늘빛으로, 주변광을 올리고, 가로등을 끈다. 낮게 뜬 해(방향광, 고도 15°)가 매장 앞쪽에서
+//   매장 안으로 비친다: 바깥 엔딩은 매장 앞면과 인도가 햇빛을 받고, 매장 안 엔딩은 유리창으로 햇살이 들어와 바닥에 길게 진다
+//   (유리는 그동안 그림자를 드리우지 않는다). 길 건너편 건물(높이 9m, 13m 떨어짐)이 낮은 해를 가려 거리 전체가 그늘이었다(12-09 봇 화면):
+//   그동안 건너편 것들은 그림자를 드리우지 않는다. 바닥·벽은 밤에 구운 빛(라이트맵)을 써서 주변광으로는 밝아지지 않으니 햇빛이 직접 닿아야 한다.
+//   해를 등진 건너편 건물 앞면은 어두워, 옅은 아침 안개(12~80m)로 하늘빛에 조금 묻는다.
 public partial class StoreWorld
 {
     public const float EndingSceneSec = 7f;
@@ -28,6 +34,24 @@ public partial class StoreWorld
     Coroutine endingRun;
 
     public bool EndingSceneOn { get { return endingOn; } }
+
+    // 아침 빛 (MorningLook). 엔딩이 끝나면 되돌린다
+    static readonly Color MorningSky = new Color(0.6f, 0.66f, 0.74f);
+    static readonly Color MorningAmbient = new Color(0.4f, 0.42f, 0.47f);
+    static readonly Color MorningSun = new Color(1f, 0.86f, 0.68f);
+    static readonly Color MorningGlass = new Color(0.72f, 0.8f, 0.9f, 0.14f);   // 밤 유리보다 옅고 맑게
+    const float MorningSunIntensity = 1.45f, MorningSunPitch = 15f, MorningSunYaw = 202f;   // 매장 앞(+z)에서 안쪽(−z)으로, 조금 왼쪽으로
+    bool morningLook;
+    Light endSun;
+    CameraClearFlags savedClear;
+    Color savedBg, savedAmbient, savedMFogColor;
+    bool savedMFog;
+    FogMode savedMFogMode;
+    float savedMFogStart, savedMFogEnd, savedMFogDensity;
+    readonly List<float> savedStreet = new List<float>();
+    readonly List<MaterialPropertyBlock> savedLamps = new List<MaterialPropertyBlock>();
+    readonly List<Renderer> morningGlass = new List<Renderer>();
+    readonly List<ShadowCastingMode> morningGlassWas = new List<ShadowCastingMode>();
 
     // regulars: 박 대리·최 기사님 겉모습 (GameController 가 이벤트에서 고른다). 없으면 그 사람 없이.
     public void BeginEndingScene(string id, EventData parkLook, EventData choiLook)
@@ -80,6 +104,81 @@ public partial class StoreWorld
         }
         ClerkShadow(true);
         HandsetOff(false);
+        MorningLook(false);
+    }
+
+    void MorningLook(bool on)
+    {
+        var main = Camera.main;
+        if (on == morningLook) return;
+        morningLook = on;
+        if (on)
+        {
+            dawnAt = -1f;   // Update 가 유리 색을 밤에서 새벽으로 옮기지 않게
+            if (windowMat != null) windowMat.color = MorningGlass;
+            savedAmbient = RenderSettings.ambientLight;
+            RenderSettings.ambientLight = MorningAmbient;
+            savedMFog = RenderSettings.fog; savedMFogMode = RenderSettings.fogMode; savedMFogColor = RenderSettings.fogColor;
+            savedMFogStart = RenderSettings.fogStartDistance; savedMFogEnd = RenderSettings.fogEndDistance; savedMFogDensity = RenderSettings.fogDensity;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = 12f;
+            RenderSettings.fogEndDistance = 80f;
+            RenderSettings.fogColor = MorningSky;
+            if (main != null)
+            {
+                savedClear = main.clearFlags; savedBg = main.backgroundColor;
+                main.clearFlags = CameraClearFlags.SolidColor;
+                main.backgroundColor = MorningSky;
+            }
+            savedStreet.Clear();
+            foreach (var l in streetLights) { savedStreet.Add(l != null ? l.intensity : 0f); if (l != null) l.intensity = 0f; }
+            // 빛나던 등 면은 빛을 끈 흰 유리로 (붉은 가로등 이상현상도 같은 방법을 쓰니 그 값을 두었다가 되돌린다)
+            savedLamps.Clear();
+            var offLamp = new MaterialPropertyBlock();
+            offLamp.SetColor("_BaseColor", new Color(0.72f, 0.72f, 0.7f));
+            offLamp.SetColor("_EmissionColor", Color.black);
+            foreach (var r in streetLamps)
+            {
+                var was = new MaterialPropertyBlock();
+                if (r != null) { r.GetPropertyBlock(was); r.SetPropertyBlock(offLamp); }
+                savedLamps.Add(was);
+            }
+            // 햇빛이 유리를 지나 들어오게
+            // 햇빛이 유리를 지나 들어오게, 길 건너편 건물이 해를 가리지 않게 (그림자만 끈다. 되돌릴 값을 둔다)
+            morningGlass.Clear(); morningGlassWas.Clear();
+            if (storeRoot != null)
+                foreach (var r in storeRoot.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.shadowCastingMode == ShadowCastingMode.Off) continue;
+                    bool glass = windowMat != null && r.sharedMaterial == windowMat;
+                    bool across = r.bounds.min.z > OutsideLayout.RoadFar - 0.3f;
+                    if (!glass && !across) continue;
+                    morningGlass.Add(r); morningGlassWas.Add(r.shadowCastingMode); r.shadowCastingMode = ShadowCastingMode.Off;
+                }
+            var go = new GameObject("Ending_Sun");
+            go.transform.SetParent(transform, false);
+            go.transform.rotation = Quaternion.Euler(MorningSunPitch, MorningSunYaw, 0f);
+            endSun = go.AddComponent<Light>();
+            endSun.type = LightType.Directional;
+            endSun.color = MorningSun;
+            endSun.intensity = MorningSunIntensity;
+            endSun.shadows = LightShadows.Soft;
+            endSun.shadowStrength = 0.85f;
+            endSun.shadowBias = 0.05f;
+            endSun.shadowNormalBias = 0.4f;
+            return;
+        }
+        if (endSun != null) Destroy(endSun.gameObject);
+        endSun = null;
+        RenderSettings.ambientLight = savedAmbient;
+        RenderSettings.fog = savedMFog; RenderSettings.fogMode = savedMFogMode; RenderSettings.fogColor = savedMFogColor;
+        RenderSettings.fogStartDistance = savedMFogStart; RenderSettings.fogEndDistance = savedMFogEnd; RenderSettings.fogDensity = savedMFogDensity;
+        if (main != null) { main.clearFlags = savedClear; main.backgroundColor = savedBg; }
+        for (int i = 0; i < streetLights.Count && i < savedStreet.Count; i++) if (streetLights[i] != null) streetLights[i].intensity = savedStreet[i];
+        for (int i = 0; i < streetLamps.Count && i < savedLamps.Count; i++) if (streetLamps[i] != null) streetLamps[i].SetPropertyBlock(savedLamps[i]);
+        for (int i = 0; i < morningGlass.Count; i++) if (morningGlass[i] != null) morningGlass[i].shadowCastingMode = morningGlassWas[i];
+        morningGlass.Clear(); morningGlassWas.Clear();
     }
 
     void ClearEndingProps()
@@ -144,7 +243,7 @@ public partial class StoreWorld
                 at = new Vector3(0f, 1.1f, StoreLayout.FrontZ);
                 break;
         }
-        if (morning) { RenderSettings.ambientLight = new Color(0.3f, 0.3f, 0.32f); if (windowMat != null) windowMat.color = WindowDawn; }
+        if (morning) MorningLook(true);
 
         float t = 0f;
         var drift = (to - from) / EndingSceneSec;

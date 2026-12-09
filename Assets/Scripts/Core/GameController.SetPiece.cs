@@ -22,6 +22,7 @@ public partial class GameController
     const float PhotoShowSec = 7f;
     float setPieceCallAt = -100f, setPieceBuzzLast;   // out_store_call: 울리기 시작한 때 (Time.time), 마지막 진동
     const float CallRingSec = 5.6f, CallShowSec = 11f;
+    const float ShadowMeHold = 0.9f;                  // shadow_me: 그 잡무 단계를 이만큼 늘인다
 
     // BeginPatrol 에서 (ScaresBeginPatrol 다음)
     void SetPieceBeginPatrol()
@@ -47,6 +48,7 @@ public partial class GameController
         setPieceLevel = RunRules.SetPieceLevel(setPiece, state.day, state.setPiecesShown);
         setPieceMarked = false;
         if (world != null) world.TakeSetPieceNote();
+        if (world != null) world.ShadowMePrepare(setPiece == "shadow_me");   // 쓸 스포트를 미리 (조명 목록이 순찰 도중 바뀌지 않게)
         if (setPiece != "") Debug.Log("[setpiece] D" + state.day + " " + (patrolOutside ? "outside " : "store ") + setPiece + " level " + setPieceLevel);
     }
 
@@ -320,6 +322,27 @@ public partial class GameController
                 }
                 break;
 
+            case "shadow_me":
+                if (setPieceStage == 0)
+                {
+                    // 오래 걸리는 일(2.4초~)을 막 시작했을 때 (끝날 때까지 돌아볼 수 없다). 그림자가 비칠 등이 없는 자리면 다음 일에서.
+                    // 그림자가 다 다가와 선 모습을 볼 틈이 있게 그 단계를 ShadowMeHold 초 늘인다 (일찍 시작해 진행 막대는 거의 그대로)
+                    if (ChoreBusy && choreSec >= 2.4f && worked > 0.1f && worked < 0.6f && patrolElapsed > 12f && SetPieceCalm
+                        && world.ShadowMe(setPieceLevel))
+                    {
+                        SetPieceCue();
+                        choreSec += ShadowMeHold;
+                    }
+                }
+                else if (setPieceStage == 1 && !ChoreBusy)
+                {
+                    // 일을 마쳐 고개를 돌릴 수 있게 되는 그 순간 치운다: 돌아보면 아무도 없다 (글은 StoreWorld 가 넘긴다)
+                    world.ShadowMeEnd(setPieceLevel);
+                    setPieceStage = 3;
+                    scareLastAt = patrolElapsed;
+                }
+                break;
+
             case "out_glass_writing":
                 if (setPieceStage == 0)
                 {
@@ -409,6 +432,7 @@ public partial class GameController
         setPieceMarked = false;
         setPieceStage = 0;
         setPieceHidden = 0f;
+        if (world != null) world.ShadowMePrepare(setPiece == "shadow_me");
         Debug.Log("[setpiece] force " + setPiece + " level " + setPieceLevel);
     }
 }
