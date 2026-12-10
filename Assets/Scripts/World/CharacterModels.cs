@@ -17,6 +17,10 @@ public static class CharacterModels
     // 얼굴이 납작할 때 테 자리(눈 앞면 0.096 보다 5mm 앞), 코걸이 높이
     public const float LensH = 0.031f, LensInner = 0.009f, LensCut = 0.010f, LensZ = 0.101f, BridgeY = 0.006f;
 
+    // 사진에 안경이 있었지만 3D 모델 텍스처에서는 테를 지운 얼굴 (Tools/portraits/unglass.py). 그려진 테는 옆에서 보면 뺨에
+    // 인쇄한 것처럼 납작해서, 이 얼굴들은 안경 쓴 손님이면 3D 안경테를 씌운다. 신분증 사진(IdPhoto)은 원래 사진 그대로다.
+    static readonly HashSet<string> GlassesErased = new HashSet<string> { "f_20" };
+
     // 얼굴 ID 의 본보기 (없으면 null). baseMaterial 은 복제해 텍스처를 입힌다.
     public static GameObject Template(string face, Material baseMaterial)
     {
@@ -205,7 +209,7 @@ public static class CharacterModels
                 lout.position = new Vector3(mid.x + s * outer * k, mid.y, mid.z + (zo - 0.096f) * k);
             }
         }
-        if (IdPhoto.PaintedGlasses(face))
+        if (IdPhoto.PaintedGlasses(face) && !GlassesErased.Contains(face))
         {
             // 텍스처에 안경이 그려져 있다: 빈 Glasses 를 두어 안경테를 덧씌우지 않게 한다
             var g = new GameObject("Glasses").transform;
