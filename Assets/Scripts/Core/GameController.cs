@@ -393,6 +393,7 @@ public partial class GameController : MonoBehaviour
             if (choice == "alarm") { world.AlarmRevealFirst = !state.Has(AlarmRevealSeen); world.AlarmRevealDay = state.day; }
             world.Resolve(current, choice);
             if (world.AlarmRevealOn) state.Add(AlarmRevealSeen);   // 비상벨에 괴물이 정체를 드러냈다: 회차의 첫 번째만 늘 가장 센 것 (StoreWorld.AlarmReveal.cs)
+            if (choice == "alarm" && world.AlarmRevealLine != null) reaction = world.AlarmRevealLine;   // 아무 일 없는 척하는 셋은 on_alarm 글과 맞지 않는다 (12-11)
             if (current.id == ReturnEventId) world.ResolveDoorFigure(choice == "answer");
         }
         if (followed) reaction += YoonFollowedLine;

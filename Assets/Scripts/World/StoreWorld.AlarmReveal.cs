@@ -10,8 +10,15 @@ using static SynthClips;
 //          얼굴이 다가와 있다 (0.95m 에서 쿵, 0.34m 에서 비명과 화면 흔들림) → 암전 → 없다
 //   eyes   불이 꺼지고 하얀 두 눈만 남아 쿵, 쿵, 쿵 어둠 속에서 다가온다 → 귓가의 숨 → 눈이 꺼지고 불이 들어오면 없다
 //   slide  고개가 꺾인 채 걷지 않고 뒤로 미끄러져 출입문 유리에 쾅 → 암전 → 없다. 아무도 없는 문에서 딩동
+// 12-11 (사용자: "너무 예상 가능하다. 아무 반응 안 하다가 입만 씨익 웃으면서 돌아가서 나가는 등 예상 못 한 반응을"):
+// 불도 소리도 그대로인, 아무 일도 없는 척하는 셋을 더했다 (calm: 형광등 지지직·매장 소리 끊김이 없다).
+//   grin   꿈쩍하지 않고 한참 이쪽을 본다 → 입이 귀 밑까지 천천히 찢어지듯 웃는다 → 웃은 채 돌아서서 평소 걸음으로 걸어 나간다
+//   cctv   놀라지도 않고 고개만 한 번 끄덕이고 걸어 나간다. 문을 나서면 CCTV 속 계산대 앞에는 그 사람이 그대로 서서
+//          CCTV 카메라를 올려다보고 있다 (모니터가 한 번 지직). 모니터를 보면 지직, 하고 없다
+//   ring   손 하나 까딱하지 않는데 계산대 호출벨이 띵… 띵… 띵. 불이 한 번 깜빡이면 없고, 빈 매장에서 한 번 더 띵
+// 셋은 on_alarm 글(불이 꺼졌다 켜지면 사라진다)과 맞지 않아 글을 바꾼다 (AlarmRevealLine, GameController.cs).
 // 회차의 첫 번째는 늘 crack (가장 센 것, GameController 가 AlarmRevealFirst 로 알려 준다). 그 뒤로는 바로 전 것과 다르게,
-// 늦은 날일수록 crack 이 잦다. 계산대 안쪽에 들어와 있던 손님(부탁하는 미믹, R06B)은 slide 를 하지 않는다 (계산대를 뚫고 간다).
+// 늦은 날일수록 crack 이 잦다. 계산대 안쪽에 들어와 있던 손님(부탁하는 미믹, R06B)은 slide·grin·cctv 를 하지 않는다 (계산대를 뚫고 간다).
 // 끝은 예전과 같다: 불이 다시 들어오면 손님도, 들어올 때 찍힌 발자국도 없다 (on_alarm 글과 맞는다).
 // 도는 동안(AlarmRevealOn) 대화창을 내리고 글은 끝난 뒤에 한 글자씩 (GameController.Screens.cs), 다음 손님·계산대 놀람은 미룬다.
 // 번쩍임 줄이기(설정)를 켜면 SetLights 가 부드럽게 따라가므로 번쩍이는 동안을 길게 잡는다.
@@ -21,7 +28,7 @@ public partial class StoreWorld
     public bool AlarmRevealOn { get; private set; }
     [System.NonSerialized] public bool AlarmRevealFirst;     // 이 회차의 첫 비상벨 괴물 (GameController.Choose)
     [System.NonSerialized] public int AlarmRevealDay = 1;    // 늦은 날일수록 crack 이 잦다
-    [System.NonSerialized] public string AlarmRevealForce;   // 봇·검사용: crack / eyes / slide
+    [System.NonSerialized] public string AlarmRevealForce;   // 봇·검사용: crack / eyes / slide / grin / cctv / ring
     public string LastAlarmReveal { get; private set; }
     string alarmRevealPrev;
     GameObject alarmRevealFig;
@@ -40,18 +47,37 @@ public partial class StoreWorld
         public Vector3 Face { get { return FaceFront(head, anchor, fwd, scale, fig); } }
     }
 
+    static bool Walks(string style) { return style == "slide" || style == "grin" || style == "cctv"; }   // 계산대 앞에서 문까지 간다
+
     string PickAlarmReveal(bool inside)
     {
-        if (!string.IsNullOrEmpty(AlarmRevealForce) && !(inside && AlarmRevealForce == "slide")) return AlarmRevealForce;
+        if (!string.IsNullOrEmpty(AlarmRevealForce) && !(inside && Walks(AlarmRevealForce))) return AlarmRevealForce;
         if (AlarmRevealFirst) return "crack";
-        string[] names = { "crack", "eyes", "slide" };
+        string[] names = { "crack", "eyes", "slide", "grin", "cctv", "ring" };
         bool late = AlarmRevealDay >= 4;
-        float[] w = { late ? 0.45f : 0.35f, 0.35f, inside ? 0f : late ? 0.2f : 0.3f };
+        // 무서운 셋과 조용한 셋을 반씩: 벨을 누를 때마다 무엇이 올지 모르게 (12-11)
+        float[] w = { late ? 0.26f : 0.2f, 0.17f, late ? 0.1f : 0.14f, 0.18f, 0.15f, 0.14f };
         float sum = 0f;
-        for (int i = 0; i < 3; i++) { if (names[i] == alarmRevealPrev) w[i] = 0f; sum += w[i]; }
+        for (int i = 0; i < names.Length; i++) { if (names[i] == alarmRevealPrev || (inside && Walks(names[i]))) w[i] = 0f; sum += w[i]; }
         float x = Random.value * sum;
-        for (int i = 0; i < 3; i++) { if (x < w[i]) return names[i]; x -= w[i]; }
+        for (int i = 0; i < names.Length; i++) { if (x < w[i]) return names[i]; x -= w[i]; }
         return "crack";
+    }
+
+    // 조용한 셋은 data 의 on_alarm 글(불이 꺼졌다 켜지면 사라진다…)과 맞지 않는다: 이 글로 바꾼다 (GameController.Resolve)
+    public string AlarmRevealLine
+    {
+        get
+        {
+            if (!AlarmRevealOn) return null;
+            switch (LastAlarmReveal)
+            {
+                case "grin": return Lang.T("(꿈쩍도 하지 않는다. 입만 귀밑까지 씨익 웃더니, 돌아서 걸어 나간다.)");
+                case "cctv": return Lang.T("(놀라지도 않는다. 고개를 한 번 끄덕이고 걸어 나갔다.)");
+                case "ring": return Lang.T("(손 하나 까딱하지 않았는데 호출벨이 울렸다. 불이 깜빡이자 없다.)");
+            }
+            return null;
+        }
     }
 
     IEnumerator AlarmReveal()
@@ -103,15 +129,21 @@ public partial class StoreWorld
         alarmRevealFig = c;
 
         var cc = cam.GetComponent<CounterCamera>();
-        if (cc != null) cc.LookAtPoint(r.Face);
-        musicDipAt = Time.time;   // 배경 소리가 늘어지며 낮아진다
-        PauseHums(true);          // 냉장고·환풍기 소리가 뚝 끊긴다
-        alarmRevealHums = true;
+        bool calm = style == "grin" || style == "cctv" || style == "ring";   // 아무 일도 없는 척 (12-11)
+        if (cc != null && style != "cctv") cc.LookAtPoint(r.Face);
         bool lights = !blackout && darkScare == 0;
-        if (lights) { darkScare = 1; alarmRevealDark = true; }
+        if (!calm)
+        {
+            musicDipAt = Time.time;   // 배경 소리가 늘어지며 낮아진다
+            PauseHums(true);          // 냉장고·환풍기 소리가 뚝 끊긴다
+            alarmRevealHums = true;
+        }
+        if (lights && (!calm || style == "ring")) { darkScare = 1; alarmRevealDark = true; }
         revealFlickAt = 0f;
 
-        IEnumerator body = style == "eyes" ? RevealEyesInDark(r, cam, lights, inside) : style == "slide" ? RevealSlide(r, cam, lights, cc) : RevealCrack(r, cam, lights, cc, inside);
+        IEnumerator body = style == "eyes" ? RevealEyesInDark(r, cam, lights, inside) : style == "slide" ? RevealSlide(r, cam, lights, cc)
+            : style == "grin" ? RevealGrin(r, cam, cc) : style == "cctv" ? RevealCctvStay(r, cam) : style == "ring" ? RevealRing(r, cam, lights)
+            : RevealCrack(r, cam, lights, cc, inside);
         while (body.MoveNext()) yield return body.Current;
         EndAlarmReveal();
     }
@@ -126,6 +158,8 @@ public partial class StoreWorld
         alarmRevealFig = null;
         if (alarmRevealLoop != null) Destroy(alarmRevealLoop.gameObject);
         alarmRevealLoop = null;
+        if (alarmGrin != null) Destroy(alarmGrin.gameObject);   // 걸어 나가던 손님에 붙은 웃음은 남긴다 (DetachRevealWalker 가 비운다)
+        alarmGrin = null;
         if (alarmRevealDark)
         {
             alarmRevealDark = false;
@@ -297,6 +331,287 @@ public partial class StoreWorld
         yield return new WaitForSeconds(0.3f);
         if (chime != null) ScareSound(door, chime, 0.5f, 2f, 25f).pitch = 0.97f;
         yield return new WaitForSeconds(0.5f);
+    }
+
+    // ------------------------------------------------------------ 조용한 셋 (12-11)
+
+    // 꿈쩍하지 않고 본다 → 입이 귀 밑까지 찢어지듯 웃는다 → 웃은 채 돌아서서 평소 걸음으로 나간다.
+    // 불도 소리도 그대로다. 숨만 멈추고 눈을 깜빡이지 않는다 (AlarmReveal 이 깜빡임을 껐다).
+    IEnumerator RevealGrin(RevealRig r, Camera cam, CounterCamera cc)
+    {
+        var eye = cam.transform.position;
+        float still = Random.Range(2.6f, 3.4f);
+        for (float t = 0f; t < still && r.fig != null; t += Time.deltaTime)
+        {
+            RevealPose(r, eye, 0f, 0f, null, Time.deltaTime, false);
+            yield return null;
+        }
+        if (r.fig == null) yield break;
+        var grin = MakeGrin(r);
+        const float open = 1.7f;
+        for (float t = 0f; t < open && r.fig != null; t += Time.deltaTime)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t / open);
+            SetGrin(grin, r.scale, k);
+            RevealPose(r, eye, 6f * k, 0f, null, Time.deltaTime, false);
+            yield return null;
+        }
+        if (r.fig == null) yield break;
+        SetGrin(grin, r.scale, 1f);
+        yield return RevealHold(r, eye, 6f, 0f, null, 0f, 1.3f);
+        if (r.fig == null) yield break;
+        // 웃은 채 돌아서서 걸어 나간다 (뛰지 않는다). 문을 나서면 끝: 글이 나오고 다음 손님을 받을 수 있다
+        var c = DetachRevealWalker(r);
+        if (cc != null) cc.LookAt(0f, 0f);
+        yield return FaceSlow(c.transform, doorOutside.position);
+        if (c == null) yield break;
+        StartCoroutine(WalkOut(c, Mathf.Clamp(Pace(c.transform) * 0.85f, 0.9f, 1.3f)));
+        for (float g = Time.time + 14f; c != null && c.transform.position.z < StoreLayout.FrontZ + 0.3f && Time.time < g;) yield return null;
+    }
+
+    // 놀라지도 않고 고개를 한 번 끄덕이고 나간다. 문을 나서면 CCTV 속 계산대 앞에 그 사람이 그대로 서서 CCTV 카메라를 올려다본다.
+    // 모니터를 1초 넘게 보면 지직, 하고 없다. 안 보면 22초 뒤, 또는 다음 손님이 오면 그냥 없다 (손님 판단과 겹치지 않게).
+    IEnumerator RevealCctvStay(RevealRig r, Camera cam)
+    {
+        var eye = cam.transform.position;
+        for (float t = 0f; t < 1.2f && r.fig != null; t += Time.deltaTime)
+        {
+            RevealPose(r, eye, 0f, 0f, null, Time.deltaTime, false);
+            yield return null;
+        }
+        // 끄덕: 시선을 아래로 내렸다가 올린다
+        for (float t = 0f; t < 0.9f && r.fig != null; t += Time.deltaTime)
+        {
+            float nod = Mathf.Sin(Mathf.Clamp01(t / 0.9f) * Mathf.PI);
+            RevealPose(r, eye + Vector3.down * 1.1f * nod, 0f, 0f, null, Time.deltaTime, false);
+            yield return null;
+        }
+        if (r.fig == null) yield break;
+        // CCTV 에 남길 사람: 계산대 앞, 지금 모습 그대로 (얼굴·옷 블록까지 옮긴다)
+        Vector3 at = r.fig.position;
+        var c = DetachRevealWalker(r);
+        var stay = Instantiate(c, at, c.transform.rotation, storeRoot);
+        stay.name = "AlarmCctvStay";
+        stay.SetActive(false);
+        CopyBlocks(c, stay);
+        var look = StoreLayout.CctvCamera - at;
+        look.y = 0f;
+        stay.transform.rotation = Quaternion.LookRotation(look);
+        var sw = stay.GetComponentInChildren<ProceduralWalk>();
+        foreach (var col in stay.GetComponentsInChildren<Collider>()) Destroy(col);
+        foreach (var rr in stay.GetComponentsInChildren<Renderer>()) { rr.gameObject.layer = OnlyCctvLayer; rr.shadowCastingMode = ShadowCastingMode.Off; }
+        scareProps.Add(stay);
+
+        yield return FaceSlow(c.transform, doorOutside.position);
+        if (c == null) { Destroy(stay); yield break; }
+        StartCoroutine(WalkOut(c, Mathf.Clamp(Pace(c.transform) * 0.9f, 0.9f, 1.4f)));
+        for (float g = Time.time + 14f; c != null && c.transform.position.z < StoreLayout.FrontZ + 0.3f && Time.time < g;) yield return null;
+
+        // 문을 나섰다: 여기서 끝 (글이 나온다). CCTV 속 사람은 따로 돈다
+        if (cctvMonitor != null && !BellGhostOn && stay != null)
+        {
+            stay.SetActive(true);
+            if (sw != null)
+            {
+                sw.enabled = false;
+                sw.speed = 0f;
+                sw.breath = 0.05f;
+                sw.headRoll = 4f;
+                sw.lookAt = StoreLayout.CctvCamera;
+                sw.lookTarget = null;
+                for (int i = 0; i < 6; i++) sw.Step(0.2f, Time.time);
+            }
+            BellGhostOn = true;
+            scareRuns.Add(StartCoroutine(CctvStayWatch(stay)));
+        }
+        else if (stay != null) Destroy(stay);
+    }
+
+    IEnumerator CctvStayWatch(GameObject stay)
+    {
+        var cam = Camera.main;
+        var mon = cctvMonitor.bounds.center;
+        var hiss = ScareSound(mon, StaticClip(), 0.3f, 0.5f, 7f, true);
+        yield return CctvStatic(0.25f, hiss);   // 한 번 지직: 모니터 쪽으로 눈이 가게
+        BellGhostOn = true;                     // CctvStatic 이 되돌려 놓은 것을 다시
+        if (hiss != null) hiss.volume = 0.12f;
+        float seen = 0f;
+        for (float end = Time.time + 22f; Time.time < end && stay != null && cam != null && customer == null && !patrolling && !outsideMode;)
+        {
+            seen = MonitorLooked(cam, mon) ? seen + Time.deltaTime : 0f;
+            if (seen > 1.0f) { yield return CctvStatic(0.35f, hiss); break; }
+            yield return null;
+        }
+        if (hiss != null) Destroy(hiss.gameObject);
+        if (stay != null) Destroy(stay);
+        scareProps.Remove(stay);
+        BellGhostOn = false;
+    }
+
+    // 손 하나 까딱하지 않는데 호출벨이 띵… 띵… 띵. 불이 한 번 깜빡이면 없고, 빈 매장에서 한 번 더 띵.
+    IEnumerator RevealRing(RevealRig r, Camera cam, bool lights)
+    {
+        var eye = cam.transform.position;
+        float[] gaps = { 1.6f, 1.5f, 1.15f, 0.95f };
+        for (int i = 0; i < gaps.Length && r.fig != null; i++)
+        {
+            for (float t = 0f; t < gaps[i] && r.fig != null; t += Time.deltaTime)
+            {
+                RevealPose(r, eye, i * 3f, 0f, null, Time.deltaTime, false);
+                yield return null;
+            }
+            if (r.fig == null) yield break;
+            if (i < gaps.Length - 1) CounterBell(1);
+        }
+        if (r.fig == null) yield break;
+        // 불이 한 번 깜빡: 그 사이 없다
+        RevealDark(eye, lights);
+        if (lights) SetLights(0.02f);
+        yield return new WaitForSeconds(0.22f);
+        RevealGone(r);
+        if (lights) SetLights(1f);
+        yield return new WaitForSeconds(1.5f);
+        CounterBell(1);
+        yield return new WaitForSeconds(0.9f);
+    }
+
+    // 정체를 드러내던 손님을 평범하게 나가는 손님으로 돌린다: 걷기를 다시 켜고, 계산대 손님 자리를 비운다 (EndAlarmReveal 이 지우지 않게)
+    GameObject DetachRevealWalker(RevealRig r)
+    {
+        var c = r.fig.gameObject;
+        r.walk.headRoll = 0f;
+        r.walk.breath = 1f;
+        r.walk.lookAt = null;
+        r.walk.lookTarget = null;
+        r.walk.enabled = true;
+        if (r.eyes != null) foreach (var e in r.eyes) if (e != null) Destroy(e.gameObject);
+        r.eyes = null;
+        if (customer == c) customer = null;
+        leavers.Add(c);
+        alarmRevealFig = null;
+        alarmGrin = null;   // 웃음은 머리에 붙어 같이 나간다 (손님이 지워질 때 같이 지워진다)
+        return c;
+    }
+
+    static void CopyBlocks(GameObject from, GameObject to)
+    {
+        var a = from.GetComponentsInChildren<Renderer>(true);
+        var b = to.GetComponentsInChildren<Renderer>(true);
+        var mb = new MaterialPropertyBlock();
+        for (int i = 0; i < a.Length && i < b.Length; i++)
+        {
+            if (!a[i].HasPropertyBlock()) continue;
+            a[i].GetPropertyBlock(mb);
+            b[i].SetPropertyBlock(mb);
+        }
+    }
+
+    // ---- 찢어진 웃음: 입 자리에 붙이는 초승달 (안은 검붉고 윗니가 보인다). 머리뼈에 붙어 같이 움직인다
+    Transform alarmGrin;
+
+    Transform MakeGrin(RevealRig r)
+    {
+        var ff = r.head.TransformDirection(r.fwd).normalized;
+        var right = r.head.TransformDirection(r.right).normalized;
+        var up = Vector3.Cross(ff, right).normalized;
+        var g = new GameObject("AlarmGrin").transform;
+        g.position = r.Face + ff * MouthDepth(r, ff, right, up) - up * 0.071f * r.scale;
+        g.rotation = Quaternion.LookRotation(ff, up);
+        g.SetParent(r.head, true);
+        var owned = g.gameObject.AddComponent<OwnedAssets>();   // 손님과 함께 지워질 때 메시도
+        for (int i = 0; i < 2; i++)
+        {
+            var part = new GameObject(i == 0 ? "Mouth" : "Teeth");
+            part.transform.SetParent(g, false);
+            part.layer = r.fig.gameObject.layer;
+            part.AddComponent<MeshFilter>().sharedMesh = owned.Add(new Mesh { name = part.name });
+            var mr = part.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = customerMaterial;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            var block = new MaterialPropertyBlock();
+            var col = i == 0 ? new Color(0.06f, 0.012f, 0.016f) : new Color(0.80f, 0.76f, 0.66f);
+            block.SetColor("_Color", col);
+            block.SetColor("_BaseColor", col);
+            mr.SetPropertyBlock(block);
+        }
+        alarmGrin = g;
+        SetGrin(g, r.scale, 0f);
+        return g;
+    }
+
+    // 입술 앞면의 깊이 (눈 앞면 r.Face 기준, ff 쪽 +): 얼굴 모델을 구워 입 자리(가운데, 눈 아래 7cm) 살갗의 가장 앞을 찾는다.
+    // 얼굴마다 입이 눈보다 1~2cm 앞에 있다. 못 찾으면 1.2cm
+    float MouthDepth(RevealRig r, Vector3 ff, Vector3 right, Vector3 up)
+    {
+        float best = float.NegativeInfinity, s = r.scale;
+        var face = r.Face;
+        var baked = new Mesh();
+        if (r.skins != null)
+            foreach (var skin in r.skins)
+            {
+                if (skin == null || skin.sharedMesh == null) continue;
+                skin.BakeMesh(baked, true);
+                var t = skin.transform;
+                foreach (var v in baked.vertices)
+                {
+                    var d = t.position + t.rotation * v - face;
+                    if (Mathf.Abs(Vector3.Dot(d, right)) > 0.012f * s) continue;
+                    if (Mathf.Abs(Vector3.Dot(d, up) + 0.071f * s) > 0.009f * s) continue;
+                    float z = Vector3.Dot(d, ff);
+                    if (z > best && z < 0.06f * s) best = z;
+                }
+            }
+        Destroy(baked);
+        float depth = float.IsNegativeInfinity(best) ? 0.012f * s : Mathf.Clamp(best + 0.0015f * s, -0.01f * s, 0.04f * s);
+        Debug.Log("[alarm] grin mouth depth " + (float.IsNegativeInfinity(best) ? "none" : (best / s).ToString("F3")) + " → " + (depth / s).ToString("F3"));
+        return depth;
+    }
+
+    // k 0 → 1: 다문 입 너비에서 귀밑까지, 입꼬리가 올라가고 가운데가 벌어진다. 얼굴 곡면을 따라 입꼬리 쪽은 뒤로 휜다
+    static void SetGrin(Transform g, float scale, float k)
+    {
+        if (g == null || g.childCount < 2) return;
+        const int n = 28;
+        float w = Mathf.Lerp(0.046f, 0.118f, k) * scale * 0.5f;     // 반 너비
+        float lift = Mathf.Lerp(0.002f, 0.034f, k) * scale;          // 입꼬리가 올라간 높이
+        float gape = Mathf.Lerp(0.0025f, 0.017f, k) * scale;         // 가운데가 벌어진 높이
+        float teeth = gape * 0.42f;
+        var mv = new Vector3[n * 2];
+        var tv = new Vector3[n * 2];
+        for (int i = 0; i < n; i++)
+        {
+            float u = -1f + 2f * i / (n - 1);
+            float x = u * w;
+            float back = -(u * u) * Mathf.Lerp(0.01f, 0.024f, k) * scale;   // 볼 쪽으로 휜다
+            float top = lift * Mathf.Pow(Mathf.Abs(u), 1.6f);
+            float bottom = top - gape * (1f - u * u);
+            mv[i] = new Vector3(x, top, back);
+            mv[n + i] = new Vector3(x, bottom, back);
+            float tu = Mathf.Clamp(u, -0.82f, 0.82f);
+            float tt = lift * Mathf.Pow(Mathf.Abs(tu), 1.6f) - gape * 0.08f * (1f - tu * tu);
+            tv[i] = new Vector3(tu * w, tt, back + 0.0008f * scale);
+            tv[n + i] = new Vector3(tu * w, tt - teeth * (1f - tu * tu * 0.9f), back + 0.0008f * scale);
+        }
+        var tris = new int[(n - 1) * 6];
+        for (int i = 0; i < n - 1; i++)
+        {
+            int o = i * 6;
+            tris[o] = i; tris[o + 1] = n + i; tris[o + 2] = i + 1;   // 얼굴 앞(+z)에서 보아 시계 방향
+            tris[o + 3] = i + 1; tris[o + 4] = n + i; tris[o + 5] = n + i + 1;
+        }
+        Fill(g.GetChild(0).GetComponent<MeshFilter>().sharedMesh, mv, tris);
+        Fill(g.GetChild(1).GetComponent<MeshFilter>().sharedMesh, tv, tris);
+    }
+
+    static void Fill(Mesh m, Vector3[] v, int[] tris)
+    {
+        m.Clear();
+        m.vertices = v;
+        m.triangles = tris;
+        var nrm = new Vector3[v.Length];
+        for (int i = 0; i < nrm.Length; i++) nrm[i] = Vector3.forward;
+        m.normals = nrm;
+        m.RecalculateBounds();
     }
 
     // ------------------------------------------------------------ 도움
