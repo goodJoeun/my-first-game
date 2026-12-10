@@ -27,6 +27,7 @@ public partial class StoreWorld
     readonly List<GameObject> scareProps = new List<GameObject>();
     readonly List<Coroutine> scareRuns = new List<Coroutine>();
     float musicDipAt = -100f;
+    static readonly Color FigureDark = new Color(0.05f, 0.05f, 0.06f);   // 검은 형체 (CCTV 속 사람·그림자 사람·스토커)
     Light carBeam;               // 바깥 순찰 동안 늘 켜 두는 차 전조등 (켜고 끄면 URP 조명 목록이 밀린다: Outside 의 손전등 주석)
     const float CarBeamOff = 0.001f;
     // 따라오는 발소리
@@ -182,11 +183,7 @@ public partial class StoreWorld
         var cam = Camera.main;
         var mon = cctvMonitor.bounds.center;
         var at = GlimpseSpots[Random.Range(0, GlimpseSpots.Length)];
-        var ghost = Figure(storeRoot, at, 180f + Random.Range(-25f, 25f), new Color(0.05f, 0.05f, 0.06f), OnlyCctvLayer);
-        foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        foreach (var c in ghost.GetComponentsInChildren<Collider>()) Destroy(c);
-        scareProps.Add(ghost.gameObject);
-        BellGhostOn = true;
+        var ghost = CctvGhost(at, 180f + Random.Range(-25f, 25f));
         LastScareNote = "cctv_glimpse @" + at.ToString("F1");
         float seen = 0f;
         for (float end = Time.time + Random.Range(2.4f, 3.4f); Time.time < end && cam != null;)
@@ -197,8 +194,7 @@ public partial class StoreWorld
         }
         var hiss = ScareSound(mon, StaticClip(), 0.32f, 0.5f, 7f, true);
         yield return CctvStatic(0.3f, hiss);
-        if (ghost != null) Destroy(ghost.gameObject);
-        BellGhostOn = false;
+        ClearCctvGhost(ghost);
         if (hiss != null) Destroy(hiss.gameObject);
     }
 
@@ -209,8 +205,40 @@ public partial class StoreWorld
     IEnumerator Counted(IEnumerator e)
     {
         scareRunning++;
-        while (e.MoveNext()) yield return e.Current;
+        var f = Flattened(e);
+        while (f.MoveNext()) yield return f.Current;
         scareRunning = Mathf.Max(0, scareRunning - 1);
+    }
+
+    // 안에서 yield return 한 IEnumerator(CctvStatic·FlickerOut …)도 이 코루틴 안에서 돌린다. Unity 에 넘기면 따로 돌아서
+    // 바깥 것을 멈춰도(EndScares·EndCounterPiece) 안의 것은 계속된다: 다 돈 FlickerOut 이 불을 끈 채로 남긴다
+    static IEnumerator Flattened(IEnumerator e)
+    {
+        var stack = new Stack<IEnumerator>();
+        stack.Push(e);
+        while (stack.Count > 0)
+        {
+            var top = stack.Peek();
+            if (!top.MoveNext()) { stack.Pop(); continue; }
+            var inner = top.Current as IEnumerator;
+            if (inner != null) stack.Push(inner);
+            else yield return top.Current;
+        }
+    }
+
+    // 매장 불이 sec 초 동안 떨리다 꺼진다 (안정기 소리와 함께, 꺼지면 소리도 뚝)
+    IEnumerator FlickerOut(Vector3 above, float sec)
+    {
+        var buzz = ScareSound(above, BallastBuzzClip(), 0.7f, 2.5f, 22f, true);
+        for (float end = Time.time + sec; Time.time < end;)
+        {
+            bool off = Random.value < 0.6f;
+            SetLights(off ? Random.Range(0.02f, 0.12f) : Random.Range(0.55f, 1f));
+            if (buzz != null) buzz.volume = off ? 0.25f : 0.75f;
+            yield return new WaitForSeconds(off ? Random.Range(0.04f, 0.1f) : Random.Range(0.03f, 0.08f));
+        }
+        SetLights(0f);
+        if (buzz != null) Destroy(buzz.gameObject);
     }
 
     static float Flat(Vector3 a, Vector3 b) { a.y = 0; b.y = 0; return Vector3.Distance(a, b); }
@@ -219,15 +247,7 @@ public partial class StoreWorld
     bool ScareSeen(Vector3 p)
     {
         var cam = Camera.main;
-        if (cam == null) return false;
-        var v = cam.WorldToViewportPoint(p);
-        if (v.z <= 0.1f || v.x < -0.05f || v.x > 1.05f || v.y < -0.05f || v.y > 1.05f) return false;
-        var from = cam.transform.position;
-        var dir = p - from;
-        float len = dir.magnitude;
-        foreach (var h in Physics.RaycastAll(from, dir / len, Mathf.Max(0f, len - 0.2f), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            if (h.collider != walker) return false;
-        return true;
+        return cam != null && OnScreen(cam, p, -0.05f, -0.05f) && LineClear(cam.transform.position, p, 0.2f);
     }
 
     AudioSource ScareSound(Vector3 at, AudioClip clip, float volume, float minD, float maxD, bool loop = false)
@@ -660,12 +680,13 @@ public partial class StoreWorld
     Transform BuildCar(float dirX)
     {
         var root = new GameObject("Scare_Car").transform;
+        making = root.gameObject.AddComponent<OwnedAssets>();   // 재질·메시는 차와 함께 지운다
         var colors = new[] { new Color(0.12f, 0.12f, 0.13f), new Color(0.55f, 0.56f, 0.58f), new Color(0.78f, 0.78f, 0.76f), new Color(0.16f, 0.2f, 0.3f) };
         var paint = BusWorn(null, colors[Random.Range(0, colors.Length)], 0.72f, 0.12f, 0.45f, 0.35f, 0.25f);
         var glass = BusLit(new Color(0.02f, 0.025f, 0.03f), 0.93f);
         var tire = BusLit(new Color(0.035f, 0.035f, 0.035f), 0.25f);
-        var head = Glow(new Color(1f, 0.95f, 0.82f), 3f);
-        var tail = Glow(new Color(0.9f, 0.05f, 0.03f), 2.2f);
+        var head = Own(Glow(new Color(1f, 0.95f, 0.82f), 3f));
+        var tail = Own(Glow(new Color(0.9f, 0.05f, 0.03f), 2.2f));
         var b = new RoundMesh.Builder { groundY = 0f, dirtHeight = 0.5f };
         // 아래 차체 (둥근 상자), 위 유리 칸: 앞유리·뒷유리가 비스듬한 사다리꼴 (지붕만 칠)
         RoundMesh.Box(b, new Vector3(0, 0.57f, 0), new Vector3(4.45f, 0.76f, 1.8f), 0.18f, 3, null, f => 0, (f, p) => Vector2.zero, 0.5f);
@@ -678,11 +699,14 @@ public partial class StoreWorld
         RoundMesh.Quad(b, 0, new Vector3(tx0, ty, -tz), new Vector3(tx1, ty, -tz), new Vector3(tx1, ty, tz), new Vector3(tx0, ty, tz), Vector3.up, uv0, uv1);   // 지붕
         var go = new GameObject("Car_Body");
         go.transform.SetParent(root, false);
-        go.AddComponent<MeshFilter>().sharedMesh = b.ToMesh("Scare_Car");
+        go.AddComponent<MeshFilter>().sharedMesh = Own(b.ToMesh("Scare_Car"));
         go.AddComponent<MeshRenderer>().sharedMaterials = new[] { paint, glass };
         go.transform.localRotation = Quaternion.Euler(0, dirX > 0 ? 0f : 180f, 0);
         var body = go.transform;
-        // 바퀴
+        // 바퀴 (메시 하나를 넷이 쓴다)
+        var wb = new RoundMesh.Builder();
+        RoundMesh.Lathe(wb, 0, Vector3.zero, Quaternion.identity, RoundMesh_Prof(0.2f, -0.1f, 0.29f, -0.105f, 0.32f, -0.07f, 0.32f, 0.07f, 0.29f, 0.105f, 0.2f, 0.1f, 0.0f, 0.1f), 18);
+        var wheel = Own(wb.ToMesh("Car_Wheel"));
         foreach (float wx in new[] { -1.38f, 1.38f })
             foreach (float wz in new[] { -0.82f, 0.82f })
             {
@@ -690,11 +714,9 @@ public partial class StoreWorld
                 w.SetParent(root, false);
                 w.localPosition = body.localRotation * new Vector3(wx, 0.32f, wz);
                 w.localRotation = Quaternion.Euler(wz > 0 ? 90f : -90f, 0, 0);
-                var wb = new RoundMesh.Builder();
-                RoundMesh.Lathe(wb, 0, Vector3.zero, Quaternion.identity, RoundMesh_Prof(0.2f, -0.1f, 0.29f, -0.105f, 0.32f, -0.07f, 0.32f, 0.07f, 0.29f, 0.105f, 0.2f, 0.1f, 0.0f, 0.1f), 18);
                 var wg = new GameObject("Car_WheelMesh");
                 wg.transform.SetParent(w, false);
-                wg.AddComponent<MeshFilter>().sharedMesh = wb.ToMesh("Car_Wheel");
+                wg.AddComponent<MeshFilter>().sharedMesh = wheel;
                 wg.AddComponent<MeshRenderer>().sharedMaterial = tire;
             }
         // 전조등·미등 (앞 +x)
@@ -705,6 +727,7 @@ public partial class StoreWorld
             var t = Part(PrimitiveType.Cube, body, new Vector3(-2.215f, 0.78f, lz), new Vector3(0.04f, 0.1f, 0.34f), tail, Color.white);
             t.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
+        making = null;
         return root;
     }
 

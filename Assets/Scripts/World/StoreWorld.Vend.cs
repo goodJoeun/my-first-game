@@ -54,7 +54,7 @@ public partial class StoreWorld
         var cam = Camera.main;
         var face = VendFaceRenderer();
         // 등을 지고 자판기 앞에 선다 (자판기 불빛에 검게 비친다)
-        var ghost = Figure(storeRoot, VendFront + new Vector3(0.05f, 0f, -0.42f), 0f, new Color(0.05f, 0.05f, 0.06f), ScareLayer);
+        var ghost = Figure(storeRoot, VendFront + new Vector3(0.05f, 0f, -0.42f), 0f, FigureDark, ScareLayer);
         foreach (var c in ghost.GetComponentsInChildren<Collider>()) Destroy(c);
         scareProps.Add(ghost.gameObject);
         VendDrop(0.85f);

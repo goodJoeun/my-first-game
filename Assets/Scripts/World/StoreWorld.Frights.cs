@@ -246,9 +246,8 @@ public partial class StoreWorld
         if (!outsideMode || darkScare != 0 || blackout) return false;
         var cam = Camera.main;
         var inside = new Vector3(Mathf.Clamp(eye.x, -4.5f, 4.5f), 1.6f, StoreLayout.FrontZ - 2f);
-        var v = cam.WorldToViewportPoint(inside);
         float d = Vector3.Distance(eye, inside);
-        if (eye.z < StoreLayout.FrontZ + 0.3f || d > 26f || v.z < 0.5f || v.x < 0.1f || v.x > 0.9f || v.y < 0.05f || v.y > 0.95f) return false;
+        if (eye.z < StoreLayout.FrontZ + 0.3f || d > 26f || !OnScreen(cam, inside, 0.1f, 0.05f, 0.5f)) return false;
         bool someone = Day >= 5 && d > 3.5f;
         Run(StoreDarkScare(eye, someone));
         LastScareNote = "out_store_dark d=" + d.ToString("F1") + (someone ? " someone" : "");
@@ -268,7 +267,7 @@ public partial class StoreWorld
             float x = Mathf.Clamp(eye.x + Random.Range(-1.2f, 1.2f), -4.6f, 4.6f);
             var holder = new GameObject("Scare_StoreFigure").transform;
             scareProps.Add(holder.gameObject);
-            who = Figure(holder, new Vector3(x, 0f, StoreLayout.FrontZ - 0.55f), 0f, new Color(0.05f, 0.05f, 0.06f), ScareLayer);
+            who = Figure(holder, new Vector3(x, 0f, StoreLayout.FrontZ - 0.55f), 0f, FigureDark, ScareLayer);
             who.gameObject.SetActive(false);
         }
         yield return new WaitForSeconds(Random.Range(3.4f, 4.8f));

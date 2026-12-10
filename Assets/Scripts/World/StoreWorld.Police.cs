@@ -65,14 +65,7 @@ public partial class StoreWorld
         radio.transform.SetParent(c.transform, true);
         yield return new WaitForSeconds(1.8f);
         if (c == null) yield break;
-        var exit = ExitRoute();
-        for (int i = 0; i < exit.Count; i++)
-        {
-            if (c == null) yield break;
-            yield return Walk(c.transform, exit[i], speed, false, i + 1 < exit.Count ? exit[i + 1] : (Vector3?)null);
-        }
-        leavers.Remove(c);
-        if (c != null) Destroy(c);
+        yield return WalkOut(c, speed, null, false);   // 유리 앞에서 곧장 길로
     }
 
     // 출입문 옆 유리의 실종 전단 (dayObjects: 날이 바뀌면 지우고, 6·7일차는 GameController 가 다시 붙인다)
@@ -94,15 +87,9 @@ public partial class StoreWorld
 
     GameObject PosterQuad(string name, Vector3 pos, Quaternion rot, Vector3 scale, Material m)
     {
-        var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        q.name = name;
-        Destroy(q.GetComponent<Collider>());
-        q.transform.SetParent(storeRoot, true);
+        var q = FlatQuad(name, storeRoot, m);
         q.transform.SetPositionAndRotation(pos, rot);
         q.transform.localScale = scale;
-        var r = q.GetComponent<Renderer>();
-        r.sharedMaterial = m;
-        r.shadowCastingMode = ShadowCastingMode.Off;
         return q;
     }
 

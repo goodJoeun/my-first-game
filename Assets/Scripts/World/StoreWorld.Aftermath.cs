@@ -152,12 +152,7 @@ public partial class StoreWorld
         if (c == null) yield break;   // 순찰을 나가면 치워진다 (ClearLeavers)
         if (body != null) { body.lookAt = null; body.lookTarget = null; }
         yield return FaceSlow(c.transform, doorOutside.position);
-        var exit = ExitRoute();
-        if (c != null) yield return Walk(c.transform, doorOutside.position, speed, false, exit.Count > 0 ? exit[0] : (Vector3?)null);
-        for (int i = 0; i < exit.Count && c != null; i++)
-            yield return Walk(c.transform, exit[i], speed, false, i + 1 < exit.Count ? exit[i + 1] : (Vector3?)null);
-        leavers.Remove(c);
-        if (c != null) Destroy(c);
+        yield return WalkOut(c, speed);
     }
 
     // ------------------------------------------------------------ 배드 엔딩

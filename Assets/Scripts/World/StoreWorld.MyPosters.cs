@@ -100,8 +100,7 @@ public partial class StoreWorld
                 var p = new Vector3(x, y, StoreLayout.FrontZ - 0.25f);
                 if (Vector3.Distance(cam.transform.position, p) > maxDist) continue;
                 if (!strict) { if (ScareSeen(p)) return true; continue; }
-                var v = cam.WorldToViewportPoint(p);
-                if (v.z > 0.1f && v.x > -0.08f && v.x < 1.08f && v.y > -0.08f && v.y < 1.08f) return true;
+                if (OnScreen(cam, p, -0.08f, -0.08f)) return true;
             }
         return false;
     }

@@ -112,8 +112,9 @@ public partial class StoreWorld
     {
         point = Vector3.zero;
         float near = float.MaxValue;
-        foreach (var h in Physics.RaycastAll(from, dir, Mathf.Max(0.01f, maxD), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            if (h.collider != walker && h.distance < near) { near = h.distance; point = h.point; }
+        int n = RayHits(from, dir, Mathf.Max(0.01f, maxD));
+        for (int i = 0; i < n; i++)
+            if (rayHits[i].collider != walker && rayHits[i].distance < near) { near = rayHits[i].distance; point = rayHits[i].point; }
         return near < float.MaxValue;
     }
 

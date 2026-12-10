@@ -268,9 +268,9 @@ public partial class StoreWorld
     // 기다리는 동안 오는 쪽을 본다
     IEnumerator ManagerWatches()
     {
+        var w = commuteManager != null ? commuteManager.GetComponentInChildren<ProceduralWalk>() : null;
         while (commuteManager != null && !managerMet)
         {
-            var w = commuteManager.GetComponentInChildren<ProceduralWalk>();
             var cam = Camera.main;
             if (w != null && cam != null)
                 w.lookAt = (Flat(cam.transform.position) - Flat(commuteManager.position)).magnitude < 9f ? cam.transform.position : (Vector3?)null;
@@ -547,16 +547,10 @@ public partial class StoreWorld
             if (mat == null) continue;
             var nrm = OutsideLayout.PosterNormals[i];
             bool pole = Mathf.Abs(OutsideLayout.PosterSpots[i].z - 13.25f) < 0.2f;   // 가로등 기둥에 붙인 것은 좁다
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Destroy(q.GetComponent<Collider>());
-            q.name = "Commute_Poster";
-            q.transform.SetParent(transform, false);
+            var q = FlatQuad("Commute_Poster", transform, mat);
             q.transform.SetPositionAndRotation(OutsideLayout.PosterSpots[i] + nrm * 0.004f,
                 Quaternion.LookRotation(-nrm) * Quaternion.Euler(0, 0, (float)(rng.NextDouble() * 2 - 1) * 4f));
             q.transform.localScale = pole ? new Vector3(0.2f, 0.283f, 1f) : new Vector3(0.297f, 0.42f, 1f);
-            var r = q.GetComponent<Renderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = ShadowCastingMode.Off;
             commuteObjects.Add(q);
         }
     }
@@ -625,17 +619,11 @@ public partial class StoreWorld
             commuteObjects.Add(card);
             return;
         }
-        var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        Destroy(q.GetComponent<Collider>());
-        q.name = "Commute_Watcher";
-        q.transform.SetParent(transform, false);
-        q.transform.SetPositionAndRotation(at + n * 0.036f + Vector3.down * 0.06f, Quaternion.LookRotation(-n));
-        q.transform.localScale = new Vector3(0.95f, 1.08f, 1f);
         var mat = new Material(Shader.Find("Sprites/Default")) { mainTexture = Silhouette() };
         mat.color = new Color(0.02f, 0.015f, 0.01f, 0.96f);
-        var r = q.GetComponent<Renderer>();
-        r.sharedMaterial = mat;
-        r.shadowCastingMode = ShadowCastingMode.Off;
+        var q = FlatQuad("Commute_Watcher", transform, mat);
+        q.transform.SetPositionAndRotation(at + n * 0.036f + Vector3.down * 0.06f, Quaternion.LookRotation(-n));
+        q.transform.localScale = new Vector3(0.95f, 1.08f, 1f);
         commuteObjects.Add(q);
     }
 
@@ -685,15 +673,12 @@ public partial class StoreWorld
         if (!FollowerInView() && (target - pos).magnitude > 0.05f)
         {
             var next = Vector3.MoveTowards(pos, target, 2.3f * Time.deltaTime);
-            body.position = new Vector3(next.x, PlaceY(next), next.z);
+            body.position = new Vector3(next.x, GroundAt(next), next.z);   // 도로는 인도보다 낮다
             followerMovedAt = Time.time;
         }
         var face = Flat(cam.position) - Flat(body.position);
         if (face.sqrMagnitude > 0.01f) body.rotation = Quaternion.LookRotation(face);
     }
-
-    // 도로는 인도보다 낮다
-    static float PlaceY(Vector3 p) { return p.z > OutsideLayout.SidewalkFar && p.z < OutsideLayout.RoadFar ? OutsideLayout.RoadY : 0f; }
 
     bool FollowerInView()
     {

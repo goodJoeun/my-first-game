@@ -41,7 +41,7 @@ public partial class StoreWorld
         CounterPieceAborted = false;
         counterPieceNote = null;
         LastScareNote = null;
-        counterPieceRun = StartCoroutine(run);
+        counterPieceRun = StartCoroutine(Flattened(run));   // 안의 FlickerOut 도 EndCounterPiece 에 함께 멈춘다
         return true;
     }
 
@@ -82,9 +82,7 @@ public partial class StoreWorld
     static bool InView(Vector3 p)
     {
         var cam = Camera.main;
-        if (cam == null) return false;
-        var v = cam.WorldToViewportPoint(p);
-        return v.z > 0.1f && v.x > 0.08f && v.x < 0.92f && v.y > 0.05f && v.y < 0.95f;
+        return cam != null && OnScreen(cam, p, 0.08f, 0.05f);
     }
 
     // 바닥 자국을 천천히 마르게 (공유 재질은 그대로 두고 칸마다 색을 바꾼다)
@@ -156,11 +154,7 @@ public partial class StoreWorld
             if (cctvMonitor != null)
             {
                 yield return CctvStatic(0.5f, hiss);
-                var ghost = Figure(storeRoot, new Vector3(to.x, 0f, to.z + 0.05f), 180f, new Color(0.05f, 0.05f, 0.06f), OnlyCctvLayer);
-                foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                foreach (var c in ghost.GetComponentsInChildren<Collider>()) Destroy(c);
-                scareProps.Add(ghost.gameObject);
-                BellGhostOn = true;
+                var ghost = CctvGhost(new Vector3(to.x, 0f, to.z + 0.05f), 180f);
                 LastScareNote = "counter_door_steps_cctv@" + level;
                 ScareSound(new Vector3(to.x, 1.5f, to.z), BreathClip(), 0.7f, 0.6f, 6f);
                 float seen = 0f, nextBurst = Time.time + Random.Range(3f, 4.5f);
@@ -172,8 +166,7 @@ public partial class StoreWorld
                     yield return null;
                 }
                 yield return CctvStatic(0.35f, hiss);
-                if (ghost != null) Destroy(ghost.gameObject);
-                BellGhostOn = false;
+                ClearCctvGhost(ghost);
             }
             if (hiss != null) Destroy(hiss.gameObject);
             note = saw
@@ -187,11 +180,13 @@ public partial class StoreWorld
 
     // 계산대에서 CCTV 모니터 화면을 보고 있다. 계산대 시점에서는 모니터가 늘 화면 왼쪽(12-10 전화기 자리 기둥 받침: 화면 가운데에서 28도쯤. 그 전엔 천장·왼쪽 아래 귀퉁이,
     // 봇 12-10: 보지도 않았는데 0.45초 만에 없어졌다) 화면 가운데 쪽(시선 22도 안)에 와야 본 것으로 친다. 곁눈으로 보이는 것은 '보는' 것이 아니다
-    bool MonitorLooked(Camera cam, Vector3 mon)
+    // maxAngle 180: 화면 쪽에서 가까이 보이기만 하면 (호출벨 뒤 CCTV·cctv_me. Quad 는 -forward 쪽이 앞면이라 계산대 앞에서는 모니터 뒤판만 보인다)
+    bool MonitorLooked(Camera cam, Vector3 mon, float maxAngle = 22f)
     {
         if (cctvMonitor == null || cam == null) return false;
         bool front = Vector3.Dot(cam.transform.position - mon, -cctvMonitor.transform.forward) > 0.05f;
-        return front && Vector3.Distance(cam.transform.position, mon) < 3.2f && Vector3.Angle(cam.transform.forward, mon - cam.transform.position) < 22f && ScareSeen(mon);
+        return front && Vector3.Distance(cam.transform.position, mon) < 3.2f
+            && (maxAngle >= 180f || Vector3.Angle(cam.transform.forward, mon - cam.transform.position) < maxAngle) && ScareSeen(mon);
     }
 
     // ------------------------------------------------------------ cctv_behind
@@ -204,11 +199,7 @@ public partial class StoreWorld
         var mon = cctvMonitor.bounds.center;
         var hiss = ScareSound(mon, StaticClip(), 0.35f, 0.5f, 7f, true);
         yield return CctvStatic(0.7f, hiss);
-        var ghost = Figure(storeRoot, clerk.position, clerk.eulerAngles.y, new Color(0.05f, 0.05f, 0.06f), OnlyCctvLayer);
-        foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        foreach (var c in ghost.GetComponentsInChildren<Collider>()) Destroy(c);
-        scareProps.Add(ghost.gameObject);
-        BellGhostOn = true;
+        var ghost = CctvGhost(clerk.position, clerk.eulerAngles.y);
         LastScareNote = "counter_cctv_behind@" + level;
         // 내 뒤 = 계산대 안쪽 담배 진열장 쪽(-z). 내 몸이 보는 쪽의 뒤로 두면, 모니터를 보려고 왼쪽으로 돌았을 때
         // 내 몸이 CCTV 카메라(왼쪽 뒤)와 그 사람 사이에 들어 가렸다 (봇 12-10)
@@ -237,8 +228,7 @@ public partial class StoreWorld
             yield return new WaitForSeconds(1.1f);
         }
         yield return CctvStatic(0.35f, hiss);
-        if (ghost != null) Destroy(ghost.gameObject);
-        BellGhostOn = false;
+        ClearCctvGhost(ghost);
         if (hiss != null) Destroy(hiss.gameObject);
         string note;
         if (level >= 2)
@@ -268,11 +258,7 @@ public partial class StoreWorld
         var hiss = ScareSound(mon, StaticClip(), 0.3f, 0.5f, 7f, true);
         yield return CctvStatic(0.6f, hiss);
         int last = level >= 2 ? AislePath.Length - 1 : AislePath.Length - 2, step = 0;
-        var ghost = Figure(storeRoot, AislePath[0], 180f, new Color(0.05f, 0.05f, 0.06f), OnlyCctvLayer);
-        foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // 눈앞 바닥에 그림자도 없다
-        foreach (var c in ghost.GetComponentsInChildren<Collider>()) Destroy(c);
-        scareProps.Add(ghost.gameObject);
-        BellGhostOn = true;
+        var ghost = CctvGhost(AislePath[0], 180f);
         LastScareNote = "counter_cctv_aisle@" + level;
         float unseen = 0f, seen = 0f, endSeen = 0f;
         bool sawAny = false;
@@ -310,7 +296,7 @@ public partial class StoreWorld
             }
             if (flash)
             {
-                var real = Figure(storeRoot, AislePath[last], 180f, new Color(0.05f, 0.05f, 0.06f), 0);
+                var real = Figure(storeRoot, AislePath[last], 180f, FigureDark, 0);
                 foreach (var c in real.GetComponentsInChildren<Collider>()) Destroy(c);
                 scareProps.Add(real.gameObject);
                 LastScareNote = "counter_cctv_aisle_real@" + level;
@@ -320,8 +306,7 @@ public partial class StoreWorld
             }
         }
         yield return CctvStatic(0.35f, hiss);
-        if (ghost != null) Destroy(ghost.gameObject);
-        BellGhostOn = false;
+        ClearCctvGhost(ghost);
         if (hiss != null) Destroy(hiss.gameObject);
         if (level >= 2 && step == last && !flash) ScareSound(AislePath[last] + Vector3.up * 1.5f, BreathClip(), 0.75f, 0.5f, 5f);
         string note;
@@ -363,16 +348,7 @@ public partial class StoreWorld
         var me = MeFigure(spot, cam != null ? cam.transform.position : spot - Vector3.forward);
         var head = spot + Vector3.up * 1.62f;
         // 매장 불이 떨리다 꺼지고, 켜지면 서 있다
-        var buzz = ScareSound(above, BallastBuzzClip(), 0.7f, 2.5f, 22f, true);
-        for (float end = Time.time + 0.6f; Time.time < end;)
-        {
-            bool off = Random.value < 0.6f;
-            SetLights(off ? Random.Range(0.02f, 0.12f) : Random.Range(0.55f, 1f));
-            if (buzz != null) buzz.volume = off ? 0.25f : 0.75f;
-            yield return new WaitForSeconds(off ? Random.Range(0.04f, 0.1f) : Random.Range(0.03f, 0.08f));
-        }
-        SetLights(0f);
-        if (buzz != null) Destroy(buzz.gameObject);
+        yield return FlickerOut(above, 0.6f);
         if (me != null) { me.gameObject.SetActive(true); if (cam != null) FaceMe(me, cam.transform.position); }
         yield return new WaitForSeconds(0.45f);
         SetLights(1f);

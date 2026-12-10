@@ -130,7 +130,7 @@ public partial class StoreWorld
     // out_figure: 서 있는 사람 (Figure) 에 움직임을 붙인다
     void FearRunner(string kind, Anomaly a, Transform root, Vector3 at, float yaw)
     {
-        var fig = Figure(root, at, yaw, new Color(0.05f, 0.05f, 0.06f), 0);
+        var fig = Figure(root, at, yaw, FigureDark, 0);
         Target(kind, a, fig, at + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), Lang.T("사람"));
         var f = new Fear { kind = kind, root = fig, walk = fig.GetComponentInChildren<ProceduralWalk>(), home = at, yaw = yaw };
         if (f.walk != null)
@@ -299,12 +299,6 @@ public partial class StoreWorld
         }
     }
 
-    static bool InView(Camera cam, Vector3 p, float mx, float my)
-    {
-        var v = cam.WorldToViewportPoint(p);
-        return v.z > 0.3f && v.x > mx && v.x < 1f - mx && v.y > my && v.y < 1f - my;
-    }
-
     // 손님 모델을 한 프레임 움직인다 (걸음·숨·눈 깜빡임·고개). 꺼 둔 걸음을 여기서 직접 돌린다.
     void Drive(Fear f, float speed, Vector3 look, float dtScale = 1f, float tilt = 0f)
     {
@@ -332,10 +326,7 @@ public partial class StoreWorld
         float len = Vector3.Distance(from, to);
         for (float s = 0.5f; s < len - 0.4f; s += 0.5f)
             if (!OutsideLayout.Walkable(Vector3.Lerp(from, to, s / len))) return false;
-        var a = from + Vector3.up * 0.9f;
-        foreach (var h in Physics.RaycastAll(a, (to - from).normalized, Mathf.Max(0f, len - 0.4f), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            if (h.collider != walker) return false;
-        return true;
+        return LineClear(from + Vector3.up * 0.9f, to + Vector3.up * 0.9f, 0.4f);
     }
 
     static float GroundAt(Vector3 p) { return p.z > OutsideLayout.SidewalkFar && p.z < OutsideLayout.RoadFar ? OutsideLayout.RoadY : 0f; }
@@ -449,7 +440,7 @@ public partial class StoreWorld
         switch (f.stage)
         {
             case 0:   // 방 안쪽 깊이 서 있다. 가까이 와서 창을 보면
-                f.t = front > 2f && d <= 11f && InView(cam, f.home, 0.12f, 0.08f) ? f.t + dt : 0f;
+                f.t = front > 2f && d <= 11f && OnScreen(cam, f.home, 0.12f, 0.08f, 0.3f) ? f.t + dt : 0f;
                 if (f.t > 0.4f)
                 {
                     f.stage = 1; f.t = 0f;
@@ -506,7 +497,7 @@ public partial class StoreWorld
         switch (f.stage)
         {
             case 0:   // 거꾸로 누운 얼굴이 셔터 밑으로 내다본다
-                if (front > 1f && d <= 7.5f && InView(cam, f.home + Vector3.up * 0.2f, 0.1f, 0.05f))
+                if (front > 1f && d <= 7.5f && OnScreen(cam, f.home + Vector3.up * 0.2f, 0.1f, 0.05f, 0.3f))
                 {
                     f.stage = 1; f.t = 0f;
                     ScareSound(f.home + Vector3.up * 1.2f, ShutterRattleClip(), 1f, 3f, 40f);
@@ -601,7 +592,7 @@ public partial class StoreWorld
                 bool shut = Time.time >= f.wait && Time.time < f.wait + 0.14f;
                 if (Time.time >= f.wait + 0.14f) f.wait = Time.time + Random.Range(2f, 5f);
                 Show(f, !shut);
-                bool lit = FlashlightLit && d <= 9f && InView(cam, f.root.position, 0.32f, 0.25f);
+                bool lit = FlashlightLit && d <= 9f && OnScreen(cam, f.root.position, 0.32f, 0.25f, 0.3f);
                 f.t = f.hops < 2 && lit ? f.t + dt : Mathf.Max(0f, f.t - dt);
                 if (f.t > 0.45f) { f.stage = 1; f.t = 0f; Show(f, false); }
                 return;

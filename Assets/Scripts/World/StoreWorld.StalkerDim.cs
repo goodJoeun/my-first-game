@@ -76,6 +76,8 @@ public partial class StoreWorld
             Target(RunRules.StalkerKind, a, stalkerDimRoot.transform, lightTubes[i].bounds.center, new Vector3(1.6f, 0.4f, 0.6f), Lang.T("형광등"));
     }
 
+    readonly List<int> stalkerDimKeys = new List<int>();   // 도는 동안 사전을 바꾸므로 열쇠를 옮겨 둔다 (매 프레임 새 목록 없이)
+
     // UpdatePatrol 에서 (형체가 사라진 뒤 돌아오는 것까지)
     void UpdateStalkerDim()
     {
@@ -89,8 +91,9 @@ public partial class StoreWorld
             stalkerDimFlick = dip ? Random.Range(0.3f, 0.65f) : 1f;
             stalkerDimFlickAt = Time.time + (dip ? Random.Range(0.06f, 0.16f) : Random.Range(0.7f, 2.0f));
         }
-        var keys = new List<int>(stalkerDimAmt.Keys);
-        foreach (var i in keys)
+        stalkerDimKeys.Clear();
+        stalkerDimKeys.AddRange(stalkerDimAmt.Keys);
+        foreach (var i in stalkerDimKeys)
         {
             bool want = stalkerDimNow.Contains(i);
             float v = Mathf.MoveTowards(stalkerDimAmt[i], want ? 1f : 0f, Time.deltaTime / (want ? StalkerDimIn : StalkerDimBack));

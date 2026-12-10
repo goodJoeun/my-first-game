@@ -357,13 +357,7 @@ public partial class StoreWorld
             if (c == null) yield break;
         }
         yield return FaceSlow(c.transform, doorOutside.position);
-        var exit = ExitRoute();
-        if (c != null) yield return Walk(c.transform, doorOutside.position, speed, false, exit.Count > 0 ? exit[0] : (Vector3?)null);
-        if (prints != null) StopCoroutine(prints);
-        for (int i = 0; i < exit.Count && c != null; i++)
-            yield return Walk(c.transform, exit[i], speed, false, i + 1 < exit.Count ? exit[i + 1] : (Vector3?)null);
-        leavers.Remove(c);
-        if (c != null) Destroy(c);
+        yield return WalkOut(c, speed, prints);
     }
 
     // 사람이 아닌 기사에게 비상벨: 깜빡이다 불이 꺼진 사이 기사·수레·상자째 없다

@@ -174,9 +174,7 @@ public partial class StoreWorld
     bool WatcherInView(Vector3 spot)
     {
         var cam = Camera.main;
-        if (cam == null) return false;
-        var v = cam.WorldToViewportPoint(spot + Vector3.up * 1.2f);
-        return v.z > 0f && v.x > -0.05f && v.x < 1.05f && v.y > -0.05f && v.y < 1.05f;
+        return cam != null && OnScreen(cam, spot + Vector3.up * 1.2f, -0.05f, -0.05f, 0f);
     }
 
     void SpawnWatcher(int i)

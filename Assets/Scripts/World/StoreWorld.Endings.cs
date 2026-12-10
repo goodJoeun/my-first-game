@@ -293,15 +293,9 @@ public partial class StoreWorld
     void PaperSign(Vector3 pos, string title, string line)
     {
         var rot = Quaternion.Euler(0f, 180f, -1.5f);
-        var paper = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        paper.name = "Ending_Sign";
-        Destroy(paper.GetComponent<Collider>());
-        paper.transform.SetParent(endingRoot.transform, false);
+        var paper = FlatQuad("Ending_Sign", endingRoot.transform, Flat(new Color(0.93f, 0.92f, 0.88f)));
         paper.transform.SetPositionAndRotation(pos, rot);
         paper.transform.localScale = new Vector3(0.42f, 0.594f, 1f);
-        var r = paper.GetComponent<Renderer>();
-        r.sharedMaterial = Flat(new Color(0.93f, 0.92f, 0.88f));
-        r.shadowCastingMode = ShadowCastingMode.Off;
         var front = rot * new Vector3(0f, 0f, -0.004f);   // 종이 앞면 쪽으로 조금
         WorldText(pos + rot * new Vector3(0f, 0.15f, 0f) + front, rot, title, 0.075f, new Color(0.62f, 0.06f, 0.05f), 0.36f, true);
         WorldText(pos + rot * new Vector3(0f, -0.06f, 0f) + front, rot, line, 0.026f, new Color(0.12f, 0.12f, 0.12f), 0.34f, false);

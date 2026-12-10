@@ -193,15 +193,10 @@ public partial class StoreWorld
                 dir.Normalize();
                 var at = mouth + dir * ((glassZ - mouth.z) / dir.z);
                 if (Mathf.Abs(at.x) < 0.88f) { w.breathOff = true; continue; }   // 출입문 유리·문틀
-                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                q.name = "RiskBreath";
-                Destroy(q.GetComponent<Collider>());
-                q.transform.SetParent(w.go.transform, true);
+                var q = FlatQuad("RiskBreath", w.go.transform, new Material(Shader.Find("Sprites/Default")) { mainTexture = BreathTex(), name = "RiskBreath" });
                 q.transform.SetPositionAndRotation(new Vector3(at.x, BreathMouth - 0.06f, glassZ), Quaternion.identity);
                 q.transform.localScale = new Vector3(0.5f, 0.38f, 1f);
                 var r = q.GetComponent<Renderer>();
-                r.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = BreathTex(), name = "RiskBreath" };
-                r.shadowCastingMode = ShadowCastingMode.Off;
                 r.receiveShadows = false;
                 w.breath = r;
                 w.breathPeriod = Random.Range(3.4f, 4.6f);
@@ -251,14 +246,10 @@ public partial class StoreWorld
                 {
                     fridgeShadeMat = new Material(Shader.Find("Sprites/Default")) { name = "RiskFridgeShade" };
                     fridgeShadeMat.color = new Color(0f, 0f, 0f, 0f);
-                    var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                    q.name = "RiskFridgeShade";
-                    Destroy(q.GetComponent<Collider>());
+                    var q = FlatQuad("RiskFridgeShade", null, fridgeShadeMat);
                     q.transform.SetPositionAndRotation(new Vector3(fb.max.x + 0.025f, fb.center.y, fb.center.z), Quaternion.Euler(0f, 90f, 0f));
                     q.transform.localScale = new Vector3(fb.size.z, fb.size.y, 1f);
                     var r = q.GetComponent<Renderer>();
-                    r.sharedMaterial = fridgeShadeMat;
-                    r.shadowCastingMode = ShadowCastingMode.Off;
                     r.receiveShadows = false;
                     r.enabled = false;
                     fridgeShades.Add(r);

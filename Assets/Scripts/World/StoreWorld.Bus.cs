@@ -65,6 +65,7 @@ public partial class StoreWorld
             m.SetColor("_EmissionColor", Color.black);
         }
         else m = new Material(LitBase());
+        Own(m);
         m.SetTexture("_BaseMap", tex != null ? tex : Texture2D.whiteTexture);
         m.SetColor("_BaseColor", tint);
         m.color = tint;
@@ -74,7 +75,7 @@ public partial class StoreWorld
 
     Material BusLit(Color c, float smooth, float metal = 0f)
     {
-        var m = new Material(LitBase());
+        var m = Own(new Material(LitBase()));
         m.color = c;
         m.SetColor("_BaseColor", c);
         m.SetFloat("_Smoothness", smooth);
@@ -85,7 +86,7 @@ public partial class StoreWorld
     // 그림이 빛나는 판 (LED, 불 켜진 문 안, 앞유리 안)
     Material BusGlowTex(Texture tex, Color emit, float smooth)
     {
-        var m = Glow(Color.white, 1f);
+        var m = Own(Glow(Color.white, 1f));
         m.SetColor("_BaseColor", new Color(0.35f, 0.35f, 0.35f));
         if (tex != null) { m.SetTexture("_BaseMap", tex); m.SetTexture("_EmissionMap", tex); }
         m.SetColor("_EmissionColor", emit);
@@ -97,7 +98,7 @@ public partial class StoreWorld
     {
         var go = new GameObject(name);
         go.transform.SetParent(bus, false);
-        var mesh = b.ToMesh(name);
+        var mesh = Own(b.ToMesh(name));
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         var r = go.AddComponent<MeshRenderer>();
         var use = new Material[mesh.subMeshCount];
@@ -127,6 +128,7 @@ public partial class StoreWorld
     {
         var bus = new GameObject("Commute_Bus").transform;
         bus.SetParent(transform, false);
+        making = bus.gameObject.AddComponent<OwnedAssets>();   // 버스를 지우면 그 재질·메시도 지운다 (출근길마다, 어두운 버스 연출마다 새로 만든다)
         bus.position = new Vector3(OutsideLayout.CommuteStart.x - 2.0f, OutsideLayout.RoadY, OutsideLayout.BusLaneZ + 0.55f);   // 막 내린 버스가 눈앞에 서 있다가 떠나며 길 건너 매장이 드러난다
 
         var paintR = BusWorn(BusTex("bus_side_r"), Color.white, 0.5f, 0.35f, 0.5f, 0.2f, 0.4f);
@@ -218,10 +220,10 @@ public partial class StoreWorld
             arm.transform.localPosition = new Vector3(BusX0 - 0.03f, 1.28f, s * 0.42f);
             arm.transform.localRotation = Quaternion.Euler(s * 28f, 0, 0);
         }
-        var lamp = Glow(new Color(1f, 0.97f, 0.86f), 3.2f);
-        var amber = Glow(new Color(1f, 0.55f, 0.08f), 1.4f);
-        var red = Glow(new Color(1f, 0.07f, 0.04f), 3.2f);
-        var redDim = Glow(new Color(0.75f, 0.05f, 0.03f), 0.9f);
+        var lamp = Own(Glow(new Color(1f, 0.97f, 0.86f), 3.2f));
+        var amber = Own(Glow(new Color(1f, 0.55f, 0.08f), 1.4f));
+        var red = Own(Glow(new Color(1f, 0.07f, 0.04f), 3.2f));
+        var redDim = Own(Glow(new Color(0.75f, 0.05f, 0.03f), 0.9f));
         foreach (float s in new[] { -1f, 1f })
         {
             BusBox(bus, "Bus_Headlight", new Vector3(BusX0 - 0.012f, 0.79f, s * 0.62f), new Vector3(0.04f, 0.2f, 0.52f), 0.06f, lamp, false);
@@ -301,8 +303,13 @@ public partial class StoreWorld
         tail.intensity = 0.9f;
         tail.color = new Color(1f, 0.1f, 0.06f);
         tail.shadows = LightShadows.None;
+        making = null;
         return bus;
     }
+
+    // 실행 중에 만든 재질·메시를 지금 짓는 물체(making)와 함께 지운다. 짓는 중이 아니면 그대로 돌려준다
+    OwnedAssets making;
+    T Own<T>(T o) where T : UnityEngine.Object { return making != null ? making.Add(o) : o; }
 
     // 바퀴 아치 하나 (한쪽 옆): 아치 둘레 판(몸통 그림) + 안쪽으로 접혀 들어간 검은 흙받이 테
     void BusArch(RoundMesh.Builder b, float xc, float side)
@@ -372,7 +379,7 @@ public partial class StoreWorld
             0.325f, 0.12f, 0.31f, 0.10f, 0.27f, dish + 0.01f, 0.13f, dish, 0.095f, dish + 0.02f, 0.07f, dish + 0.06f, 0.04f, dish + 0.075f, 0.0f, dish + 0.078f), 36);
         var go = new GameObject("Bus_WheelMesh");
         go.transform.SetParent(wheel, false);
-        go.AddComponent<MeshFilter>().sharedMesh = b.ToMesh("Bus_Wheel");
+        go.AddComponent<MeshFilter>().sharedMesh = Own(b.ToMesh("Bus_Wheel"));
         var r = go.AddComponent<MeshRenderer>();
         r.sharedMaterials = new[] { tire, steel };
         // 너트 열 개 (휠과 같이 돈다)

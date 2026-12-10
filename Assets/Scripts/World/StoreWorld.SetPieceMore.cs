@@ -55,9 +55,7 @@ public partial class StoreWorld
     bool InFrame(Vector3 p, float margin)
     {
         var cam = Camera.main;
-        if (cam == null) return false;
-        var v = cam.WorldToViewportPoint(p);
-        return v.z > 0.1f && v.x > -margin && v.x < 1f + margin && v.y > -margin && v.y < 1f + margin;
+        return cam != null && OnScreen(cam, p, -margin, -margin);
     }
 
     // ------------------------------------------------------------ cctv_me
@@ -75,11 +73,7 @@ public partial class StoreWorld
     // 모니터를 앞에서 보고 있는가 (호출벨 뒤 CCTV 와 같다: 계산대 앞에서는 모니터 뒤판만 보인다)
     bool MonitorWatched()
     {
-        var cam = Camera.main;
-        if (cam == null || cctvMonitor == null) return false;
-        var mon = cctvMonitor.bounds.center;
-        bool front = Vector3.Dot(cam.transform.position - mon, -cctvMonitor.transform.forward) > 0.05f;
-        return front && Vector3.Distance(cam.transform.position, mon) < 3.2f && ScareSeen(mon);
+        return cctvMonitor != null && MonitorLooked(Camera.main, cctvMonitor.bounds.center, 180f);
     }
 
     IEnumerator CctvMeRun(int level)

@@ -129,23 +129,13 @@ public partial class StoreWorld
         for (int i = 0; i < 2; i++)
         {
             var p = pos + Vector3.up * (i == 0 ? 1.55f : 1.0f);
-            var v = cam.WorldToViewportPoint(p);
-            if (v.z <= 0.1f || v.x < -0.03f || v.x > 1.03f || v.y < -0.05f || v.y > 1.05f) continue;
-            var dir = p - from;
-            float len = dir.magnitude;
-            bool blocked = false;
-            foreach (var h in Physics.RaycastAll(from, dir / len, len - 0.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            {
-                if (h.collider == walker) continue;
-                string n = h.collider.name;
-                if (n.StartsWith("Fridge") || (h.collider.transform.parent != null && h.collider.transform.parent.name.StartsWith("Fridge"))) continue;
-                blocked = true;
-                break;
-            }
-            if (!blocked) return true;
+            if (OnScreen(cam, p, -0.03f, -0.05f) && LineClear(from, p, 0.3f, FridgePart)) return true;
         }
         return false;
     }
+
+    static readonly System.Func<Collider, bool> FridgePart =
+        c => c.name.StartsWith("Fridge") || (c.transform.parent != null && c.transform.parent.name.StartsWith("Fridge"));
 
     // 매장 쪽 출입문 차임 (워크인 안에서 듣는다: 멀고 작게)
     public void DoorChimeFar()

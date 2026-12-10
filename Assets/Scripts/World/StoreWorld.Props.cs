@@ -280,16 +280,11 @@ public partial class StoreWorld
         }
         for (int s = -1; s <= 1; s += 2)
         {
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Destroy(q.GetComponent<Collider>());
-            q.name = "News_Face";
-            q.transform.SetParent(item, false);
+            var q = FlatQuad("News_Face", item, newsMaterial);
             q.transform.localPosition = new Vector3(0f, size.y * 0.5f, -s * (size.z * 0.5f + 0.0006f));
             q.transform.localRotation = Quaternion.Euler(0f, s > 0 ? 0f : 180f, 0f);
             q.transform.localScale = new Vector3(size.x - 0.004f, size.y - 0.004f, 1f);
             var r = q.GetComponent<Renderer>();
-            r.sharedMaterial = newsMaterial;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var block = new MaterialPropertyBlock();
             block.SetColor("_BaseColor", new Color(0.80f, 0.80f, 0.78f));
             r.SetPropertyBlock(block);

@@ -28,16 +28,15 @@ public partial class StoreWorld
     public bool ErrandFetched { get; private set; }
     public bool Fetching { get { return fetching; } }
 
-    static float FlatDistance(Vector3 a, Vector3 b) { a.y = b.y = 0f; return Vector3.Distance(a, b); }
 
     public bool NearStorage
     {
-        get { return errandWalking && walker != null && FlatDistance(walker.transform.position, StoreLayout.StorageDoor) < FetchRange; }
+        get { return errandWalking && walker != null && Flat(walker.transform.position, StoreLayout.StorageDoor) < FetchRange; }
     }
 
     public bool ErrandBackAtCounter
     {
-        get { return errandWalking && ErrandFetched && walker != null && FlatDistance(walker.transform.position, errandPos) < BackRange; }
+        get { return errandWalking && ErrandFetched && walker != null && Flat(walker.transform.position, errandPos) < BackRange; }
     }
 
     // ------------------------------------------------------------ 전자레인지

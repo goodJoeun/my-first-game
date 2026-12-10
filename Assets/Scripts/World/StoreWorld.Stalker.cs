@@ -20,7 +20,6 @@ public partial class StoreWorld
     const float StalkerStepMax = 3.2f;   // 한 번에 건너는 거리 (매장 끝에서 등 뒤까지 네댓 번, 10초 남짓)
     const float StalkerCatchSec = 0.9f;  // 바로 등 뒤에서 이만큼 안 보면 붙잡는다
     const float StalkerNearSec = 3.4f;   // 이만큼 가까우면 다음엔 바로 등 뒤로
-    static readonly Color StalkerColor = new Color(0.05f, 0.05f, 0.06f);
 
     public bool StalkerActive { get { return stalker != null; } }
     public Vector3 StalkerPosition { get { return stalker != null ? stalker.position : Vector3.zero; } }
@@ -51,13 +50,7 @@ public partial class StoreWorld
     // 두 자리 사이가 트였는지 (몸통 높이)
     bool StalkerClear(Vector3 a, Vector3 b)
     {
-        var from = a + Vector3.up * 1.1f;
-        var dir = (b - a);
-        float len = dir.magnitude;
-        if (len < 0.01f) return true;
-        foreach (var h in Physics.RaycastAll(from, dir / len, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            if (h.collider != walker) return false;
-        return true;
+        return LineClear(a + Vector3.up * 1.1f, b + Vector3.up * 1.1f, 0f);
     }
 
     // 그 자리에 선 사람이 지금 화면에 보이는지 (머리나 몸통이 화면 안에 있고 가리는 것이 없으면)
@@ -69,14 +62,7 @@ public partial class StoreWorld
         for (int i = 0; i < 2; i++)
         {
             var p = pos + Vector3.up * (i == 0 ? 1.55f : 1.0f);
-            var v = cam.WorldToViewportPoint(p);
-            if (v.z <= 0.1f || v.x < -0.03f || v.x > 1.03f || v.y < -0.05f || v.y > 1.05f) continue;
-            var dir = p - from;
-            float len = dir.magnitude;
-            bool blocked = false;
-            foreach (var h in Physics.RaycastAll(from, dir / len, len - 0.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                if (h.collider != walker) { blocked = true; break; }
-            if (!blocked) return true;
+            if (OnScreen(cam, p, -0.03f, -0.05f) && LineClear(from, p, 0.3f)) return true;
         }
         return false;
     }
@@ -106,7 +92,7 @@ public partial class StoreWorld
         var root = new GameObject("Anomaly_" + RunRules.StalkerKind).transform;
         root.position = best;
         a.spawned.Add(root.gameObject);
-        Figure(root, best, 0f, StalkerColor, 0);
+        Figure(root, best, 0f, FigureDark, 0);
         Target(RunRules.StalkerKind, a, root, best + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), Lang.T("사람"));
         stalker = root;
         StalkerDimAt(best);   // 그 통로의 형광등이 낮아진다 (StoreWorld.StalkerDim.cs)

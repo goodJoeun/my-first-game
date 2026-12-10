@@ -180,16 +180,7 @@ public partial class StoreWorld
         if (c == null) yield break;
         yield return FaceSlow(c.transform, doorOutside.position);
         if (c == null) yield break;
-        var exit = ExitRoute();
-        float speed = Pace(c.transform) * 1.05f;
-        yield return Walk(c.transform, doorOutside.position, speed, false, exit.Count > 0 ? exit[0] : (Vector3?)null);
-        for (int i = 0; i < exit.Count; i++)
-        {
-            if (c == null) yield break;
-            yield return Walk(c.transform, exit[i], speed, false, i + 1 < exit.Count ? exit[i + 1] : (Vector3?)null);
-        }
-        leavers.Remove(c);
-        if (c != null) Destroy(c);
+        yield return WalkOut(c, Pace(c.transform) * 1.05f);
     }
 }
 

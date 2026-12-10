@@ -47,16 +47,7 @@ public partial class StoreWorld
         yield return FaceSlow(c.transform, doorOutside.position);
         if (c == null) yield break;
         float speed = Pace(c.transform);
-        var exit = ExitRoute();
-        yield return Walk(c.transform, doorOutside.position, speed, false, exit.Count > 0 ? exit[0] : (Vector3?)null);
-        if (prints != null) StopCoroutine(prints);
-        for (int i = 0; i < exit.Count; i++)
-        {
-            if (c == null) yield break;
-            yield return Walk(c.transform, exit[i], speed, false, i + 1 < exit.Count ? exit[i + 1] : (Vector3?)null);
-        }
-        leavers.Remove(c);
-        if (c != null) { modelWalkers.Remove(c.transform); Destroy(c); }
+        yield return WalkOut(c, speed, prints);
     }
 
     void HideSenior()
@@ -83,9 +74,9 @@ public partial class StoreWorld
     // 계산대 안에서 휴대폰을 보다가, 문 가까이 오면 고개를 든다
     IEnumerator SeniorWatchesDoor(Transform t)
     {
+        var w = t != null ? t.GetComponentInChildren<ProceduralWalk>() : null;
         while (t != null)
         {
-            var w = t.GetComponentInChildren<ProceduralWalk>();
             var cam = Camera.main;
             if (w != null && cam != null)
             {

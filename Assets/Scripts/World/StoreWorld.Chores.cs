@@ -144,6 +144,8 @@ public partial class StoreWorld
         emptied[door] = list;
     }
 
+    ChoreSpot storageDoorSpot;   // 창고 문 자리 (UpdateChoreAim 이 겨눌 때만 쓴다)
+
     // UpdatePatrol 에서: 겨눈 잡무 자리
     void UpdateChoreAim()
     {
@@ -152,9 +154,13 @@ public partial class StoreWorld
         if (main == null || choreSpots.Count == 0) return;
         var eye = main.transform.position;
         float best = ChoreAngle;
-        var door = StorageDoorAimable ? new ChoreSpot { key = StorageDoorKey, verb = Lang.T("창고 문 열기"), at = StoreLayout.StorageDoor } : null;   // 창고 정리가 있는 날 (StoreWorld.Storage.cs)
-        foreach (var s in door != null ? new List<ChoreSpot>(choreSpots) { door } : choreSpots)
+        // 창고 문은 창고 정리가 있는 날만 (StoreWorld.Storage.cs). 매 프레임 새로 만들지 않는다
+        if (StorageDoorAimable && storageDoorSpot == null) storageDoorSpot = new ChoreSpot { key = StorageDoorKey, at = StoreLayout.StorageDoor };
+        int count = choreSpots.Count + (StorageDoorAimable ? 1 : 0);
+        for (int k = 0; k < count; k++)
         {
+            var s = k < choreSpots.Count ? choreSpots[k] : storageDoorSpot;
+            if (s == storageDoorSpot) s.verb = Lang.T("창고 문 열기");
             if (s.done) continue;
             if (s.key.StartsWith("backroom.") && eye.x > StoreLayout.StorageWallX - 0.25f) continue;   // 창고 일은 창고 안에 들어가서 (열린 문 너머로는 안 된다)
             var to = s.at - eye;
@@ -440,11 +446,7 @@ public partial class StoreWorld
         }
         var cam = Camera.main;
         if (cam == null) return false;
-        foreach (var p in spots)
-        {
-            var v = cam.WorldToViewportPoint(p);
-            if (v.z > 0f && v.z < 14f && v.x > -0.1f && v.x < 1.1f && v.y > -0.1f && v.y < 1.1f) return true;
-        }
+        foreach (var p in spots) if (OnScreen(cam, p, -0.1f, -0.1f, 0f, 14f)) return true;
         return false;
     }
 

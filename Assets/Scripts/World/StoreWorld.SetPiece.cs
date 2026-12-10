@@ -99,17 +99,7 @@ public partial class StoreWorld
         var eye = cam != null ? cam.transform.position : spot + Vector3.forward * 4f;
         var above = new Vector3(spot.x, StoreLayout.Height - 0.1f, spot.z + 1.2f);
         var me = MeFigure(spot, eye);
-        var buzz = ScareSound(above, BallastBuzzClip(), 0.7f, 2.5f, 22f, true);
-        float end = Time.time + 0.7f;
-        while (Time.time < end)
-        {
-            bool off = Random.value < 0.6f;
-            SetLights(off ? Random.Range(0.02f, 0.12f) : Random.Range(0.55f, 1f));
-            if (buzz != null) buzz.volume = off ? 0.25f : 0.75f;
-            yield return new WaitForSeconds(off ? Random.Range(0.04f, 0.1f) : Random.Range(0.03f, 0.08f));
-        }
-        SetLights(0f);
-        if (buzz != null) Destroy(buzz.gameObject);
+        yield return FlickerOut(above, 0.7f);
         yield return new WaitForSeconds(0.55f);
         // 켜질 때의 자리: 계산대 안, 계산대 앞(계산대에서 1.3~2.4m), 내 눈앞 1m
         var flat = eye - spot; flat.y = 0f;
@@ -157,18 +147,7 @@ public partial class StoreWorld
         var cam = Camera.main;
         var above = new Vector3(spot.x, StoreLayout.Height - 0.1f, spot.z + 1.2f);
         var me = MeFigure(spot, cam != null ? cam.transform.position : spot + Vector3.forward);
-        var buzz = ScareSound(above, BallastBuzzClip(), 0.7f, 2.5f, 22f, true);
-        // 떨리다 꺼진다
-        float end = Time.time + 0.7f;
-        while (Time.time < end)
-        {
-            bool off = Random.value < 0.6f;
-            SetLights(off ? Random.Range(0.02f, 0.12f) : Random.Range(0.55f, 1f));
-            if (buzz != null) buzz.volume = off ? 0.25f : 0.75f;
-            yield return new WaitForSeconds(off ? Random.Range(0.04f, 0.1f) : Random.Range(0.03f, 0.08f));
-        }
-        SetLights(0f);
-        if (buzz != null) Destroy(buzz.gameObject);
+        yield return FlickerOut(above, 0.7f);   // 떨리다 꺼진다
         yield return new WaitForSeconds(0.55f);
         // 켜졌다(내가 서 있다) 꺼졌다 켜졌다(서 있다) 꺼졌다 … 켜진다(없다)
         float[] steps = { 0.13f, 0.32f, 0.1f, 0.55f };
@@ -332,9 +311,8 @@ public partial class StoreWorld
         if (cam == null || !outsideMode || darkScare != 0 || blackout) return false;
         var eye = cam.transform.position;
         var inside = new Vector3(Mathf.Clamp(eye.x, -4.4f, 4.4f), 1.5f, StoreLayout.FrontZ - 1.5f);
-        var v = cam.WorldToViewportPoint(inside);
         float d = Vector3.Distance(eye, inside);
-        if (eye.z < StoreLayout.FrontZ + 0.6f || d < 3.2f || d > 20f || v.z < 0.5f || v.x < 0.15f || v.x > 0.85f || v.y < 0.05f || v.y > 0.95f) return false;
+        if (eye.z < StoreLayout.FrontZ + 0.6f || d < 3.2f || d > 20f || !OnScreen(cam, inside, 0.15f, 0.05f, 0.5f)) return false;
         Run(StoreMeRun(eye, follow));
         LastScareNote = (follow ? "out_store_me_follow" : "out_store_me") + " d=" + d.ToString("F1");
         return true;
@@ -418,12 +396,7 @@ public partial class StoreWorld
     // ScareSeen 은 화면 밖이면 false 라서, 방향과 상관없이 가리는 것만 본다
     bool ScareSeenFrom(Vector3 from, Vector3 p)
     {
-        var dir = p - from;
-        float len = dir.magnitude;
-        if (len < 0.01f) return true;
-        foreach (var h in Physics.RaycastAll(from, dir / len, Mathf.Max(0f, len - 0.2f), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            if (h.collider != walker) return false;
-        return true;
+        return LineClear(from, p, 0.2f);
     }
 
     public void GlassWriting(int level)

@@ -378,13 +378,7 @@ public partial class StoreWorld
         if (cam == null) return false;
         var at = StorageFigureAt + Vector3.up * 1.1f;
         if (StoreLayout.InStorageNook(cam.transform.position)) return true;
-        var v = cam.WorldToViewportPoint(at);
-        if (v.z <= 0f || v.z > 14f || v.x < -0.15f || v.x > 1.15f || v.y < -0.15f || v.y > 1.15f) return false;
         // 선반·합판 너머는 안 보인다
-        var from = cam.transform.position;
-        var dir = at - from;
-        foreach (var h in Physics.RaycastAll(from, dir.normalized, dir.magnitude - 0.4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            if (h.collider != walker) return false;
-        return true;
+        return OnScreen(cam, at, -0.15f, -0.15f, 0f, 14f) && LineClear(cam.transform.position, at, 0.4f);
     }
 }

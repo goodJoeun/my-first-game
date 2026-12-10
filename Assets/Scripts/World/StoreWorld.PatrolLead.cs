@@ -37,14 +37,9 @@ public partial class StoreWorld
         posAlertBand.transform.SetParent(screen, false);
         posAlertBand.transform.localPosition = new Vector3(0, h * 0.17f, -0.0157f);
         posAlertBand.transform.localRotation = Quaternion.identity;
-        var back = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        Destroy(back.GetComponent<Collider>());
-        back.name = "Register_AlertBack";
-        back.transform.SetParent(posAlertBand.transform, false);
+        var back = FlatQuad("Register_AlertBack", posAlertBand.transform, itemMaterial);
         back.transform.localScale = new Vector3(w * 0.96f, h * 0.44f, 1f);
         var r = back.GetComponent<Renderer>();
-        r.sharedMaterial = itemMaterial;
-        r.shadowCastingMode = ShadowCastingMode.Off;
         var block = new MaterialPropertyBlock();
         var c = new Color(0.32f, 0.03f, 0.02f);
         block.SetColor("_BaseColor", c);

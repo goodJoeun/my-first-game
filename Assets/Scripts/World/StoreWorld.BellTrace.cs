@@ -61,11 +61,7 @@ public partial class StoreWorld
         var mon = cctvMonitor.bounds.center;
         var hiss = ScareSound(mon, StaticClip(), 0.3f, 0.5f, 7f, true);
         yield return CctvStatic(0.5f, hiss);
-        var ghost = Figure(storeRoot, clerk.position, clerk.eulerAngles.y, new Color(0.05f, 0.05f, 0.06f), OnlyCctvLayer);
-        foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // 내 쪽 바닥에 그림자도 없다
-        foreach (var c in ghost.GetComponentsInChildren<Collider>()) Destroy(c);
-        scareProps.Add(ghost.gameObject);
-        BellGhostOn = true;
+        var ghost = CctvGhost(clerk.position, clerk.eulerAngles.y);
         float end = Time.time + 20f, seen = 0f, nextBurst = Time.time + Random.Range(3f, 5f);
         while (Time.time < end && ghost != null && cam != null)
         {
@@ -73,9 +69,7 @@ public partial class StoreWorld
             var back = clerk.position - clerk.forward * 0.55f;
             ghost.position = new Vector3(back.x, 0f, back.z);
             ghost.rotation = Quaternion.Euler(0, clerk.eulerAngles.y, 0);
-            // 화면 쪽에서 볼 때만 (Quad 는 -forward 쪽이 앞면이다. 계산대 앞에서는 모니터 뒤판만 보인다)
-            bool front = Vector3.Dot(cam.transform.position - mon, -cctvMonitor.transform.forward) > 0.05f;
-            bool looking = front && Vector3.Distance(cam.transform.position, mon) < 3.2f && ScareSeen(mon);
+            bool looking = MonitorLooked(cam, mon, 180f);   // 화면 쪽에서 볼 때만
             seen = looking ? seen + Time.deltaTime : 0f;
             if (seen > 0.45f) break;
             if (Time.time > nextBurst && !looking)
@@ -87,12 +81,28 @@ public partial class StoreWorld
             yield return null;
         }
         yield return CctvStatic(0.35f, hiss);   // 보자마자 지직, 하고 없다
-        if (ghost != null) Destroy(ghost.gameObject);
-        BellGhostOn = false;
+        ClearCctvGhost(ghost);
         if (hiss != null) Destroy(hiss.gameObject);
     }
 
     // CCTV 화면을 sec 초 동안 지직거리게 (모래 화면)
+    // CCTV 에만 비치는 검은 사람 (내 쪽 바닥에 그림자도, 충돌체도 없다). 띄워 둔 동안 BellGhostOn
+    Transform CctvGhost(Vector3 at, float yaw)
+    {
+        var ghost = Figure(storeRoot, at, yaw, FigureDark, OnlyCctvLayer);
+        foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        foreach (var c in ghost.GetComponentsInChildren<Collider>()) Destroy(c);
+        scareProps.Add(ghost.gameObject);
+        BellGhostOn = true;
+        return ghost;
+    }
+
+    void ClearCctvGhost(Transform ghost)
+    {
+        if (ghost != null) Destroy(ghost.gameObject);
+        BellGhostOn = false;
+    }
+
     IEnumerator CctvStatic(float sec, AudioSource hiss)
     {
         if (cctvMonitor == null) yield break;

@@ -20,16 +20,11 @@ public partial class StoreWorld
         if (screen == null) return;
         var t = screen.transform;
         const float w = 0.332f, h = 0.226f;
-        var back = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        Destroy(back.GetComponent<Collider>());
-        back.name = "Register_ClockBack";
-        back.transform.SetParent(t, false);
+        var back = FlatQuad("Register_ClockBack", t, itemMaterial);
         back.transform.localPosition = new Vector3(0, -h * 0.41f, -0.0157f);
         back.transform.localRotation = Quaternion.identity;
         back.transform.localScale = new Vector3(w * 0.96f, h * 0.17f, 1f);
         var r = back.GetComponent<Renderer>();
-        r.sharedMaterial = itemMaterial;
-        r.shadowCastingMode = ShadowCastingMode.Off;
         var block = new MaterialPropertyBlock();
         block.SetColor("_BaseColor", new Color(0.02f, 0.025f, 0.03f));
         block.SetColor("_Color", new Color(0.02f, 0.025f, 0.03f));

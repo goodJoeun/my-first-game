@@ -469,6 +469,19 @@ public partial class StoreWorld : MonoBehaviour
         }
     }
 
+    // 그림자를 드리우지 않는 쿼드 하나 (충돌체 없이). 자리·크기는 부르는 쪽이 정한다
+    static GameObject FlatQuad(string name, Transform parent, Material mat)
+    {
+        var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        q.name = name;
+        Destroy(q.GetComponent<Collider>());
+        q.transform.SetParent(parent, false);
+        var r = q.GetComponent<Renderer>();
+        r.sharedMaterial = mat;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        return q;
+    }
+
     GameObject Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Material mat, Color color)
     {
         var go = GameObject.CreatePrimitive(type);
@@ -902,6 +915,18 @@ public partial class StoreWorld : MonoBehaviour
         return route;
     }
 
+    // 문을 나가 길을 따라 멀어진 다음 지운다. viaDoor 가 아니면 문 앞을 거치지 않고 바로 길로. 젖은 발자국(prints)은 문을 나서면 멈춘다
+    IEnumerator WalkOut(GameObject c, float speed, Coroutine prints = null, bool viaDoor = true)
+    {
+        var exit = ExitRoute();
+        if (viaDoor && c != null) yield return Walk(c.transform, doorOutside.position, speed, false, exit.Count > 0 ? exit[0] : (Vector3?)null);
+        if (prints != null) StopCoroutine(prints);   // 젖은 발자국은 매장 안에만
+        for (int i = 0; i < exit.Count && c != null; i++)
+            yield return Walk(c.transform, exit[i], speed, false, i + 1 < exit.Count ? exit[i + 1] : (Vector3?)null);
+        leavers.Remove(c);
+        if (c != null) { modelWalkers.Remove(c.transform); Destroy(c); }
+    }
+
     // 계산을 마친 손님이 문을 나가 길을 따라 멀어진다. 다음 손님을 기다리게 하지 않도록 계산대 손님 자리는 바로 비운다.
     IEnumerator Leave(float speed, Coroutine prints, bool takes)
     {
@@ -915,16 +940,7 @@ public partial class StoreWorld : MonoBehaviour
         if (c == null) yield break;
         yield return FaceSlow(c.transform, doorOutside.position);   // 돌아선 다음 걷는다
         if (c == null) yield break;
-        var exit = ExitRoute();
-        yield return Walk(c.transform, doorOutside.position, speed, false, exit.Count > 0 ? exit[0] : (Vector3?)null);
-        if (prints != null) StopCoroutine(prints);   // 젖은 발자국은 매장 안에만
-        for (int i = 0; i < exit.Count; i++)
-        {
-            if (c == null) yield break;
-            yield return Walk(c.transform, exit[i], speed, false, i + 1 < exit.Count ? exit[i + 1] : (Vector3?)null);
-        }
-        leavers.Remove(c);
-        if (c != null) Destroy(c);
+        yield return WalkOut(c, speed, prints);
     }
 
     // 길을 걸어 나가던 손님을 지운다 (하루가 끝날 때, 순찰을 나갈 때 — 바깥에 사람이 보이면 이상현상과 헷갈린다)
