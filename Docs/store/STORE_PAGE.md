@@ -210,6 +210,32 @@ Steam 규격: 1920×1080, 30 또는 60fps, 5,000 Kbps 넘게, mp4(H.264 + AAC). 
 - **봇으로 찍기 (보조)**: 봇 `-botclean`은 글·단추 없는 한 장씩만 찍습니다. 연속 프레임 녹화(`Time.captureFramerate`)를 봇에 더하면 소리 없는 초안 영상을 만들 수 있지만, 상점 영상은 소리가 반이라 직접 녹화가 낫습니다.
 - **편집**: 잘라 붙이기·자막·로고만 있으면 됩니다. 로고는 `capsule/library_logo_*.png`(투명).
 
+### 10-1. 봇으로 만든 영상 (12-09)
+
+`trailer/trailer_ko.mp4`, `trailer/trailer_en.mp4` — 1920×1080, 30fps, H.264 High 12Mbps + AAC 48kHz 스테레오, 약 45초. 게임 소리를 그대로 녹음했고(AudioRenderer), 밑에 낮은 드론과 검은 화면·끝 화면의 '쿵'을 얹었습니다. ffmpeg 없이 Unity 에 들어 있는 인코더(UnityEditor.Media.MediaEncoder)로 만듭니다. **저장소에 넣지 않았습니다**(파일이 큼). 상점에는 Steamworks '트레일러'에 언어마다 올립니다.
+
+| 때 | 장면 | 자막 (한 / 영) |
+| --- | --- | --- |
+| 0~6초 | 길 건너에서 본 매장, 불이 꺼졌다 켜지면 유리 안에 검은 사람 (천천히 다가간다) | 새벽 3시, 편의점 야간 근무. / 3 AM. The night shift. |
+| 6~11초 | 1일차 그림자 없는 여자가 걸어 들어와 계산대 앞에 선다 | 손님이 모두 사람인 것은 아니다. / Not every customer is human. |
+| 11~14초 | 계산대 화면(관찰·대화·계산/거절/비상벨) | 단서를 보고, 판단하라. / Read the signs. Make the call. |
+| 14~17초 | 비상벨 → 형광등이 꺼졌다 켜지면 사라진다 | |
+| 17~19초 | 수칙 노트(멈춘 그림, 천천히 당김) | 수칙을 지켜라. / Follow the rules. |
+| 19~25초 | 매장 순찰: 물건이 쏟아진다 → 형광등이 다 함께 깜빡인다 | 매장을 돌며, 달라진 것을 찾아라. / Patrol the store. Find what's wrong. |
+| 25~33초 | 계산대의 나(깜빡이는 한순간) → 유리를 덮은 내 얼굴 전단 → 김 서린 유리에 '들어와'가 써지고 안에서 쾅, 쾅 | 그리고 무언가가, 나를 흉내 낸다. / And something is learning to be you. |
+| 33~39초 | 길 건너 사람이 달려와 바로 앞에서 → 검은 화면 | |
+| 39~45초 | 로고, '일곱 번의 밤. 살아서 퇴근하라.' / 'Seven nights. Clock out alive.', 'Steam 에서 찜하기' / 'Wishlist on Steam' | |
+
+**다시 만들기** (봇 복사본 `D:/sdgen/playproj` 전용 `PlayRec.cs`·`-botmode reccounter`, 출시형 봇 빌드 `D:/sdgen/recbuild`):
+
+1. 녹화: `bash D:/sdgen/rec.sh <폴더> <봇 인자>` — `-botrec clean|ui|both`(카메라만 / 화면 그대로 / 둘 다)를 주면 게임 시간을 30fps 로 고정하고, 봇이 찍을 때마다 그 앞 6초·뒤 4초의 프레임과 소리를 `D:/sdgen/shots/<폴더>/rec/` 에 남깁니다. `-botrecgate cut` 은 처음 카메라를 옮길 때부터 녹화(앞의 손님 넘기기는 건너뜀). 영어는 `-lang en`, 폴더 이름 끝 `_ko`/`_en`.
+   - `rec_fear`: `-botmode fear -botrec clean -botrecgate cut` (언어 없음)
+   - `rec_counter_<언어>`: `-botmode reccounter -botrec both` (1일차 첫 손님을 그림자 없는 여자로 바꿔 세우고 비상벨)
+   - `rec_sp_<언어>`: `-botmode setpiece -botsetpiece "4=counter_me@clean;4=out_glass_writing#2;5=out_glass_writing#1" -botrec clean -botrecgate cut`
+   - `rec_walkin_<언어>`: `-botmode chore -botdirect 1 -botchores "6=walkin:posters" -botrec clean -botrecgate cut`
+   - `rec_ui_<언어>`: `-botmode ui -botdays 1 -botrec ui`
+2. 편집·인코딩: `python Tools/store/make_trailer.py ko` (그리고 `en`). 장면 차례·구간·자막은 스크립트 안 `EDL`·`CAPTIONS`. 구간은 봇이 찍은 이름(index.txt 의 M 줄) 기준 초로 적습니다. 프레임은 `D:/sdgen/trailer/<언어>/`, mp4 는 Unity 인코더 프로젝트 `D:/sdgen/encproj`(`Assets/Editor/TrailerEncode.cs`)가 만듭니다. 회차 시드가 매번 달라 다시 녹화하면 표시 프레임이 바뀌지만 구간은 이름 기준이라 그대로 맞습니다(바깥 장면의 배치는 달라질 수 있음).
+
 ---
 
 ## 다시 만들기
