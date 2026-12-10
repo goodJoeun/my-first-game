@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 잡무를 하다가 놀라는 일, 바깥에서 매장 불이 꺼지는 일 (StoreWorld.Scares.cs 의 Scare() 가 부른다, RunRules.ScareChore·ScareOutside).
 // 이상현상이 아니다: 신고할 것도, 남는 흔적도 없다 (수칙 R10·R11 에 "잠깐 그러고 마는 것은 신고하지 않는다").
@@ -14,7 +15,6 @@ using UnityEngine;
 // 떨어진 물건·잠깐 보인 사람은 Ignore Raycast 층에 둔다: 신고 조준(SphereCast)과 '보이는지' 검사에 걸리지 않는다.
 public partial class StoreWorld
 {
-    static AudioClip goodsThud, ballastBuzz, keypadBeeps, breakerClunk, tubeTink;
     int darkScare;            // 1: 매장 안 깜빡임, 2: 바깥에서 본 매장 불 꺼짐 (그동안 다른 것은 불을 건드리지 않는다)
     readonly List<KeyValuePair<Renderer, int>> insideBaked = new List<KeyValuePair<Renderer, int>>();
     readonly List<UnityEngine.Rendering.LightProbeUsage> insideProbes = new List<UnityEngine.Rendering.LightProbeUsage>();
@@ -155,8 +155,7 @@ public partial class StoreWorld
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         var bump = root.gameObject.AddComponent<ScareBump>();
-        if (goodsThud == null) goodsThud = Thud("goods_thud", 1, 0.3f, 120f, 1.5f, 1f);
-        bump.clip = can ? CanHit() : goodsThud;
+        bump.clip = can ? CanHit() : GoodsThud();
         bump.volume = can ? 0.85f : 0.8f;
         return rb;
     }
@@ -174,12 +173,10 @@ public partial class StoreWorld
     IEnumerator FlickerScare(Vector3 eye)
     {
         darkScare = 1;
-        if (ballastBuzz == null) ballastBuzz = BallastBuzzClip();
-        if (tubeTink == null) tubeTink = TubeTinkClip();
         var above = new Vector3(eye.x, StoreLayout.Height - 0.1f, eye.z);
         if (InWalkIn) above.y = StoreLayout.WalkInHeight - 0.1f;
         if (InStorage) above = new Vector3(eye.x, StoreLayout.StorageHeight - 0.1f, eye.z);
-        var buzz = ScareSound(above, ballastBuzz, 0.7f, 2.5f, 20f, true);
+        var buzz = ScareSound(above, BallastBuzzClip(), 0.7f, 2.5f, 20f, true);
         // 지지직: 짧게 꺼졌다 켜졌다 (점점 길게 꺼진다)
         float end = Time.time + Random.Range(1.2f, 1.7f);
         while (Time.time < end)
@@ -210,12 +207,12 @@ public partial class StoreWorld
         else yield return new WaitForSeconds(dark);
         // 돌아온다: 두어 번 깜빡이며
         SetLights(1f);
-        ScareSound(above, tubeTink, 0.5f, 2f, 16f);
+        ScareSound(above, TubeTinkClip(), 0.5f, 2f, 16f);
         yield return new WaitForSeconds(0.06f);
         SetLights(0.05f);
         yield return new WaitForSeconds(0.14f);
         SetLights(1f);
-        ScareSound(above, tubeTink, 0.4f, 2f, 16f).pitch = 1.12f;
+        ScareSound(above, TubeTinkClip(), 0.4f, 2f, 16f).pitch = 1.12f;
         yield return new WaitForSeconds(0.05f);
         SetLights(0.3f);
         yield return new WaitForSeconds(0.05f);
@@ -237,9 +234,8 @@ public partial class StoreWorld
 
     IEnumerator MicrowaveScare()
     {
-        if (keypadBeeps == null) keypadBeeps = KeypadClip();
-        ScareSound(MicrowaveAt, keypadBeeps, 0.7f, 1.5f, 16f).pitch = 1f;
-        yield return new WaitForSeconds(keypadBeeps.length + 0.15f);
+        ScareSound(MicrowaveAt, KeypadClip(), 0.7f, 1.5f, 16f).pitch = 1f;
+        yield return new WaitForSeconds(KeypadClip().length + 0.15f);
         RunMicrowave(Random.Range(4.5f, 6.5f));
     }
 
@@ -262,10 +258,8 @@ public partial class StoreWorld
     IEnumerator StoreDarkScare(Vector3 eye, bool someone)
     {
         darkScare = 2;
-        if (breakerClunk == null) breakerClunk = Thud("breaker_clunk", 1, 0.3f, 62f, 1.8f, 1f);
-        if (tubeTink == null) tubeTink = TubeTinkClip();
         var center = new Vector3(0f, 2.2f, StoreLayout.FrontZ - 3f);
-        ScareSound(center, breakerClunk, 1f, 4f, 45f);
+        ScareSound(center, BreakerClunk(), 1f, 4f, 45f);
         StoreLightsFromOutside(0f);
         // 유리문 바로 안쪽에 선 사람 (깜빡여 켜지는 순간에만 보인다)
         Transform who = null;
@@ -284,13 +278,13 @@ public partial class StoreWorld
         {
             bool on = i % 2 == 0;
             StoreLightsFromOutside(on ? 1f : 0f);
-            if (on) ScareSound(center, tubeTink, 0.45f, 3f, 30f);
+            if (on) ScareSound(center, TubeTinkClip(), 0.45f, 3f, 30f);
             if (who != null) who.gameObject.SetActive(on);
             yield return new WaitForSeconds(steps[i]);
         }
         if (who != null) Destroy(who.parent.gameObject);
         StoreLightsFromOutside(1f);
-        ScareSound(center, tubeTink, 0.4f, 3f, 30f).pitch = 1.1f;
+        ScareSound(center, TubeTinkClip(), 0.4f, 3f, 30f).pitch = 1.1f;
         darkScare = 0;
     }
 
@@ -342,65 +336,5 @@ public partial class StoreWorld
         if (darkScare == 1) SetLights(1f);
         else StoreLightsFromOutside(1f);
         darkScare = 0;
-    }
-
-    // ------------------------------------------------------------ 합성음
-
-    // 형광등 안정기가 지지직: 120Hz 윙윙 위에 거친 방전 딱딱이 (되풀이)
-    static AudioClip BallastBuzzClip()
-    {
-        const int rate = 44100;
-        var d = new float[rate];
-        var rng = new System.Random(41);
-        float crack = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float hum = Mathf.Sin(2 * Mathf.PI * 120f * t) * 0.35f + Mathf.Sin(2 * Mathf.PI * 240f * t) * 0.22f + Mathf.Sin(2 * Mathf.PI * 360f * t) * 0.12f;
-            hum = Mathf.Clamp(hum * 2.2f, -0.6f, 0.6f);   // 찌그러진 윙윙
-            if (rng.NextDouble() < 0.0012) crack = 1f;
-            crack *= 0.993f;
-            float n = ((float)rng.NextDouble() * 2f - 1f) * crack;
-            d[i] = hum * 0.6f + n * 0.9f;
-        }
-        return MakeClip("ballast_buzz", d);
-    }
-
-    // 형광등이 들어오는 '팅'
-    static AudioClip TubeTinkClip()
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 0.35f)];
-        var rng = new System.Random(17);
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            d[i] = Mathf.Sin(2 * Mathf.PI * 2950f * t) * Mathf.Exp(-t * 22f) * 0.6f
-                 + Mathf.Sin(2 * Mathf.PI * 4410f * t) * Mathf.Exp(-t * 30f) * 0.3f
-                 + ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 160f) * 0.5f;
-        }
-        return MakeClip("tube_tink", d);
-    }
-
-    // 전자레인지 단추 세 번 (삑 삑 삑) 과 시작 '삐-'
-    static AudioClip KeypadClip()
-    {
-        const int rate = 44100;
-        float[] at = { 0f, 0.22f, 0.41f, 0.78f };
-        float[] len = { 0.07f, 0.07f, 0.07f, 0.32f };
-        var d = new float[(int)(rate * 1.15f)];
-        for (int k = 0; k < at.Length; k++)
-        {
-            int st = (int)(rate * at[k]);
-            int n = (int)(rate * len[k]);
-            for (int i = 0; i < n && st + i < d.Length; i++)
-            {
-                float t = i / (float)rate;
-                float s = Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 2730f * t)) * 0.4f;
-                float env = Mathf.Clamp01(i / 120f) * Mathf.Clamp01((n - i) / 200f);
-                d[st + i] = s * env;
-            }
-        }
-        return MakeClip("keypad", d);
     }
 }

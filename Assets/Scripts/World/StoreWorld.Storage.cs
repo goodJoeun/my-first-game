@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 창고 (12-10, '창고 정리' 잡무), 3D 쪽 런타임. 방은 Editor/StoreStorage.cs 가 짓는다 (좌표 StoreLayout.Storage*).
 //  - 문은 평소 닫혀 있다. '창고 정리' 잡무가 있는 매장 순찰에만 문을 겨누면 "F: 창고 문 열기"가 뜬다 (StorageDoorKey, UpdateChoreAim).
@@ -223,8 +224,7 @@ public partial class StoreWorld
         yield return SwingStorageDoor(0f, 0.32f, true);
         storageOpen = false;
         if (storageBlocker != null) storageBlocker.enabled = true;
-        if (tagDoorThud == null) tagDoorThud = Thud("tag_door_thud", 1, 0.3f, 88f, 0.7f, 1f);
-        ScareSound(door + new Vector3(-0.1f, 0f, 0f), tagDoorThud, 1f, 2.5f, 24f).pitch = Random.Range(0.92f, 1.0f);
+        ScareSound(door + new Vector3(-0.1f, 0f, 0f), TagDoorThud(), 1f, 2.5f, 24f).pitch = Random.Range(0.92f, 1.0f);
         // 그 바람에 형광등이 나간다 (지직, 팍)
         yield return new WaitForSeconds(0.12f);
         SetStorageLight(0.35f);
@@ -233,11 +233,10 @@ public partial class StoreWorld
         StorageBuzz(false);
         yield return new WaitForSeconds(1.1f);
         // 어둠 속에서 문 바깥(매장 쪽)을 두 번 두드린다
-        if (doorKnock1 == null) doorKnock1 = Thud("door_knock1", 1, 0.3f, 135f, 0.5f, 0.85f);
         var outside = door + new Vector3(0.12f, 0.25f, 0f);
-        ScareSound(outside, doorKnock1, 0.8f, 2.2f, 18f).pitch = 0.9f;
+        ScareSound(outside, DoorKnock1(), 0.8f, 2.2f, 18f).pitch = 0.9f;
         yield return new WaitForSeconds(0.75f);
-        ScareSound(outside, doorKnock1, 0.85f, 2.2f, 18f).pitch = 0.86f;
+        ScareSound(outside, DoorKnock1(), 0.85f, 2.2f, 18f).pitch = 0.86f;
         yield return new WaitForSeconds(Random.Range(1.6f, 2.2f));
         yield return StorageFlickerOn();
         storageMoving = false;

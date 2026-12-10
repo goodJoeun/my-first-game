@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 바깥 순찰: 출입문 밖에서 시작해 손전등을 들고 인도·도로·오른쪽 골목·뒷마당을 돌며 이상현상을 찾는다.
 // 무대는 OutsideBuilder 가 지은 Store/Outside, 좌표는 OutsideLayout. 이상현상 종류는 RunRules.OutsideKinds.
@@ -75,8 +76,8 @@ public partial class StoreWorld
         ambience.loop = true;
         ambience.playOnAwake = false;
         ambience.volume = 0.35f;
-        windClip = Sound("outside_ambience") ?? Wind();
-        payphoneRing = Sound("payphone_ring") ?? RingLoop();
+        windClip = WindClip();
+        payphoneRing = PayphoneRingClip();
     }
 
     void EnterOutside(Transform cam)
@@ -407,49 +408,4 @@ public partial class StoreWorld
         return b;
     }
 
-    // 바람 소리: 낮게 깔린 잡음이 천천히 커졌다 작아진다 (끝과 처음을 겹쳐 이음매 없이 돈다)
-    static AudioClip Wind()
-    {
-        const int rate = 22050, len = rate * 8, fade = rate / 2;
-        var raw = new float[len];
-        var rng = new System.Random(5);
-        float brown = 0, low = 0, peak = 0.0001f;
-        for (int i = 0; i < len; i++)
-        {
-            float white = (float)rng.NextDouble() * 2f - 1f;
-            brown = (brown + 0.02f * white) / 1.02f;
-            low += (brown - low) * 0.06f;
-            float t = i / (float)len;
-            float mod = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * (t * 2f + 0.15f * Mathf.Sin(2f * Mathf.PI * t * 3f)));
-            raw[i] = low * mod;
-            peak = Mathf.Max(peak, Mathf.Abs(raw[i]));
-        }
-        var data = new float[len - fade];
-        for (int i = 0; i < data.Length; i++)
-        {
-            float v = raw[i];
-            if (i < fade) { float k = i / (float)fade; v = raw[i] * k + raw[len - fade + i] * (1f - k); }
-            data[i] = v / peak * 0.5f;
-        }
-        var clip = AudioClip.Create("outside_ambience", data.Length, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
-
-    // 공중전화 벨: 1초 울리고 2초 쉰다
-    static AudioClip RingLoop()
-    {
-        const int rate = 22050;
-        var data = new float[rate * 3];
-        for (int i = 0; i < rate; i++)
-        {
-            float t = i / (float)rate;
-            float trill = Mathf.Sin(2f * Mathf.PI * 20f * t) > 0 ? 1f : 0.2f;
-            float env = Mathf.Min(1f, i / 300f) * Mathf.Min(1f, (rate - i) / 300f);
-            data[i] = (Mathf.Sin(2f * Mathf.PI * 440f * t) + Mathf.Sin(2f * Mathf.PI * 480f * t)) * 0.3f * trill * env;
-        }
-        var clip = AudioClip.Create("payphone_ring", data.Length, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
 }

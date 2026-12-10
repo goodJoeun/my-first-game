@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 계산대 연출 (RunRules.CounterPieces, GameController.CounterPiece.cs). 12-10 REVIEW_FEAR_1210 1
 // 손님이 나간 뒤 하루 한 번, 대화창을 내린 조용한 틈에 하나. 놀람처럼 이상현상이 아니다: 판정 영역도 충돌체도 없고 남는 것도 없다.
@@ -358,13 +359,11 @@ public partial class StoreWorld
         if (!found) { CounterPieceAbort(); yield break; }
         yield return new WaitForSeconds(1.2f);
         var cam = Camera.main;
-        if (ballastBuzz == null) ballastBuzz = BallastBuzzClip();
-        if (tubeTink == null) tubeTink = TubeTinkClip();
         var above = new Vector3(0f, StoreLayout.Height - 0.1f, StoreLayout.FrontZ - 1.5f);
         var me = MeFigure(spot, cam != null ? cam.transform.position : spot - Vector3.forward);
         var head = spot + Vector3.up * 1.62f;
         // 매장 불이 떨리다 꺼지고, 켜지면 서 있다
-        var buzz = ScareSound(above, ballastBuzz, 0.7f, 2.5f, 22f, true);
+        var buzz = ScareSound(above, BallastBuzzClip(), 0.7f, 2.5f, 22f, true);
         for (float end = Time.time + 0.6f; Time.time < end;)
         {
             bool off = Random.value < 0.6f;
@@ -377,7 +376,7 @@ public partial class StoreWorld
         if (me != null) { me.gameObject.SetActive(true); if (cam != null) FaceMe(me, cam.transform.position); }
         yield return new WaitForSeconds(0.45f);
         SetLights(1f);
-        ScareSound(above, tubeTink, 0.5f, 2f, 18f).pitch = 1.05f;
+        ScareSound(above, TubeTinkClip(), 0.5f, 2f, 18f).pitch = 1.05f;
         LastScareNote = "counter_glass_me@" + level;
         // 한참 보고 있으면 (또는 한동안 안 보면) 다시 깜빡, 없다
         float seen = 0f;
@@ -409,7 +408,7 @@ public partial class StoreWorld
             FaceMe(me, cam.transform.position);
             me.gameObject.SetActive(true);
             SetLights(1f);
-            ScareSound(above, tubeTink, 0.55f, 2f, 18f).pitch = 0.94f;
+            ScareSound(above, TubeTinkClip(), 0.55f, 2f, 18f).pitch = 0.94f;
             ScareSound(near + Vector3.up * 1.55f, BreathClip(), 0.85f, 0.5f, 6f);
             saw = true;
             yield return new WaitForSeconds(0.75f);
@@ -420,7 +419,7 @@ public partial class StoreWorld
             bool on = i % 2 == 1;
             SetLights(on ? 1f : 0f);
             if (i == 0 && me != null) me.gameObject.SetActive(false);
-            if (on) ScareSound(above, tubeTink, 0.45f, 2f, 18f).pitch = 1.1f;
+            if (on) ScareSound(above, TubeTinkClip(), 0.45f, 2f, 18f).pitch = 1.1f;
             yield return new WaitForSeconds(steps[i]);
         }
         SetLights(1f);

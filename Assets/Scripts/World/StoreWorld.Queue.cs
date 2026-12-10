@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 대기 줄 (PLAN_NEXT 3-4). 앞 손님을 보고 있는 동안 다음 손님이 들어와 그 뒤(QueueSpot)에 선다.
 //  - 줄 선 손님은 다음 이벤트의 손님이다. 차례가 되면(BeginEvent) 새로 만들지 않고 그 손님이 계산대로 걸어온다.
@@ -18,7 +19,6 @@ public partial class StoreWorld
     EventData queuedEvent;
     List<Goods> queuedGoods;
     readonly List<GameObject> queuedPrints = new List<GameObject>();
-    static AudioClip coughClip;
     MaterialPropertyBlock faintBlock;
 
     public bool HasQueue { get { return queued != null; } }
@@ -132,8 +132,7 @@ public partial class StoreWorld
     public void QueueFidget()
     {
         if (queued == null) return;
-        if (coughClip == null) coughClip = Cough();
-        Mix.At(coughClip, queued.transform.position + Vector3.up * 1.5f, 0.55f);
+        Mix.At(Cough(), queued.transform.position + Vector3.up * 1.5f, 0.55f);
         StartCoroutine(Stomp(queued.transform));
     }
 
@@ -145,30 +144,6 @@ public partial class StoreWorld
             PlayStep(t, i % 2 == 0);
             yield return new WaitForSeconds(0.32f);
         }
-    }
-
-    // 헛기침: 걸걸한 잡음 두 번
-    static AudioClip Cough()
-    {
-        var rec = Recorded("queue_cough");
-        if (rec != null) return rec;
-        const int rate = 22050;
-        int n = (int)(rate * 0.62f);
-        var data = new float[n];
-        var rng = new System.Random(11);
-        float lp = 0f;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)rate;
-            float a = t < 0.22f ? t / 0.22f : (t - 0.22f) / 0.4f;
-            float env = t < 0.22f ? Mathf.Sin(a * Mathf.PI) * Mathf.Exp(-a * 1.5f) : t > 0.3f ? Mathf.Sin(Mathf.Clamp01((t - 0.3f) / 0.26f) * Mathf.PI) * 0.75f : 0f;
-            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
-            lp += (noise - lp) * 0.18f;   // 낮은 쪽만 남겨 목에서 나는 소리처럼
-            data[i] = (lp * 1.6f + 0.25f * Mathf.Sin(2f * Mathf.PI * 140f * t) * lp) * env;
-        }
-        var clip = AudioClip.Create("queue_cough", n, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
     }
 
     // 사람 손님: 기다리다 지쳐 물건을 바닥에 내려놓고 나간다

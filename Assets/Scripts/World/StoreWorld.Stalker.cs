@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 순찰 위협의 3D 쪽 (GameController.Threat.cs, 수칙 R10).
 //  등 뒤의 형체: 새카만 사람 하나가 매장 통로 자리(StalkerSpots)를 건너 다가온다. 화면에 보이는 동안은 움직이지 않고,
@@ -14,7 +15,6 @@ public partial class StoreWorld
     float stalkerMoveAt, stalkerUnseen;
     bool stalkerCaught, stalkerClose;
     readonly List<Vector3> stalkerSpots = new List<Vector3>();
-    AudioClip deskBell, catchHit;
 
     const float StalkerStepSec = 2.2f;   // 안 보는 동안 이만큼마다 한 자리씩
     const float StalkerStepMax = 3.2f;   // 한 번에 건너는 거리 (매장 끝에서 등 뒤까지 네댓 번, 10초 남짓)
@@ -207,8 +207,7 @@ public partial class StoreWorld
     void CatchByStalker()
     {
         stalkerCaught = true;
-        if (catchHit == null) catchHit = CatchHitClip();
-        audioSource.PlayOneShot(catchHit, 0.9f);
+        audioSource.PlayOneShot(CatchHitClip(), 0.9f);
         var fig = stalker;
         Anomaly a;
         if (fig != null && anomalies.TryGetValue(RunRules.StalkerKind, out a)) a.spawned.Remove(fig.gameObject);
@@ -222,14 +221,13 @@ public partial class StoreWorld
     // 계산대 호출벨: times 번 '띵'
     public void CounterBell(int times)
     {
-        if (deskBell == null) deskBell = DeskBellClip();
         var at = new Vector3(0.35f, 1.02f, 0.15f);
         for (int i = 0; i < times; i++)
         {
             var go = new GameObject("DeskBell");
             go.transform.position = at;
             var s = Mix.Route(go.AddComponent<AudioSource>(), Mix.Kind.Sfx);
-            s.clip = deskBell;
+            s.clip = DeskBellClip();
             s.spatialBlend = 0.85f;
             s.minDistance = 2.5f;
             s.maxDistance = 30f;
@@ -237,54 +235,8 @@ public partial class StoreWorld
             s.volume = 0.75f;
             s.pitch = 1f + (i % 2) * 0.004f;
             s.PlayDelayed(i * 0.24f);
-            Destroy(go, deskBell.length + i * 0.24f + 0.2f);
+            Destroy(go, DeskBellClip().length + i * 0.24f + 0.2f);
         }
     }
 
-    // 손으로 누르는 은색 호출벨: 높은 기본음과 어긋난 배음 둘, 짧은 '딱'
-    static AudioClip DeskBellClip()
-    {
-        var rec = Recorded("desk_bell");
-        if (rec != null) return rec;
-        const int rate = 44100;
-        int n = (int)(rate * 1.9f);
-        var data = new float[n];
-        var rng = new System.Random(7);
-        const float f = 2093f;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)rate;
-            float s = Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Exp(-t * 1.9f)
-                    + 0.45f * Mathf.Sin(2 * Mathf.PI * f * 2.32f * t) * Mathf.Exp(-t * 3.4f)
-                    + 0.22f * Mathf.Sin(2 * Mathf.PI * f * 4.07f * t) * Mathf.Exp(-t * 7f);
-            if (t < 0.006f) s += (float)(rng.NextDouble() * 2 - 1) * (1f - t / 0.006f) * 0.8f;
-            data[i] = s * 0.42f * Mathf.Clamp01(t / 0.0015f);
-        }
-        var clip = AudioClip.Create("desk_bell", n, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
-
-    // 붙잡힐 때: 낮은 쿵과 숨 같은 잡음
-    static AudioClip CatchHitClip()
-    {
-        var rec = Recorded("stalker_catch");
-        if (rec != null) return rec;
-        const int rate = 44100;
-        int n = (int)(rate * 1.2f);
-        var data = new float[n];
-        var rng = new System.Random(11);
-        float lp = 0f;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)rate;
-            float thump = Mathf.Sin(2 * Mathf.PI * (44f + 30f * Mathf.Exp(-t * 18f)) * t) * Mathf.Exp(-t * 5f);
-            lp += ((float)(rng.NextDouble() * 2 - 1) - lp) * 0.08f;   // 낮게 거른 잡음 (숨)
-            float breath = lp * 2.4f * Mathf.Exp(-t * 2.6f) * Mathf.Clamp01(t / 0.04f);
-            data[i] = Mathf.Clamp(thump * 0.85f + breath, -1f, 1f);
-        }
-        var clip = AudioClip.Create("stalker_catch", n, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
 }

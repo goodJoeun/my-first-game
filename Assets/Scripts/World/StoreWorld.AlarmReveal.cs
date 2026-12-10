@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static SynthClips;
 
 // 비상벨에 괴물 손님이 정체를 드러낸다 (12-10, 사용자: "그냥 사라지기만 해서 두려운 느낌이 안 난다").
 // 예전(Vanish)에는 불이 꺼졌다 켜지면 없어질 뿐이었다. 이제는 벨이 울리면 손님이 숨을 멈추고 눈을 깜빡이지 않은 채
@@ -170,8 +171,7 @@ public partial class StoreWorld
         var near = eye + dir * Mathf.Min(0.95f, d0 * 0.6f);
         RevealPose(r, eye, 80f, lean1, near, 0.02f, true);
         RevealEyes(r, eye, 1f);
-        if (catchHit == null) catchHit = CatchHitClip();
-        ScareSound(near, catchHit, 0.9f, 1f, 12f);
+        ScareSound(near, CatchHitClip(), 0.9f, 1f, 12f);
         if (lights) SetLights(0.42f);
         yield return RevealHold(r, eye, 82f, lean1, near, 1f, hold);
         if (lights) SetLights(0.02f);
@@ -180,8 +180,7 @@ public partial class StoreWorld
         var close = eye + dir * 0.34f + Vector3.up * -0.015f;
         RevealPose(r, eye, 86f, lean2, close, 0.02f, true);
         RevealEyes(r, eye, 1f);
-        if (lungeShriek == null) lungeShriek = LungeShriekClip();
-        ScareSound(close, lungeShriek, 1f, 1f, 12f).spatialBlend = 0.6f;
+        ScareSound(close, LungeShriekClip(), 1f, 1f, 12f).spatialBlend = 0.6f;
         if (cc != null) cc.shake = 2.6f;
         if (lights) SetLights(0.45f);
         yield return RevealHold(r, eye, 86f, lean2, close, 1f, hold + 0.03f);
@@ -217,7 +216,6 @@ public partial class StoreWorld
         if (lights) SetLights(0f);
         RevealShade(r, 0.12f);
         yield return RevealHold(r, eye, roll, 0f, null, 1f, 0.55f);
-        if (ceilingThud == null) ceilingThud = Thud("ceiling_thud", 2, 0.62f, 48f, 1.2f, 1f);
         // 눈 두 점이 한 줄로만 다가오면 크기만 바뀌어 잘 모른다: 뛸 때마다 옆으로도 자리를 옮긴다
         float[] dists = { Mathf.Min(1.25f, d0 * 0.68f), Mathf.Min(0.78f, d0 * 0.42f), 0.4f };
         float[] leans = { 14f, 26f, 32f };
@@ -230,7 +228,7 @@ public partial class StoreWorld
             at = eye + dir * dists[i] + camRight * side[i] + Vector3.up * rise[i];
             roll += 6f;
             RevealPose(r, eye, roll, leans[i], at, 0.02f, true);
-            var s = ScareSound(at, ceilingThud, 0.75f + 0.1f * i, 1f, 14f);
+            var s = ScareSound(at, CeilingThud(), 0.75f + 0.1f * i, 1f, 14f);
             s.pitch = 0.78f - 0.04f * i;
             yield return RevealHold(r, eye, roll, leans[i], at, 1f, i < dists.Length - 1 ? 0.48f : 0.2f);
         }
@@ -288,8 +286,7 @@ public partial class StoreWorld
         if (r.fig == null) yield break;
         // 3) 유리에 쾅. 암전, 불이 들어오면 아무도 없고, 아무도 없는 문에서 딩동
         var door = new Vector3(0f, 1.4f, StoreLayout.FrontZ - 0.05f);
-        if (glassSlam == null) glassSlam = GlassSlamClip();
-        ScareSound(door, glassSlam, 0.95f, 3f, 30f);
+        ScareSound(door, GlassSlamClip(), 0.95f, 3f, 30f);
         if (cc != null) cc.shake = 0.8f;
         RevealDark(eye, lights);
         if (lights) SetLights(0f);
@@ -371,8 +368,7 @@ public partial class StoreWorld
 
     void RevealCrackSound(RevealRig r, float pitch)
     {
-        if (boneCrack == null) boneCrack = BoneCrackClip();
-        var s = ScareSound(r.head.position, boneCrack, 0.95f, 1f, 12f);
+        var s = ScareSound(r.head.position, BoneCrackClip(), 0.95f, 1f, 12f);
         s.pitch = pitch * Random.Range(0.96f, 1.04f);
     }
 
@@ -380,8 +376,7 @@ public partial class StoreWorld
     void RevealBuzz(Vector3 eye, bool lights)
     {
         if (!lights || alarmRevealLoop != null) return;
-        if (ballastBuzz == null) ballastBuzz = BallastBuzzClip();
-        alarmRevealLoop = ScareSound(eye + Vector3.up * 1.1f + Vector3.forward * 1.2f, ballastBuzz, 0.5f, 2f, 16f, true);
+        alarmRevealLoop = ScareSound(eye + Vector3.up * 1.1f + Vector3.forward * 1.2f, BallastBuzzClip(), 0.5f, 2f, 16f, true);
         scareProps.Remove(alarmRevealLoop.gameObject);   // 여기서 치운다
     }
 
@@ -400,8 +395,7 @@ public partial class StoreWorld
         alarmRevealLoop = null;
         if (!lights) return;
         SetLights(0.02f);
-        if (tubeTink == null) tubeTink = TubeTinkClip();
-        ScareSound(eye + Vector3.up * 1.2f + Vector3.forward * 1f, tubeTink, 0.55f, 2f, 16f).pitch = 0.8f;
+        ScareSound(eye + Vector3.up * 1.2f + Vector3.forward * 1f, TubeTinkClip(), 0.55f, 2f, 16f).pitch = 0.8f;
     }
 
     // 어둠 속에서 없어진다: 손님도, 들어올 때 찍힌 발자국도 (다시 켜지면 바닥이 말라 있다)

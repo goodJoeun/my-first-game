@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static SynthClips;
 
 // 공포 연출 shadow_me, 3D 쪽 (12-09, PLAN_RELEASE 3-1 A. 규칙 RunRules.SetPieceStore, 진행 GameController.SetPiece.cs).
 // StoreWorld.SetPiece.cs 와 같은 규칙: 판정 영역도 충돌체도 없고, 끝나면 남는 것이 없다 (EndScares 도 치운다).
@@ -234,10 +235,9 @@ public partial class StoreWorld
     // 돌아서는 순간 뒤쪽 등이 한 번 깜빡인다 (단계 2)
     IEnumerator ShadowMeBlink(Light l)
     {
-        if (tubeTink == null) tubeTink = TubeTinkClip();
         float was = l.intensity;
         l.intensity = was * 0.04f;
-        ScareSound(l.transform.position, tubeTink, 0.45f, 2f, 15f);
+        ScareSound(l.transform.position, TubeTinkClip(), 0.45f, 2f, 15f);
         yield return new WaitForSeconds(0.09f);
         if (l.intensity < was * 0.05f) l.intensity = was;   // 그사이 다른 것이 불을 바꿨으면 그대로 둔다
     }

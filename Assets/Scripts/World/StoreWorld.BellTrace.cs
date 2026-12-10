@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using static SynthClips;
 
 // 호출벨을 받으러 계산대 앞에 왔을 때 가끔 (GameController.Threat.cs 가 고른다, RunRules.BellTrace*). 12-06
 // 놀라는 일이다 (StoreWorld.Scares.cs 와 같다): 판정 영역도 충돌체도 없고 남는 것도 없다. 신고할 것도, 위험도도 없다.
@@ -9,7 +10,6 @@ using UnityEngine;
 //          모니터를 보면 화면이 한 번 지직, 하고 그 사람은 없다 (사람 모습은 한순간만: Scares.cs 머리말). 안 보면 20초 뒤 그냥 그친다.
 public partial class StoreWorld
 {
-    static AudioClip staticClip;
     Texture2D cctvNoise;
     Texture cctvFeed;            // 지직거리는 동안 바꿔 둔 원래 CCTV 화면 (EndScares 가 되돌린다)
     public bool BellGhostOn { get; private set; }   // 봇·로그용: CCTV 속 내 뒤에 누가 서 있다
@@ -136,25 +136,4 @@ public partial class StoreWorld
         return t;
     }
 
-    // 모니터 스피커의 지직거림: 흰 소음에 탁탁 튀는 소리
-    static AudioClip StaticClip()
-    {
-        if (staticClip != null) return staticClip;
-        if ((staticClip = Recorded("cctv_static")) != null) return staticClip;
-        const int rate = 44100;
-        int n = rate * 2;
-        var d = new float[n];
-        var rnd = new System.Random(7);
-        float lp = 0f;
-        for (int i = 0; i < n; i++)
-        {
-            float w = (float)(rnd.NextDouble() * 2.0 - 1.0);
-            lp += (w - lp) * 0.45f;
-            float crack = rnd.NextDouble() < 0.0009 ? (float)(rnd.NextDouble() * 2.0 - 1.0) * 0.9f : 0f;
-            d[i] = lp * 0.32f + crack;
-        }
-        staticClip = AudioClip.Create("cctv_static", n, 1, rate, false);
-        staticClip.SetData(d, 0);
-        return staticClip;
-    }
 }

@@ -8,7 +8,7 @@ using UnityEditor;
 using UnityEngine;
 
 // Unity -batchmode -nographics -executeMethod SoundDump.Run -quit [-dumpdir D:/sdgen/sounds/now] (PLAN_STEAM 3-2, 12-07)
-// 게임이 코드로 합성하는 소리(StoreWorld.SynthSoundTiers)를 모두 WAV 로 꺼낸다. 녹음본이 있어도 합성본을 꺼낸다(StoreWorld.SynthOnly).
+// 게임이 코드로 합성하는 소리(SynthClips.SynthSoundTiers)를 모두 WAV 로 꺼낸다. 녹음본이 있어도 합성본을 꺼낸다(SynthClips.SynthOnly).
 // index.tsv: 이름·차례·길이·평균 크기(소리 나는 부분의 RMS, dBFS)·가장 큰 값·쓰는 곳.
 // 쓰임: 녹음본 후보와 나란히 들어 볼 기준, 녹음본의 크기를 합성본에 맞출 기준(Tools/portraits/sounds.py), PLAN_NEXT 8-1 소리 크기 표.
 public static class SoundDump
@@ -20,9 +20,9 @@ public static class SoundDump
         int di = System.Array.IndexOf(args, "-dumpdir");
         string dir = di >= 0 && di + 1 < args.Length ? args[di + 1] : "D:/sdgen/sounds/now";
         Directory.CreateDirectory(dir);
-        StoreWorld.SynthOnly = true;
+        SynthClips.SynthOnly = true;
         try { Dump(dir); }
-        finally { StoreWorld.SynthOnly = false; }
+        finally { SynthClips.SynthOnly = false; }
     }
 
     static void Dump(string dir)
@@ -34,7 +34,7 @@ public static class SoundDump
         var flags = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
 
         // 1) 인자 없는 합성 함수: 부르면 이름 붙은 클립이 나온다
-        foreach (var m in typeof(StoreWorld).GetMethods(flags))
+        foreach (var m in typeof(SynthClips).GetMethods(flags))
         {
             if (m.ReturnType != typeof(AudioClip) || m.GetParameters().Length != 0) continue;
             AudioClip c = null;
@@ -45,7 +45,7 @@ public static class SoundDump
             where[c.name] = Callers(sources, m.Name + "()", "static AudioClip " + m.Name);
         }
         // 2) Thud("이름", 노크 수, 간격, 높이, 잡음, 세기): 부르는 곳의 인자 그대로
-        var thud = typeof(StoreWorld).GetMethod("Thud", flags, null,
+        var thud = typeof(SynthClips).GetMethod("Thud", flags, null,
             new[] { typeof(string), typeof(int), typeof(float), typeof(float), typeof(float), typeof(float) }, null);
         var rx = new Regex("Thud\\(\"(\\w+)\",\\s*(\\d+),\\s*([\\d.]+)f?,\\s*([\\d.]+)f?,\\s*([\\d.]+)f?,\\s*([\\d.]+)f?\\)");
         foreach (var kv in sources)
@@ -63,7 +63,7 @@ public static class SoundDump
                     where[n].Add(Short(kv.Key) + ":" + (i + 1));
                 }
         // 3) 봉투 비닐 소리 (종류 0~3)
-        var rustle = typeof(StoreWorld).GetMethod("Rustle", flags, null, new[] { typeof(int) }, null);
+        var rustle = typeof(SynthClips).GetMethod("Rustle", flags, null, new[] { typeof(int) }, null);
         for (int k = 0; k < 4 && rustle != null; k++)
         {
             var c = (AudioClip)rustle.Invoke(null, new object[] { k });
@@ -73,8 +73,8 @@ public static class SoundDump
 
         var sb = new StringBuilder("name\ttier\tseconds\trms_db\tpeak\tused_at\n");
         int missing = 0;
-        for (int t = 0; t < StoreWorld.SynthSoundTiers.Length; t++)
-            foreach (var n in StoreWorld.SynthSoundTiers[t])
+        for (int t = 0; t < SynthClips.SynthSoundTiers.Length; t++)
+            foreach (var n in SynthClips.SynthSoundTiers[t])
             {
                 AudioClip c;
                 if (!clips.TryGetValue(n, out c)) { missing++; Debug.LogWarning("SOUND missing synth: " + n); continue; }
@@ -86,7 +86,7 @@ public static class SoundDump
                   .Append('\t').Append(ActiveRmsDb(d).ToString("0.0")).Append('\t').Append(peak.ToString("0.00"))
                   .Append('\t').Append(string.Join(" ", where[n].Distinct().Take(10))).Append('\n');
             }
-        var extra = clips.Keys.Where(n => !StoreWorld.KnownSoundName(n) && !n.StartsWith("step_")).ToList();
+        var extra = clips.Keys.Where(n => !SynthClips.KnownSoundName(n) && !n.StartsWith("step_")).ToList();
         File.WriteAllText(Path.Combine(dir, "index.tsv"), sb.ToString(), new UTF8Encoding(false));
         Debug.Log("SOUND dump " + clips.Count + " clips → " + dir + "  missing=" + missing + "  unlisted=" + string.Join(",", extra));
     }

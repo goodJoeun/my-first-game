@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static SynthClips;
 
 // 붙잡히는 장면 (PLAN_STEAM 1-2, 12-07). 전에는 화면이 검게 번쩍이기만 해서 무엇에 잡혔는지 보이지 않았다.
 // 등 뒤의 형체(StoreWorld.Stalker.cs)·달려든 사람(StoreWorld.OutsideFear.cs)이 붙잡으면 CatchSceneSec 동안
@@ -113,8 +114,7 @@ public partial class StoreWorld
         {
             darkScare = 1;
             catchDim = true;
-            if (tubeTink == null) tubeTink = TubeTinkClip();
-            ScareSound(eye + Vector3.up * 1.2f, tubeTink, 0.55f, 2f, 16f).pitch = 0.8f;
+            ScareSound(eye + Vector3.up * 1.2f, TubeTinkClip(), 0.55f, 2f, 16f).pitch = 0.8f;
         }
 
         float t = 0f;

@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using static SynthClips;
 
 // 길 건너 자판기 (12-10 사용자: "거리에 있는 자판기를 통한 요소도 추가해 줘"). 자판기는 OutsideLayout.Vend (Editor/StoreExtras.Outside).
 //  out_vend       공포 연출 (RunRules.SetPieceOutside). 바깥 순찰 중 자판기 쪽을 안 보는 사이 '덜컹' — 캔 떨어지는 소리가 이어진다.
@@ -8,7 +9,6 @@ using UnityEngine;
 //  out_vend_cans  이상현상 A24. 자판기 앞에서 캔이 똑바로 한 줄로 서서 매장 쪽으로 도로를 건너온다 (어제 놓쳤으면 매장 앞 연석까지).
 public partial class StoreWorld
 {
-    static AudioClip vendClunk;
     Renderer vendFace;
 
     static Vector3 VendFront { get { return OutsideLayout.Vend + new Vector3(0f, 0f, -0.36f); } }   // 자판기 앞면 바닥
@@ -18,12 +18,6 @@ public partial class StoreWorld
     {
         if (vendFace == null) { var g = GameObject.Find("Vend_Face"); if (g != null) vendFace = g.GetComponent<Renderer>(); }
         return vendFace;
-    }
-
-    static AudioClip VendClunk()
-    {
-        if (vendClunk == null) vendClunk = Recorded("vend_clunk") ?? Thud("vend_clunk", 1, 0.3f, 85f, 1.4f, 1f);
-        return vendClunk;
     }
 
     void VendDrop(float vol)
@@ -143,8 +137,7 @@ public partial class StoreWorld
     IEnumerator VendBlink(Renderer face, float off)
     {
         if (face != null) face.enabled = false;
-        if (tubeTink == null) tubeTink = TubeTinkClip();
-        ScareSound(VendFront + Vector3.up * 1.2f, tubeTink, 0.4f, 1.5f, 20f);
+        ScareSound(VendFront + Vector3.up * 1.2f, TubeTinkClip(), 0.4f, 1.5f, 20f);
         yield return new WaitForSeconds(off);
         if (face != null) face.enabled = true;
     }

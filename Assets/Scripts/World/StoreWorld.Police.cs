@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static SynthClips;
 
 // 윤 간호사 실종 (GameController.Police.cs). 12-07
 //  - FollowLeaving: 진짜 윤 간호사가 마지막으로 다녀간 밤. 그녀가 나가 인도를 따라 가면, 조금 뒤 어두운 사람이 반대쪽 유리 끝에서 나와

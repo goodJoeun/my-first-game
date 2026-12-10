@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static SynthClips;
 
 // 바코드 찍기: 손님이 계산대에 내려놓은 물건을 눌러 스캐너에 대고(삑) 점원 쪽으로 옮겨 둔다.
 // 무엇을 얼마에 찍었는지(포스기 화면)는 GameController 가 맡고, 여기는 보이는 것과 소리만 맡는다.

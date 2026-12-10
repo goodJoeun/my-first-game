@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static SynthClips;
 
 // 3D 매장 연출: 손님 입장/퇴장, 조명, 그림자, 소리(차임·발소리), CCTV(점원 포함), 벽시계.
 // 손님 모델: Resources/Characters/{이벤트 ID 또는 NPC ID}.prefab 이 있으면 그 모델을 쓰고, 없으면 기본 도형으로 만든다.
@@ -81,7 +82,6 @@ public partial class StoreWorld : MonoBehaviour
     readonly HashSet<Transform> modelWalkers = new HashSet<Transform>();   // 실제 모델(애니메이션)로 만든 손님
     static readonly Dictionary<string, GameObject> prefabCache = new Dictionary<string, GameObject>();
     const string CharacterDir = "Characters/";
-    const string SoundDir = "Sounds/";
     Transform clerk;
     float nextRing;
 
@@ -594,7 +594,6 @@ public partial class StoreWorld : MonoBehaviour
         if (body != null && eye != null) { body.lookAt = null; body.lookTarget = eye.transform; }   // 점원을 본다: 말하는 내내 눈을 따라온다 (손이 물건으로 갈 때만 잠깐 그쪽)
         CustomerArrived = true;
     }
-
 
     const float CornerRadius = 0.75f;   // 모퉁이를 이만큼 앞에서부터 둥글게 돈다 (구간이 짧으면 그 45%까지)
     const float SwayWidth = 0.09f;      // 걷는 줄이 자를 댄 듯 곧지 않게 좌우로 흔들리는 폭 (m)
@@ -1558,102 +1557,6 @@ public partial class StoreWorld : MonoBehaviour
         s.rolloffMode = AudioRolloffMode.Linear;
         s.Play();
         hums.Add(s);
-    }
-
-    static AudioClip Sound(string name) { return Resources.Load<AudioClip>(SoundDir + name); }
-
-    // 합성음 대신 녹음본 (PLAN_STEAM 3-1): Resources/Sounds/<이름> 이 있으면 그것을 쓴다. 없으면 null 이고 합성한다.
-    // 이름은 합성음의 이름 그대로다 (breath, glass_slam, door_knock …). 녹음본은 합성본과 평균 크기(RMS)를 맞춰 넣는다
-    // (Tools/portraits/sounds.py, 기준은 SoundDump 가 꺼낸 합성본): 부르는 곳마다 준 볼륨이 그대로 맞는다.
-    static readonly Dictionary<string, AudioClip> recorded = new Dictionary<string, AudioClip>();
-    static AudioClip Recorded(string name)
-    {
-        if (SynthOnly) return null;
-        AudioClip c;
-        if (!recorded.TryGetValue(name, out c)) { c = Sound(name); recorded[name] = c; }
-        return c;
-    }
-    // SoundDump(에디터): 녹음본이 있어도 합성본을 만든다
-    public static bool SynthOnly;
-
-    // 녹음본으로 바꿀 수 있는 합성음 이름. PLAN_STEAM 3-3 의 차례(1차 가장 자주·가장 센 공포 소리, 2차 놀람·연출, 3차 일상 소리).
-    // DataCheck 가 Resources/Sounds 의 파일 이름을 이것과 맞춰 보고(오타 막기) 몇 개가 녹음본인지 센다. SoundDump 가 이 목록대로 꺼낸다.
-    public static readonly string[][] SynthSoundTiers =
-    {
-        new[] { "breath", "lunge_shriek", "glass_slam", "glass_knock", "door_knock", "door_knock1", "stalker_catch" },
-        new[] { "cctv_static", "ballast_buzz", "tube_tink", "nail_scratch", "nail_scrape", "glass_squeak", "bone_crack", "shutter_rattle",
-                "ceiling_drag", "ceiling_thud", "tag_slide", "tag_door_thud", "parcel_knock", "phone_buzz", "desk_bell", "paper_slap" },
-        new[] { "can_hit", "can_roll", "car_hum", "lid_thump", "goods_thud", "breaker_clunk", "freezer_slide", "keypad", "bus_engine", "bus_door",
-                "box_thud", "box_knock", "box_tick", "queue_cough", "stay_slurp", "stay_pour", "stay_clink", "microwave_hum", "put_down",
-                "bag_rustle_0", "bag_rustle_1", "bag_rustle_2", "bag_rustle_3" },
-    };
-    // 녹음본 이름 가운데 합성음 목록 밖의 것: 매장 소리(없으면 Tone·Wind 로 합성하는 것 포함), 앞자리 step_·cane_·bgm_
-    public static readonly string[] OtherSoundNames = { "alarm", "beep", "chime", "ring", "ding", "fridge_door", "fridge_hum", "neon_buzz", "vent", "outside_ambience", "payphone_ring" };
-    public static bool KnownSoundName(string n)
-    {
-        if (n.StartsWith("step_") || n.StartsWith("cane_") || n.StartsWith("bgm_")) return true;
-        if (System.Array.IndexOf(OtherSoundNames, n) >= 0) return true;
-        foreach (var t in SynthSoundTiers) if (System.Array.IndexOf(t, n) >= 0) return true;
-        return false;
-    }
-
-    // 사운드 파일이 없을 때 쓰는 합성음
-    static AudioClip Tone(string name, float[] notes, float noteLen, bool square)
-    {
-        const int rate = 44100;
-        int per = (int)(rate * noteLen);
-        var data = new float[per * notes.Length];
-        for (int n = 0; n < notes.Length; n++)
-            for (int i = 0; i < per; i++)
-            {
-                float t = i / (float)rate;
-                float s = Mathf.Sin(2 * Mathf.PI * notes[n] * t);
-                if (square) s = Mathf.Sign(s) * 0.5f;
-                float env = Mathf.Exp(-t * (square ? 2f : 6f));
-                data[n * per + i] = s * env * 0.6f;
-            }
-        var clip = AudioClip.Create(name, data.Length, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
-
-    // 발소리: 신발마다 '쿵' 하는 몸통 소리, 잡음, 딱 소리의 비율을 다르게 섞는다.
-    //   plain    부드러운 쿵 (운동화)          shoes    또렷한 똑 + 쿵 (구두, 뚜벅뚜벅)
-    //   heels    높고 짧은 딱 (또각또각)       boots    무거운 쿵 + 거친 자갈 소리 (저벅저벅)
-    //   slippers 천천히 끌리는 쓱 (질질)
-    static AudioClip Step(string kind, int seed)
-    {
-        const int rate = 44100;
-        float len = 0.12f, thump = 100f, thumpDecay = 45f, thumpAmp = 0.7f;
-        float noiseAmp = 0.8f, noiseDecay = 60f, noiseSmooth = 0.85f, attack = 0f;
-        float click = 0f, clickFreq = 0f, clickDecay = 0f;
-        switch (kind)
-        {
-            case "plain": len = 0.10f; thump = 85f; thumpDecay = 40f; thumpAmp = 0.6f; noiseAmp = 0.35f; noiseSmooth = 0.93f; break;
-            case "shoes": len = 0.13f; thump = 180f; thumpDecay = 38f; thumpAmp = 0.6f; noiseAmp = 0.5f; noiseDecay = 90f; noiseSmooth = 0.5f; click = 0.5f; clickFreq = 900f; clickDecay = 120f; break;
-            case "heels": len = 0.08f; thump = 320f; thumpDecay = 70f; thumpAmp = 0.25f; noiseAmp = 0.45f; noiseDecay = 200f; noiseSmooth = 0.1f; click = 0.8f; clickFreq = 2600f; clickDecay = 90f; break;
-            case "boots": len = 0.24f; thump = 70f; thumpDecay = 25f; thumpAmp = 0.8f; noiseAmp = 0.9f; noiseDecay = 16f; noiseSmooth = 0.6f; break;
-            case "slippers": len = 0.20f; thump = 0f; thumpAmp = 0f; noiseAmp = 0.7f; noiseDecay = 14f; noiseSmooth = 0.75f; attack = 0.04f; break;
-        }
-        int n = (int)(rate * len);
-        var data = new float[n];
-        var rng = new System.Random(seed * 31 + kind.Length);
-        float pitch = seed == 1 ? 1f : 0.9f;   // 왼발·오른발을 살짝 다르게
-        float noise = 0;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)rate;
-            float env = attack > 0 ? Mathf.Min(1f, t / attack) : 1f;
-            noise = noise * noiseSmooth + ((float)rng.NextDouble() * 2f - 1f) * (1f - noiseSmooth);
-            float grit = kind == "boots" ? (rng.NextDouble() < 0.08 ? 1.8f : 1f) : 1f;   // 저벅저벅: 자갈 밟는 알갱이
-            float v = Mathf.Sin(2 * Mathf.PI * thump * pitch * t) * Mathf.Exp(-t * thumpDecay) * thumpAmp
-                    + noise * grit * Mathf.Exp(-t * noiseDecay) * noiseAmp * env * 3f;
-            if (click > 0) v += Mathf.Sin(2 * Mathf.PI * clickFreq * pitch * t) * Mathf.Exp(-t * clickDecay) * click;
-            data[i] = Mathf.Clamp(v * 0.7f, -1f, 1f);
-        }
-        var clip = AudioClip.Create("step_" + kind + seed, n, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
     }
 
     // ------------------------------------------------------------ CCTV 속 점원

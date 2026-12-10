@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 위험도에 따라 매장이 변한다 (PLAN_NEXT 작은 수정, GameController 가 날마다·판단마다 SetRiskAmbience 를 부른다).
 // 형광등은 건드리지 않는다 (순찰의 '꺼진 형광등'·계산대 그림자 단서와 부딪힌다).

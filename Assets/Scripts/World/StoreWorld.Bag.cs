@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 봉투: 봉투를 산 손님은 계산대에서 봉투를 펴고, 물건을 하나씩 담고, 손잡이를 모아 쥐어 옆에 늘어뜨리고 나간다.
 // 봉투 메시는 손잡이 꼭대기가 원점이고, 담긴 정도·입구가 벌어진 정도·손잡이를 모은 정도에 따라 그때그때 다시 만든다.
@@ -8,7 +9,6 @@ public partial class StoreWorld
 {
     [System.NonSerialized] public bool BagWanted;   // 이번에 계산한 손님이 봉투를 샀다 (GameController 가 Resolve 앞에 넣는다)
     readonly HashSet<Transform> bagFor = new HashSet<Transform>();
-    static AudioClip[] rustles;
 
     const float BagW = 0.27f, BagH = 0.30f, BagLoop = 0.11f;   // 너비, 몸통 높이, 손잡이 높이
     // 계산대에 세운 봉투는 비닐이 주저앉아 낮다 (몸통 높이의 비율). 다 편 높이로 세우면 손잡이가 어깨 높이라 잡은 팔이 치켜 들렸다 (12-11)
@@ -319,51 +319,4 @@ public partial class StoreWorld
         m.RecalculateBounds();
     }
 
-    // 비닐 바스락거리는 소리: 0 펼치기, 1·2 넣기, 3 들어 올리기
-    static AudioClip Rustle(int kind)
-    {
-        if (rustles == null) rustles = new AudioClip[4];
-        if (rustles[kind] == null)
-        {
-            float len = kind == 0 ? 0.55f : kind == 3 ? 0.42f : 0.28f;
-            int bursts = kind == 0 ? 64 : kind == 3 ? 34 : 22;
-            rustles[kind] = RustleClip("bag_rustle_" + kind, 41 + kind * 17, len, bursts);
-        }
-        return rustles[kind];
-    }
-
-    static AudioClip RustleClip(string name, int seed, float len, int bursts)
-    {
-        var rec = Recorded(name);
-        if (rec != null) return rec;
-        const int rate = 44100;
-        int n = (int)(rate * len);
-        var data = new float[n];
-        var env = new float[n];
-        var rng = new System.Random(seed);
-        // 짧게 바스락: 가운데에 몰린 수십 번의 작은 꺾임
-        for (int b = 0; b < bursts; b++)
-        {
-            int at = (int)((rng.NextDouble() + rng.NextDouble()) * 0.5 * n);
-            float amp = 0.25f + 0.75f * (float)(rng.NextDouble() * rng.NextDouble());
-            int dur = (int)(rate * (0.003 + 0.015 * rng.NextDouble()));
-            for (int i = 0; i < dur && at + i < n; i++) env[at + i] += amp * Mathf.Exp(-4f * i / dur);
-        }
-        float prev = 0f, lp = 0f, peak = 1e-4f;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)n;
-            float white = (float)rng.NextDouble() * 2f - 1f;
-            float hp = white - prev;   // 높은 소리만
-            prev = white;
-            lp = lp * 0.35f + hp * 0.65f;
-            data[i] = lp * (env[i] + 0.10f * Mathf.Sin(Mathf.PI * t));
-            peak = Mathf.Max(peak, Mathf.Abs(data[i]));
-        }
-        for (int i = 0; i < n; i++)
-            data[i] = data[i] / peak * 0.7f * Mathf.Clamp01(i / (rate * 0.008f)) * Mathf.Clamp01((n - i) / (rate * 0.03f));
-        var clip = AudioClip.Create(name, n, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
 }

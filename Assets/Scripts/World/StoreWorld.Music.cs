@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 배경 소리 (PLAN_NEXT 5단계). 밤마다 낮은 드론 하나: 그날 브리핑 이벤트의 direction.bgm 이 그 밤의 분위기를 정한다
 // (1일차 empty_store → missing_news → uneasy → tense → tense → blackout → 7일차 last_night), 정산 아침은 morning_birds.

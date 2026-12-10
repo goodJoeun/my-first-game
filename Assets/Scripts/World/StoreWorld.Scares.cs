@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 가끔 놀라는 일의 3D 쪽 (GameController.Scares.cs, RunRules.Scare*). 이상현상이 아니다: 판정 영역도 충돌체도 없고, 대개 흔적도 없다.
 //  매장  can_fall      안 보는 진열대에서 캔이 떨어져 통로로 구른다 (멈춘 캔은 안 보는 사이 없어진다: 바닥은 늘 깨끗하다, R10)
@@ -25,7 +26,6 @@ public partial class StoreWorld
 {
     readonly List<GameObject> scareProps = new List<GameObject>();
     readonly List<Coroutine> scareRuns = new List<Coroutine>();
-    static AudioClip canHit, canRoll, ceilingThud, ceilingDrag, doorKnock, doorKnock1, glassKnock, lidThump, breathClip, carHum;
     float musicDipAt = -100f;
     Light carBeam;               // 바깥 순찰 동안 늘 켜 두는 차 전조등 (켜고 끄면 URP 조명 목록이 밀린다: Outside 의 손전등 주석)
     const float CarBeamOff = 0.001f;
@@ -482,8 +482,7 @@ public partial class StoreWorld
 
     IEnumerator CeilingScare(Vector3 at)
     {
-        if (ceilingThud == null) ceilingThud = Thud("ceiling_thud", 2, 0.62f, 48f, 1.2f, 1f);
-        ScareSound(at, ceilingThud, 1f, 3f, 14f).pitch = Random.Range(0.85f, 1f);
+        ScareSound(at, CeilingThud(), 1f, 3f, 14f).pitch = Random.Range(0.85f, 1f);
         yield return new WaitForSeconds(1.9f);
         // 무언가를 끌고 머리 위를 지나간다
         var cam = Camera.main;
@@ -503,21 +502,18 @@ public partial class StoreWorld
 
     IEnumerator KnockScare(Vector3 at)
     {
-        if (doorKnock == null) doorKnock = Thud("door_knock", 3, 0.3f, 150f, 0.6f, 0.95f);
-        if (doorKnock1 == null) doorKnock1 = Thud("door_knock1", 1, 0.3f, 135f, 0.5f, 0.85f);
-        ScareSound(at, doorKnock, 0.95f, 2.2f, 22f);
+        ScareSound(at, DoorKnock(), 0.95f, 2.2f, 22f);
         yield return new WaitForSeconds(Random.Range(2.6f, 3.6f));
-        ScareSound(at, doorKnock1, 0.7f, 2.2f, 22f).pitch = 0.92f;
+        ScareSound(at, DoorKnock1(), 0.7f, 2.2f, 22f).pitch = 0.92f;
     }
 
     IEnumerator FreezerScare(Vector3 at)
     {
-        if (lidThump == null) lidThump = Thud("lid_thump", 1, 0.3f, 95f, 0.45f, 0.55f);
         ScareSound(at, FreezerSlideClip(), 0.75f, 1.8f, 16f);
         yield return new WaitForSeconds(1.4f);
         ScareSound(at, FreezerSlideClip(), 0.6f, 1.8f, 16f).pitch = 1.15f;
         yield return new WaitForSeconds(0.45f);
-        ScareSound(at, lidThump, 0.7f, 1.8f, 16f);
+        ScareSound(at, LidThump(), 0.7f, 1.8f, 16f);
     }
 
     IEnumerator CurtainScare(Vector3 door)
@@ -546,10 +542,9 @@ public partial class StoreWorld
 
     IEnumerator GlassScare(Vector3 at)
     {
-        if (glassKnock == null) glassKnock = GlassKnockClip();
-        ScareSound(at, glassKnock, 0.9f, 2.5f, 30f);
-        yield return new WaitForSeconds(glassKnock.length + Random.Range(1.6f, 2.4f));
-        var s = ScareSound(at + new Vector3(Random.Range(-0.6f, 0.6f), 0.15f, 0), glassKnock, 0.65f, 2.5f, 30f);
+        ScareSound(at, GlassKnockClip(), 0.9f, 2.5f, 30f);
+        yield return new WaitForSeconds(GlassKnockClip().length + Random.Range(1.6f, 2.4f));
+        var s = ScareSound(at + new Vector3(Random.Range(-0.6f, 0.6f), 0.15f, 0), GlassKnockClip(), 0.65f, 2.5f, 30f);
         s.pitch = 0.88f;
     }
 
@@ -716,162 +711,4 @@ public partial class StoreWorld
     int Day { get { return scareDay; } }
     int scareDay;
     public void SetScareDay(int day) { scareDay = day; }
-
-    // ------------------------------------------------------------ 합성음
-
-    static AudioClip MakeClip(string name, float[] data)
-    {
-        var rec = Recorded(name);
-        if (rec != null) return rec;
-        float peak = 1e-4f;
-        foreach (var x in data) peak = Mathf.Max(peak, Mathf.Abs(x));
-        for (int i = 0; i < data.Length; i++) data[i] = data[i] / peak * 0.8f;
-        var clip = AudioClip.Create(name, data.Length, 1, 44100, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
-
-    // 빈 캔이 바닥에 부딪는 소리: 서로 어긋난 높은 울림 몇 개 + 짧은 잡음
-    static AudioClip CanHit()
-    {
-        if (canHit != null) return canHit;
-        const int rate = 44100;
-        var d = new float[(int)(rate * 0.55f)];
-        var rng = new System.Random(77);
-        float[] f = { 1240f, 2290f, 3510f, 4870f, 6620f };
-        float[] k = { 16f, 22f, 30f, 42f, 55f };
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate, s = 0f;
-            for (int j = 0; j < f.Length; j++) s += Mathf.Sin(2 * Mathf.PI * f[j] * t) * Mathf.Exp(-k[j] * t) / (j + 1.2f);
-            s += ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 90f) * 0.9f;
-            // 두 번째 작은 되튐
-            float t2 = t - 0.11f;
-            if (t2 > 0f) s += Mathf.Sin(2 * Mathf.PI * 2290f * t2) * Mathf.Exp(-40f * t2) * 0.35f;
-            d[i] = s;
-        }
-        return canHit = MakeClip("can_hit", d);
-    }
-
-    // 캔이 구르는 소리 (되풀이): 거친 바닥을 긁는 낮은 잡음과 이음매가 닿는 작은 딸깍
-    static AudioClip CanRollClip()
-    {
-        if (canRoll != null) return canRoll;
-        const int rate = 44100;
-        var d = new float[rate];
-        var rng = new System.Random(91);
-        float lp = 0f, prev = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float w = (float)rng.NextDouble() * 2f - 1f;
-            float hp = w - prev; prev = w;
-            lp = lp * 0.6f + hp * 0.4f;
-            float tick = 0f;
-            float ph = (t * 9f) % 1f;
-            if (ph < 0.02f) tick = Mathf.Sin(2 * Mathf.PI * 2600f * t) * (1f - ph / 0.02f);
-            d[i] = lp * (0.55f + 0.25f * Mathf.Sin(t * 2 * Mathf.PI * 9f)) + tick * 0.35f;
-        }
-        return canRoll = MakeClip("can_roll", d);
-    }
-
-    // 위층에서 무거운 것을 끄는 소리 (낮은 잡음 + 삐걱)
-    static AudioClip CeilingDrag()
-    {
-        if (ceilingDrag != null) return ceilingDrag;
-        const int rate = 44100;
-        float len = 2.1f;
-        var d = new float[(int)(rate * len)];
-        var rng = new System.Random(5);
-        float lp = 0f, lp2 = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float w = (float)rng.NextDouble() * 2f - 1f;
-            lp = lp * 0.985f + w * 0.015f;
-            lp2 = lp2 * 0.9f + lp * 0.1f;
-            float env = Mathf.Clamp01(t / 0.25f) * Mathf.Clamp01((len - t) / 0.5f) * (0.7f + 0.3f * Mathf.Sin(t * 7.3f));
-            float creak = 0f;
-            if (t > 0.6f && t < 1.05f) creak = Mathf.Sin(2 * Mathf.PI * (118f + 40f * (t - 0.6f)) * t) * Mathf.Sin(Mathf.PI * (t - 0.6f) / 0.45f) * 0.25f;
-            d[i] = lp2 * 14f * env + creak;
-        }
-        return ceilingDrag = MakeClip("ceiling_drag", d);
-    }
-
-    // 유리를 손가락 마디로 두드리는 소리 (세 번)
-    static AudioClip GlassKnockClip()
-    {
-        const int rate = 44100;
-        float gap = 0.27f;
-        var d = new float[(int)(rate * (gap * 2 + 0.4f))];
-        var rng = new System.Random(13);
-        for (int k = 0; k < 3; k++)
-        {
-            int st = (int)(rate * gap * k);
-            float a = k == 2 ? 0.8f : 1f;
-            for (int i = 0; st + i < d.Length && i < rate * 0.35f; i++)
-            {
-                float t = i / (float)rate;
-                float s = Mathf.Sin(2 * Mathf.PI * 185f * t) * Mathf.Exp(-t * 34f)
-                          + 0.45f * Mathf.Sin(2 * Mathf.PI * 1930f * t) * Mathf.Exp(-t * 48f)
-                          + 0.25f * Mathf.Sin(2 * Mathf.PI * 3170f * t) * Mathf.Exp(-t * 60f)
-                          + ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 140f) * 0.5f;
-                d[st + i] += s * a;
-            }
-        }
-        return MakeClip("glass_knock", d);
-    }
-
-    // 바로 등 뒤의 숨소리: 들이쉬고(높은 잡음이 차오른다) 내쉬기(낮게 빠진다) 두 번
-    static AudioClip BreathClip()
-    {
-        if (breathClip != null) return breathClip;
-        const int rate = 44100;
-        float cyc = 1.75f;
-        var d = new float[(int)(rate * cyc * 2f)];
-        var rng = new System.Random(29);
-        float bp1 = 0f, bp2 = 0f, lp = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate, c = t % cyc;
-            float w = (float)rng.NextDouble() * 2f - 1f;
-            // 들숨: 약한 대역 잡음 (0~0.75s), 내숨: 더 낮고 긴 잡음 (0.85~1.65s)
-            bp1 = bp1 * 0.86f + w * 0.14f;
-            bp2 = bp2 * 0.55f + (w - bp2) * 0.2f;
-            lp = lp * 0.93f + w * 0.07f;
-            float inhale = c < 0.75f ? Mathf.Sin(Mathf.PI * c / 0.75f) * Mathf.Clamp01(c / 0.5f) : 0f;
-            float exhale = c > 0.85f && c < 1.65f ? Mathf.Sin(Mathf.PI * (c - 0.85f) / 0.8f) : 0f;
-            d[i] = (bp1 - bp2 * 0.5f) * inhale * 0.7f + lp * 3.2f * exhale * (t > cyc ? 1.15f : 1f);
-        }
-        return breathClip = MakeClip("breath", d);
-    }
-
-    // 지나가는 승용차 (되풀이): 낮은 엔진 울림 + 젖은 도로의 타이어 소리
-    static AudioClip CarHumClip()
-    {
-        if (carHum != null) return carHum;
-        const int rate = 44100;
-        var d = new float[rate * 2];
-        var rng = new System.Random(3);
-        float lp = 0f, hiss = 0f, prev = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float w = (float)rng.NextDouble() * 2f - 1f;
-            lp = lp * 0.97f + w * 0.03f;
-            float hp = w - prev; prev = w;
-            hiss = hiss * 0.7f + hp * 0.3f;
-            float eng = Mathf.Sin(2 * Mathf.PI * 41f * t) * 0.5f + Mathf.Sin(2 * Mathf.PI * 82f * t) * 0.3f + Mathf.Sin(2 * Mathf.PI * 123f * t) * 0.12f;
-            d[i] = eng * 0.5f + lp * 6f + hiss * 0.45f;
-        }
-        // 고리 이음매가 튀지 않게 앞뒤를 겹친다
-        int fade = rate / 10;
-        for (int i = 0; i < fade; i++)
-        {
-            float k = i / (float)fade;
-            d[i] = d[i] * k + d[d.Length - fade + i] * (1f - k);
-        }
-        System.Array.Resize(ref d, d.Length - fade);
-        return carHum = MakeClip("car_hum", d);
-    }
 }

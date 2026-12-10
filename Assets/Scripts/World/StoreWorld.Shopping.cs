@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static SynthClips;
 
 // 손님이 물건을 고르고, 들고 오고, 계산대에 내려놓고, 계산이 끝나면 챙겨 나가는 모습.
 // 사 갈 물건(EventData.items)이 놓인 진열대·냉장고·행사 매대로 걸어가 집는다. 계산대 위의 물건은 손이 내려놓은 순간부터 있다.
@@ -667,7 +668,7 @@ public partial class StoreWorld
 
     void SetupFridgeDoors()
     {
-        putDown = Sound("put_down") ?? Thud();
+        putDown = PutDownClip();
         var root = GameObject.Find("Store");
         if (root == null) return;
         foreach (var t in root.GetComponentsInChildren<Transform>())

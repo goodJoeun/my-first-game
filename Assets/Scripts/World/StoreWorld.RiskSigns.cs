@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using static SynthClips;
 
 // 위험도를 숫자 대신 매장 안팎에서 느끼게 한다 (12-10 사용자: "플레이 화면 위쪽에 위험도를 직접 표시하는 건 별로,
 // 각 위험도에 해당하는 효과를 편의점 안밖으로"). 위쪽 위험도 칸은 뺐다(정산 화면의 숫자는 그대로).
@@ -331,7 +332,6 @@ public partial class StoreWorld
     // ---------------------------------------------------------------- 심장 소리 (9~)
 
     AudioSource heart;
-    static AudioClip heartClip;
 
     void UpdateHeart()
     {
@@ -349,35 +349,6 @@ public partial class StoreWorld
         heart.volume = Mathf.MoveTowards(heart.volume, target, Time.deltaTime * (target > heart.volume ? 0.06f : 0.4f));
         if (heart.volume > 0.001f && !heart.isPlaying) heart.Play();
         else if (heart.volume <= 0.001f && heart.isPlaying) heart.Stop();
-    }
-
-    // 낮은 '쿵-쿵' 한 번(1.05초, 되풀이). 작은 스피커에서도 들리게 두 배 음을 조금 섞는다
-    static AudioClip HeartClip()
-    {
-        if (heartClip != null) return heartClip;
-        const int rate = 44100;
-        int n = (int)(rate * 1.05f);
-        var d = new float[n];
-        var rnd = new System.Random(11);
-        foreach (var beat in new[] { new Vector2(0f, 1f), new Vector2(0.27f, 0.62f) })
-        {
-            int s0 = (int)(beat.x * rate);
-            float ph = 0f, lp = 0f;
-            for (int i = 0; i < (int)(0.24f * rate) && s0 + i < n; i++)
-            {
-                float t = i / (float)rate;
-                ph += 2f * Mathf.PI * Mathf.Lerp(64f, 40f, Mathf.Clamp01(t / 0.12f)) / rate;
-                float env = (1f - Mathf.Exp(-t * 380f)) * Mathf.Exp(-t * 21f);
-                lp += ((float)(rnd.NextDouble() * 2.0 - 1.0) - lp) * 0.02f;
-                d[s0 + i] += beat.y * env * (Mathf.Sin(ph) * 0.8f + Mathf.Sin(ph * 2f) * 0.25f + lp * 1.4f);
-            }
-        }
-        float peak = 0.0001f;
-        foreach (var v in d) peak = Mathf.Max(peak, Mathf.Abs(v));
-        for (int i = 0; i < n; i++) d[i] *= 0.9f / peak;
-        heartClip = AudioClip.Create("heartbeat", n, 1, rate, false);
-        heartClip.SetData(d, 0);
-        return heartClip;
     }
 
     // ---------------------------------------------------------------- 모으기

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static SynthClips;
 
 // 출근길 (PLAN_NEXT 5단계, 1·4·7일차, Data/story/commute.json). 브리핑 전에 건너편 인도 정류장에서 버스가 떠나고,
 // 매장 앞 횡단보도를 건너 출입문까지 걷는다. 이야기 장치라 판단·급여·위험도·엔딩과 상관없다.
@@ -37,7 +38,6 @@ public partial class StoreWorld
     int autoWaypoint;
     static Material posterMatBase;
     static readonly Dictionary<string, Material> posterMats = new Dictionary<string, Material>();
-    static AudioClip busEngineClip, busDoorClip;
 
     public CommuteStage Commute { get { return commuteStage; } }
     public bool NotebookTaken { get { return notebookTaken; } }   // 1일차: 노트가 내 손에 왔다
@@ -395,7 +395,7 @@ public partial class StoreWorld
         var bus = BuildBus();
         commuteObjects.Add(bus.gameObject);
         var src = Mix.Route(bus.gameObject.AddComponent<AudioSource>(), Mix.Kind.Amb);
-        src.clip = busEngineClip ?? (busEngineClip = BusEngine());
+        src.clip = BusEngine();
         src.loop = true;
         src.spatialBlend = 1f;
         src.rolloffMode = AudioRolloffMode.Linear;
@@ -404,7 +404,7 @@ public partial class StoreWorld
         src.volume = 0.75f;
         src.Play();
         yield return new WaitForSeconds(0.7f);
-        PlayAt(busDoorClip ?? (busDoorClip = BusDoor()), bus.position + new Vector3(1.5f, 1.2f, 1.2f), 0.7f);
+        PlayAt(BusDoor(), bus.position + new Vector3(1.5f, 1.2f, 1.2f), 0.7f);
         yield return new WaitForSeconds(1.1f);
         float v = 0f;
         while (bus != null && bus.position.x > -48f)
@@ -710,52 +710,5 @@ public partial class StoreWorld
     {
         yield return new WaitForSeconds(delay);
         if (commuteFollower != null && commuteFollower.childCount > 0) PlayFoot("office", commuteFollower.GetChild(0).position, 0.5f);
-    }
-
-    // ------------------------------------------------------------ 소리 (합성)
-
-    static AudioClip BusEngine()
-    {
-        var rec = Recorded("bus_engine");
-        if (rec != null) return rec;
-        const int rate = 22050;
-        int n = rate * 2;
-        var d = new float[n];
-        var rng = new System.Random(11);
-        float lp = 0f;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)rate;
-            lp += ((float)(rng.NextDouble() * 2 - 1) - lp) * 0.04f;
-            float throb = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * 12f * t);
-            d[i] = (0.3f * Mathf.Sin(2f * Mathf.PI * 41f * t) + 0.18f * Mathf.Sin(2f * Mathf.PI * 82f * t) + 0.08f * Mathf.Sin(2f * Mathf.PI * 123f * t)) * throb + lp * 0.9f;
-        }
-        var clip = AudioClip.Create("bus_engine", n, 1, rate, false);
-        clip.SetData(d, 0);
-        return clip;
-    }
-
-    // 문 닫히는 공기 소리 (치익)
-    static AudioClip BusDoor()
-    {
-        var rec = Recorded("bus_door");
-        if (rec != null) return rec;
-        const int rate = 22050;
-        int n = (int)(rate * 0.9f);
-        var d = new float[n];
-        var rng = new System.Random(5);
-        float hp = 0f, prev = 0f;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)n;
-            float x = (float)(rng.NextDouble() * 2 - 1);
-            hp = 0.85f * (hp + x - prev);
-            prev = x;
-            float env = Mathf.Min(1f, t * 25f) * Mathf.Pow(1f - t, 1.6f);
-            d[i] = hp * env * 0.5f + (t > 0.82f ? Mathf.Sin(2f * Mathf.PI * 70f * t) * (1f - t) * 3f : 0f);
-        }
-        var clip = AudioClip.Create("bus_door", n, 1, rate, false);
-        clip.SetData(d, 0);
-        return clip;
     }
 }

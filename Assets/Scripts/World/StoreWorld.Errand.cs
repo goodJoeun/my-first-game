@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using static SynthClips;
 
 // 손님의 부탁 (PLAN_NEXT 3-3), 3D 쪽.
 //  - 전자레인지: 계산대 오른쪽 온수기 위 전자레인지에 불이 들어오고 웅웅거리다 '띵' 한다.
@@ -55,7 +56,7 @@ public partial class StoreWorld
             microwaveLight.transform.position = MicrowaveAt + new Vector3(0f, 0f, 0.32f);
             microwaveSource = Mix.Route(new GameObject("MicrowaveSound").AddComponent<AudioSource>(), Mix.Kind.Amb);
             microwaveSource.transform.position = MicrowaveAt;
-            microwaveSource.clip = Hum();
+            microwaveSource.clip = MicrowaveHumClip();
             microwaveSource.loop = true;
             microwaveSource.spatialBlend = 0.6f;
             microwaveSource.volume = 0.3f;
@@ -68,26 +69,6 @@ public partial class StoreWorld
         microwaveSource.Stop();
         microwaveLight.enabled = false;
         if (microwaveDing != null) Mix.At(microwaveDing, MicrowaveAt, 0.7f);
-    }
-
-    // 전자레인지 웅웅 소리 (2초, 120Hz 가 딱 맞아 떨어져서 이어 붙여도 튀지 않는다)
-    static AudioClip Hum()
-    {
-        var rec = Recorded("microwave_hum");
-        if (rec != null) return rec;
-        const int rate = 22050;
-        int n = rate * 2;
-        var data = new float[n];
-        var rng = new System.Random(7);
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)rate;
-            data[i] = 0.22f * Mathf.Sin(2f * Mathf.PI * 120f * t) + 0.1f * Mathf.Sin(2f * Mathf.PI * 240f * t)
-                    + 0.04f * (float)(rng.NextDouble() * 2.0 - 1.0);
-        }
-        var clip = AudioClip.Create("microwave_hum", n, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
     }
 
     // ------------------------------------------------------------ 창고 왕복 (순찰 걷기를 그대로 쓴다)

@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using static SynthClips;
 
 // 바깥 연출 둘 더 (PLAN_STEAM 2단계에서 남은 것, 12-08). 흐름은 GameController.SetPiece.cs.
 //  out_cctv_pole  골목 벽의 방범 카메라(바깥 순찰마다 늘 그 자리에 있다, 평소엔 골목 입구 바닥을 내려다본다)가
@@ -15,7 +16,6 @@ public partial class StoreWorld
     Transform alleyCam;              // 골목 벽 방범 카메라 (매장 CCTV 모델을 복사)
     Quaternion alleyCamOffset = Quaternion.identity;   // 렌즈 방향 → 모델 회전
     bool alleyCamBusy;
-    static AudioClip servoClip;
 
     static readonly Vector3 AlleyCamAt = new Vector3(OutsideLayout.AlleyRight - 0.2f, 3.0f, -2.6f);   // 오른쪽 옆 건물 벽 (워크인 별채 뒤쪽 맞은편)
     static readonly Vector3 AlleyCamRestLook = new Vector3(7.6f, 0.2f, 5.5f);                         // 평소: 골목 입구 쪽 바닥
@@ -72,8 +72,7 @@ public partial class StoreWorld
 
     IEnumerator AlleyCamRun(int level)
     {
-        if (servoClip == null) servoClip = ServoClip();
-        var servo = ScareSound(AlleyCamAt, servoClip, 0f, 2f, 22f, true);
+        var servo = ScareSound(AlleyCamAt, ServoClip(), 0f, 2f, 22f, true);
         servo.pitch = 1f;
         var cam = Camera.main;
         Vector3 last = cam != null ? cam.transform.position : AlleyCamAt;
@@ -183,22 +182,4 @@ public partial class StoreWorld
         AimAlleyCam(AlleyCamRestLook);
     }
 
-    // 작은 모터가 도는 소리 (되풀이): 높은 윙 소리와 기어 떨림
-    static AudioClip ServoClip()
-    {
-        const int rate = 44100;
-        var d = new float[rate];
-        var rng = new System.Random(41);
-        float lp = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float w = (float)rng.NextDouble() * 2f - 1f;
-            lp = lp * 0.8f + w * 0.2f;
-            float whine = Mathf.Sin(2f * Mathf.PI * 880f * t) * 0.35f + Mathf.Sin(2f * Mathf.PI * 1320f * t) * 0.12f;
-            float gear = Mathf.Sin(2f * Mathf.PI * 52f * t) > 0.6f ? 0.5f : 0.2f;
-            d[i] = (whine + lp * 0.6f) * gear;
-        }
-        return MakeClip("servo", d);
-    }
 }

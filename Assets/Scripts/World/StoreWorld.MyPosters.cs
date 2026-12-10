@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 워크인 냉장고 잡무의 이상 변형 walkin_posters (12-07, GameController.Chores.cs 가 부른다).
 //  워크인 안에서 일을 시작하면 조금 뒤 매장 앞쪽에서 누가 출입문 유리를 두드린다 (워크인 벽 너머라 먹먹하다).
@@ -12,24 +13,21 @@ public partial class StoreWorld
 {
     public const float MyPostersSlapAfter = 3.6f;   // 두드리기 시작해서 종이 붙이는 소리가 나기까지 (GameController 가 이때 전단을 켠다)
     const float MyPosterW = 0.3f, MyPosterH = 0.42f;
-    static AudioClip paperSlap;
     static readonly float[] MyPosterXs = { -4.6f, -3.2f, -1.6f, 1.6f, 3.2f, 4.6f };   // 보이는지 재는 유리 자리
 
     public void MyPostersKnock() { Run(MyPostersKnockRun()); }
 
     IEnumerator MyPostersKnockRun()
     {
-        if (glassKnock == null) glassKnock = GlassKnockClip();
-        if (paperSlap == null) paperSlap = PaperSlapClip();
         float front = StoreLayout.FrontZ + 0.07f;
         var door = new Vector3(0f, 1.3f, front);
         // 출입문 유리를 똑똑똑 … 한 번 더, 이번엔 양옆 유리에서도
-        Muffle(ScareSound(door, glassKnock, 1f, 3f, 30f));
-        yield return new WaitForSeconds(glassKnock.length + 0.55f);
-        Muffle(ScareSound(door + new Vector3(-1.3f, 0.1f, 0f), glassKnock, 0.9f, 3f, 30f)).pitch = 0.94f;
+        Muffle(ScareSound(door, GlassKnockClip(), 1f, 3f, 30f));
+        yield return new WaitForSeconds(GlassKnockClip().length + 0.55f);
+        Muffle(ScareSound(door + new Vector3(-1.3f, 0.1f, 0f), GlassKnockClip(), 0.9f, 3f, 30f)).pitch = 0.94f;
         yield return new WaitForSeconds(0.45f);
-        Muffle(ScareSound(door + new Vector3(1.6f, -0.1f, 0f), glassKnock, 0.9f, 3f, 30f)).pitch = 1.04f;
-        float slapAt = Time.time + Mathf.Max(0.3f, MyPostersSlapAfter - (glassKnock.length + 1.0f));
+        Muffle(ScareSound(door + new Vector3(1.6f, -0.1f, 0f), GlassKnockClip(), 0.9f, 3f, 30f)).pitch = 1.04f;
+        float slapAt = Time.time + Mathf.Max(0.3f, MyPostersSlapAfter - (GlassKnockClip().length + 1.0f));
         while (Time.time < slapAt) yield return null;
         // 손바닥으로 종이를 유리에 탁, 탁 붙인다: 한쪽 끝에서 시작해 유리를 따라 옮겨 가고, 점점 빨라지며 여러 곳에서 겹친다
         float side = Random.value < 0.5f ? -1f : 1f;
@@ -40,7 +38,7 @@ public partial class StoreWorld
             float x = side * Mathf.Lerp(5.2f, -5.2f, k) + Random.Range(-0.6f, 0.6f);
             if (Mathf.Abs(x) < 0.85f) x = Mathf.Sign(x == 0f ? 1f : x) * 0.95f;
             var at = new Vector3(x, Random.Range(0.7f, 2.2f), front);
-            var s = Muffle(ScareSound(at, paperSlap, Random.Range(0.75f, 1f), 2.5f, 26f));
+            var s = Muffle(ScareSound(at, PaperSlapClip(), Random.Range(0.75f, 1f), 2.5f, 26f));
             s.pitch = Random.Range(0.9f, 1.1f);
             yield return new WaitForSeconds(Mathf.Lerp(0.42f, 0.11f, k) * Random.Range(0.8f, 1.2f));
         }
@@ -113,23 +111,4 @@ public partial class StoreWorld
         return anomalies.ContainsKey("walkin_posters") && !InWalkIn && MyPostersGlassSeen(9f, false);
     }
 
-    // 손바닥으로 종이를 유리에 붙이는 소리: 판유리가 낮게 '퉁' + 종이가 눌리며 바스락
-    static AudioClip PaperSlapClip()
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 0.34f)];
-        var rng = new System.Random(57);
-        float prev = 0f, hp = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float w = (float)rng.NextDouble() * 2f - 1f;
-            hp = 0.6f * hp + (w - prev); prev = w;
-            float thump = Mathf.Sin(2 * Mathf.PI * 92f * t) * Mathf.Exp(-t * 26f) * 0.9f + Mathf.Sin(2 * Mathf.PI * 205f * t) * Mathf.Exp(-t * 38f) * 0.45f;
-            float ring = Mathf.Sin(2 * Mathf.PI * 1580f * t) * Mathf.Exp(-t * 32f) * 0.12f;
-            float paper = hp * (Mathf.Exp(-t * 70f) * 0.5f + Mathf.Exp(-Mathf.Abs(t - 0.07f) * 90f) * 0.18f);
-            d[i] = thump + ring + paper;
-        }
-        return MakeClip("paper_slap", d);
-    }
 }

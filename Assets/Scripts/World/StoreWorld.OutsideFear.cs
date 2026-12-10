@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 바깥 이상현상이 가까이 가면 움직인다 (RunRules.Runner*, OutsideCatchRisk). 신고·놓친 것의 셈은 다른 이상현상과 같다.
 // 모습은 실사 그림(Resources/Anomaly/*.png, Tools/story/anomaly_art.py 로 만든다)과 손님 모델.
@@ -37,7 +38,6 @@ public partial class StoreWorld
     readonly List<Fear> fears = new List<Fear>();
     string outsideCaught;     // 방금 덮친 이상현상 (GameController 가 TakeOutsideCatch 로 가져간다)
     static Texture2D artWindow, artWindowLurk, artShutter, artHand, artEyes;
-    static AudioClip glassSlam, shutterRattle, nailScrape, boneCrack, lungeShriek;
 
     // 그림 속 자리 (anomaly_art.py 의 PICKS 에 맞춘다)
     static readonly Vector2 WindowFaceAt = new Vector2(0.48f, 0.58f);    // window_face: 얼굴 가운데 (anomaly_art.py export_win 이 알려 준다)
@@ -395,8 +395,7 @@ public partial class StoreWorld
                 if (f.t >= RunRules.RunnerHaltSec)
                 {
                     f.stage = 6; f.t = 0f;
-                    if (lungeShriek == null) lungeShriek = LungeShriekClip();
-                    ScareSound(chest + Vector3.up * 0.3f, lungeShriek, 1f, 2f, 30f);
+                    ScareSound(chest + Vector3.up * 0.3f, LungeShriekClip(), 1f, 2f, 30f);
                 }
                 return;
             case 6:   // 덮친다
@@ -429,8 +428,7 @@ public partial class StoreWorld
     void CatchOutside(Fear f)
     {
         outsideCaught = f.kind;
-        if (catchHit == null) catchHit = CatchHitClip();
-        audioSource.PlayOneShot(catchHit, 1f);
+        audioSource.PlayOneShot(CatchHitClip(), 1f);
         f.stage = 7;   // 발소리를 더 내지 않게 (FootDown 은 2·5·6 단계에서만)
         var fig = f.root;
         if (fig != null) fig.SetParent(null, true);   // 이상현상을 치워도 남게
@@ -455,8 +453,7 @@ public partial class StoreWorld
                 if (f.t > 0.4f)
                 {
                     f.stage = 1; f.t = 0f;
-                    if (glassSlam == null) glassSlam = GlassSlamClip();
-                    ScareSound(f.home, glassSlam, 1f, 3f, 45f);
+                    ScareSound(f.home, GlassSlamClip(), 1f, 3f, 45f);
                 }
                 return;
             case 1:   // 유리로 달려든다
@@ -474,7 +471,7 @@ public partial class StoreWorld
                 if (Time.time >= f.wait && d < 16f)
                 {
                     f.wait = Time.time + Random.Range(2.6f, 4.6f);
-                    var slap = ScareSound(f.home, glassSlam != null ? glassSlam : (glassSlam = GlassSlamClip()), 0.6f, 3f, 35f);
+                    var slap = ScareSound(f.home, GlassSlamClip(), 0.6f, 3f, 35f);
                     slap.pitch = Random.Range(1.15f, 1.3f);
                     f.idle = 0.07f;
                 }
@@ -512,8 +509,7 @@ public partial class StoreWorld
                 if (front > 1f && d <= 7.5f && InView(cam, f.home + Vector3.up * 0.2f, 0.1f, 0.05f))
                 {
                     f.stage = 1; f.t = 0f;
-                    if (shutterRattle == null) shutterRattle = ShutterRattleClip();
-                    ScareSound(f.home + Vector3.up * 1.2f, shutterRattle, 1f, 3f, 40f);
+                    ScareSound(f.home + Vector3.up * 1.2f, ShutterRattleClip(), 1f, 3f, 40f);
                 }
                 return;
             case 1:   // 얼굴이 어둠으로 물러나고 셔터가 덜컹거린다
@@ -531,8 +527,7 @@ public partial class StoreWorld
                     f.stage = 2; f.t = 0f;
                     f.hand.gameObject.SetActive(true);
                     f.hand.transform.position = inside;
-                    if (nailScrape == null) nailScrape = NailScrapeClip();
-                    ScareSound(f.home + f.normal * 0.2f, nailScrape, 0.85f, 1.5f, 18f);
+                    ScareSound(f.home + f.normal * 0.2f, NailScrapeClip(), 0.85f, 1.5f, 18f);
                 }
                 return;
             }
@@ -552,7 +547,7 @@ public partial class StoreWorld
                 {
                     f.wait = Time.time + Random.Range(1.0f, 2.2f);
                     f.idle = 0.18f;
-                    ScareSound(outside, nailScrape, 0.35f, 1.2f, 12f).pitch = Random.Range(1.1f, 1.4f);
+                    ScareSound(outside, NailScrapeClip(), 0.35f, 1.2f, 12f).pitch = Random.Range(1.1f, 1.4f);
                 }
                 if (f.idle > 0f) { f.idle -= dt; jerk = Mathf.Sin((0.18f - f.idle) / 0.18f * Mathf.PI) * 0.045f; }
                 f.hand.transform.position = outside + f.normal * jerk;
@@ -560,7 +555,7 @@ public partial class StoreWorld
                 if (handTo.magnitude <= 2.0f || f.t > 9f)
                 {
                     f.stage = 4; f.t = 0f;
-                    ScareSound(f.home + Vector3.up * 0.6f, shutterRattle, 0.75f, 3f, 35f).pitch = 1.2f;
+                    ScareSound(f.home + Vector3.up * 0.6f, ShutterRattleClip(), 0.75f, 3f, 35f).pitch = 1.2f;
                 }
                 return;
             }
@@ -666,8 +661,7 @@ public partial class StoreWorld
                 if (d <= 4.2f && ScareSeen(f.home + Vector3.up * 0.3f))
                 {
                     f.stage = 1; f.t = 0f;
-                    if (boneCrack == null) boneCrack = BoneCrackClip();
-                    ScareSound(headAt, boneCrack, 0.9f, 1.2f, 16f);
+                    ScareSound(headAt, BoneCrackClip(), 0.9f, 1.2f, 16f);
                 }
                 return;
             case 1:   // 고개를 홱
@@ -695,117 +689,5 @@ public partial class StoreWorld
                 return;
             }
         }
-    }
-
-    // ------------------------------------------------------------ 합성음
-
-    // 유리창을 몸으로 쾅: 낮은 쿵 + 유리가 떨며 우는 소리
-    static AudioClip GlassSlamClip()
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 1.1f)];
-        var rng = new System.Random(61);
-        float lp = 0f;
-        float[] f = { 870f, 1630f, 2480f, 3390f };
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float thump = Mathf.Sin(2 * Mathf.PI * (70f + 40f * Mathf.Exp(-t * 30f)) * t) * Mathf.Exp(-t * 9f);
-            float ring = 0f;
-            for (int j = 0; j < f.Length; j++) ring += Mathf.Sin(2 * Mathf.PI * f[j] * t + j) * Mathf.Exp(-t * (5f + j * 3f)) / (j + 1.5f);
-            ring *= 0.75f + 0.25f * Mathf.Sin(2 * Mathf.PI * 31f * t);   // 창틀에서 떨리는 소리
-            lp = lp * 0.7f + ((float)rng.NextDouble() * 2f - 1f) * 0.3f;
-            d[i] = thump * 1.2f + ring * 0.8f + lp * Mathf.Exp(-t * 45f) * 1.4f;
-        }
-        return MakeClip("glass_slam", d);
-    }
-
-    // 철 셔터가 덜컹덜컹 흔들리는 소리 (골판 철판이 여러 번 부딪는다)
-    static AudioClip ShutterRattleClip()
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 1.4f)];
-        var rng = new System.Random(23);
-        float at = 0f;
-        float[] f = { 410f, 760f, 1240f, 1980f };
-        while (at < 1.05f)
-        {
-            int st = (int)(at * rate);
-            float a = Mathf.Lerp(1f, 0.45f, at / 1.05f) * (0.7f + 0.3f * (float)rng.NextDouble());
-            float shift = 0.9f + 0.2f * (float)rng.NextDouble();
-            for (int i = 0; st + i < d.Length && i < rate * 0.3f; i++)
-            {
-                float t = i / (float)rate, s = 0f;
-                for (int j = 0; j < f.Length; j++) s += Mathf.Sin(2 * Mathf.PI * f[j] * shift * t) * Mathf.Exp(-t * (18f + j * 9f)) / (j + 1f);
-                s += Mathf.Sin(2 * Mathf.PI * 95f * t) * Mathf.Exp(-t * 14f) * 0.8f;
-                s += ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 120f) * 0.7f;
-                d[st + i] += s * a;
-            }
-            at += Random.Range(0.035f, 0.09f);
-        }
-        return MakeClip("shutter_rattle", d);
-    }
-
-    // 손톱으로 바닥을 긁는 소리
-    static AudioClip NailScrapeClip()
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 0.65f)];
-        var rng = new System.Random(37);
-        float prev = 0f, hp = 0f, grain = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float w = (float)rng.NextDouble() * 2f - 1f;
-            hp = 0.82f * (hp + w - prev); prev = w;
-            if (rng.NextDouble() < 0.004) grain = 1f;
-            grain *= 0.996f;
-            float env = Mathf.Clamp01(t / 0.05f) * Mathf.Clamp01((0.65f - t) / 0.2f);
-            float squeal = Mathf.Sin(2 * Mathf.PI * (3100f + 400f * Mathf.Sin(t * 9f)) * t) * 0.18f;
-            d[i] = (hp * (0.35f + grain) + squeal) * env;
-        }
-        return MakeClip("nail_scrape", d);
-    }
-
-    // 목이 꺾이는 소리 (뚝, 뚜둑)
-    static AudioClip BoneCrackClip()
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 0.4f)];
-        var rng = new System.Random(19);
-        float[] at = { 0f, 0.055f, 0.085f, 0.16f };
-        for (int k = 0; k < at.Length; k++)
-        {
-            int st = (int)(at[k] * rate);
-            float a = k == 0 ? 1f : 0.6f;
-            for (int i = 0; st + i < d.Length && i < rate * 0.06f; i++)
-            {
-                float t = i / (float)rate;
-                d[st + i] += (((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 600f) + Mathf.Sin(2 * Mathf.PI * 1650f * t) * Mathf.Exp(-t * 140f) * 0.6f
-                             + Mathf.Sin(2 * Mathf.PI * 240f * t) * Mathf.Exp(-t * 60f) * 0.5f) * a;
-            }
-        }
-        return MakeClip("bone_crack", d);
-    }
-
-    // 덮칠 때의 비명 (거칠게 찢어지며 내려간다)
-    static AudioClip LungeShriekClip()
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 0.75f)];
-        var rng = new System.Random(8);
-        float ph = 0f, n = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float f0 = Mathf.Lerp(640f, 300f, t / 0.75f) * (1f + 0.04f * Mathf.Sin(t * 70f));
-            ph += f0 / rate;
-            float saw = 2f * (ph - Mathf.Floor(ph)) - 1f;
-            n = n * 0.5f + ((float)rng.NextDouble() * 2f - 1f) * 0.5f;
-            float env = Mathf.Clamp01(t / 0.02f) * Mathf.Clamp01((0.75f - t) / 0.25f);
-            float s = saw * 0.8f + n * 0.7f + Mathf.Sin(2 * Mathf.PI * f0 * 2.03f * t) * 0.4f;
-            d[i] = (float)System.Math.Tanh(s * 2.6f) * env;
-        }
-        return MakeClip("lunge_shriek", d);
     }
 }

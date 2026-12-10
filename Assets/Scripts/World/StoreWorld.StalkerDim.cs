@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 등 뒤의 형체가 서 있는 통로의 형광등 (PLAN_STEAM 4-2, 12-07).
 // 환한 형광등 아래에서는 새카만 형체가 '검은 마네킹'으로 보였다. 형체가 서 있는 동안 가장 가까운 매장 형광등 둘이

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 물류 입고 (PLAN_NEXT 4단계 잡무, 수칙 R14), 3D 쪽. 규칙은 Core/GameController.Delivery.cs.
 //  - 기사는 손수레(상자를 실은 채 뒤로 눕혀서)를 밀고 들어와 계산대 왼쪽 앞에 세우고, 계산대 앞에 서서 상자를 하나씩 계산대에 올린다.
@@ -37,7 +38,6 @@ public partial class StoreWorld
     readonly List<DeliveryBox> deliveryBoxes = new List<DeliveryBox>();
     bool boxesReady, deliverySigned;
     float nextKnock;
-    AudioClip boxThud, boxKnock, boxTick;
     Material boxMaterial;
 
     // 계산대 위 상자를 다 올렸다 (셀 수 있다)
@@ -59,12 +59,6 @@ public partial class StoreWorld
     void AttachHandTruck(EventData e, GameObject driver)
     {
         ClearDelivery(true);
-        if (boxThud == null)
-        {
-            boxThud = Thud("box_thud", 1, 0f, 105f, 0.55f, 0.9f);
-            boxKnock = Thud("box_knock", 3, 0.17f, 72f, 0.35f, 1f);
-            boxTick = Thud("box_tick", 1, 0f, 1500f, 0.9f, 0.35f);
-        }
         if (boxMaterial == null) boxMaterial = itemMaterial != null ? itemMaterial : customerMaterial;
         deliverySigned = false;
         boxesReady = false;
@@ -182,7 +176,7 @@ public partial class StoreWorld
         truck.rotation = to;
         truck.position = p1;
         GripTruck(c, false);   // 세워 놓고 손을 뗀다
-        PlayAt(boxThud, truck.position, 0.35f);
+        PlayAt(BoxThud(), truck.position, 0.35f);
         yield return new WaitForSeconds(0.15f);
     }
 
@@ -200,7 +194,7 @@ public partial class StoreWorld
             if (storeRoot != null) { slot = storeRoot.InverseTransformPoint(slot); rot = Quaternion.Inverse(storeRoot.rotation) * rot; }
             yield return MoveBox(b.t, storeRoot, slot, rot, 0.42f, 0.32f);
             b.at = BoxAt.Counter;
-            PlayAt(boxThud, b.t.position, 0.5f);
+            PlayAt(BoxThud(), b.t.position, 0.5f);
             yield return new WaitForSeconds(0.1f);
         }
         // 계산대 위 순서를 다시 매긴다 (누를 때 0 번부터 왼쪽 아래)
@@ -275,7 +269,7 @@ public partial class StoreWorld
         a.transform.localRotation = Quaternion.Euler(0, 45f, 0);
         var c = Part(PrimitiveType.Cube, mark, new Vector3(0.0125f, 0, 0.0125f), new Vector3(0.052f, 0.002f, 0.005f), boxMaterial, ink);
         c.transform.localRotation = Quaternion.Euler(0, -45f, 0);
-        PlayAt(boxTick, b.t.position, 0.5f);
+        PlayAt(BoxTick(), b.t.position, 0.5f);
         return true;
     }
 
@@ -325,7 +319,7 @@ public partial class StoreWorld
                     if (c == null) yield break;
                     yield return MoveBox(order[j].t, truckDeck, DeckSlot(j), Quaternion.identity, hurry ? 0.18f : 0.34f, hurry ? 0.12f : 0.25f);
                     order[j].at = BoxAt.Truck;
-                    if (order[j].t != null) PlayAt(boxThud, order[j].t.position, 0.35f);
+                    if (order[j].t != null) PlayAt(BoxThud(), order[j].t.position, 0.35f);
                 }
             }
             // 수레를 눕혀 잡는다
@@ -495,7 +489,7 @@ public partial class StoreWorld
         if (knocker == null) { nextKnock = Time.time + 2f; return; }
         bool pile = knocker.at == BoxAt.Pile;
         if (pile && patrolling) { nextKnock = Time.time + 5f; return; }
-        PlayAt(boxKnock, knocker.t.position, pile ? 0.55f : 0.75f);
+        PlayAt(BoxKnock(), knocker.t.position, pile ? 0.55f : 0.75f);
         StartCoroutine(Jiggle(knocker.t));
         nextKnock = Time.time + (pile ? Random.Range(16f, 34f) : Random.Range(5f, 9f));
     }
@@ -517,31 +511,4 @@ public partial class StoreWorld
         if (clip != null) Mix.At(clip, at, volume);
     }
 
-    // 둔탁한 소리: 낮은 울림 + 짧은 잡음. knocks 번을 gap 초 간격으로.
-    static AudioClip Thud(string name, int knocks, float gap, float freq, float noise, float amp)
-    {
-        var rec = Recorded(name);
-        if (rec != null) return rec;
-        const int rate = 44100;
-        float len = gap * (knocks - 1) + 0.28f;
-        var data = new float[(int)(rate * len)];
-        var rng = new System.Random(name.GetHashCode());
-        float lp = 0f;
-        for (int k = 0; k < knocks; k++)
-        {
-            int start = (int)(rate * gap * k);
-            float a = amp * (k == knocks - 1 ? 0.8f : 1f);
-            for (int i = 0; start + i < data.Length && i < rate * 0.28f; i++)
-            {
-                float t = i / (float)rate;
-                lp = lp * 0.82f + (float)(rng.NextDouble() * 2 - 1) * 0.18f;
-                float s = Mathf.Sin(2 * Mathf.PI * freq * t * (1f - t * 0.8f)) * Mathf.Exp(-t * 26f)
-                          + lp * noise * 3f * Mathf.Exp(-t * 70f);
-                data[start + i] += s * a * 0.6f;
-            }
-        }
-        var clip = AudioClip.Create(name, data.Length, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
 }

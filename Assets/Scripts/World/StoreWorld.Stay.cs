@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 머무는 손님 (PLAN_NEXT 4단계, EventData.stay). 팔고 나면 바로 나가지 않고 매장 안팎에 남는다. 판단이 끝난 뒤라 단서가 아니다.
 //  - ramen: 온수기에서 물을 붓고 그 앞에 서서 컵라면을 먹는다 (계산대에서 오른쪽으로 고개를 돌리면 보인다, 후루룩 소리).
@@ -22,7 +23,6 @@ public partial class StoreWorld
 
     readonly List<Stayer> stayers = new List<Stayer>();
     const float StayMaxSec = 170f;    // 다음 손님이 늦어도 이만큼 지나면 간다
-    static AudioClip slurpClip, pourClip, clinkClip;
 
     // 봇·검사용
     public int StayersPresent { get { int n = 0; foreach (var s in stayers) if (s.body != null) n++; return n; } }
@@ -118,7 +118,7 @@ public partial class StoreWorld
         {
             w.lookAt = tray;
             yield return Reach(w, false, tray + new Vector3(0, 0.22f, 0.04f), 0.5f, 0.1f);   // 온수 버튼
-            PlayAt(pourClip ?? (pourClip = Pour()), tray, 0.55f);
+            PlayAt(Pour(), tray, 0.55f);
             for (float t = 0; t < 2.6f && c != null; t += Time.deltaTime) { if (w != null) w.Reach(false, tray + new Vector3(0, 0.22f, 0.04f), 0.12f); yield return null; }
             if (c == null) yield break;
             yield return Reach(w, false, cup.position + Vector3.up * 0.05f, 0.45f, 0.08f);
@@ -151,7 +151,7 @@ public partial class StoreWorld
                 if (c == null) break;
                 for (float t = 0; t < 0.9f && c != null; t += Time.deltaTime) { if (w != null) w.Reach(true, mouth, 0.16f); yield return null; }
                 if (c == null) break;
-                PlayAt(slurpClip ?? (slurpClip = Slurp()), mouth, 0.5f);
+                PlayAt(Slurp(), mouth, 0.5f);
                 for (float t = 0; t < 0.6f && c != null; t += Time.deltaTime) { if (w != null) w.Reach(true, mouth, 0.16f); yield return null; }
                 if (c == null || w == null) break;
                 w.SetPose(true, ProceduralWalk.Pose.Free, 0.3f);
@@ -185,7 +185,7 @@ public partial class StoreWorld
             yield return Reach(w, false, hole, 0.6f, 0.1f);
             if (w != null) { w.Release(false); w.SetPose(false, ProceduralWalk.Pose.Free, 0.25f); w.lookAt = null; }
         }
-        if (cup != null) { PlayAt(clinkClip ?? (clinkClip = Clink()), cup.position, 0.25f); Destroy(cup.gameObject); }
+        if (cup != null) { PlayAt(Clink(), cup.position, 0.25f); Destroy(cup.gameObject); }
         s.prop = null;
         yield return StayExit(s, new[] { new Vector3(1.3f, 0, 2.2f) }, speed);
     }
@@ -268,7 +268,7 @@ public partial class StoreWorld
                     {
                         bottle.SetParent(transform, true);
                         bottle.SetPositionAndRotation(bottleAt, Quaternion.identity);
-                        PlayAt(clinkClip ?? (clinkClip = Clink()), bottleAt, 0.3f);
+                        PlayAt(Clink(), bottleAt, 0.3f);
                     }
                     w.SetPose(true, ProceduralWalk.Pose.Free, 0.3f);
                     w.lookAt = table + Vector3.up * 0.6f;   // 고개를 떨군다
@@ -350,77 +350,5 @@ public partial class StoreWorld
         }
         leavers.Remove(c);
         if (c != null) Destroy(c);
-    }
-
-    // ------------------------------------------------------------ 소리 (합성)
-
-    // 후루룩: 높아지며 짧게 두세 번 빨아들이는 잡음
-    static AudioClip Slurp()
-    {
-        var rec = Recorded("stay_slurp");
-        if (rec != null) return rec;
-        const int rate = 44100;
-        var data = new float[(int)(rate * 0.9f)];
-        var rng = new System.Random(11);
-        float lp = 0f, bp = 0f;
-        for (int k = 0; k < 3; k++)
-        {
-            int start = (int)(rate * (0.05f + k * 0.26f));
-            float len = 0.2f - k * 0.03f;
-            for (int i = 0; start + i < data.Length && i < rate * len; i++)
-            {
-                float t = i / (float)rate, u = t / len;
-                float n = (float)(rng.NextDouble() * 2 - 1);
-                float cut = Mathf.Lerp(0.08f, 0.35f, u);
-                lp += (n - lp) * cut;
-                bp += (lp - bp) * 0.25f;
-                float env = Mathf.Sin(Mathf.PI * u) * (1f - k * 0.2f);
-                data[start + i] += (lp - bp) * env * 1.4f + Mathf.Sin(2 * Mathf.PI * (300f + 500f * u) * t) * env * 0.04f;
-            }
-        }
-        var clip = AudioClip.Create("stay_slurp", data.Length, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
-
-    // 온수기 물 붓는 소리: 졸졸 흐르는 잡음, 컵이 차며 음이 올라간다
-    static AudioClip Pour()
-    {
-        var rec = Recorded("stay_pour");
-        if (rec != null) return rec;
-        const int rate = 44100;
-        float len = 2.6f;
-        var data = new float[(int)(rate * len)];
-        var rng = new System.Random(7);
-        float lp = 0f, ph = 0f;
-        for (int i = 0; i < data.Length; i++)
-        {
-            float t = i / (float)rate, u = t / len;
-            float n = (float)(rng.NextDouble() * 2 - 1);
-            lp += (n - lp) * 0.35f;
-            ph += 2 * Mathf.PI * (520f + 900f * u + 40f * Mathf.Sin(t * 37f)) / rate;
-            float env = Mathf.Clamp01(t * 12f) * Mathf.Clamp01((len - t) * 6f);
-            data[i] = (lp * 0.35f + Mathf.Sin(ph) * 0.05f * (0.5f + 0.5f * Mathf.PerlinNoise(t * 30f, 0.3f))) * env;
-        }
-        var clip = AudioClip.Create("stay_pour", data.Length, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
-
-    // 병·컵을 내려놓는 소리
-    static AudioClip Clink()
-    {
-        var rec = Recorded("stay_clink");
-        if (rec != null) return rec;
-        const int rate = 44100;
-        var data = new float[(int)(rate * 0.25f)];
-        for (int i = 0; i < data.Length; i++)
-        {
-            float t = i / (float)rate;
-            data[i] = (Mathf.Sin(2 * Mathf.PI * 2300f * t) * 0.5f + Mathf.Sin(2 * Mathf.PI * 3700f * t) * 0.3f) * Mathf.Exp(-t * 32f) * 0.35f;
-        }
-        var clip = AudioClip.Create("stay_clink", data.Length, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
     }
 }

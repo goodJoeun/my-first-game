@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static SynthClips;
 
 // 공포 연출 더 (PLAN_STEAM 2-3, 12-07). StoreWorld.SetPiece.cs 와 같은 규칙: 판정 영역도 충돌체도 없고, 보고 나면 남는 것이 없다 (EndScares 가 치운다).
 // 셋 다 안 보는 사이 소리(신호)가 나고, 보러 가면 드러난다. 드러난 뒤 글은 setPieceNote 로 넘긴다.
@@ -29,7 +30,6 @@ public partial class StoreWorld
     Quaternion doorLocalRot;
     Transform darkBus;
     readonly List<Material> darkBusMats = new List<Material>();
-    static AudioClip tagSlide, tagDoorThud;
 
     public bool ClerkHeld { get { return clerkHeld; } }
 
@@ -227,8 +227,7 @@ public partial class StoreWorld
 
     IEnumerator TagDoorRun(int level)
     {
-        if (tagSlide == null) tagSlide = TagSlideClip();
-        ScareSound(TagAt + Vector3.up * 0.05f, tagSlide, 0.9f, 1.5f, 18f);
+        ScareSound(TagAt + Vector3.up * 0.05f, TagSlideClip(), 0.9f, 1.5f, 18f);
         float end = Time.time + 45f, seen = 0f, seenAt = -1f;
         bool noted = false;
         while (Time.time < end && tagCard != null)
@@ -262,7 +261,7 @@ public partial class StoreWorld
             yield break;
         }
         // 홱: 문 밑으로 끌려 들어간다
-        var s = ScareSound(TagAt + Vector3.up * 0.05f, tagSlide, 1f, 1f, 14f);
+        var s = ScareSound(TagAt + Vector3.up * 0.05f, TagSlideClip(), 1f, 1f, 14f);
         s.pitch = 1.4f;
         var from = tr.position;
         var to = from + Vector3.left * 0.34f;
@@ -276,11 +275,10 @@ public partial class StoreWorld
         if (level >= 2)
         {
             yield return new WaitForSeconds(0.6f);
-            if (tagDoorThud == null) tagDoorThud = Thud("tag_door_thud", 1, 0.3f, 88f, 0.7f, 1f);
             if (storageDoor != null && !doorSaved) { doorSaved = true; doorLocalPos = storageDoor.localPosition; doorLocalRot = storageDoor.localRotation; }
             for (int i = 0; i < 2; i++)
             {
-                ScareSound(StoreLayout.StorageDoor + new Vector3(-0.05f, -0.1f, 0f), tagDoorThud, 1f, 2.5f, 24f).pitch = Random.Range(0.9f, 1.0f);
+                ScareSound(StoreLayout.StorageDoor + new Vector3(-0.05f, -0.1f, 0f), TagDoorThud(), 1f, 2.5f, 24f).pitch = Random.Range(0.9f, 1.0f);
                 if (storageDoor != null) Run(Jolt(storageDoor, 0.24f, 1.8f));
                 yield return new WaitForSeconds(0.55f);
             }
@@ -338,7 +336,7 @@ public partial class StoreWorld
     IEnumerator DarkBusRun(Transform bus, int level)
     {
         var engine = Mix.Route(bus.gameObject.AddComponent<AudioSource>(), Mix.Kind.Amb);
-        engine.clip = busEngineClip ?? (busEngineClip = BusEngine());
+        engine.clip = BusEngine();
         engine.loop = true;
         engine.spatialBlend = 1f;
         engine.rolloffMode = AudioRolloffMode.Linear;
@@ -348,7 +346,7 @@ public partial class StoreWorld
         engine.pitch = 0.62f;   // 낮은 공회전
         engine.dopplerLevel = 0f;
         engine.Play();
-        var brake = ScareSound(bus.position + new Vector3(0f, 0.6f, 0f), busDoorClip ?? (busDoorClip = BusDoor()), 0.85f, 4f, 60f);
+        var brake = ScareSound(bus.position + new Vector3(0f, 0.6f, 0f), BusDoor(), 0.85f, 4f, 60f);
         brake.pitch = 0.72f;   // 치익— 서는 소리
         // 왼쪽(매장 쪽) 창 칸마다 한순간 켜질 그림. 첫 칸(운전석)과 끝 칸(좁다)은 빈 실내만
         float[][] left = { new[] { -5.20f, -4.20f }, new[] { -4.12f, -2.68f }, new[] { -2.60f, -1.16f }, new[] { -1.08f, 0.36f }, new[] { 0.44f, 1.88f }, new[] { 1.96f, 3.40f }, new[] { 3.48f, 4.70f }, new[] { 4.78f, 5.15f } };
@@ -392,17 +390,16 @@ public partial class StoreWorld
             for (int i = 1; i <= 6; i++) if (i != mine) seat.Add(i);
             for (int i = seat.Count - 1; i > 0; i--) { int j = Random.Range(0, i + 1); int t = seat[i]; seat[i] = seat[j]; seat[j] = t; }
             var first = new HashSet<int>(seat.GetRange(0, Mathf.Min(3, seat.Count)));
-            if (tubeTink == null) tubeTink = TubeTinkClip();
             var lampAt = bus.position + new Vector3(0f, 2.6f, 0f);
             // 첫 번째: 창가마다 사람, 내 앞 창에 나
             var a = BusPanes(bus, left, z, y, h, k => k == mine ? meMat : first.Contains(k) ? people[k % 3] : empty);
-            ScareSound(lampAt, tubeTink, 0.7f, 4f, 40f).pitch = 0.9f;
+            ScareSound(lampAt, TubeTinkClip(), 0.7f, 4f, 40f).pitch = 0.9f;
             yield return new WaitForSeconds(0.17f);
             Destroy(a);
             yield return new WaitForSeconds(1.25f);
             // 두 번째: 단계 1 은 비었다, 단계 2 는 빈자리 없이 꽉 찼다 (모두 이쪽을 본다)
             var b = BusPanes(bus, left, z, y, h, k => level >= 2 && k >= 1 && k <= 6 ? (k == mine ? meMat : people[(k + 1) % 3]) : empty);
-            ScareSound(lampAt, tubeTink, 0.7f, 4f, 40f).pitch = 0.96f;
+            ScareSound(lampAt, TubeTinkClip(), 0.7f, 4f, 40f).pitch = 0.96f;
             yield return new WaitForSeconds(level >= 2 ? 0.4f : 0.3f);
             Destroy(b);
             setPieceNote = level >= 2
@@ -415,7 +412,7 @@ public partial class StoreWorld
 
         // 불 꺼진 채 문 닫는 소리를 내고 떠난다
         if (bus == null) yield break;
-        ScareSound(bus.position + new Vector3(-4.6f, 1.2f, BusW / 2f), busDoorClip, 0.6f, 3f, 50f);
+        ScareSound(bus.position + new Vector3(-4.6f, 1.2f, BusW / 2f), BusDoor(), 0.6f, 3f, 50f);
         yield return new WaitForSeconds(1.0f);
         float v = 0f;
         while (bus != null && bus.position.x > -40f)
@@ -448,29 +445,5 @@ public partial class StoreWorld
             foreach (var c in q.GetComponentsInChildren<Collider>(true)) Destroy(c);
         }
         return holder.gameObject;
-    }
-
-    // ------------------------------------------------------------ 합성음
-
-    // 플라스틱 카드가 바닥 타일을 긁으며 미끄러지는 소리 (줄눈을 넘을 때 덜컥)
-    static AudioClip TagSlideClip()
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 0.55f)];
-        var rng = new System.Random(19);
-        float lp = 0f, hp = 0f, prev = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float x = (float)(rng.NextDouble() * 2 - 1);
-            lp += (x - lp) * 0.35f;
-            hp = 0.9f * (hp + lp - prev);
-            prev = lp;
-            float env = Mathf.Min(1f, t * 30f) * Mathf.Pow(Mathf.Max(0f, 1f - t / 0.55f), 1.3f);
-            float chatter = 0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * 38f * t + Mathf.Sin(t * 9f) * 2f);
-            float tick = rng.NextDouble() < 0.0015 ? (float)(rng.NextDouble() * 2 - 1) * 0.7f : 0f;
-            d[i] = (hp * 0.9f * chatter + tick) * env;
-        }
-        return MakeClip("tag_slide", d);
     }
 }

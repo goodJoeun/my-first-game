@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static SynthClips;
 
 // 순찰 앞의 계산대 장면 (12-10 사용자: "순찰에 개연성을. 지금은 갑자기 돌아야 하는 것 같다").
 // 포스기가 '삐빅' 하고 점검 알림을 띄운다: 모니터의 시계 자리가 CHECK 와 시각으로 번갈아 깜빡인다.
@@ -81,7 +82,6 @@ public partial class StoreWorld
     IEnumerator LeadThud(Vector3 at)
     {
         yield return new WaitForSeconds(1.3f);
-        if (goodsThud == null) goodsThud = Thud("goods_thud", 1, 0.3f, 120f, 1.5f, 1f);
-        PlayAt(goodsThud, at, 0.9f);
+        PlayAt(GoodsThud(), at, 0.9f);
     }
 }

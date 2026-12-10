@@ -554,12 +554,12 @@ public static class DataCheck
             if (ext != ".wav" && ext != ".ogg" && ext != ".mp3") continue;
             string n = System.IO.Path.GetFileNameWithoutExtension(f);
             names.Add(n);
-            if (!StoreWorld.KnownSoundName(n)) bad += Fail("녹음본 " + n + ext + " 을 게임이 찾지 않음 (이름이 StoreWorld.SynthSoundTiers 에 없음)");
+            if (!SynthClips.KnownSoundName(n)) bad += Fail("녹음본 " + n + ext + " 을 게임이 찾지 않음 (이름이 SynthClips.SynthSoundTiers 에 없음)");
         }
         var sb = new System.Text.StringBuilder();
-        for (int t = 0; t < StoreWorld.SynthSoundTiers.Length; t++)
+        for (int t = 0; t < SynthClips.SynthSoundTiers.Length; t++)
         {
-            var tier = StoreWorld.SynthSoundTiers[t];
+            var tier = SynthClips.SynthSoundTiers[t];
             int have = 0;
             foreach (var n in tier) if (names.Contains(n)) have++;
             sb.Append(t + 1).Append("차 ").Append(have).Append('/').Append(tier.Length).Append("  ");

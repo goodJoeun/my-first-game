@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static SynthClips;
 
 // 잡무 (PLAN_NEXT 4단계), 3D 쪽. 순찰하며 자리마다 F 로 일한다. 할 일·이상 변형의 판정은 GameController.Chores.cs.
 //  - 자리는 겨눠서 고른다: 가까이(2.6m) 서서 화면 가운데 가까이(30°) 두면 "F: 폐기 빼기" 처럼 뜬다. 벽·진열대 너머는 안 된다.
@@ -664,28 +665,5 @@ public partial class StoreWorld
         blob(new Vector2(-0.052f, 0.006f), new Vector2(0.01f, 0.03f), 0.75f);
         handMesh = b.ToMesh("HandPrint");
         return handMesh;
-    }
-
-    // 냉동고 유리 뚜껑을 미는 소리 (드르륵)
-    static AudioClip freezerSlide;
-    static AudioClip FreezerSlideClip()
-    {
-        if (freezerSlide != null) return freezerSlide;
-        if ((freezerSlide = Recorded("freezer_slide")) != null) return freezerSlide;
-        const int rate = 44100;
-        int n = (int)(rate * 0.7f);
-        var d = new float[n];
-        var rng = new System.Random(23);
-        float lp = 0f;
-        for (int i = 0; i < n; i++)
-        {
-            float t = i / (float)n;
-            lp += ((float)(rng.NextDouble() * 2 - 1) - lp) * 0.25f;
-            float rattle = 0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * 38f * i / rate) * Mathf.Sin(2f * Mathf.PI * 7f * i / rate);
-            d[i] = lp * rattle * Mathf.Clamp01(t * 12f) * Mathf.Clamp01((1f - t) * 6f) * 0.8f;
-        }
-        freezerSlide = AudioClip.Create("freezer_slide", n, 1, rate, false);
-        freezerSlide.SetData(d, 0);
-        return freezerSlide;
     }
 }

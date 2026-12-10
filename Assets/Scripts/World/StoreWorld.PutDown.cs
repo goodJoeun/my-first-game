@@ -485,21 +485,4 @@ public partial class StoreWorld
         return m;
     }
 
-    // 물건을 내려놓는 '톡' 소리 (put_down 녹음이 없을 때)
-    static AudioClip Thud()
-    {
-        const int rate = 44100;
-        var data = new float[rate / 8];
-        var rng = new System.Random(3);
-        float n = 0f;
-        for (int i = 0; i < data.Length; i++)
-        {
-            float t = i / (float)rate;
-            n = n * 0.82f + ((float)rng.NextDouble() * 2f - 1f) * 0.18f;
-            data[i] = Mathf.Clamp((Mathf.Sin(2 * Mathf.PI * 210f * t) * Mathf.Exp(-t * 60f) * 0.45f + n * Mathf.Exp(-t * 110f) * 1.3f) * 0.7f, -1f, 1f);
-        }
-        var clip = AudioClip.Create("put_down", data.Length, 1, rate, false);
-        clip.SetData(data, 0);
-        return clip;
-    }
 }

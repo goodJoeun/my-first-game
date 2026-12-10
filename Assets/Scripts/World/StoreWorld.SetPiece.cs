@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static SynthClips;
 
 // 공포 연출의 3D 쪽 (GameController.SetPiece.cs, RunRules.SetPiece*). 12-07
 // 놀람(StoreWorld.Scares.cs)처럼 판정 영역도 충돌체도 없고, 보고 나면 남는 것이 없다 (EndScares 가 치운다).
@@ -25,7 +26,6 @@ using UnityEngine.Rendering;
 public partial class StoreWorld
 {
     string setPieceNote;     // GameController 에 넘길 글 (드러난 뒤에)
-    static AudioClip glassSqueak, nailScratch, parcelKnock;
     GameObject glassWriting;
     Material glassWritingMat;
     bool glassWritingFading;
@@ -95,13 +95,11 @@ public partial class StoreWorld
     IEnumerator CounterMeNearRun(Vector3 spot)
     {
         darkScare = 1;
-        if (ballastBuzz == null) ballastBuzz = BallastBuzzClip();
-        if (tubeTink == null) tubeTink = TubeTinkClip();
         var cam = Camera.main;
         var eye = cam != null ? cam.transform.position : spot + Vector3.forward * 4f;
         var above = new Vector3(spot.x, StoreLayout.Height - 0.1f, spot.z + 1.2f);
         var me = MeFigure(spot, eye);
-        var buzz = ScareSound(above, ballastBuzz, 0.7f, 2.5f, 22f, true);
+        var buzz = ScareSound(above, BallastBuzzClip(), 0.7f, 2.5f, 22f, true);
         float end = Time.time + 0.7f;
         while (Time.time < end)
         {
@@ -130,7 +128,7 @@ public partial class StoreWorld
             bool last = i == spots.Count - 1;
             if (me != null) { me.position = spots[i]; FaceMe(me, cam != null ? cam.transform.position : eye); me.gameObject.SetActive(true); }
             SetLights(1f);
-            ScareSound(above, tubeTink, 0.5f, 2f, 18f).pitch = 1f + i * 0.06f;
+            ScareSound(above, TubeTinkClip(), 0.5f, 2f, 18f).pitch = 1f + i * 0.06f;
             yield return new WaitForSeconds(last ? 0.42f : 0.13f);
             if (me != null) me.gameObject.SetActive(false);
             SetLights(0f);
@@ -138,7 +136,7 @@ public partial class StoreWorld
         }
         if (me != null) Destroy(me.gameObject);
         SetLights(1f);
-        ScareSound(above, tubeTink, 0.4f, 2f, 18f).pitch = 1.12f;
+        ScareSound(above, TubeTinkClip(), 0.4f, 2f, 18f).pitch = 1.12f;
         darkScare = 0;
         setPieceNote = spots.Count >= 3
             ? Lang.T("불이 켜질 때마다 내가 더 가까이 있었다. 마지막엔 눈앞에.")
@@ -156,12 +154,10 @@ public partial class StoreWorld
     IEnumerator CounterMeRun(Vector3 spot)
     {
         darkScare = 1;
-        if (ballastBuzz == null) ballastBuzz = BallastBuzzClip();
-        if (tubeTink == null) tubeTink = TubeTinkClip();
         var cam = Camera.main;
         var above = new Vector3(spot.x, StoreLayout.Height - 0.1f, spot.z + 1.2f);
         var me = MeFigure(spot, cam != null ? cam.transform.position : spot + Vector3.forward);
-        var buzz = ScareSound(above, ballastBuzz, 0.7f, 2.5f, 22f, true);
+        var buzz = ScareSound(above, BallastBuzzClip(), 0.7f, 2.5f, 22f, true);
         // 떨리다 꺼진다
         float end = Time.time + 0.7f;
         while (Time.time < end)
@@ -180,7 +176,7 @@ public partial class StoreWorld
         {
             bool on = i % 2 == 0;
             SetLights(on ? 1f : 0f);
-            if (on) ScareSound(above, tubeTink, 0.5f, 2f, 18f).pitch = 1f + i * 0.05f;
+            if (on) ScareSound(above, TubeTinkClip(), 0.5f, 2f, 18f).pitch = 1f + i * 0.05f;
             if (me != null)
             {
                 if (on && cam != null) FaceMe(me, cam.transform.position);
@@ -190,7 +186,7 @@ public partial class StoreWorld
         }
         if (me != null) Destroy(me.gameObject);
         SetLights(1f);
-        ScareSound(above, tubeTink, 0.4f, 2f, 18f).pitch = 1.12f;
+        ScareSound(above, TubeTinkClip(), 0.4f, 2f, 18f).pitch = 1.12f;
         darkScare = 0;
         setPieceNote = Lang.T("깜빡이는 불 사이로, 계산대 안에 내가 서 있었다.");
     }
@@ -241,12 +237,11 @@ public partial class StoreWorld
 
     IEnumerator IceKnockRun()
     {
-        if (doorKnock1 == null) doorKnock1 = Thud("door_knock1", 1, 0.3f, 135f, 0.5f, 0.85f);
         var at = StoreLayout.Freezer + new Vector3(0.15f, 0.35f, 0f);   // 얼음 봉지 밑, 바닥 가까이
         int n = Day >= 5 ? 4 : 3;
         for (int i = 0; i < n; i++)
         {
-            var s = ScareSound(at, doorKnock1, 1f, 1.5f, 14f);
+            var s = ScareSound(at, DoorKnock1(), 1f, 1.5f, 14f);
             s.pitch = Random.Range(0.62f, 0.7f);
             Dull(s, 650f);
             if (i == 1) Dull(ScareSound(at + Vector3.up * 0.25f, Rustle(0), 0.5f, 1.2f, 10f), 2200f);   // 얼음 봉지가 밀린다
@@ -262,8 +257,7 @@ public partial class StoreWorld
         var at = StoreLayout.Freezer + new Vector3(0f, 0.85f, 0f);
         float d = Flat(cam.transform.position, at);
         if (d < 1.6f || d > 11f) return false;
-        if (lidThump == null) lidThump = Thud("lid_thump", 1, 0.3f, 95f, 0.45f, 0.55f);
-        ScareSound(at, lidThump, 1f, 2f, 18f).pitch = 0.85f;
+        ScareSound(at, LidThump(), 1f, 2f, 18f).pitch = 0.85f;
         ScareSound(at, FreezerSlideClip(), 0.5f, 1.8f, 14f).pitch = 1.3f;
         LastScareNote = "ice_knock_again d=" + d.ToString("F1");
         return true;
@@ -287,14 +281,12 @@ public partial class StoreWorld
         if (scratch)
         {
             // 들고 있는 상자 안에서
-            if (nailScratch == null) nailScratch = NailScratchClip();
             var hands = cam != null ? cam.transform.position + cam.transform.forward * 0.45f - Vector3.up * 0.4f : ParcelShelfAt + Vector3.up * 0.6f;
-            var s = ScareSound(hands, nailScratch, 0.9f, 0.6f, 8f);
+            var s = ScareSound(hands, NailScratchClip(), 0.9f, 0.6f, 8f);
             s.pitch = Random.Range(0.92f, 1.05f);
             LastScareNote = "parcel_scratch";
             yield break;
         }
-        if (parcelKnock == null) parcelKnock = Thud("parcel_knock", 1, 0.3f, 230f, 0.75f, 0.8f);
         Transform top = null;
         float topY = -1f;
         if (parcelRoot != null)
@@ -306,7 +298,7 @@ public partial class StoreWorld
         var at = top != null ? top.position + Vector3.up * 0.1f : ParcelAt + Vector3.up * 0.7f;
         for (int i = 0; i < 3; i++)
         {
-            ScareSound(at, parcelKnock, 0.95f, 1.5f, 14f).pitch = Random.Range(0.95f, 1.08f);
+            ScareSound(at, ParcelKnockClip(), 0.95f, 1.5f, 14f).pitch = Random.Range(0.95f, 1.08f);
             if (top != null) StartCoroutine(Jolt(top, 0.16f, 2.2f));
             yield return new WaitForSeconds(i == 1 ? 0.62f : 0.4f);
         }
@@ -351,10 +343,8 @@ public partial class StoreWorld
     IEnumerator StoreMeRun(Vector3 eye, bool follow)
     {
         darkScare = 2;
-        if (breakerClunk == null) breakerClunk = Thud("breaker_clunk", 1, 0.3f, 62f, 1.8f, 1f);
-        if (tubeTink == null) tubeTink = TubeTinkClip();
         var center = new Vector3(0f, 2.2f, StoreLayout.FrontZ - 3f);
-        ScareSound(center, breakerClunk, 1f, 4f, 45f);
+        ScareSound(center, BreakerClunk(), 1f, 4f, 45f);
         StoreLightsFromOutside(0f);
         // 눈앞 유리 안쪽 (창살·출입문 틀에 걸리지 않게)
         float x = Mathf.Clamp(eye.x + Random.Range(-0.5f, 0.5f), -4.3f, 4.3f);
@@ -369,7 +359,7 @@ public partial class StoreWorld
         {
             bool on = i % 2 == 0;
             StoreLightsFromOutside(on ? 1f : 0f);
-            if (on) ScareSound(center, tubeTink, 0.45f, 3f, 30f).pitch = 1f + i * 0.04f;
+            if (on) ScareSound(center, TubeTinkClip(), 0.45f, 3f, 30f).pitch = 1f + i * 0.04f;
             if (me != null)
             {
                 if (on)
@@ -385,7 +375,7 @@ public partial class StoreWorld
         }
         if (me != null) Destroy(me.gameObject);
         StoreLightsFromOutside(1f);
-        ScareSound(center, tubeTink, 0.4f, 3f, 30f).pitch = 1.1f;
+        ScareSound(center, TubeTinkClip(), 0.4f, 3f, 30f).pitch = 1.1f;
         darkScare = 0;
         if (!follow)
         {
@@ -459,12 +449,11 @@ public partial class StoreWorld
 
     IEnumerator GlassSqueakRun()
     {
-        if (glassSqueak == null) glassSqueak = GlassSqueakClip();
         // 한 글자씩 쓰는 것처럼: 끼익, 짧게, 끼이익 … (유리 너머라 먹먹하다)
         for (int i = 0; i < 6; i++)
         {
             var at = GlassWritingAt + new Vector3(Random.Range(-0.45f, 0.45f), Random.Range(-0.12f, 0.12f), -0.05f);
-            var s = Dull(ScareSound(at, glassSqueak, 1f, 4f, 45f), 2800f);
+            var s = Dull(ScareSound(at, GlassSqueakClip(), 1f, 4f, 45f), 2800f);
             s.pitch = Random.Range(0.85f, 1.2f);
             yield return new WaitForSeconds(Random.Range(0.35f, 0.75f));
         }
@@ -501,13 +490,12 @@ public partial class StoreWorld
         if (glassWriting != null && Time.time - seenAt < 20f)
         {
             yield return new WaitForSeconds(1.1f);
-            if (glassSqueak == null) glassSqueak = GlassSqueakClip();
             string live = GlassWritingLive(glassWritingLevel);
             for (int k = 1; k <= live.Length && glassWriting != null; k++)
             {
                 // 한 글자: 끼익 끼익 (유리 너머라 먹먹하다) 하는 동안 그 글자가 닦인다
                 var at = GlassWritingAt + new Vector3(Random.Range(-0.25f, 0.25f), -0.12f, -0.05f);
-                Dull(ScareSound(at, glassSqueak, 1f, 4f, 45f), 3400f).pitch = Random.Range(0.9f, 1.15f);
+                Dull(ScareSound(at, GlassSqueakClip(), 1f, 4f, 45f), 3400f).pitch = Random.Range(0.9f, 1.15f);
                 yield return new WaitForSeconds(0.28f);
                 var tex = Resources.Load<Texture2D>(Lang.Res(GlassWritingArt(glassWritingLevel, k)));
                 if (tex != null && glassWritingMat != null) { tex.wrapMode = TextureWrapMode.Clamp; glassWritingMat.mainTexture = tex; }
@@ -520,16 +508,14 @@ public partial class StoreWorld
                 var hit = GlassWritingAt + new Vector3(0.75f, 0.12f, -0.05f);
                 if (glassWritingLevel >= 2)
                 {
-                    if (glassSlam == null) glassSlam = GlassSlamClip();
-                    Dull(ScareSound(hit, glassSlam, 1f, 4f, 45f), 4200f);
+                    Dull(ScareSound(hit, GlassSlamClip(), 1f, 4f, 45f), 4200f);
                     yield return new WaitForSeconds(0.38f);
-                    Dull(ScareSound(hit + new Vector3(-0.3f, -0.05f, 0f), glassSlam, 1f, 4f, 45f), 4200f).pitch = 0.94f;
+                    Dull(ScareSound(hit + new Vector3(-0.3f, -0.05f, 0f), GlassSlamClip(), 1f, 4f, 45f), 4200f).pitch = 0.94f;
                     setPieceNote = Lang.F("보는 앞에서 글자가 늘었다. '{0}'. 그리고 안에서 쾅, 쾅.", live);
                 }
                 else
                 {
-                    if (glassKnock == null) glassKnock = GlassKnockClip();
-                    Dull(ScareSound(hit, glassKnock, 1f, 3f, 35f), 3600f);
+                    Dull(ScareSound(hit, GlassKnockClip(), 1f, 3f, 35f), 3600f);
                     setPieceNote = Lang.F("보는 앞에서 글자가 늘었다. '{0}'. 그리고 안에서 똑.", live);
                 }
                 LastScareNote = "out_glass_writing_live L" + glassWritingLevel;
@@ -555,15 +541,13 @@ public partial class StoreWorld
 
     // ------------------------------------------------------------ photo_me
 
-    static AudioClip phoneBuzz;
     const int SnapW = 300, SnapH = 400;
 
     public void PhoneBuzz()
     {
         var cam = Camera.main;
         if (cam == null) return;
-        if (phoneBuzz == null) phoneBuzz = PhoneBuzzClip();
-        var s = ScareSound(cam.transform.position - Vector3.up * 0.75f + cam.transform.right * 0.15f, phoneBuzz, 0.75f, 0.4f, 4f);
+        var s = ScareSound(cam.transform.position - Vector3.up * 0.75f + cam.transform.right * 0.15f, PhoneBuzzClip(), 0.75f, 0.4f, 4f);
         s.spatialBlend = 0.5f;
         s.pitch = 1f;
         LastScareNote = "photo_buzz";
@@ -661,70 +645,5 @@ public partial class StoreWorld
         tex.wrapMode = TextureWrapMode.Clamp;
         LastScareNote = "photo_me from " + shot.ToString("F1") + (someone ? " someone" : "");
         return tex;
-    }
-
-    // 주머니 속 진동: 부웅 — 부웅
-    static AudioClip PhoneBuzzClip()
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 1.15f)];
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            bool on = t < 0.42f || (t > 0.62f && t < 1.04f);
-            if (!on) continue;
-            float local = t < 0.5f ? t : t - 0.62f;
-            float env = Mathf.Clamp01(local / 0.02f) * Mathf.Clamp01((0.42f - local) / 0.03f);
-            float w = Mathf.Sin(2 * Mathf.PI * 172f * t);
-            float rattle = Mathf.Sign(w) * 0.35f + w * 0.5f + Mathf.Sin(2 * Mathf.PI * 344f * t) * 0.15f;
-            d[i] = rattle * env * 0.8f;
-        }
-        return MakeClip("phone_buzz", d);
-    }
-
-    // ------------------------------------------------------------ 소리
-
-    // 젖은 손가락으로 유리를 문지르는 소리: 붙었다 미끄러졌다 하며(스틱-슬립) 끼이익
-    static AudioClip GlassSqueakClip()
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 0.62f)];
-        var rng = new System.Random(91);
-        float ph = 0f, slip = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float env = Mathf.Clamp01(t / 0.04f) * Mathf.Clamp01((0.62f - t) / 0.12f);
-            float f = Mathf.Lerp(980f, 1320f, t / 0.62f) + Mathf.Sin(t * 37f) * 60f;
-            ph += 2 * Mathf.PI * f / rate;
-            slip += (38f + Mathf.Sin(t * 9f) * 8f) / rate;
-            float pulse = Mathf.Pow(Mathf.Abs(Mathf.Sin(Mathf.PI * slip)), 6f);
-            float tone = Mathf.Sin(ph) * 0.6f + Mathf.Sin(ph * 2f) * 0.25f + Mathf.Sin(ph * 3f) * 0.12f;
-            float n = (float)rng.NextDouble() * 2f - 1f;
-            d[i] = env * (tone * (0.45f + 0.55f * pulse) + n * 0.04f);
-        }
-        return MakeClip("glass_squeak", d);
-    }
-
-    // 골판지 안쪽을 손톱으로 긁는 소리
-    static AudioClip NailScratchClip()
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 1.1f)];
-        var rng = new System.Random(23);
-        float hp = 0f, prev = 0f, bp = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float w = (float)rng.NextDouble() * 2f - 1f;
-            hp = 0.7f * hp + (w - prev); prev = w;
-            bp = 0.55f * bp + 0.45f * hp;
-            // 세 번 긁는다, 손톱 끝이 걸렸다 풀리며 드르륵
-            float strokes = Mathf.Max(0f, Mathf.Sin(2 * Mathf.PI * 2.7f * t));
-            float chatter = 0.55f + 0.45f * Mathf.Sin(2 * Mathf.PI * 31f * t);
-            float env = Mathf.Clamp01(t / 0.03f) * Mathf.Clamp01((1.1f - t) / 0.2f);
-            d[i] = bp * strokes * chatter * env;
-        }
-        return MakeClip("nail_scratch", d);
     }
 }
