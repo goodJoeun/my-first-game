@@ -465,13 +465,20 @@ public static class Ui
     }
 
     // 태그 없는 글에서 줄을 나눌 띄어쓰기 번호들 (앞에서부터 센다, 줄바꿈 '\n' 은 세지 않는다)
+    // 12-11 (사용자: "'손님은 정말 별로 없었다'를 새로운 줄로 시작하는 거지"): 문장 단위로도 나눈다. 새 문장이 이 줄의 남은 자리에
+    // 다 들어가지 않으면, 그 문장이 한 줄에 들어가는 길이이거나 이 줄이 이미 2/3 넘게 찼을 때 문장 앞에서 줄을 바꾼다
+    // ('…생각보다 밝다. 손님은 정말 별로 / 없었다.' → '…생각보다 밝다. / 손님은 정말 별로 없었다.'). 한 줄보다 긴 문장이 짧은 줄 끝에서
+    // 시작하면 그대로 이어 쓴다 (칸이 쓸데없이 길어지지 않게).
+    // 한 문장이 줄을 넘어 끝 낱말 몇 개만 다음 줄에 홀로 떨어지면('…귀에서 떠나지 / 않는다.') 두 줄을 고르게 다시 나눈다:
+    // 그 문장이 다음 줄에 다 들어가는 자리 가운데, 이은 말끝('…는데', '…고', 쉼표) 뒤나 문장 앞을 먼저, 아니면 두 줄 길이가 비슷한 곳 (Rebalance).
     static int[] Breaks(string plain, GUIStyle p, float maxW)
     {
-        List<int> list = null;
+        // 1) 낱말로 나눈다: 낱말, 그 앞 띄어쓰기 번호(거기서 나눈다), 문단의 첫 낱말인지
+        var words = new List<string>();
+        var before = new List<int>();
+        var para = new List<bool>();
         int space = 0;   // 지금 낱말 앞까지 지나온 띄어쓰기 수
-        var line = new System.Text.StringBuilder();
-        bool started = false;   // 이 줄에 낱말이 들어갔는가
-        var content = new GUIContent();
+        bool newPara = true;
         int i = 0;
         while (true)
         {
@@ -486,27 +493,122 @@ public static class Ui
                 if (k == j + 1 || !SymbolsOnly(plain, j + 1, k)) break;
                 j = k; glued++;
             }
-            string word = plain.Substring(i, j - i);
-            if (!started) { line.Append(word); started = true; }
-            else
-            {
-                line.Append(' ').Append(word);
-                content.text = line.ToString();
-                if (word.Length > 0 && p.CalcSize(content).x > maxW)
-                {
-                    if (list == null) list = new List<int>();
-                    list.Add(space - 1);   // 이 낱말 바로 앞의 띄어쓰기에서 나눈다
-                    line.Length = 0;
-                    line.Append(word);
-                }
-            }
+            words.Add(plain.Substring(i, j - i));
+            before.Add(space - 1);
+            para.Add(newPara);
+            newPara = false;
             space += glued;   // 붙인 낱말 앞의 띄어쓰기도 센다 (거기서는 나누지 않는다)
             if (j >= plain.Length) break;
             if (plain[j] == ' ') space++;
-            else { line.Length = 0; started = false; }   // 문단이 바뀌면 줄을 새로
+            else newPara = true;   // 문단이 바뀌면 줄을 새로
             i = j + 1;
         }
+
+        // 2) 줄을 채운다
+        List<int> list = null;
+        var content = new GUIContent();
+        var line = new System.Text.StringBuilder();
+        var sent = new System.Text.StringBuilder();
+        int lineStart = 0;   // 지금 줄의 첫 낱말
+        for (int w = 0; w < words.Count; w++)
+        {
+            string word = words[w];
+            if (para[w]) { line.Length = 0; line.Append(word); lineStart = w; continue; }
+            bool brk = false, overflow = false;
+            if (word.Length > 0 && EndsSentence(words[w - 1]))
+            {
+                sent.Length = 0;
+                for (int e = w; e < words.Count && (e == w || !para[e]); e++)
+                {
+                    if (e > w) sent.Append(' ');
+                    sent.Append(words[e]);
+                    if (EndsSentence(words[e])) break;
+                }
+                content.text = line + " " + sent;
+                if (p.CalcSize(content).x > maxW)
+                {
+                    content.text = sent.ToString();
+                    float sw = p.CalcSize(content).x;
+                    content.text = line.ToString();
+                    brk = sw <= maxW || p.CalcSize(content).x > maxW * 0.66f;
+                }
+            }
+            if (!brk && word.Length > 0)
+            {
+                content.text = line + " " + word;
+                brk = overflow = p.CalcSize(content).x > maxW;
+            }
+            if (brk)
+            {
+                int at = overflow ? Rebalance(words, para, lineStart, w, p, maxW, content) : w;
+                if (list == null) list = new List<int>();
+                list.Add(before[at]);   // 이 낱말 바로 앞의 띄어쓰기에서 나눈다
+                line.Length = 0;
+                for (int e = at; e <= w; e++) { if (e > at) line.Append(' '); line.Append(words[e]); }
+                lineStart = at;
+            }
+            else line.Append(' ').Append(word);
+        }
         return list == null ? NoBreaks : list.ToArray();
+    }
+
+    // 줄이 넘쳐 낱말 w 앞에서 나누려 할 때, 그 문장의 남은 부분(w ~ 문장 끝)이 짧으면 더 앞(lineStart 다음 ~ w)에서 나눌 자리를 고른다.
+    // 고른 자리부터 문장 끝까지가 한 줄에 들어가야 한다. 못 고르면 w.
+    static int Rebalance(List<string> words, List<bool> para, int lineStart, int w, GUIStyle p, float maxW, GUIContent content)
+    {
+        int end = w;   // 문장 끝 낱말
+        while (end < words.Count - 1 && !EndsSentence(words[end]) && !para[end + 1]) end++;
+        content.text = Join(words, w, end);
+        if (p.CalcSize(content).x > maxW * 0.38f) return w;   // 남은 것이 짧지 않다: 그대로
+        int s0 = w;   // 이 문장의 첫 낱말 (앞 문장 끝을 다음 줄로 끌고 가지 않는다)
+        while (s0 > lineStart && !EndsSentence(words[s0 - 1])) s0--;
+        int best = w;
+        float bestCost = float.MaxValue;
+        for (int b = Mathf.Max(lineStart + 1, s0); b <= w; b++)
+        {
+            content.text = Join(words, b, end);
+            float w2 = p.CalcSize(content).x;
+            if (w2 > maxW) continue;
+            content.text = Join(words, lineStart, b - 1);
+            float w1 = p.CalcSize(content).x;
+            float cost = Mathf.Abs(w1 - w2) / maxW;
+            if (EndsSentence(words[b - 1])) cost -= 0.8f;
+            else if (EndsClause(words[b - 1])) cost -= 0.5f;
+            if (cost < bestCost) { bestCost = cost; best = b; }
+        }
+        return best;
+    }
+
+    static string Join(List<string> words, int a, int b)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int e = a; e <= b; e++) { if (e > a) sb.Append(' '); sb.Append(words[e]); }
+        return sb.ToString();
+    }
+
+    // 이은 말끝: 쉼표, '…는데·…니까·…지만·…면서·…고·…서·…며·…면' 으로 끝나는 낱말 (줄을 나누기 좋은 자리)
+    static bool EndsClause(string word)
+    {
+        int n = word.Length;
+        if (n == 0) return false;
+        char c = word[n - 1];
+        if (c == ',' || c == '，' || c == '、') return true;
+        if (n < 2) return false;
+        foreach (var e in ClauseEnds) if (word.EndsWith(e, System.StringComparison.Ordinal)) return true;
+        return false;
+    }
+    static readonly string[] ClauseEnds = { "는데", "은데", "니까", "지만", "면서", "는지", "고", "서", "며", "면" };   // lang:ko (화면 글이 아니라 한국어 말끝 판별)
+
+    // 문장 끝 낱말: 마침표·물음표·느낌표·말줄임표(닫는 따옴표·괄호가 뒤에 붙어도), 또는 지문 괄호 '(…)' 가 닫힌 낱말
+    static bool EndsSentence(string word)
+    {
+        int n = word.Length;
+        if (n == 0) return false;
+        if (word[n - 1] == ')') return true;
+        while (n > 0 && "\"'”’」』".IndexOf(word[n - 1]) >= 0) n--;
+        if (n == 0) return false;
+        char c = word[n - 1];
+        return c == '.' || c == '?' || c == '!' || c == '…' || c == '~';
     }
 
     static bool SymbolsOnly(string s, int from, int to)
