@@ -589,11 +589,42 @@ public partial class StoreWorld
     }
 
     // 4일차: 매장 위층의 불 켜진 창(늘 켜진 3번)에 사람 그림자가 서서 내려다본다
+    // 12-10 사용자: "창문에 보이는 실루엣이 현실감 없다" — 코드로 그린 머리·어깨 모양(검은 스티커)이었다. 얇은 커튼 뒤에 선 사람을
+    // 찍은 실사 그림(Resources/Anomaly/window_watcher, Tools/story/anomaly_art.py)을 창 크기 그대로 덮는다. 그림이 없으면 예전 모양.
+    static Texture2D artWatcher;
+    const float WatcherGlow = 0.9f;
+    static readonly Color WatcherBase = new Color(0.55f, 0.55f, 0.55f);
+
     void PlaceWatcher()
     {
         int i = OutsideLayout.LitWindows[0];
         var at = OutsideLayout.Windows[i];
         var n = OutsideLayout.WindowNormals[i];
+        if (artWatcher == null) artWatcher = Resources.Load<Texture2D>("Anomaly/window_watcher");
+        if (artWatcher != null)
+        {
+            artWatcher.wrapMode = TextureWrapMode.Clamp;
+            var size = new Vector2(1.5f, 1.2f);
+            var c = at;
+            float front = 0.033f;
+            var pane = outsideRoot != null ? outsideRoot.Find("Window_" + i) : null;
+            if (pane != null)
+            {
+                var b = BoundsOf(pane);
+                var right = Vector3.Cross(Vector3.up, n);
+                size = new Vector2((Mathf.Abs(right.x) > 0.5f ? b.size.x : b.size.z) * 0.98f, b.size.y * 0.98f);
+                c = b.center;
+                front = Mathf.Abs(n.x) * b.extents.x + Mathf.Abs(n.z) * b.extents.z + 0.006f;
+            }
+            var m = ArtLit(artWatcher, WatcherGlow);
+            m.SetColor("_BaseColor", WatcherBase);
+            m.color = WatcherBase;
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.5f);   // 불 켜진 창(Window_Lit)과 같게
+            var card = Card(transform, c + n * front, Quaternion.LookRotation(-n), size, m);
+            card.name = "Commute_Watcher";
+            commuteObjects.Add(card);
+            return;
+        }
         var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
         Destroy(q.GetComponent<Collider>());
         q.name = "Commute_Watcher";

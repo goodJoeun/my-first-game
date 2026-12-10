@@ -7,7 +7,7 @@ using UnityEngine;
 //                    RunnerFromDay 부터는 달려온다: RunnerHaltDist 앞에서 RunnerHaltSec 동안 고개를 꺾고 숨을 몰아쉬다가 덮친다.
 //                    덮치면 위험도 +OutsideCatchRisk, 정면에서 얼굴을 들이밀고(StoreWorld.Catch.cs) 순찰이 끝난다(놓친 것으로 세지 않는다). 그 전에 신고하면 사라진다.
 //                    길이 막혀 있으면(벽·차) 서서 노려보다가 길이 트이면 온다. 그 전 날에는 고개로 따라 보며 몇 걸음 다가오고 선다.
-//  out_window_face   불 꺼진 창 안쪽 깊이 하얀 사람이 서 있다. 가까이 가 창을 올려다보면 유리로 달려들어 얼굴과 두 손바닥을 붙인다(쾅).
+//  out_window_face   불 꺼진 창 안쪽 깊이 사람이 서 있다(window_lurk). 가까이 가 창을 올려다보면 유리로 달려들어 얼굴과 두 손바닥을 붙인다(쾅, window_face).
 //                    붙은 채로 가끔 손바닥으로 유리를 친다. 멀리 가면 다시 방 안쪽으로 물러난다.
 //  out_shutter_open  반쯤 열린 셔터 밑에서 거꾸로 누운 얼굴이 내다본다. 다가가면 얼굴이 어둠으로 물러나고 셔터가 덜컹거리더니
 //                    손 하나가 바닥을 긁으며 뻗어 나온다. 더 다가가면 홱 들어간다. 멀어지면 얼굴이 다시 내다본다.
@@ -36,15 +36,20 @@ public partial class StoreWorld
     }
     readonly List<Fear> fears = new List<Fear>();
     string outsideCaught;     // 방금 덮친 이상현상 (GameController 가 TakeOutsideCatch 로 가져간다)
-    static Texture2D artWindow, artShutter, artHand, artEyes;
+    static Texture2D artWindow, artWindowLurk, artShutter, artHand, artEyes;
     static AudioClip glassSlam, shutterRattle, nailScrape, boneCrack, lungeShriek;
 
     // 그림 속 자리 (anomaly_art.py 의 PICKS 에 맞춘다)
-    static readonly Vector2 WindowFaceAt = new Vector2(0.49f, 0.59f);    // window_face: 얼굴 가운데
+    static readonly Vector2 WindowFaceAt = new Vector2(0.48f, 0.58f);    // window_face: 얼굴 가운데 (anomaly_art.py export_win 이 알려 준다)
     static readonly Vector2[] EyeAt = { new Vector2(0.255f, 0.5f), new Vector2(0.745f, 0.5f) };   // dark_eyes: 두 눈 (export 가 알려 준다)
     static readonly Vector2 EyeCard = new Vector2(0.2f, 0.2f / 2.875f);     // 눈 사이가 10cm 남짓: 사람 눈보다 조금 크다
-    // 창 그림 배율: 클수록 작게(방 안쪽 깊이), WindowNear 면 유리에 붙은 사람 크기 (얼굴 너비 30cm 남짓)
-    const float WindowFar = 4.0f, WindowNear = 1.45f;
+    // 창 그림 배율: 클수록 작게, WindowNear 면 유리에 붙은 사람 크기 (얼굴 너비 30cm 남짓). WindowLunge: 달려드는 처음 모습
+    // 12-10 사용자: "흰색 귀신 같은 이미지가 너무 현실감 없다" — 방 안쪽 모습은 같은 그림을 작게 줄인 것이라 검은 판에 붙인 사진 같았고,
+    // 바탕색이 흰색이라 거리 불빛에 창 전체가 갈색으로 밝았고, 붙은 얼굴은 하얗게 빛났다(0.62). 방 안쪽은 따로 그린 어두운 방(window_lurk)을
+    // 창 크기 그대로 쓰고, 바탕색을 낮추고, 붙은 얼굴도 어렴풋이만 빛나게 한다.
+    const float WindowFar = 4.0f, WindowNear = 1.45f, WindowLunge = 2.6f;
+    const float WindowLurkGlow = 0.35f, WindowNearGlow = 0.55f;
+    static readonly Color WindowBase = new Color(0.3f, 0.3f, 0.3f);
     static readonly Color ShutterFaceTint = new Color(0.8f, 0.8f, 0.8f, 1f);
     const float HandLen = 0.42f;   // reach_hand 그림 세로 (팔뚝 + 손, 손이 조금 길다)
 
@@ -158,12 +163,40 @@ public partial class StoreWorld
             front = Mathf.Abs(nrm.x) * b.extents.x + Mathf.Abs(nrm.z) * b.extents.z + 0.008f;
         }
         var mat = ArtLit(Art("window_face", ref artWindow), 0.16f);
+        mat.SetColor("_BaseColor", WindowBase);
+        mat.color = WindowBase;
+        // 다른 어두운 창(Window_Dark)과 같은 반들거림: 0.75 면 비스듬히 볼 때 가로등 빛이 창 전체에 넓게 번져 베이지색 판처럼 보였다
+        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.92f);
         var q = Card(root, center + nrm * front, Quaternion.LookRotation(-nrm), size, mat);
         var tgt = Target(kind, a, root, c + nrm * 0.15f, new Vector3(1.8f, 1.6f, 0.6f), Lang.T("창문"));
         tgt.transform.rotation = Quaternion.LookRotation(nrm);
         var f = new Fear { kind = kind, root = q.transform, face = q.GetComponent<Renderer>(), mat = mat, home = center, normal = nrm };
-        WindowZoom(f, WindowFar, 0.16f);
+        WindowLurk(f);
         fears.Add(f);
+    }
+
+    // 방 안쪽 깊이 서 있는 모습: 어두운 방 그림을 창 크기 그대로 (그림이 없으면 예전처럼 얼굴 그림을 작게)
+    static void WindowLurk(Fear f)
+    {
+        var lurk = Art("window_lurk", ref artWindowLurk);
+        if (lurk == null) { WindowZoom(f, WindowFar, 0.16f); return; }
+        f.mat.SetTexture("_BaseMap", lurk);
+        f.mat.SetTexture("_EmissionMap", lurk);
+        f.mat.SetTextureScale("_BaseMap", Vector2.one);
+        f.mat.SetTextureOffset("_BaseMap", Vector2.zero);
+        f.mat.SetColor("_EmissionColor", Color.white * WindowLurkGlow);
+    }
+
+    // 유리에 붙은 모습 (s: 배율)
+    static void WindowPress(Fear f, float s, float glow)
+    {
+        var face = Art("window_face", ref artWindow);
+        if (face != null && f.mat.GetTexture("_BaseMap") != face)
+        {
+            f.mat.SetTexture("_BaseMap", face);
+            f.mat.SetTexture("_EmissionMap", face);
+        }
+        WindowZoom(f, s, glow);
     }
 
     static void WindowZoom(Fear f, float s, float glow)
@@ -430,7 +463,7 @@ public partial class StoreWorld
             {
                 f.t += dt;
                 float k = Mathf.Clamp01(f.t / 0.15f);
-                WindowZoom(f, Mathf.Lerp(WindowFar, WindowNear, k * k), Mathf.Lerp(0.16f, 0.62f, k));
+                WindowPress(f, Mathf.Lerp(WindowLunge, WindowNear, k * k), Mathf.Lerp(0.05f, WindowNearGlow, k));
                 if (k >= 1f) { f.stage = 2; f.t = 0f; f.wait = Time.time + Random.Range(2.2f, 3.4f); f.idle = 0f; }
                 return;
             }
@@ -446,17 +479,17 @@ public partial class StoreWorld
                     f.idle = 0.07f;
                 }
                 if (f.idle > 0f) { f.idle -= dt; s -= 0.05f; }
-                WindowZoom(f, s, 0.62f);
+                WindowPress(f, s, WindowNearGlow);
                 f.speed = d > 20f ? f.speed + dt : 0f;   // 멀리 간 시간
                 if (f.speed > 4f) { f.stage = 3; f.t = 0f; }
                 return;
             }
-            case 3:   // 다시 물러난다
+            case 3:   // 다시 물러난다: 어둠 속으로 작아지며 사라지고, 다시 방 안쪽에 선다
             {
                 f.t += dt;
                 float k = Mathf.Clamp01(f.t / 1.4f);
-                WindowZoom(f, Mathf.Lerp(WindowNear, WindowFar, Mathf.SmoothStep(0f, 1f, k)), Mathf.Lerp(0.62f, 0.16f, k));
-                if (k >= 1f) { f.stage = 0; f.t = 0f; f.speed = 0f; }
+                WindowPress(f, Mathf.Lerp(WindowNear, WindowLunge, Mathf.SmoothStep(0f, 1f, k)), Mathf.Lerp(WindowNearGlow, 0f, k));
+                if (k >= 1f) { WindowLurk(f); f.stage = 0; f.t = 0f; f.speed = 0f; }
                 return;
             }
         }

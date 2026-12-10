@@ -4,6 +4,7 @@
 # 손·눈처럼 바닥·어둠에 겹칠 것은 밝기로 투명도를 만든다(alpha 가 있는 RGBA).
 #   python anomaly_art.py gen [이름 ...]      그리기 (이미 있으면 건너뜀)
 #   python anomaly_art.py export               PICKS 로 내보내기
+#   python anomaly_art.py export_win           12-10 창 그림 셋(WIN_PICKS)만 내보내기
 import os, sys, json
 import numpy as np
 from PIL import Image, ImageFilter
@@ -44,6 +45,89 @@ ART = {
           "forehead mouth and cheeks completely lost in pitch black shadow, wide open eyes staring straight at the camera, small pupils, wet eyes, "
           "black background, realistic photograph, film grain",
         p2="only the eyes lit, everything else pitch black, photorealistic"),
+    # 12-10 사용자: "창문에 보이는 실루엣이랑 흰색 귀신 같은 이미지가 너무 현실감 없다". 위 window_face 는 분장한 괴물(대머리·퀭한 눈 분장·
+    # 송곳니)이 검은 바탕에서 하얗게 빛나는 사진이라 붙여 놓은 그림 같았다. 밖에서 유리 너머로 찍은 평범한 사람으로 다시 그린다.
+    # 유리에 붙은 사람 (밖에서, 유리 너머로)
+    "window_press": dict(w=1024, h=832, seeds=[51, 52, 53, 54, 55, 56],
+        p="realistic night photo through a dirty window glass, an ordinary gaunt middle aged woman with long greasy black hair and a grey sweater "
+          "pressing her cheek and both open palms flat against the inside of the glass, palms flattened and pale where they touch the glass, "
+          "blank eyes staring at the camera, breath fog on the glass, dim orange streetlight from below, dark room behind, smudges and reflections, muted colors, high iso noise",
+        p2="person pressed against window glass from inside, palms on glass, night, candid realistic photo, muted desaturated colors",
+        neg="zombie, makeup, prosthetics, monster, fangs, bald, glowing skin, white skin, studio lighting, black background, movie poster"),
+    "window_press_m": dict(w=1024, h=832, seeds=[61, 62, 63, 64],
+        p="realistic night photo through a dirty window glass, an ordinary thin middle aged man with messy hair and a dark worn jacket "
+          "pressing his face and both open palms flat against the inside of the glass, palms flattened and pale where they touch the glass, "
+          "blank eyes staring at the camera, breath fog on the glass, dim orange streetlight from below, dark room behind, smudges and reflections, muted colors, high iso noise",
+        p2="person pressed against window glass from inside, palms on glass, night, candid realistic photo, muted desaturated colors",
+        neg="zombie, makeup, prosthetics, monster, fangs, bald, glowing skin, white skin, studio lighting, black background, movie poster"),
+    # 불 꺼진 방 안쪽 깊이 서 있는 사람 (창문의 얼굴의 처음 모습)
+    "window_lurk": dict(w=1024, h=832, seeds=[71, 72, 73, 74, 75, 76],
+        p="realistic night photo from the street through a dark apartment window, an unlit room, a thin person standing still far inside the room near the back wall "
+          "facing the window, arms hanging down, the face a faint pale blur in the darkness, faint orange streetlight on the ceiling, reflections on the glass, "
+          "almost completely dark, muted colors, high iso noise, grainy",
+        p2="dark room through window at night, a person standing in the dark far back, barely visible, candid realistic photo",
+        neg="glowing, bright, lamp on, studio lighting, movie poster, monster, zombie, makeup"),
+    # 위 넷은 프롬프트가 길어 CLIP 77토큰에서 '카메라를 본다' 등이 잘렸다(옆얼굴·뒷모습·창틀이 나왔다). 중요한 것부터 짧게.
+    "window_press2": dict(w=1024, h=832, seeds=[91, 92, 93, 94, 95, 96],
+        p="close-up front view through window glass at night, a pale thin woman with long black hair presses her face and both palms flat on the glass, "
+          "staring straight at the camera, glass fills the frame, dark room behind, realistic photo, muted colors",
+        p2="face and two palms squashed on the inside of a dirty window, breath fog, dim orange streetlight from below, high iso noise, candid photo",
+        neg="zombie, makeup, prosthetics, monster, fangs, bald, glowing skin, studio lighting, window frame, profile, side view, back view, movie poster"),
+    "window_lurk2": dict(w=1024, h=832, seeds=[101, 102, 103, 104],
+        p="dark empty room seen through a window at night, a thin person standing far back against the wall facing the camera, barely visible in the dark, "
+          "glass fills the frame, realistic photo, muted colors",
+        p2="almost pitch black room, faint pale face in the darkness, faint orange streetlight on the ceiling, reflections on glass, high iso noise, grainy",
+        neg="glowing, bright, lamp on, window frame, studio lighting, movie poster, monster, zombie, makeup"),
+    "window_watcher2": dict(w=1024, h=832, seeds=[111, 112, 113, 114],
+        p="lit apartment window at night seen from the street below, the glass fills the frame, warm yellow light, thin sheer white curtain, "
+          "dark silhouette of a person standing behind the curtain looking down, realistic photo",
+        p2="backlit human silhouette behind sheer curtain, warm room light, high iso noise, muted colors, candid photo",
+        neg="face visible, daylight, studio lighting, movie poster, brick wall, building exterior, window frame, multiple windows"),
+    # 2차: 얼굴은 사실적이나 따뜻한 조명의 예쁜 인물 사진이라 무섭지 않고 손이 없다. 방 안쪽은 건물 바깥이 나왔다('창 너머'를 빼고 방만).
+    "window_press3": dict(w=1024, h=832, seeds=[121, 122, 123, 124, 125, 126],
+        p="unsettling close-up, a pale expressionless woman with wet black hair and dead eyes pressing both palms flat against a dirty window from inside at night, staring at the camera",
+        p2="dark room behind her, faint cold light from below, smudged glass, breath fog, realistic candid photo, muted desaturated colors, high iso noise",
+        neg="smile, makeup, beautiful, portrait lighting, warm light, window frame, zombie, monster, fangs, bald, movie poster"),
+    "window_lurk3": dict(w=1024, h=832, seeds=[131, 132, 133, 134, 135],
+        p="photo of a pitch dark empty bedroom at night, a thin pale person standing motionless in the far corner facing the camera, arms at sides, barely visible",
+        p2="almost black, faint orange streetlight on the ceiling, grainy high iso noise, realistic candid photo, muted colors",
+        neg="lamp, bright, window, building exterior, city, monster, zombie, makeup, movie poster"),
+    # 3차도 유리에 붙지 않는다(차분한 인물 사진). 예전 그림(git 의 window_face, 두 손바닥과 얼굴을 유리에 붙인 자세)을 바탕으로
+    # 사람만 평범하고 사실적으로 다시 그린다 (img2img, init: D:/sdgen/anom/window_face_old.png)
+    "window_press4": dict(w=1024, h=832, seeds=[141, 142, 143], init="window_face_old", strength=0.62,
+        p="realistic candid night photo through dirty window glass, an ordinary pale thin woman with long wet black hair pressing her face and both palms flat against the glass, staring at the camera",
+        p2="dark room behind, smudged glass, breath fog, dim cold light from below, muted desaturated colors, high iso noise",
+        neg="bald, zombie, makeup, monster, fangs, shirtless, nude, studio lighting, movie poster"),
+    "window_press5": dict(w=1024, h=832, seeds=[151, 152, 153], init="window_face_old", strength=0.72,
+        p="realistic candid night photo through dirty window glass, an ordinary pale thin middle aged man in a dark sweater pressing his face and both palms flat against the glass, staring at the camera",
+        p2="dark room behind, smudged glass, breath fog, dim cold light from below, muted desaturated colors, high iso noise",
+        neg="bald, zombie, makeup, monster, fangs, shirtless, nude, studio lighting, movie poster"),
+    # window_lurk3 은 '가로등'이 끼어 모두 가로등 사진이 됐다. 빛 낱말을 빼고 어둠만.
+    "window_lurk4": dict(w=1024, h=832, seeds=[161, 162, 163, 164, 165],
+        p="realistic photo of a pitch black room at night, a pale woman with long black hair standing in the far corner facing the camera, only her face and hands faintly visible",
+        p2="everything else dark, grainy high iso noise, candid photo, muted desaturated colors",
+        neg="lamp, street light, light bulb, lantern, window, building, city, ceiling light, monster, zombie, makeup, movie poster"),
+    # img2img 4·5차는 자세는 좋으나 스튜디오 모델처럼 깔끔했다. 고른 둘을 바탕으로 한 번 더: 야위고 지친, 며칠 못 잔 사람
+    "window_press6": dict(w=1024, h=832, seeds=[171, 172, 173], init="window_press5_152", strength=0.45,
+        p="realistic candid night photo through dirty smudged window glass, a gaunt exhausted man with sunken eyes, greasy unwashed hair and pale sickly skin pressing his face and palms on the glass, blank dead stare",
+        p2="dark room behind, faint cold light from below, grime and fingerprints on the glass, breath fog, muted desaturated colors, high iso noise",
+        neg="handsome, model, studio lighting, makeup, zombie, monster, fangs, movie poster, clean skin"),
+    "window_press7": dict(w=1024, h=832, seeds=[181, 182, 183], init="window_press4_142", strength=0.45,
+        p="realistic candid night photo through dirty smudged window glass, a gaunt exhausted woman with sunken eyes, greasy unwashed black hair and pale sickly skin pressing her face and palms on the glass, blank dead stare",
+        p2="dark room behind, faint cold light from below, grime and fingerprints on the glass, breath fog, muted desaturated colors, high iso noise",
+        neg="beautiful, model, studio lighting, makeup, zombie, monster, fangs, movie poster, clean skin, nude"),
+    # 유리에 붙는 사람(window_press6_172: 회색 티셔츠의 남자)과 같은 사람이 방 안쪽 깊이 서 있는 모습
+    "window_lurk5": dict(w=1024, h=832, seeds=[191, 192, 193, 194],
+        p="realistic photo of a pitch black room at night, a thin man in a grey t-shirt standing still far back in the dark facing the camera, arms hanging down, only his pale face faintly visible",
+        p2="everything else dark, grainy high iso noise, candid photo, muted desaturated colors",
+        neg="woman, lamp, street light, light bulb, lantern, window, building, city, ceiling light, monster, zombie, makeup, movie poster, portrait lighting"),
+    # 4일차 출근길: 매장 위층 불 켜진 창에서 내려다보는 사람 (얇은 커튼 뒤 그림자)
+    "window_watcher": dict(w=1024, h=832, seeds=[81, 82, 83, 84, 85, 86],
+        p="realistic night photo of the inside of a lit apartment window filling the whole frame, warm yellow ceiling light, a thin white sheer curtain, "
+          "a dark silhouette of a person standing right behind the curtain looking down, backlit, shoulders and head, face not visible, "
+          "seen from below outside, high iso noise, muted colors",
+        p2="person silhouette behind sheer curtain in lit window at night, backlit, candid realistic photo",
+        neg="face visible, bright daylight, studio lighting, movie poster, brick wall, building exterior, multiple windows"),
 }
 
 # 고른 씨앗 (gen 뒤 그림을 보고 정한다)
@@ -64,8 +148,16 @@ def gen(names):
             p = os.path.join(RAW, f"{name}_{seed}.png")
             if os.path.exists(p):
                 continue
-            img = pipe(prompt=a["p"], prompt_2=a["p2"], negative_prompt=NEG, negative_prompt_2=NEG, width=a["w"], height=a["h"],
-                       num_inference_steps=30, guidance_scale=6.0, generator=torch.Generator("cuda").manual_seed(seed)).images[0]
+            neg = NEG + (", " + a["neg"] if "neg" in a else "")
+            if "init" in a:   # 바탕 그림의 자세를 두고 다시 그린다
+                from diffusers import StableDiffusionXLImg2ImgPipeline
+                i2i = StableDiffusionXLImg2ImgPipeline(**pipe.components)
+                init = Image.open(os.path.join(RAW, a["init"] + ".png")).convert("RGB").resize((a["w"], a["h"]), Image.LANCZOS)
+                img = i2i(prompt=a["p"], prompt_2=a["p2"], negative_prompt=neg, negative_prompt_2=neg, image=init, strength=a["strength"],
+                          num_inference_steps=40, guidance_scale=6.0, generator=torch.Generator("cuda").manual_seed(seed)).images[0]
+            else:
+                img = pipe(prompt=a["p"], prompt_2=a["p2"], negative_prompt=neg, negative_prompt_2=neg, width=a["w"], height=a["h"],
+                           num_inference_steps=30, guidance_scale=6.0, generator=torch.Generator("cuda").manual_seed(seed)).images[0]
             img.save(p)
             print("saved", p, flush=True)
 
@@ -150,9 +242,68 @@ EYES_Y = 0.45
 FACE_AT = (0.48, 0.47)
 
 
+# 12-10 창 그림 다시 그리기 (export_win): 고른 그림, 자를 상자(0~1, 왼·위·오른·아래), 얼굴 가운데(자른 그림 안 0~1)
+WIN_PICKS = {
+    # 회색 티셔츠의 평범한 남자가 두 손바닥과 얼굴을 유리에 붙였다 (예전 그림의 자세를 두고 img2img 두 번)
+    "window_face": dict(src="window_press6_172", box=(0, 0, 1, 1), face=(0.48, 0.42)),
+    # 방 안쪽: 따로 그린 것은 모두 어긋났다(가로등·건물 바깥·다른 사람). 같은 사람을 작고 어둡고 흐리게 줄여 방 안쪽 깊이 둔다
+    "window_lurk": dict(src="@face", scale=0.34, at=(0.5, 0.47), gain=0.8, blur=1.2),
+    "window_watcher": dict(src="window_watcher2_112", box=(0.1, 0.0, 0.9, 0.8)),   # 커튼 앞에 선 사람, 머리부터 허리까지
+}
+
+
+def tone(img, sat=0.75, gamma=1.0, gain=1.0, tint=(1.0, 1.0, 1.0)):
+    # 색을 줄이고(밤 유리 너머) 어둡게. tint: 곱할 색 (불 켜진 창은 다른 창들의 주황빛에 맞춘다)
+    a = np.asarray(img.convert("RGB")).astype(np.float32) / 255.0
+    l = (a[..., 0] * 0.3 + a[..., 1] * 0.59 + a[..., 2] * 0.11)[..., None]
+    a = l + (a - l) * sat
+    a = np.clip(a * gain * np.array(tint, np.float32), 0, 1) ** gamma
+    return Image.fromarray((a * 255).astype(np.uint8))
+
+
+def cropf(img, box):
+    W, H = img.size
+    return img.crop((int(box[0] * W), int(box[1] * H), int(box[2] * W), int(box[3] * H)))
+
+
+def export_win():
+    os.makedirs(OUT, exist_ok=True)
+    def src(k):
+        return cropf(Image.open(os.path.join(RAW, WIN_PICKS[k]["src"] + ".png")).convert("RGB"), WIN_PICKS[k]["box"]).resize((1024, 832), Image.LANCZOS)
+    # 유리에 붙은 사람: 얼굴·손 둘레를 남기고 둥글게 어둠으로 (StoreWorld.OutsideFear 가 줄여 보일 때 바깥은 검게 이어진다: Clamp).
+    # 네모난 가장자리가 보이지 않게 타원으로 부드럽게.
+    f = np.asarray(tone(src("window_face"), 0.7, 1.1, 0.95)).astype(np.float32) / 255.0
+    h, w = f.shape[:2]
+    fx, fy = WIN_PICKS["window_face"]["face"]
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.sqrt(((xx - fx * w) / (0.47 * w)) ** 2 + ((yy - (fy + 0.08) * h) / (0.52 * h)) ** 2)
+    m = np.clip(1.25 - r, 0, 1) ** 1.3
+    face = Image.fromarray((f * m[..., None] * 255).astype(np.uint8))
+    face.save(os.path.join(OUT, "window_face.png"))
+    print("window_face face at", (fx, 1 - fy), "(Unity UV, 아래가 0)")
+    # 방 안쪽
+    lk = WIN_PICKS["window_lurk"]
+    if lk["src"] == "@face":
+        small = tone(face, 0.6, 1.1, lk["gain"]).filter(ImageFilter.GaussianBlur(lk["blur"]))
+        sw, sh = int(w * lk["scale"]), int(h * lk["scale"])
+        small = small.resize((sw, sh), Image.LANCZOS)
+        canvas = Image.new("RGB", (w, h), (0, 0, 0))
+        canvas.paste(small, (int(lk["at"][0] * w - sw / 2), int(lk["at"][1] * h - sh / 2)))
+        c = np.asarray(canvas).astype(np.float32) / 255.0
+        rng = np.random.default_rng(7)
+        c = np.clip(c + rng.normal(0, 0.012, c.shape[:2])[..., None] + 0.012, 0, 1)   # 어두운 방의 알갱이
+        Image.fromarray((c * 255).astype(np.uint8)).save(os.path.join(OUT, "window_lurk.png"))
+    else:
+        vignette(tone(src("window_lurk"), 0.7, 1.15, 0.9), 0.08, 1.2).save(os.path.join(OUT, "window_lurk.png"))
+    # 불 켜진 창의 사람: 창 크기 그대로 (불빛이 창틀까지 닿는다)
+    tone(src("window_watcher"), 0.9, 1.0, 1.0, (1.0, 0.86, 0.66)).save(os.path.join(OUT, "window_watcher.png"))
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "gen"
     if cmd == "gen":
         gen(sys.argv[2:] or list(ART))
+    elif cmd == "export_win":
+        export_win()
     else:
         export()
