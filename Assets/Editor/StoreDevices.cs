@@ -222,10 +222,16 @@ public static class StoreDevices
     // 같은 날 (사용자: "CCTV 를 전화기 자리로 옮겨줘") 계산대 위 전화기 자리에 받침 기둥으로 세운다. 전화기는 받침 앞 왼쪽(점원 쪽)으로.
     // 계산대에 바로 세우면 계산대 시점(1280×720)의 y 400~610 이라 손님과 말하는 내내 대화창(y 445~)에 가리고, 천장은 포스기 창(y ~285 까지)에 가렸다.
     // 그래서 기둥으로 올려 화면이 그 둘 사이 왼쪽 빈 띠(x 220~420, y 290~440)에 오게 하고, 그 띠에 맞게 17인치쯤으로 줄인다.
-    // 화면(-z)은 계산대 시점의 눈을 본다 (조금 올려다본다).
-    public static readonly Vector3 MonitorAt = new Vector3(-0.62f, 1.469f, 0.24f);
-    const float MonitorScale = 0.69f;   // 몸통 35×26cm
-    static readonly Vector3 MonitorEye = new Vector3(0f, 1.68f, -0.9f);   // CounterCamera.Home
+    // 12-11 (사용자: "CCTV 화면을 좀 더 크게, 완벽히 내 방향을 바라보도록, 좀 더 안쪽으로"):
+    //  - 계산대 안쪽(점원 쪽, z 0.24 → -0.03)으로 27cm 당기고 몸통을 37×28cm 로 키운다. 화면 위 크기는 1.46배 (x 163~425, y 258~455):
+    //    위 포스기 창의 빈 아래 여백에 조금 걸치고 대화창 위에서 끝난다.
+    //  - 화면(-z)은 눈을 보지 않고 계산대 시점의 시선과 나란히 선다 (CounterCamera.HomeLook). 눈을 보게 세우면 화면 왼쪽 끝이라
+    //    원근 때문에 오른쪽이 짧은 사다리꼴(돌아앉은 것처럼)로 보였다. 나란하면 반듯한 직사각형으로 보인다.
+    //    C(CCTV 보기)는 고개를 돌리지 않고 시야를 모니터 쪽으로 옮겨 당겨 보므로(CounterCamera.ApplyZoom) 그때도 반듯하다.
+    //  - 받침 발은 계산대 가운데(z 0.07)에 서서 손님 물건·소지품·입고 상자 자리(z 0.27~)와 겹치지 않는다. 선은 점원 쪽 모서리로 떨어진다.
+    public static readonly Vector3 MonitorAt = new Vector3(-0.495f, 1.528f, -0.03f);
+    const float MonitorScale = 0.74f;   // 몸통 37×28cm
+    static Quaternion MonitorFacing { get { return Quaternion.LookRotation(CounterCamera.HomeLook - CounterCamera.Home); } }   // 계산대 시점의 시선
 
     public static Transform Monitor(Transform counter)
     {
@@ -234,7 +240,7 @@ public static class StoreDevices
         var root = new GameObject("Monitor_Group").transform;
         root.SetParent(counter, false);
         root.position = MonitorAt;
-        root.rotation = Quaternion.LookRotation(MonitorAt - MonitorEye);   // 화면(-z)이 눈을 본다
+        root.rotation = MonitorFacing;   // 화면(-z)이 계산대 시점의 시선과 마주 본다 (화면에서 반듯하게)
         root.localScale = Vector3.one * MonitorScale;
         Put(root, "Monitor_Body", Slab1(0.500f, 0.380f, -0.030f, 0.044f, 0.016f, 0.007f), body, Vector3.zero, FaceBack);
         Put(root, "Monitor_Back", Slab1(0.34f, 0.26f, -0.03f, 0.052f, 0.04f, 0.028f), body, new Vector3(0, 0.005f, 0.03f), Quaternion.Euler(90f, 0, 0));
@@ -261,9 +267,10 @@ public static class StoreDevices
         var foot = new Geo();
         Lathe(foot, Prof(0, 0, 0.088f, 0, 0.091f, 0.004f, 0.088f, 0.010f, 0.05f, 0.016f, 0.022f, 0.019f, 0, 0.020f), 40);
         Put(counter, "Monitor_Foot", foot, body, pole);
-        // 선: 뒤판에서 기둥을 따라 내려와 발 옆을 지나 손님 쪽 모서리 너머로 떨어진다 (왼쪽에 눕는 손님 우산을 피해 오른쪽으로)
-        var down = pole + side * 0.024f;
-        Put(counter, "Monitor_Cable", Cable(new[] { root.TransformPoint(new Vector3(0.06f, -0.04f, 0.075f)), new Vector3(down.x, mount.y - 0.08f, down.z), new Vector3(down.x, top + 0.12f, down.z), new Vector3(down.x, top + 0.004f, down.z) + flat * 0.10f, new Vector3(pole.x + 0.10f, top + 0.0045f, 0.52f), new Vector3(pole.x + 0.10f, 0.955f, 0.545f), new Vector3(pole.x + 0.10f, 0.78f, 0.546f) }, 0.0040f), black, Vector3.zero);
+        // 선: 뒤판에서 기둥을 따라 내려와 발 왼쪽을 지나 점원 쪽 모서리 너머로 떨어진다 (손님 쪽 계산대 위는 비워 둔다)
+        var down = pole - side * 0.024f;
+        const float clerkEdge = -0.245f;   // 계산대 윗판 점원 쪽 끝 (Counter_Top z 0.15 ± 0.39)
+        Put(counter, "Monitor_Cable", Cable(new[] { root.TransformPoint(new Vector3(-0.06f, -0.04f, 0.075f)), new Vector3(down.x, mount.y - 0.08f, down.z), new Vector3(down.x, top + 0.12f, down.z), new Vector3(down.x, top + 0.004f, down.z) - flat * 0.10f, new Vector3(pole.x - 0.06f, top + 0.0045f, clerkEdge + 0.03f), new Vector3(pole.x - 0.06f, 0.955f, clerkEdge - 0.005f), new Vector3(pole.x - 0.06f, 0.78f, clerkEdge - 0.006f) }, 0.0040f), black, Vector3.zero);
         return root;
     }
 

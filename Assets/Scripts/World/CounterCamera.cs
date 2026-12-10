@@ -28,12 +28,17 @@ public class CounterCamera : MonoBehaviour
 
     public bool LookingDown { get { return !Zoomed && (easing ? easePitch : pitch) > CounterPitch * 0.6f; } }
 
-    // CCTV 보기 (C, 12-08): 계산대 왼쪽 모니터 쪽으로 고개를 돌리고 시야를 좁혀 화면을 당겨 본다.
-    // 모니터가 화면 가운데보다 조금 위(위쪽 포스기·관찰 패널 사이, 아래 대화창 위)에 오게 내려다본다.
+    // CCTV 보기 (C, 12-08): 계산대 왼쪽 모니터를 시야를 좁혀 당겨 본다.
+    // 모니터가 화면 가운데보다 조금 위(위쪽 포스기·관찰 패널 사이, 아래 대화창 위)에 온다.
+    // 12-11: 고개를 모니터 쪽으로 돌리지 않는다. 정면을 본 채 시야(투영)만 모니터 쪽으로 옮긴다(off-axis).
+    //   모니터는 계산대 시점의 시선과 나란히 서 있어서(StoreDevices.Monitor) 평소에도, 당겨 봐도 반듯한 직사각형으로 보인다.
+    //   (고개를 돌리면 모니터가 30도쯤 돌아앉은 것처럼 보였다.)
     // 마우스로 돌아보기·Space·Q·다른 LookAt 이면 풀린다. 이 컴포넌트가 꺼지면(순찰·출근길) 시야각을 곧바로 되돌린다.
     public const float CctvFov = 28f;
+    const float CctvLift = 0.3f;   // 당겨 본 모니터를 화면 높이의 15%만큼 위로 (정규 좌표 0.3)
     public bool Zoomed { get; private set; }
     float zoomT, baseFov = -1f;
+    Vector3 zoomAt;   // 당겨 볼 점 (모니터 화면 가운데)
     Camera cam;
 
     // 계산대 뒤 눈높이. 1.62m 에서는 키 1.74m 손님의 정수리가 출입문 위 벽시계(2.62m)에 닿아 시계(단서)를 가렸다 (PLAN_POLISH 3-2).
@@ -80,14 +85,8 @@ public class CounterCamera : MonoBehaviour
     public void LookAtCctv(Vector3 screenCenter)
     {
         if (locked) return;
-        var d = screenCenter - transform.position;
-        if (transform.parent != null) d = transform.parent.InverseTransformDirection(d);
-        var e = baseRot.eulerAngles;
-        float basePitch = e.x > 180f ? e.x - 360f : e.x;
-        float toYaw = Mathf.DeltaAngle(e.y, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
-        float down = Mathf.Atan2(-d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
-        float lift = Mathf.Atan(0.3f * Mathf.Tan(CctvFov * 0.5f * Mathf.Deg2Rad)) * Mathf.Rad2Deg;   // 모니터를 화면 높이의 15%만큼 위로
-        LookAt(toYaw, down - basePitch + lift);
+        zoomAt = screenCenter;
+        LookAt(0f, 0f);   // 고개는 정면으로. 시야는 ApplyZoom 이 모니터 쪽으로 옮긴다
         Zoomed = true;
     }
 
@@ -99,7 +98,15 @@ public class CounterCamera : MonoBehaviour
         if (baseFov < 0f) baseFov = cam.fieldOfView;
         float s = zoomT * zoomT * (3f - 2f * zoomT);
         cam.fieldOfView = Mathf.Lerp(baseFov, CctvFov, s);
-        if (zoomT <= 0f) baseFov = -1f;
+        if (zoomT <= 0f) { baseFov = -1f; cam.ResetProjectionMatrix(); return; }
+        // 투영의 가운데를 모니터로 옮긴다: 시선 공간(-z 가 앞)에서 모니터 방향 (a, b) 가 화면 가운데(위로 CctvLift)에 오게
+        var v = cam.worldToCameraMatrix.MultiplyPoint(zoomAt);
+        if (v.z > -0.05f) { cam.ResetProjectionMatrix(); return; }
+        var m = Matrix4x4.Perspective(cam.fieldOfView, cam.aspect, cam.nearClipPlane, cam.farClipPlane);
+        float a = v.x / -v.z, b = v.y / -v.z;
+        m[0, 2] = s * m[0, 0] * a;
+        m[1, 2] = s * (m[1, 1] * b - CctvLift);
+        cam.projectionMatrix = m;
     }
 
     void OnDisable() { Zoomed = false; zoomT = 0f; ApplyZoom(); }
@@ -152,9 +159,9 @@ public class CounterCamera : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Space) && !locked) LookAt(0f, 0f);
         if (locked) Zoomed = false;
         zoomT = Mathf.MoveTowards(zoomT, Zoomed ? 1f : 0f, dt * 2.6f);
-        ApplyZoom();
         shake = Mathf.MoveTowards(shake, 0f, dt * 4f);
         var jolt = shake > 0f ? Quaternion.Euler(Mathf.Sin(Time.time * 53f) * shake, Mathf.Sin(Time.time * 71f + 1f) * shake, 0f) : Quaternion.identity;
         transform.localRotation = Quaternion.Euler(0, yaw, 0) * baseRot * Quaternion.Euler(pitch, 0, 0) * jolt;
+        ApplyZoom();   // 돌린 뒤의 시선으로 투영을 맞춘다
     }
 }

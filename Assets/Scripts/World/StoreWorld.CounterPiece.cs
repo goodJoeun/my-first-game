@@ -186,7 +186,18 @@ public partial class StoreWorld
         if (cctvMonitor == null || cam == null) return false;
         bool front = Vector3.Dot(cam.transform.position - mon, -cctvMonitor.transform.forward) > 0.05f;
         return front && Vector3.Distance(cam.transform.position, mon) < 3.2f
-            && (maxAngle >= 180f || Vector3.Angle(cam.transform.forward, mon - cam.transform.position) < maxAngle) && ScareSeen(mon);
+            && (maxAngle >= 180f || ViewAngle(cam, mon) < maxAngle) && ScareSeen(mon);
+    }
+
+    // 화면 가운데에서 p 까지의 각도. 고개 방향(forward)이 아니라 화면에 비친 자리로 잰다:
+    // CCTV 보기(C)는 고개를 돌리지 않고 시야만 모니터 쪽으로 옮기므로 (CounterCamera.ApplyZoom, 12-11) 그때는 모니터가 가운데다.
+    static float ViewAngle(Camera cam, Vector3 p)
+    {
+        var v = cam.WorldToViewportPoint(p);
+        if (v.z <= 0f) return 180f;
+        float ty = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        float x = (v.x - 0.5f) * 2f * ty * cam.aspect, y = (v.y - 0.5f) * 2f * ty;
+        return Mathf.Atan(Mathf.Sqrt(x * x + y * y)) * Mathf.Rad2Deg;
     }
 
     // ------------------------------------------------------------ cctv_behind

@@ -107,7 +107,7 @@ public static class SceneBuilder
         Box(counter, "Counter_Body", new Vector3(0, 0.45f, 0.15f), new Vector3(3.2f, 0.9f, 0.7f), Mat("Counter", new Color(0.28f, 0.3f, 0.34f)));
         Box(counter, "Counter_Top", new Vector3(0, 0.93f, 0.15f), new Vector3(3.3f, 0.06f, 0.78f), Mat("Counter_Top", new Color(0.5f, 0.5f, 0.49f), 0.5f));
         StoreGoods.Pos(counter);
-        var phone = StorePhone.Build(counter, new Vector3(-0.74f, 0.96f, 0.05f), -23f);   // CCTV 모니터 받침 앞 왼쪽, 점원 쪽 (12-10: 모니터가 전화기 자리로. 전화선은 받침 왼쪽으로 지난다)
+        var phone = StorePhone.Build(counter, new Vector3(-0.77f, 0.96f, -0.03f), -23f);   // CCTV 모니터 받침 왼쪽, 점원 쪽 (12-10: 모니터가 전화기 자리로, 12-11: 모니터가 안쪽으로 오면서 발 왼쪽으로)
         var itemsAnchor = new GameObject("ItemsAnchor").transform;
         itemsAnchor.SetParent(counter);
         itemsAnchor.localPosition = new Vector3(-0.3f, 0.96f, 0.2f);
