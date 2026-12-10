@@ -358,6 +358,7 @@ public class Slot
 {
     public string time;
     public string @fixed;      // 고정 슬롯
+    public string[] choice;    // 골라 쓰는 슬롯: 회차 배치가 이 가운데 하나를 고른다 (1일차, 12-10). 같은 이벤트·같은 NPC 는 하루에 한 번
     public string pool;        // 풀 슬롯 (손님 유형)
     public string[] tags;
 }

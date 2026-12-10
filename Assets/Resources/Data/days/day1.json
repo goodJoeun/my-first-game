@@ -2,15 +2,16 @@
   "day": 1,
   "briefing": "D1_00_briefing",
   "new_rules": ["R00", "R01"],
-  "difficulty": { "customers": 6, "mimics": 1, "traps": 1, "clue_visibility": 3 },
+  "difficulty": { "customers": 6, "mimics": 1, "traps": 0, "traps_max": 1, "clue_visibility": 3 },
+  "_note": "12-10: 회차마다 다른 손님이 오게 골라 쓰는 슬롯(choice). 세 단골은 늘 온다(위장 단골을 가릴 기본 사실, RULES 7절). 나머지 둘은 학생·취객·일반 셋 가운데, 마지막은 그림자 없는 것 셋 가운데. 첫 손님(단골)과 마지막 손님 사이는 섞인다.",
   "slots": [
-    { "time": "00:20", "fixed": "D1_01_park" },
-    { "time": "00:50", "fixed": "D1_02_student" },
-    { "time": "01:30", "fixed": "D1_03_yoon" },
+    { "time": "00:20", "choice": ["D1_01_park", "D1_03_yoon", "D1_05_choi"] },
+    { "time": "00:50", "choice": ["D1_02_student", "D1_04_drunk", "D1_N01_coffee", "D1_N02_ramyun", "D1_N03_parcel"] },
+    { "time": "01:30", "choice": ["D1_01_park", "D1_03_yoon", "D1_05_choi"] },
     { "time": "02:40", "fixed": "D1_E1_call" },
-    { "time": "03:00", "fixed": "D1_04_drunk" },
-    { "time": "04:30", "fixed": "D1_05_choi" },
-    { "time": "05:10", "fixed": "D1_06_shadow" }
+    { "time": "03:00", "choice": ["D1_02_student", "D1_04_drunk", "D1_N01_coffee", "D1_N02_ramyun", "D1_N03_parcel"] },
+    { "time": "04:30", "choice": ["D1_01_park", "D1_03_yoon", "D1_05_choi"] },
+    { "time": "05:10", "choice": ["D1_06_shadow", "D2_N01_shadow_wet", "D4_N02_shadow_smile"] }
   ],
   "settle": "D1_99_settle"
 }

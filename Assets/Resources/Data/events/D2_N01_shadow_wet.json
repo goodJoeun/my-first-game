@@ -5,7 +5,7 @@
   "label": "손님",
   "npc": "shadow",
   "condition": {
-    "day": 2
+    "day": 1
   },
   "appearance": {
     "face": "f_27",

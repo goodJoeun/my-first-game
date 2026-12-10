@@ -179,8 +179,8 @@ public static class FearCheck
                         if (e.npc == "yoon" && e.truth == "human" && day == yoonLast) add("story:yoon_followed", "story");
                         bool fakeYoon = e.npc == "yoon" && e.truth != "human" && day > yoonLast;
                         if (fakeYoon) add("story:fake_yoon", "story");
-                        // 괴물 손님 (1일차 그림자 여자·6일차 하은·실종 뒤 가짜 윤은 아래·위에서 따로 센다)
-                        else if (RunRules.IsMonster(e) && e.id != "D1_06_shadow" && !RunRules.IsSeniorFake(e))
+                        // 괴물 손님 (6일차 하은·실종 뒤 가짜 윤은 아래·위에서 따로 센다. 1일차 그림자 없는 것은 골라 쓰는 슬롯이라 p.customers 에 없다)
+                        else if (RunRules.IsMonster(e) && !RunRules.IsSeniorFake(e))
                             add(RunRules.IsDisguise(e) ? "cust:disguise" : "cust:mimic", "counter");
                     }
                     if (!string.IsNullOrEmpty(p.delivery)) { var e = repo.Get(p.delivery); if (RunRules.IsMonster(e)) add("story:delivery_monster", "counter"); }

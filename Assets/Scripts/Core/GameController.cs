@@ -258,6 +258,8 @@ public partial class GameController : MonoBehaviour
     EventData ResolveSlot(Slot slot)
     {
         if (!string.IsNullOrEmpty(slot.@fixed)) return repo.Get(slot.@fixed);
+        if (slot.choice != null)   // 골라 쓰는 슬롯인데 배치에 하루 순서가 없다 (그럴 일은 없다): 아직 안 나온 첫 후보
+            foreach (var id in slot.choice) if (!usedIds.Contains(id) && repo.Get(id) != null) return repo.Get(id);
 
         // 회차 배치에서 꺼낸다 (2~7일차)
         if (slot.pool == "customer" || slot.pool == "phone")

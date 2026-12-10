@@ -2,7 +2,9 @@ using System.Collections.Generic;
 
 // 7일 회차의 손님 배치를 정한다.
 // 날짜 JSON 의 pool "customer" / "phone" 슬롯을 채울 이벤트(= NPC 의 대사 변형)를 회차 시작 때 한 번에 고른다.
-// 고정 슬롯(1일차)은 그대로 두고, 그 날의 등장도 회차 최소치에 센다.
+// 고정 슬롯은 그대로 두고, 골라 쓰는 슬롯(choice, 1일차)은 후보 가운데 하나를 고른다. 그 날의 등장도 회차 최소치에 센다.
+// 같은 사람이 매일 오지 않게 (12-10, 사용자: "매일 오는 손님이 동일하다"): 일반·함정·미성년자·괴물 NPC 는 어제 온 사람과
+// 이번 회차에 많이 온 사람을 덜 고르고(FreshWeight), 진짜 단골이 나오는 날은 되도록 이어지지 않게 고른다(PickSpread).
 // 규칙 값은 RunRules, 설명은 Docs/RULES.md.
 public class RunPlanner
 {
@@ -25,6 +27,7 @@ public class RunPlanner
         public List<EventData> phones = new List<EventData>();
         public List<EventData> picked = new List<EventData>();   // 풀 슬롯에 넣은 손님
         public List<EventData> pickedPhones = new List<EventData>();
+        public List<EventData> chosen = new List<EventData>();   // 골라 쓰는 슬롯에 넣은 것 (슬롯 순서)
         public List<EventData> ordered = new List<EventData>();   // 슬롯 순서 (Expand 만 채운다)
         public bool patrol;                                       // 순찰 슬롯이 있는 날
         public bool outside;                                      // 바깥 순찰 슬롯이 있는 날
@@ -321,6 +324,7 @@ public class RunPlanner
         var sched = new List<DaySchedule>();
         var poolDays = new List<DaySchedule>();
         var firstSeen = new Dictionary<string, int>();
+        seenDays.Clear();
         int fixedYoon = 0, fixedPark = 0, fixedChoi = 0, fixedMinors = 0, fixedSusp = 0, fixedHidden = 0;
 
         foreach (var d in dayOrder)
@@ -331,13 +335,32 @@ public class RunPlanner
             bool pool = false;
             foreach (var s in ds.data.slots)
             {
-                if (!string.IsNullOrEmpty(s.@fixed))
+                bool choice = string.IsNullOrEmpty(s.@fixed) && s.choice != null && s.choice.Length > 0;
+                if (!string.IsNullOrEmpty(s.@fixed) || choice)
                 {
                     EventData e;
-                    if (!src.events.TryGetValue(s.@fixed, out e)) continue;
+                    if (choice)
+                    {
+                        // 골라 쓰는 슬롯: 아직 안 쓴 후보 가운데, 오늘 이미 온 NPC 는 빼고
+                        var opts = new List<EventData>();
+                        foreach (var id in s.choice)
+                        {
+                            EventData c;
+                            if (!src.events.TryGetValue(id, out c) || used.Contains(c.id)) continue;
+                            bool dup = false;
+                            foreach (var x in ds.customers) if (!string.IsNullOrEmpty(c.npc) && x.npc == c.npc) dup = true;
+                            if (!dup) opts.Add(c);
+                        }
+                        if (opts.Count == 0) return null;
+                        e = Pick(opts);
+                        used.Add(e.id);
+                        ds.chosen.Add(e);
+                    }
+                    else if (!src.events.TryGetValue(s.@fixed, out e)) continue;
                     if (RunRules.IsCustomer(e))
                     {
                         ds.customers.Add(e);
+                        Seen(e.npc, d);
                         if (RunRules.IsRealRegular(e))
                         {
                             if (!firstSeen.ContainsKey(e.npc)) firstSeen[e.npc] = d;
@@ -385,12 +408,12 @@ public class RunPlanner
         foreach (var ds in poolDays) if (cap[ds.day] > 0) dayIds.Add(ds.day);
 
         int yoonNeed = Range(RunRules.YoonMin, RunRules.YoonMax) - fixedYoon;
-        int parkNeed = System.Math.Max(0, RunRules.MinPark - fixedPark) + Range(0, 2);
-        int choiNeed = System.Math.Max(0, RunRules.MinChoi - fixedChoi) + Range(0, 2);
+        int parkNeed = System.Math.Max(0, RunRules.MinPark - fixedPark) + Range(0, 1);   // 12-10: 0~2 번 더 → 0~1 번 더 (단골이 매일 오는 것 같지 않게)
+        int choiNeed = System.Math.Max(0, RunRules.MinChoi - fixedChoi) + Range(0, 1);
         if (yoonNeed < 0) return null;
-        realDays["yoon"] = PickDays(dayIds.FindAll(x => x <= RunRules.YoonLastDay), yoonNeed);   // 그 뒤로는 실종됐다
-        realDays["park"] = PickDays(dayIds, parkNeed);
-        realDays["choi"] = PickDays(dayIds, choiNeed);
+        realDays["yoon"] = PickSpread(dayIds.FindAll(x => x <= RunRules.YoonLastDay), yoonNeed, "yoon");   // 그 뒤로는 실종됐다
+        realDays["park"] = PickSpread(dayIds, parkNeed, "park");
+        realDays["choi"] = PickSpread(dayIds, choiNeed, "choi");
         if (realDays["yoon"] == null || realDays["park"] == null || realDays["choi"] == null) return null;
         foreach (var kv in realDays)
             foreach (var d in kv.Value)
@@ -458,7 +481,7 @@ public class RunPlanner
             {
                 var npcs = Npcs("minor", d, used, today, x => x.minor);
                 if (npcs.Count == 0) return null;
-                var v = HumanVariant(Pick(npcs), d, used, ref trapsLeft);
+                var v = HumanVariant(PickNpc(npcs, d), d, used, ref trapsLeft);
                 if (v == null) return null;
                 Take(ds, v, used, today);
             }
@@ -467,7 +490,7 @@ public class RunPlanner
             {
                 var list = Hidden(d, used, today);
                 if (list.Count == 0) return null;
-                Take(ds, Pick(list), used, today);
+                Take(ds, PickFresh(list, d), used, today);
                 monstersLeft--;
             }
 
@@ -475,7 +498,7 @@ public class RunPlanner
             {
                 var npcs = Npcs("monster", d, used, today, x => RunRules.IsMonster(x) && !RunRules.IsDisguise(x));
                 if (npcs.Count == 0) break;
-                Take(ds, Variant(Pick(npcs), d, used, x => RunRules.IsMonster(x) && !RunRules.IsDisguise(x)), used, today);
+                Take(ds, Variant(PickNpc(npcs, d), d, used, x => RunRules.IsMonster(x) && !RunRules.IsDisguise(x)), used, today);
                 monstersLeft--;
             }
 
@@ -483,7 +506,7 @@ public class RunPlanner
             {
                 var list = Loose(d, used, today, x => RunRules.IsTrap(x));
                 if (list.Count == 0) break;
-                Take(ds, Pick(list), used, today);
+                Take(ds, PickFresh(list, d), used, today);
                 trapsLeft--;
             }
 
@@ -491,7 +514,7 @@ public class RunPlanner
             {
                 var list = Loose(d, used, today, x => x.truth == "human" && !RunRules.IsTrap(x));
                 if (list.Count == 0) return null;
-                Take(ds, Pick(list), used, today);
+                Take(ds, PickFresh(list, d), used, today);
             }
             if (ds.picked.Count > cap[d]) return null;
             Shuffle(ds.picked);
@@ -530,16 +553,17 @@ public class RunPlanner
         }
 
         // 8) 하루 순서: 손님·전화·순찰이 매번 다른 순서로 온다 (시간대는 날짜 JSON 그대로).
-        //    풀 슬롯이 있는 날은 전부 섞되 첫 슬롯은 손님. 고정된 날(1일차)은 첫 손님과 마지막 손님을 두고 가운데만 섞는다.
+        //    풀 슬롯이 있는 날은 전부 섞되 첫 슬롯은 손님. 고정·골라 쓰는 날(1일차)은 첫 손님(단골)과 마지막 손님(그림자 없는 것)을 두고 가운데만 섞는다.
         foreach (var ds in sched)
         {
             if (ds.data.slots == null) continue;
             var items = new List<string>();
-            int ci = 0, pi = 0;
+            int ci = 0, pi = 0, chi = 0;
             bool pooled = false;
             foreach (var s in ds.data.slots)
             {
                 if (!string.IsNullOrEmpty(s.@fixed)) items.Add(s.@fixed);
+                else if (s.choice != null && s.choice.Length > 0) { if (chi < ds.chosen.Count) items.Add(ds.chosen[chi++].id); }
                 else if (s.pool == "customer") { pooled = true; if (ci < ds.picked.Count) items.Add(ds.picked[ci++].id); }
                 else if (s.pool == "phone") { pooled = true; if (pi < ds.pickedPhones.Count) items.Add(ds.pickedPhones[pi++].id); }
                 else if (s.pool == "patrol") { pooled = true; items.Add(RunRules.PatrolToken); }
@@ -576,6 +600,69 @@ public class RunPlanner
         ds.picked.Add(e);
         used.Add(e.id);
         today.Add(e.npc);
+        Seen(e.npc, ds.day);
+    }
+
+    // ------------------------------------------------------------ 같은 사람이 매일 오지 않게 (12-10)
+
+    readonly Dictionary<string, List<int>> seenDays = new Dictionary<string, List<int>>();   // 이번 시도에서 NPC 가 온 날
+
+    void Seen(string npc, int d)
+    {
+        if (string.IsNullOrEmpty(npc)) return;
+        List<int> l;
+        if (!seenDays.TryGetValue(npc, out l)) seenDays[npc] = l = new List<int>();
+        l.Add(d);
+    }
+
+    // 어제(또는 내일) 온 사람은 1/6, 이번 회차에 많이 온 사람일수록 덜 고른다
+    float FreshWeight(string npc, int d)
+    {
+        List<int> l;
+        if (string.IsNullOrEmpty(npc) || !seenDays.TryGetValue(npc, out l)) return 1f;
+        bool near = l.Contains(d - 1) || l.Contains(d + 1);
+        return (near ? 1f / 6f : 1f) / (1f + 0.8f * l.Count);
+    }
+
+    string PickNpc(List<string> npcs, int d)
+    {
+        float sum = 0f;
+        foreach (var n in npcs) sum += FreshWeight(n, d);
+        float x = (float)rng.NextDouble() * sum;
+        foreach (var n in npcs) { x -= FreshWeight(n, d); if (x <= 0f) return n; }
+        return npcs[npcs.Count - 1];
+    }
+
+    // 변형 목록에서: 먼저 NPC 를 (변형이 많은 NPC 가 더 자주 뽑히지 않게) 고르고, 그 NPC 의 변형 하나
+    EventData PickFresh(List<EventData> list, int d)
+    {
+        var npcs = new List<string>();
+        foreach (var e in list) if (!npcs.Contains(e.npc ?? "")) npcs.Add(e.npc ?? "");
+        string n = PickNpc(npcs, d);
+        var mine = list.FindAll(e => (e.npc ?? "") == n);
+        return Pick(mine);
+    }
+
+    // 진짜 단골이 나오는 날: 몇 번 뽑아 보고 이어진 날(어제·내일, 1일차 포함)이 가장 적은 것
+    List<int> PickSpread(List<int> days, int n, string npc)
+    {
+        if (n > days.Count) return null;
+        List<int> best = null;
+        int bestScore = int.MaxValue;
+        List<int> had;
+        seenDays.TryGetValue(npc, out had);
+        for (int t = 0; t < 8; t++)
+        {
+            var pick = PickDays(days, n);
+            var all = new List<int>(pick);
+            if (had != null) all.AddRange(had);
+            int score = 0;
+            foreach (var a in all) if (all.Contains(a + 1)) score++;
+            if (score < bestScore) { best = pick; bestScore = score; }
+            if (score == 0) break;
+        }
+        foreach (var d in best) Seen(npc, d);
+        return best;
     }
 
     // 함정 수가 남았으면 함정 변형을, 아니면 평범한 변형을 우선한다.
@@ -722,6 +809,13 @@ public class RunPlanner
     }
 
     // 배치를 날짜별 실제 손님 목록으로 펼친다.
+    // 그 슬롯에 들어갈 수 있는 이벤트인가 (고정이면 그것, 골라 쓰는 슬롯이면 후보 가운데 하나)
+    static bool SlotHolds(Slot s, string id)
+    {
+        if (!string.IsNullOrEmpty(s.@fixed)) return s.@fixed == id;
+        return s.choice != null && System.Array.IndexOf(s.choice, id) >= 0;
+    }
+
     public static List<DaySchedule> Expand(Source src, List<DayPlan> plan)
     {
         var order = new List<int>(src.days.Keys);
@@ -760,6 +854,14 @@ public class RunPlanner
                 {
                     EventData e = null;
                     if (!string.IsNullOrEmpty(s.@fixed)) src.events.TryGetValue(s.@fixed, out e);
+                    else if (s.choice != null && s.choice.Length > 0)   // 배치에 하루 순서가 없다: 아직 안 넣은 첫 후보
+                    {
+                        foreach (var id in s.choice)
+                        {
+                            EventData c;
+                            if (src.events.TryGetValue(id, out c) && !ds.ordered.Contains(c)) { e = c; break; }
+                        }
+                    }
                     else if (s.pool == "customer" && p != null && ci < p.customers.Count) src.events.TryGetValue(p.customers[ci++], out e);
                     else if (s.pool == "phone" && p != null && !string.IsNullOrEmpty(p.phone)) src.events.TryGetValue(p.phone, out e);
                     if (e == null) continue;
@@ -837,8 +939,8 @@ public class RunPlanner
                 EventData fe;
                 if (!src.events.TryGetValue(first, out fe) || !RunRules.IsCustomer(fe)) hard.Add(Lang.F("{0}일차 첫 슬롯이 손님이 아님 ({1})", d, first));
                 bool pooled = false;
-                foreach (var s in ds.data.slots) if (string.IsNullOrEmpty(s.@fixed)) pooled = true;
-                if (!pooled && (ds.sequence[0] != ds.data.slots[0].@fixed || ds.sequence[ds.sequence.Count - 1] != ds.data.slots[ds.data.slots.Length - 1].@fixed))
+                foreach (var s in ds.data.slots) if (!string.IsNullOrEmpty(s.pool)) pooled = true;
+                if (!pooled && (!SlotHolds(ds.data.slots[0], ds.sequence[0]) || !SlotHolds(ds.data.slots[ds.data.slots.Length - 1], ds.sequence[ds.sequence.Count - 1])))
                     hard.Add(Lang.F("{0}일차(고정) 첫 손님이나 마지막 손님이 바뀜", d));
                 if (ds.patrol && !ds.sequence.Contains(RunRules.PatrolToken)) hard.Add(Lang.F("{0}일차 순서에 순찰이 없음", d));
                 if (ds.outside && !ds.sequence.Contains(RunRules.OutsideToken)) hard.Add(Lang.F("{0}일차 순서에 바깥 순찰이 없음", d));

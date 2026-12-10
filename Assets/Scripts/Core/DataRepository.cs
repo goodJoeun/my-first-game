@@ -125,6 +125,7 @@ public class DataRepository
             if (day.slots == null) continue;
             foreach (var s in day.slots)
                 if (!string.IsNullOrEmpty(s.@fixed)) Require(s.@fixed, "day" + day.day + " slot " + s.time);
+                else if (s.choice != null) foreach (var id in s.choice) Require(id, "day" + day.day + " slot " + s.time + " choice");
         }
         foreach (var id in RunRules.EndingOrder)
             if (!Endings.ContainsKey(id)) Debug.LogError("엔딩 데이터가 없습니다: " + id);

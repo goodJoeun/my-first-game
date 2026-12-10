@@ -23,6 +23,7 @@ public static class DataCheck
             foreach (var s in day.slots)
             {
                 var id = s.@fixed;
+                if (string.IsNullOrEmpty(id) && s.choice != null && s.choice.Length > 0) id = s.choice[0];   // 골라 쓰는 슬롯 (후보는 모두 손님이거나 모두 전화)
                 if (string.IsNullOrEmpty(id)) { if (s.pool == "customer") customers++; continue; }
                 var e = repo.Get(id);
                 if (e != null && (e.truth == "human" || e.truth == "mimic")) customers++;
