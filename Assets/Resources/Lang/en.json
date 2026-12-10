@@ -81,12 +81,12 @@
    "en": " ({0} complete)"
   },
   {
-   "ko": "…매장 앞쪽에서 누가 출입문 유리를 두드린다. 똑, 똑, 똑. 여기서는 매장 앞이 보이지 않는다.",
-   "en": "…Someone is knocking on the glass of the front door. Tap, tap, tap. I can't see the front of the store from here."
+   "ko": "매장 앞쪽에서 누가 출입문 유리를 두드렸었다.",
+   "en": "Someone had knocked on the front door glass."
   },
   {
-   "ko": "출입문 양옆 유리에 실종 전단이 빽빽하다. 전부 안쪽을 보고 붙어 있다. …전부 내 얼굴이다.",
-   "en": "The glass on both sides of the door is plastered with missing-person flyers. Every one faces inward. …Every one is my face."
+   "ko": "출입문 유리에 실종 전단이 빽빽하다. 전부 내 얼굴이다.",
+   "en": "The door glass is covered in missing-person flyers. Every one of them is my face."
   },
   {
    "ko": "폐기 삼각김밥을 바구니에 도로 넣었다.",
@@ -605,80 +605,80 @@
    "en": "Ha-eun"
   },
   {
-   "ko": "…방금 계산대 쪽에서 바코드 찍는 소리가 났다. 삑. …삑. 계산대에는 아무도 없을 텐데.",
-   "en": "…Just now, from the counter: the sound of a barcode being scanned. Beep. …Beep. There shouldn't be anyone at the counter."
+   "ko": "계산대 쪽에서 바코드 찍는 소리가 났었다. 계산대엔 아무도 없었다.",
+   "en": "Something beeped at the register. There was no one at the counter."
   },
   {
-   "ko": "…얼음 봉지 밑, 냉동고 안쪽에서 누가 두드렸다. 똑. 똑. 똑. 냉동고 바닥까지 얼음뿐이다.",
-   "en": "…Someone knocked from inside the freezer, under the bags of ice. Knock. Knock. Knock. There's nothing but ice all the way to the bottom."
+   "ko": "냉동고 안쪽에서 누가 두드렸다. 안에는 얼음뿐이다.",
+   "en": "Someone knocked from inside the freezer. There's nothing in there but ice."
   },
   {
-   "ko": "등 뒤에서 냉동고 뚜껑이 쿵, 하고 들썩였다. 안에서 밀어 올린 것처럼.",
-   "en": "Behind me, the freezer lid jumped with a thud. As if pushed up from inside."
+   "ko": "냉동고 뚜껑이 안에서 밀려 올라왔었다.",
+   "en": "The freezer lid had been pushed up from inside."
   },
   {
    "ko": "송장을 확인한다. 받는 사람… 내 이름이다. 주소는 이 매장. 보낸 날짜가 내일이다.",
    "en": "I check the shipping label. Recipient… my name. Address: this store. Ship date: tomorrow."
   },
   {
-   "ko": "…내 이름이 적힌 상자 안에서 두드린다. 똑, 똑, 똑. 안쪽에서.",
-   "en": "…Something is knocking inside the box with my name on it. Knock, knock, knock. From the inside."
+   "ko": "내 이름이 적힌 상자 안에서 누가 두드렸다.",
+   "en": "Something knocked inside the box with my name on it."
   },
   {
-   "ko": "들어 올린 상자 안에서 손톱으로 긁는 소리가 났다. 상자를 받친 손바닥으로 전해졌다.",
-   "en": "Something scratched with its nails inside the box I'd lifted. I felt it in the palms holding it up."
+   "ko": "들어 올린 상자 안에서 손톱이 긁었다.",
+   "en": "Nails scratched inside the box as I lifted it."
   },
   {
-   "ko": "모르는 번호가 사진을 보냈다. 방금 일하던 내 뒷모습. …내 바로 뒤에 누가 서서 이쪽을 보고 있다.",
-   "en": "An unknown number sent a photo. My back, as I was working just now. …Someone is standing right behind me, looking this way."
+   "ko": "모르는 번호가 보낸 사진. 방금의 내 뒷모습, 그리고 내 바로 뒤에 선 누군가.",
+   "en": "A photo from an unknown number: my back, a moment ago. And someone right behind me."
   },
   {
-   "ko": "모르는 번호가 사진을 보냈다. 방금 일하던 내 뒷모습이다. 매장 안, 내 뒤에서 찍었다. …매장에는 나밖에 없다.",
-   "en": "An unknown number sent a photo. It's my back, as I was working just now. Taken inside the store, from behind me. …I'm the only one in the store."
+   "ko": "모르는 번호가 보낸 사진. 방금 일하던 내 뒷모습이었다.",
+   "en": "A photo from an unknown number: my back, while I was working just now."
   },
   {
-   "ko": "…일하는 동안 내 그림자 뒤로 그림자가 하나 더 다가와 섰다. 숨소리가 바로 뒤에서 났다. 돌아보니 아무도 없다.",
-   "en": "…While I worked, a second shadow came up behind mine and stopped. Breathing, right behind me. I turned around. No one."
+   "ko": "일하는 동안 내 그림자 뒤로 그림자가 하나 더 섰다. 돌아보니 아무도 없다.",
+   "en": "While I worked, a second shadow stood behind mine. I turned. No one."
   },
   {
-   "ko": "…내 그림자 뒤에 선 그림자가 고개를 내 어깨 옆으로 기울이고, 손을 내 그림자 어깨에 얹었다. 어깨에는 아무것도 닿지 않았다. 돌아보니 아무도 없다.",
-   "en": "…The shadow behind mine leaned its head beside my shoulder and laid a hand on my shadow's shoulder. Nothing touched me. I turned around. No one."
+   "ko": "내 그림자 뒤의 그림자가 내 그림자 어깨에 손을 얹었다. 돌아보니 아무도 없다.",
+   "en": "The shadow behind mine laid a hand on my shadow's shoulder. I turned. No one."
   },
   {
-   "ko": "…계산대 쪽에서 지지직거리는 소리가 난다. CCTV 모니터다.",
-   "en": "…A crackling sound from the counter. The CCTV monitor."
+   "ko": "계산대 쪽 CCTV 모니터가 지직거렸다.",
+   "en": "The CCTV monitor at the counter crackled."
   },
   {
-   "ko": "…창고 쪽 바닥에서 플라스틱이 긁히는 소리가 났다. 문 밑으로 무언가를 밀어 내는 것처럼.",
-   "en": "…Plastic scraped along the floor over by the stockroom. Like something being pushed out under the door."
+   "ko": "창고 문 쪽에서 플라스틱 긁히는 소리가 났었다.",
+   "en": "Plastic had scraped on the floor by the storage door."
   },
   {
-   "ko": "…등 뒤 길가에서 버스가 서는 소리가 났다. 치익—. 이 시간에 다니는 버스는 없다.",
-   "en": "…Behind me, out on the street, a bus pulled up. Hssss—. No buses run at this hour."
+   "ko": "불 꺼진 버스가 정류장에 섰다 갔다. 이 시간엔 버스가 없다.",
+   "en": "A dark bus stopped at the stop, then left. No buses run at this hour."
   },
   {
-   "ko": "…머리 위에서 작은 모터 소리가 났다. 윙—. 골목 벽의 방범 카메라가 돌았다.",
-   "en": "…A small motor whirred somewhere above me. Whirr—. The security camera on the alley wall turned."
+   "ko": "골목 벽의 방범 카메라가 나를 따라 돌았다.",
+   "en": "The security camera on the alley wall turned to follow me."
   },
   {
-   "ko": "…휴대폰이 울린다. 화면에 뜬 번호는 이 매장 전화다. 매장 안에는 지금 아무도 없다.",
-   "en": "…My phone is ringing. The number on the screen is this store's phone. There's no one in the store right now."
+   "ko": "비어 있는 매장의 번호로 전화가 걸려 왔었다.",
+   "en": "A call came from the store's number. The store is empty."
   },
   {
-   "ko": "매장 번호로 문자가 왔다. '밖에 추워요. 들어와요.'",
-   "en": "A text from the store's number: 'It's cold out there. Come inside.'"
+   "ko": "매장 번호로 온 문자: '밖에 추워요. 들어와요.'",
+   "en": "A text from the store's number: 'It's cold out. Come inside.'"
   },
   {
-   "ko": "전화는 끊겼다. 부재중 전화 1통, 이 매장 번호.",
-   "en": "The ringing stops. 1 missed call, from this store's number."
+   "ko": "부재중 전화 1통. 이 매장 번호였다.",
+   "en": "One missed call. It was this store's number."
   },
   {
-   "ko": "…멀리 매장 쪽에서 유리를 손가락으로 문지르는 소리가 난다. 끼익… 끼이익.",
-   "en": "…Far off, over by the store, the sound of a finger rubbing on glass. Squeak… squeeeak."
+   "ko": "매장 쪽에서 유리를 문지르는 소리가 났었다.",
+   "en": "Something had squeaked across glass, over by the store."
   },
   {
-   "ko": "출입문 왼쪽 유리 안쪽에 김이 서려 있다. 손가락으로 쓴 글씨: '{0}'. …밖에서 읽히게 써 놓았다. 매장 안에는 아무도 없다.",
-   "en": "The inside of the glass left of the door is fogged up. Words written with a finger: '{0}'. …Written to be read from outside. There's no one in the store."
+   "ko": "출입문 유리 안쪽에 손가락 글씨: '{0}'. 밖에서 읽히게 썼다.",
+   "en": "Finger-writing on the inside of the door glass: '{0}'. Written to be read from outside."
   },
   {
    "ko": "수신 전화",
@@ -3025,72 +3025,72 @@
    "en": "Not yet"
   },
   {
-   "ko": "…불이 켜질 때마다 초록 조끼를 입은 내가 가까이 있었다. 계산대 안에서, 계산대 앞에서, 그리고 바로 눈앞에서. 불이 다시 켜지자 아무도 없다.",
-   "en": "…Every time the lights came on, there I was in my green vest, closer. Behind the counter, in front of the counter, then right in front of my face. The lights come back on, and no one is there."
+   "ko": "불이 켜질 때마다 내가 더 가까이 있었다. 계산대 안에서, 앞에서, 그리고 눈앞에서.",
+   "en": "Each time the lights came on, I was closer. Behind the counter, in front of it, then right before my eyes."
   },
   {
-   "ko": "…불이 켜질 때마다 초록 조끼를 입은 내가 더 가까이 서 있었다. 불이 다시 켜지자 아무도 없다.",
-   "en": "…Every time the lights came on, there I was in my green vest, standing closer. The lights come back on, and no one is there."
+   "ko": "불이 켜질 때마다 초록 조끼를 입은 내가 더 가까이 서 있었다.",
+   "en": "Each time the lights came on, the me in the green vest stood closer."
   },
   {
-   "ko": "…불이 깜빡이는 사이, 계산대 안 내 자리에 초록 조끼를 입은 사람이 서서 이쪽을 보고 있었다. 명찰까지 똑같았다. …나였다.",
-   "en": "…Between flickers, someone in a green vest was standing in my spot behind the counter, looking this way. Even the name tag was the same. …It was me."
+   "ko": "깜빡이는 불 사이로, 계산대 안에 내가 서 있었다.",
+   "en": "Between flickers, I was standing behind the counter."
   },
   {
-   "ko": "…매장 불이 다 꺼졌다가 깜빡이며 돌아오는 사이, 유리 바로 안쪽에 초록 조끼를 입은 사람이 서 있었다. 깜빡일 때마다 유리에 더 가까이. 내 얼굴이었다.",
-   "en": "…As the store lights went dark and flickered back, someone in a green vest was standing just inside the glass. Closer to the glass with every flicker. It had my face."
+   "ko": "매장 불이 깜빡이는 사이, 유리 안쪽에 내가 서 있었다.",
+   "en": "While the store lights flickered, I stood just inside the glass."
   },
   {
-   "ko": "…불이 깜빡일 때마다 유리 안쪽의 내가 내 앞으로 따라왔다. 마지막엔 유리에 얼굴을 붙이고. 불이 켜지자 매장 안은 비었고, 내 등 뒤에서 숨소리가 났다.",
-   "en": "…With every flicker, the me inside the glass followed until it was right in front of me. At the end, its face was pressed to the glass. When the lights came on, the store was empty, and something breathed behind me."
+   "ko": "깜빡일 때마다 유리 안쪽의 내가 따라왔다. 그리고 등 뒤에서 숨소리.",
+   "en": "With every flicker, the me inside the glass followed. Then breathing behind me."
   },
   {
-   "ko": "…보는 앞에서, 그 아래에 한 글자씩 써졌다. '{0}'. 그리고 유리 안쪽에서 손바닥으로 쾅, 쾅. 매장 안에는 아무도 없다.",
-   "en": "…As I watched, it wrote itself underneath, one letter at a time. '{0}'. Then, from inside the glass, a palm slammed. Bang. Bang. There is no one in the store."
+   "ko": "보는 앞에서 한 글자씩 더 써졌다. '{0}'. 그리고 안에서 유리를 쾅, 쾅.",
+   "en": "As I watched, more appeared, letter by letter: '{0}'. Then two palms slammed the glass from inside."
   },
   {
-   "ko": "…보는 앞에서, 그 아래에 한 글자씩 글씨가 늘었다. '{0}'. 그리고 유리 안쪽에서 똑, 한 번.",
-   "en": "…As I watched, more writing appeared underneath, one letter at a time. '{0}'. Then, from inside the glass, a single tap."
+   "ko": "보는 앞에서 한 글자씩 더 써졌다. '{0}'. 그리고 안에서 똑, 한 번.",
+   "en": "As I watched, more appeared, letter by letter: '{0}'. Then one tap from inside."
   },
   {
-   "ko": "…화면 속 내가 나를 따라 하지 않았다. 멈춰 서서 카메라 쪽으로 돌아서더니 렌즈를 올려다봤다. 화면이 튈 때마다 카메라에 더 가까이 서 있었다. 마지막엔 카메라 바로 밑에서 렌즈를 올려다보고 있었다. 지직— 화면 속 나는 다시 내 자리에 있다.",
-   "en": "…The me on the screen stopped copying me. It stood still, turned toward the camera and looked up at the lens. Every time the picture jumped, it stood closer to the camera. At the end it was right under the camera, looking up into the lens. Kzzt— the me on the screen is back where I am."
+   "ko": "화면 속 나는 나를 따라 하지 않았다. 화면이 튈 때마다 카메라 바로 밑으로 다가왔다.",
+   "en": "The me on the screen stopped copying me. With each glitch it came closer, right under the camera."
   },
   {
-   "ko": "…화면 속 내가 나를 따라 하지 않았다. 멈춰 서서 천천히 카메라 쪽으로 돌아서더니 렌즈를 올려다봤다. 나는 모니터를 보고 있는데. 지직— 화면 속 나는 다시 나를 따라 한다.",
-   "en": "…The me on the screen stopped copying me. It stood still, slowly turned toward the camera and looked up at the lens. But I'm looking at the monitor. Kzzt— the me on the screen is copying me again."
+   "ko": "화면 속 나는 나를 따라 하지 않았다. 돌아서서 렌즈를 올려다봤다.",
+   "en": "The me on the screen stopped copying me. It turned and looked up into the lens."
   },
   {
-   "ko": "창고 문 밑으로 사원증 하나가 반쯤 밀려 나와 있다. …내 사진이다. 이름 칸은 손톱으로 긁혀 있다.",
-   "en": "An employee badge is sticking halfway out from under the stockroom door. …It's my photo. The name has been scratched out with fingernails."
+   "ko": "창고 문 밑에 내 사원증이 밀려 나와 있다. 이름 칸이 긁혀 있다.",
+   "en": "My staff ID is poking out under the storage door. The name has been scratched off."
   },
   {
-   "ko": "…다가가자 사원증이 문 밑으로 홱 끌려 들어갔다. 그리고 문 안쪽에서 쿵, 쿵. 문이 들썩였다.",
-   "en": "…When I stepped closer, the badge was yanked back under the door. Then, from the other side, thud, thud. The door shook."
+   "ko": "사원증이 문 밑으로 홱 끌려 들어갔다. 그리고 안에서 쿵, 쿵.",
+   "en": "The ID was yanked back under the door. Then two thuds from inside."
   },
   {
-   "ko": "…다가가자 사원증이 문 밑으로 홱 끌려 들어갔다. 안쪽에서 누가 목줄을 잡아당긴 것처럼.",
-   "en": "…When I stepped closer, the badge was yanked back under the door. As if someone inside had pulled the lanyard."
+   "ko": "사원증이 문 밑으로 홱 끌려 들어갔다.",
+   "en": "The ID was yanked back under the door."
   },
   {
-   "ko": "…불 꺼진 버스 안에 불이 한순간 켜졌다. 창가 자리마다 얼굴 없는 사람이, 내 앞 창에는 초록 조끼를 입은 내가 앉아 이쪽을 보고 있었다. …다시 켜졌을 땐 빈자리가 없었다. 전부 이쪽을 보고 있었다.",
-   "en": "…For an instant, the lights came on inside the dark bus. A faceless person sat in every window seat, and at the window in front of me sat me, in my green vest, looking this way. …When they came on again, there wasn't an empty seat. Every one of them was looking this way."
+   "ko": "버스 불이 켜질 때마다 창가에서 사람들이 이쪽을 보고 있었다. 마지막엔 빈자리가 없었다.",
+   "en": "Each time the bus lights flashed, people at the windows were watching me. The last time, every seat was full."
   },
   {
-   "ko": "…불 꺼진 버스 안에 불이 한순간 켜졌다. 창가 자리마다 얼굴 없는 사람이 앉아 이쪽을 보고 있었다. 내 앞 창에는 초록 조끼를 입은 내가. …다시 켜졌을 땐 아무도 없었다.",
-   "en": "…For an instant, the lights came on inside the dark bus. A faceless person sat in every window seat, looking this way. At the window in front of me, me, in my green vest. …When they came on again, no one was there."
+   "ko": "버스 불이 켜진 순간, 창가마다 이쪽을 보는 사람들. 내 앞 창엔 내가 앉아 있었다.",
+   "en": "When the bus lights flashed on, faces at every window watched me. In the window before me sat... me."
   },
   {
-   "ko": "골목 벽의 방범 카메라가 내 걸음을 따라 돈다. 내가 멈추면 멈춘다. …다시 걸으면 다시 돈다.",
-   "en": "The security camera on the alley wall turns to follow my steps. When I stop, it stops. …When I walk again, it turns again."
+   "ko": "방범 카메라가 내 걸음을 따라 돈다.",
+   "en": "The security camera turns to follow my steps."
   },
   {
-   "ko": "내가 멈췄는데도 카메라는 계속 돈다. 윙— 내 어깨 너머, 등 뒤 어둠 쪽으로.",
-   "en": "I've stopped, but the camera keeps turning. Whirr— past my shoulder, toward the dark behind me."
+   "ko": "내가 멈췄는데도 카메라가 등 뒤 어둠 쪽으로 돌았다.",
+   "en": "I stopped, but the camera kept turning, toward the dark behind me."
   },
   {
-   "ko": "…돌아본 순간, 카메라가 비추던 어둠 속에 누가 서 있었다. 다음 순간엔 아무도 없었다.",
-   "en": "…The moment I turned around, someone was standing in the dark the camera was pointed at. The next moment, no one was there."
+   "ko": "돌아본 순간, 그 어둠 속에 누가 서 있었다.",
+   "en": "When I turned, someone was standing in that dark."
   },
   {
    "ko": "계산대 앞 손님 자리",
@@ -10457,12 +10457,12 @@
    "en": "There's an alert: my student loan payment has gone out."
   },
   {
-   "ko": "새벽 순찰 때는 매장을 한 바퀴 돌며 평소와 다른 것을 찾아 신고할 것. 평소 매장: 형광등은 모두 켜져 있다. 냉장고 문과 창고 문은 닫혀 있다. 상품은 모두 앞을 보고 있고 진열대에 빈 칸이 없다. 계산대 위와 바닥, 유리창, 천장은 깨끗하다. 전화 수화기는 제자리에 있다. 벽시계는 오른쪽으로 돈다. 손님이 없을 때는 매장에도, CCTV 화면에도 아무도 없다. 아무것도 달라지지 않은 밤도 있다. 그런 밤에는 아무것도 신고하지 않고 그대로 돌아오는 것이 '이상 없음' 보고다. 못 본 척한 것은 사라지지 않는다. 4일차부터는 신고해도 그 자리에서 맞았는지 알려 주지 않는다. 기록만 남고, 맞았는지는 아침 정산에서 확인한다. 순찰은 3분 안에 마친다. 신고는 한 순찰에 다섯 번까지다. 다가오는 사람을 신고하는 것은 세지 않는다. 순찰 중에 계산대 호출벨이 울리면 하던 일을 그대로 두고 20초 안에 계산대 앞까지 간다. 늦으면 위험하다. 가 보고 아무도 없으면 하던 순찰을 마저 한다. 등 뒤에서 끌리는 발소리가 나면 돌아본다. 아무도 없어야 할 매장에 누가 서 있으면 신고한다. 등을 오래 보이지 않는다. 순찰 중에는 가끔 이상한 소리가 나고, 형광등이 다 같이 깜빡이다 돌아오거나, 진열대에서 물건이 떨어지거나, 전자레인지가 혼자 돌기도 한다. 잠깐 그러고 말아 눈에 보이게 달라진 것이 남지 않으면 신고하지 않는다. 일하는 동안 무슨 일이 있어도 손을 떼고 돌아볼 필요는 없다.",
-   "en": "On the night patrol, walk one lap of the store, look for anything different from usual, and report it. The store as usual: All fluorescent lights are on. The fridge doors and the stockroom door are closed. All products face the front and the shelves have no gaps. The counter top, floor, windows and ceiling are clean. The phone receiver is on the hook. The wall clock runs clockwise. When there are no customers, there is no one in the store or on the CCTV screen. Some nights nothing has changed. On those nights, report nothing and just come back; that is the 'all clear' report. What you pretend not to see does not go away. From Day 4, you are not told on the spot whether a report was right. It is only logged; whether you were right comes at the morning Settlement. Finish the patrol within 3 minutes. You can report at most five times per patrol. Reporting someone coming toward you does not count. If the counter service bell rings during the patrol, drop what you are doing and get to the counter within 20 seconds. Being late is dangerous. If no one is there, finish the patrol. If you hear dragging footsteps behind you, turn around. If someone is standing in the store where no one should be, report it. Do not keep your back turned for long. During patrols there are sometimes strange sounds; the fluorescent lights may all flicker and come back, items may fall off the shelves, or the microwave may run by itself. If it passes and nothing visibly changed is left behind, do not report it. Whatever happens while you work, you do not need to stop and look around."
+   "ko": "본사가 정한 점검 시간이 되면 포스기가 알림음과 함께 CHECK 를 띄운다. 그러면 손님이 없을 때 곧바로 순찰을 나간다. 3일차부터는 바깥 점검 알림도 뜬다. 새벽 순찰 때는 매장을 한 바퀴 돌며 평소와 다른 것을 찾아 신고할 것. 평소 매장: 형광등은 모두 켜져 있다. 냉장고 문과 창고 문은 닫혀 있다. 상품은 모두 앞을 보고 있고 진열대에 빈 칸이 없다. 계산대 위와 바닥, 유리창, 천장은 깨끗하다. 전화 수화기는 제자리에 있다. 벽시계는 오른쪽으로 돈다. 손님이 없을 때는 매장에도, CCTV 화면에도 아무도 없다. 아무것도 달라지지 않은 밤도 있다. 그런 밤에는 아무것도 신고하지 않고 그대로 돌아오는 것이 '이상 없음' 보고다. 못 본 척한 것은 사라지지 않는다. 4일차부터는 신고해도 그 자리에서 맞았는지 알려 주지 않는다. 기록만 남고, 맞았는지는 아침 정산에서 확인한다. 순찰은 3분 안에 마친다. 신고는 한 순찰에 다섯 번까지다. 다가오는 사람을 신고하는 것은 세지 않는다. 순찰 중에 계산대 호출벨이 울리면 하던 일을 그대로 두고 20초 안에 계산대 앞까지 간다. 늦으면 위험하다. 가 보고 아무도 없으면 하던 순찰을 마저 한다. 등 뒤에서 끌리는 발소리가 나면 돌아본다. 아무도 없어야 할 매장에 누가 서 있으면 신고한다. 등을 오래 보이지 않는다. 순찰 중에는 가끔 이상한 소리가 나고, 형광등이 다 같이 깜빡이다 돌아오거나, 진열대에서 물건이 떨어지거나, 전자레인지가 혼자 돌기도 한다. 잠깐 그러고 말아 눈에 보이게 달라진 것이 남지 않으면 신고하지 않는다. 일하는 동안 무슨 일이 있어도 손을 떼고 돌아볼 필요는 없다.",
+   "en": "When a check time set by head office comes, the register beeps and shows CHECK. Then, when no customer is in, go out on patrol right away. From Day 3, outside check alerts come too. On the night patrol, walk one lap of the store, look for anything different from usual, and report it. The store as usual: All fluorescent lights are on. The fridge doors and the stockroom door are closed. All products face the front and the shelves have no gaps. The counter top, floor, windows and ceiling are clean. The phone receiver is on the hook. The wall clock runs clockwise. When there are no customers, there is no one in the store or on the CCTV screen. Some nights nothing has changed. On those nights, report nothing and just come back; that is the 'all clear' report. What you pretend not to see does not go away. From Day 4, you are not told on the spot whether a report was right. It is only logged; whether you were right comes at the morning Settlement. Finish the patrol within 3 minutes. You can report at most five times per patrol. Reporting someone coming toward you does not count. If the counter service bell rings during the patrol, drop what you are doing and get to the counter within 20 seconds. Being late is dangerous. If no one is there, finish the patrol. If you hear dragging footsteps behind you, turn around. If someone is standing in the store where no one should be, report it. Do not keep your back turned for long. During patrols there are sometimes strange sounds; the fluorescent lights may all flicker and come back, items may fall off the shelves, or the microwave may run by itself. If it passes and nothing visibly changed is left behind, do not report it. Whatever happens while you work, you do not need to stop and look around."
   },
   {
-   "ko": "바깥 순찰 때는 손전등을 들고 매장 밖(앞 인도와 도로, 오른쪽 골목, 뒷마당)을 돌며 평소와 다른 것을 찾아 신고할 것. 평소 바깥: 가로등 세 개는 모두 주황빛이다. 공중전화는 조용하다. 맨홀 뚜껑(도로, 뒷마당)은 닫혀 있다. 가게 셔터 두 개(오른쪽 옆 가게, 길 건너편 가게)는 끝까지 내려져 있다. 도로와 인도에 발자국은 없다. 쓰레기 더미에는 쓰레기봉투만 있다. 불 켜진 창문은 두 곳뿐이고 나머지 창문은 어둡고 비어 있다. 아무도 서 있지 않고, 어둠 속에서 빛나는 것도 없다. 바깥의 그것들은 가까이 가면 움직이기도 한다. 무언가 이쪽으로 다가오면 붙잡히기 전에 바라보고 신고한다. 골목 보안등은 원래 가끔 깜빡이고, 바깥에서 볼 때 매장 불이 잠깐 꺼졌다 켜지는 것도 신고할 일이 아니다. 바깥에도 아무것도 없는 밤이 있다. 그러면 그대로 매장으로 돌아오는 것이 '이상 없음' 보고다. 바깥 순찰도 매장 순찰처럼 3분 안에 마치고, 신고는 다섯 번까지다.",
-   "en": "On the outside patrol, take the flashlight and go around outside the store (the front sidewalk and road, the alley on the right, the back lot), look for anything different from usual, and report it. Outside as usual: All three streetlights glow orange. The payphone is silent. The manhole covers (road, back lot) are closed. The two shop shutters (the shop next door on the right, the shop across the street) are fully down. There are no footprints on the road or sidewalk. The trash pile holds only garbage bags. Only two windows are lit; the rest are dark and empty. No one is standing anywhere, and nothing glows in the dark. The things out there sometimes move when you get close. If something comes toward you, look at it and report it before it catches you. The alley security light flickers now and then anyway, and seen from outside, the store lights going off and on for a moment is nothing to report either. Some nights there is nothing outside, too. Then just come back into the store; that is the 'all clear' report. Finish the outside patrol within 3 minutes, like the store patrol, with at most five reports."
+   "ko": "바깥 순찰 때는 손전등을 들고 매장 밖(앞 인도와 도로, 오른쪽 골목, 뒷마당)을 돌며 평소와 다른 것을 찾아 신고할 것. 평소 바깥: 가로등 세 개는 모두 주황빛이다. 공중전화는 조용하다. 맨홀 뚜껑(도로, 뒷마당)은 닫혀 있다. 가게 셔터 두 개(오른쪽 옆 가게, 길 건너편 가게)는 끝까지 내려져 있다. 도로와 인도에 발자국은 없다. 쓰레기 더미에는 쓰레기봉투만 있다. 길 건너 자판기는 늘 불이 켜져 있고, 그 앞 길바닥에는 아무것도 없다. 불 켜진 창문은 두 곳뿐이고 나머지 창문은 어둡고 비어 있다. 아무도 서 있지 않고, 어둠 속에서 빛나는 것도 없다. 바깥의 그것들은 가까이 가면 움직이기도 한다. 무언가 이쪽으로 다가오면 붙잡히기 전에 바라보고 신고한다. 골목 보안등은 원래 가끔 깜빡이고, 바깥에서 볼 때 매장 불이 잠깐 꺼졌다 켜지는 것도 신고할 일이 아니다. 바깥에도 아무것도 없는 밤이 있다. 그러면 그대로 매장으로 돌아오는 것이 '이상 없음' 보고다. 바깥 순찰도 매장 순찰처럼 3분 안에 마치고, 신고는 다섯 번까지다.",
+   "en": "On the outside patrol, take the flashlight and go around outside the store (the front sidewalk and road, the alley on the right, the back lot), look for anything different from usual, and report it. Outside as usual: All three streetlights glow orange. The payphone is silent. The manhole covers (road, back lot) are closed. The two shop shutters (the shop next door on the right, the shop across the street) are fully down. There are no footprints on the road or sidewalk. The trash pile holds only garbage bags. The vending machine across the street is always lit, and the pavement in front of it is empty. Only two windows are lit; the rest are dark and empty. No one is standing anywhere, and nothing glows in the dark. The things out there sometimes move when you get close. If something comes toward you, look at it and report it before it catches you. The alley security light flickers now and then anyway, and seen from outside, the store lights going off and on for a moment is nothing to report either. Some nights there is nothing outside, too. Then just come back into the store; that is the 'all clear' report. Finish the outside patrol within 3 minutes, like the store patrol, with at most five reports."
   },
   {
    "ko": "순찰 때는 그날 맡은 잡무도 한다. 맡는 일은 날마다 다르다. 잡무 자리를 바라보고 F. 평소 잡무: 폐기 바구니에는 뺀 도시락 하나와 삼각김밥 둘이 있다. 뺀 것이 냉장고에 다시 진열돼 있으면 신고. 폐기 삼각김밥 하나는 먹어도 되지만 유통기한이 어젯밤인 것만 먹는다. 대걸레질한 바닥에는 마를 때까지 아무 자국도 없다. 젖은 발자국이 찍혀 있으면 신고. 분리수거 자루 옆에 아무도 신발을 벗어 두지 않는다. 정리한 냉동고 뚜껑 안쪽에는 아무 자국도 없다. 보관 자리에 쌓은 택배는 아침까지 그 자리에 있다. 아니면 신고.",
@@ -10547,6 +10547,150 @@
   {
    "ko": "자판기",
    "en": "Vending machine"
+  },
+  {
+   "ko": "…아무도 없는데 출입문 차임이 울렸다. 젖은 맨발 자국이 하나씩 찍히며 계산대 바로 앞까지 와서 멈췄다. 그리고 눈앞의 호출벨이 한 번 울렸다.",
+   "en": "…The door chime rang, but no one came in. Wet bare footprints appeared one by one, all the way up to the counter, and stopped. Then the call bell in front of me rang once."
+  },
+  {
+   "ko": "…젖은 맨발 자국이 계산대 바로 앞에서 멈췄다. CCTV 화면 속, 그 자리에 누가 서서 나를 보고 있었다. 내 눈앞에는 아무도 없다.",
+   "en": "…The wet bare footprints stopped right in front of the counter. On the CCTV screen, someone was standing on that spot, looking at me. There is no one in front of me."
+  },
+  {
+   "ko": "…젖은 맨발 자국이 계산대 바로 앞에서 멈췄다. 바로 앞에서 숨소리가 났고, CCTV 모니터가 한참 지직거렸다.",
+   "en": "…The wet bare footprints stopped right in front of the counter. Something breathed just in front of me, and the CCTV monitor crackled for a long time."
+  },
+  {
+   "ko": "…CCTV 화면 속, 누가 내 어깨 바로 뒤에 얼굴을 대고 서 있었다. 귓가에 숨이 닿았다. 계산대 안에서는 뒤를 돌아볼 수가 없다.",
+   "en": "…On the CCTV screen, someone stood right behind me, face against my shoulder. I felt breath on my ear. Behind the counter, I can't turn around."
+  },
+  {
+   "ko": "…CCTV 모니터가 한참 지직거렸다. 그리고 귓가에, 바로 뒤에서 숨소리가 났다.",
+   "en": "…The CCTV monitor crackled for a long time. Then, right behind me, something breathed into my ear."
+  },
+  {
+   "ko": "…CCTV 모니터가 지직거렸다. 화면 속 내 바로 뒤에 누가 서 있었다. 모니터를 보자 화면이 한 번 지직, 하고 없었다.",
+   "en": "…The CCTV monitor crackled. On the screen, someone was standing right behind me. When I looked at the monitor, it crackled once, and they were gone."
+  },
+  {
+   "ko": "…CCTV 모니터가 한참 지직거리다 그쳤다.",
+   "en": "…The CCTV monitor crackled for a long time, then went quiet."
+  },
+  {
+   "ko": "…불이 깜빡인 사이, 유리 밖 인도에 초록 조끼를 입은 사람이 서서 이쪽을 보고 있었다. 명찰까지 똑같았다. …나였다.",
+   "en": "…While the lights flickered, someone in a green vest stood on the sidewalk outside the glass, looking in. Even the name tag was the same. …It was me."
+  },
+  {
+   "ko": "…불이 한 번 깜빡였다. 유리 밖에 누가 서 있었던 것 같다.",
+   "en": "…The lights flickered once. I think someone was standing outside the glass."
+  },
+  {
+   "ko": "…불이 깜빡인 사이, 출입문 유리 바로 밖에 초록 조끼를 입은 사람이 서 있었다. 차임이 울렸는데 문은 열리지 않았다. 다시 깜빡이자 그것은 계산대 바로 앞에 서서 나를 보고 있었다. …나였다.",
+   "en": "…While the lights flickered, someone in a green vest stood right outside the door. The chime rang, but the door never opened. When the lights flickered again, it was standing right in front of the counter, looking at me. …It was me."
+  },
+  {
+   "ko": "순찰 시작",
+   "en": "Start patrol"
+  },
+  {
+   "ko": "<b>순찰 시간</b>  포스기에 <b>CHECK</b> 알림이 뜨면, 손님이 없을 때 곧바로 (3일차부터 바깥도)",
+   "en": "<b>Patrol time</b>  When the register shows a <b>CHECK</b> alert, go right away while no customer is in (outside too, from Day 3)"
+  },
+  {
+   "ko": "<b>순찰 시간</b>  포스기 <b>CHECK</b> 알림이 뜨면",
+   "en": "<b>Patrol time</b>  When the register shows <b>CHECK</b>"
+  },
+  {
+   "ko": "포스기에 CHECK, 바깥 점검 알림이 떴다. {0}. …그때 유리문 너머 인도 쪽에서 무언가 넘어지는 소리가 났다. 밖에는 아무도 보이지 않는다. 손전등을 챙기자.",
+   "en": "CHECK on the register: the outside check alert. {0}. …Just then something fell over on the sidewalk beyond the glass door. There's no one out there. Better grab the flashlight."
+  },
+  {
+   "ko": "포스기에 CHECK, 바깥 점검 알림이 떴다. {0}. 새벽 쓰레기 수거차가 오기 전에 매장 밖을 한 바퀴 돌아야 한다. 손전등을 챙기자.",
+   "en": "CHECK on the register: the outside check alert. {0}. Before the early garbage truck comes, I have to walk once around the outside. Better grab the flashlight."
+  },
+  {
+   "ko": "포스기에 CHECK, 매장 점검 알림이 떴다. {0}. …그때 CCTV 화면이 지직거렸다. 매장 안쪽 통로 쪽이다. 지금 화면엔 아무도 없다. 직접 보고 오자.",
+   "en": "CHECK on the register: the store check alert. {0}. …Just then the CCTV screen crackled. The back aisle. No one on screen now. I'll go see for myself."
+  },
+  {
+   "ko": "포스기에 CHECK, 매장 점검 알림이 떴다. {0}. 알림음이 그치자 매장 안쪽에서 툭, 무언가 떨어지는 소리가 났다. 여기서는 보이지 않는다.",
+   "en": "CHECK on the register: the store check alert. {0}. As the beep died, something dropped somewhere at the back of the store. I can't see it from here."
+  },
+  {
+   "ko": "포스기가 삐빅 울리며 CHECK 를 띄웠다. {0}, 본사가 정해 둔 매장 점검 시간이다. 손님이 끊긴 지금 한 바퀴 돌고 오자.",
+   "en": "The register beeps and shows CHECK. {0}, the store check time set by head office. No customers right now. Time for a lap."
+  },
+  {
+   "ko": "…CCTV 화면 속, 통로의 누가 내가 안 볼 때마다 다가와 계산대 바로 앞에 섰다. 고개를 들자 한순간, 눈앞에 그것이 서 있었다.",
+   "en": "…On the CCTV screen, whoever was in the aisle came closer every time I looked away, until it stood right at the counter. When I looked up, for one moment, it was standing in front of me."
+  },
+  {
+   "ko": "…CCTV 화면 속, 통로의 누가 내가 안 볼 때마다 다가와 계산대 바로 앞에 섰다. 눈앞에는 아무도 없다. 숨소리만 났다.",
+   "en": "…On the CCTV screen, whoever was in the aisle came closer every time I looked away, until it stood right at the counter. There's no one in front of me. Only breathing."
+  },
+  {
+   "ko": "…CCTV 모니터가 몇 번 지직거렸다. 그리고 계산대 바로 앞에서 숨소리가 났다.",
+   "en": "…The CCTV monitor crackled a few times. Then breathing, right in front of the counter."
+  },
+  {
+   "ko": "…CCTV 화면 속 통로에 누가 서 있었다. 모니터에서 눈을 뗄 때마다 한 칸씩 가까워졌다. 눈앞의 통로는 비어 있다.",
+   "en": "…Someone was standing in the aisle on the CCTV screen. Every time I took my eyes off the monitor, it was a step closer. The aisle in front of me is empty."
+  },
+  {
+   "ko": "…CCTV 모니터가 몇 번 지직거렸다. 화면 속 통로에 무언가 서 있었던 것 같다.",
+   "en": "…The CCTV monitor crackled a few times. I think something was standing in the aisle on the screen."
+  },
+  {
+   "ko": "줄지어 선 캔",
+   "en": "Cans in a line"
+  },
+  {
+   "ko": "길 건너 자판기 앞에서 캔들이 똑바로 한 줄로 서서, 도로를 건너 매장 쪽으로 오고 있었습니다.",
+   "en": "In front of the vending machine across the street, cans stood in a perfectly straight line, crossing the road toward the store."
+  },
+  {
+   "ko": "캔",
+   "en": "Cans"
+  },
+  {
+   "ko": "길 건너 자판기에서 매장 앞 연석까지 (한 줄로 선 캔)",
+   "en": "from the vending machine across the street to the curb in front of the store (cans in a line)"
+  },
+  {
+   "ko": "길 건너 자판기 앞에서 도로 한가운데까지 (한 줄로 선 캔)",
+   "en": "from the vending machine across the street to the middle of the road (cans in a line)"
+  },
+  {
+   "ko": "길 건너 자판기에서 캔 떨어지는 소리가 한참 났었다.",
+   "en": "Cans kept dropping in the vending machine across the street for a long while."
+  },
+  {
+   "ko": "길 건너 자판기 앞에서 누가 계속 버튼을 누르고 있었다. 불이 깜빡이자 아무도 없었다.",
+   "en": "Someone stood at the vending machine across the street, pressing the button over and over. When its light flickered, no one was there."
+  },
+  {
+   "ko": "자판기 앞의 사람이 깜빡일 때마다 돌아서고, 길 한가운데로 다가왔다. 그리고 발치로 캔 하나가 굴러왔다.",
+   "en": "With each flicker, the person at the vending machine turned around, then stood in the middle of the road. Then a can rolled up to my feet."
+  },
+  {
+   "ko": "자판기 앞의 사람이 깜빡일 때마다 돌아서고, 길 한가운데로 다가왔다. 마지막 깜빡임에 없었다.",
+   "en": "With each flicker, the person at the vending machine turned around, then stood in the middle of the road. At the last flicker, it was gone."
+  },
+  {
+   "ko": "<b>길 건너 자판기</b>  불 켜짐, 그 앞 길바닥엔 아무것도 없음",
+   "en": "<b>Vending machine across the street</b>  lit, nothing on the pavement in front of it"
+  },
+  {
+   "ko": "<b>자판기</b>  불 켜짐, 앞엔 아무것도 없음",
+   "en": "<b>Vending machine</b>  lit, nothing in front"
+  },
+  {
+   "ko": "…CCTV 화면 속 통로 끝에 누가 서서 이쪽을 보고 있었다. 눈을 떼지 않고 보고 있으니 지직, 하고 없었다.",
+   "en": "…Someone stood at the end of the aisle on the CCTV screen, watching this way. I kept my eyes on it, and with a crackle it was gone."
+  },
+  {
+   "ko": "길 건너 자판기 앞에서 누가 계속 버튼을 누르고 있었다. 불이 깜빡이자 아무도 없었고, 발치로 캔 하나가 굴러왔다.",
+   "en": "Someone stood at the vending machine across the street, pressing the button over and over. When its light flickered, no one was there, and a can rolled up to my feet."
   }
  ]
 }

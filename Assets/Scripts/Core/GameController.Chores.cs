@@ -226,13 +226,13 @@ public partial class GameController
         {
             postersKnockAt = -1f;
             world.MyPostersKnock();
-            patrolMessage = Lang.T("…매장 앞쪽에서 누가 출입문 유리를 두드린다. 똑, 똑, 똑. 여기서는 매장 앞이 보이지 않는다.");
+            PatrolNote(Lang.T("매장 앞쪽에서 누가 출입문 유리를 두드렸었다."));
             QueueOdd("walkin_posters", StoreWorld.MyPostersSlapAfter, true);   // 두드림이 그치고 종이를 붙이는 소리가 날 때 (안 보는 사이)
         }
         if (!postersSeenTold && patrolActive.ContainsKey("walkin_posters") && world.MyPostersInSight())
         {
             postersSeenTold = true;
-            patrolMessage = Lang.T("출입문 양옆 유리에 실종 전단이 빽빽하다. 전부 안쪽을 보고 붙어 있다. …전부 내 얼굴이다.");
+            PatrolNote(Lang.T("출입문 유리에 실종 전단이 빽빽하다. 전부 내 얼굴이다."));
         }
     }
 

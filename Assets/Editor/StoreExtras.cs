@@ -153,7 +153,7 @@ public static class StoreExtras
         // 자판기: 건너편 건물 앞 (불 든 앞면이 어두운 길 건너에서 혼자 빛난다)
         var v = new GameObject("Vend").transform;
         v.SetParent(root, false);
-        var vp = new Vector3(-3.2f, 0, OutsideLayout.FarFacade - 0.42f);
+        var vp = OutsideLayout.Vend;
         SceneBuilder.Box(v, "Vend_Body", vp + new Vector3(0, 0.92f, 0), new Vector3(1.0f, 1.84f, 0.72f), SceneBuilder.Mat("Vend_Body", new Color(0.55f, 0.1f, 0.09f), 0.45f));
         Pic(v, "Vend_Face", "Vend_Front", vp + new Vector3(0, 1.0f, -0.365f), Quaternion.identity, 0.92f, 1.56f, 0.9f, Vector2.one, Vector2.zero);
         SceneBuilder.Box(v, "Vend_Foot", vp + new Vector3(0, 0.04f, 0), new Vector3(0.96f, 0.08f, 0.68f), frame);

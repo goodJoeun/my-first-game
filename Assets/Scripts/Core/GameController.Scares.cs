@@ -16,6 +16,7 @@ public partial class GameController
     readonly List<float> scareTimes = new List<float>();   // 이번 순찰에서 놀랄 때 (patrolElapsed 기준, 차례대로)
     readonly List<string> scareDone = new List<string>();  // 이번 순찰에 나온 종류
     float scareLastAt = -100f, scareFailSince = -1f;
+    float scareQuietUntil = -1f;   // 공포 연출의 신호가 난 뒤 이때까지는 다른 놀람이 쉰다 (patrolElapsed, RunRules.SetPieceQuietSec)
     string scareLast;              // 바로 앞에 나온 종류 (다음 순찰에 또 먼저 나오지 않게)
     bool counterScareToday, counterScareDone;
     int counterScareSlot, reactionCount;
@@ -50,17 +51,22 @@ public partial class GameController
         world.EndScares();
         world.SetScareDay(state.day);
         int n = RunRules.ScareCount(state.day, Random.value);
-        float last = PatrolLimit - 20f;
-        for (int tries = 0; tries < 60 && scareTimes.Count < n; tries++)
-        {
-            float t = Random.Range(RunRules.ScareFirstSec, last);
-            bool ok = true;
-            foreach (var o in scareTimes) if (Mathf.Abs(o - t) < RunRules.ScareGapSec) ok = false;
-            if (bellAt > 0f && Mathf.Abs(bellAt - t) < 8f) ok = false;
-            if (stalkerAt > 0f && t > stalkerAt - 6f) ok = false;   // 형체가 나오는 날은 그 전에만
-            if (ok) scareTimes.Add(t);
-        }
+        // 순찰 시간을 n 토막으로 나눠 토막마다 하나 (12-10 REVIEW_FEAR_1210 3: 아무 때나 고르니 처음 1분에 몰리는 날이 많았다)
+        // 매장 순찰은 처음엔 잡무 중 놀람·연출이 있으니 순찰 놀람은 ScareInsideFirstSec 부터 (형체가 나오는 날은 그 전이 짧아 그대로)
+        float first = !patrolOutside && stalkerAt <= 0f ? RunRules.ScareInsideFirstSec : RunRules.ScareFirstSec, last = PatrolLimit - 20f;
+        float part = (last - first) / Mathf.Max(1, n);
+        for (int i = 0; i < n; i++)
+            for (int tries = 0; tries < 20; tries++)
+            {
+                float t = Random.Range(first + part * i, first + part * (i + 1));
+                bool ok = true;
+                foreach (var o in scareTimes) if (Mathf.Abs(o - t) < RunRules.ScareGapSec) ok = false;
+                if (bellAt > 0f && Mathf.Abs(bellAt - t) < 8f) ok = false;
+                if (stalkerAt > 0f && t > stalkerAt - 6f) ok = false;   // 형체가 나오는 날은 그 전에만
+                if (ok) { scareTimes.Add(t); break; }
+            }
         scareTimes.Sort();
+        scareQuietUntil = -1f;
     }
 
     bool ScareBlocked
@@ -81,6 +87,7 @@ public partial class GameController
         if (scareTimes.Count == 0) return;
         var kinds = RunRules.ScareKinds(patrolOutside ? RunRules.ScareOutside : RunRules.ScareInside, state.day);
         if (patrolElapsed < scareTimes[0]) return;
+        if (patrolElapsed < scareQuietUntil) { scareTimes[0] = scareQuietUntil; return; }   // 연출 뒤 조용한 틈
         if (ScareBlocked || patrolElapsed - scareLastAt < RunRules.ScareGapSec * 0.6f) { scareTimes[0] = patrolElapsed + 3f; return; }
         kinds.RemoveAll(k => scareDone.Contains(k) || SetPieceOverlaps(k));
         if (kinds.Count > 1) kinds.Remove(scareLast);
@@ -108,7 +115,7 @@ public partial class GameController
         }
         if (choreScareAt < 0f || Time.time < choreScareAt) return;
         if (!ChoreBusy || Time.time > choreScareAt + 1.5f) { choreScareAt = -1f; return; }   // 단계가 끝났다: 이번엔 없다
-        if (ScareBlocked || patrolElapsed - scareLastAt < 6f) return;
+        if (ScareBlocked || patrolElapsed - scareLastAt < RunRules.ChoreScareAfterSec || patrolElapsed < scareQuietUntil) return;
         var kinds = RunRules.ScareKinds(RunRules.ScareChore, state.day);
         kinds.RemoveAll(k => scareDone.Contains(k));
         NotYesterday(kinds);
@@ -143,9 +150,9 @@ public partial class GameController
     // Update 에서 (계산대 일): 판단을 받은 손님이 나가는 동안 한 번
     void UpdateCounterScare()
     {
-        if (phase != Phase.Reaction) { reactionSince = -1f; return; }
+        if (phase != Phase.Reaction || patrolLeadOn) { reactionSince = -1f; return; }   // 순찰 알림은 손님을 보낸 뒤가 아니다
         if (reactionSince < 0f) { reactionSince = Time.time; reactionCount++; }
-        if (!counterScareToday || counterScareDone || world == null || reactionCount < counterScareSlot) return;
+        if (!counterScareToday || counterScareDone || world == null || reactionCount < counterScareSlot || CounterPieceOn) return;
         float t = Time.time - reactionSince;
         if (t < 1.3f || t > 5f) return;
         var kinds = RunRules.ScareKinds(RunRules.ScareCounter, state.day);
@@ -155,6 +162,7 @@ public partial class GameController
             if (world.Scare(k, false, true))
             {
                 counterScareDone = true;
+                counterScareReaction = reactionCount;
                 ScaredToday(k);
                 Debug.Log("[scare] D" + state.day + " counter " + k + " after customer " + reactionCount + " " + world.LastScareNote);
                 return;

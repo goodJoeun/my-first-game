@@ -174,6 +174,7 @@ public partial class GameController : MonoBehaviour
         ThreatsStartDay();     // 순찰 위협 (GameController.Threat.cs)
         PatrolJudgeStartDay(); // '이상 없음' 보고·다시 나오는 이상현상 (GameController.PatrolJudge.cs)
         ScaresStartDay();      // 가끔 놀라는 일 (GameController.Scares.cs)
+        CounterPieceStartDay(); // 계산대 연출 (GameController.CounterPiece.cs)
         HandoverStartDay();    // 시재 점검·교대 (GameController.Handover.cs)
         briefing = repo.Get(day.briefing);
         settle = repo.Get(day.settle);
@@ -231,7 +232,7 @@ public partial class GameController : MonoBehaviour
             {
                 // 3D 매장이 없으면 걸어 다닐 수 없으니 건너뛴다.
                 if (world == null) continue;
-                BeginPatrol(slot.time, outdoor);
+                BeginPatrolLead(slot.time, outdoor);   // 계산대에서 점검 알림을 받고 나간다 (GameController.PatrolLead.cs)
                 return;
             }
             var ev = seq != null ? repo.Get(seq) : ResolveSlot(slot);
@@ -485,13 +486,15 @@ public partial class GameController : MonoBehaviour
         patrolMessage = outdoor
             ? Lang.T("손전등을 들고 매장 밖을 한 바퀴 돈다. 앞 인도와 도로, 오른쪽 골목, 뒷마당까지. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다. (F: 손전등)")
             : Lang.T("계산대를 떠나 매장을 한 바퀴 돈다. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다.");
-        world.SetClock(time);
+        if (!patrolLedIn) world.SetClock(time);   // 알림에서 이미 맞췄다 (GameController.PatrolLead.cs)
+        patrolLedIn = false;
         world.BeginPatrol(new List<string>(patrolActive.Keys), outdoor, patrolReturning);
         ChoresBeginPatrol();
         BlindBeginPatrol();    // 4일차부터 신고는 기록만 된다 (GameController.PatrolJudge.cs)
         ThreatsBeginPatrol();  // 제한 시간·호출벨·등 뒤의 형체 (GameController.Threat.cs)
         ScaresBeginPatrol();   // 이번 순찰에 놀랄 때 (GameController.Scares.cs)
         SetPieceBeginPatrol(); // 이번 순찰의 공포 연출 (GameController.SetPiece.cs)
+        PatrolNoteClear();
         patrolEmpty = patrolActive.Count == 0;   // 잡무 이상 변형까지 넣은 뒤 (등 뒤의 형체는 이상 없는 순찰엔 오지 않는다)
         phase = Phase.Patrol;
         MessengerOn(outdoor ? "outside" : "patrol");
@@ -534,6 +537,7 @@ public partial class GameController : MonoBehaviour
     {
         if (phase != Phase.Patrol) return;
         ThreatsEndPatrol();  // 호출벨에 제때 돌아왔는지 (GameController.Threat.cs)
+        PatrolNoteClear();   // 순찰이 끝나면 못 띄운 글은 버린다
         ChoresEndPatrol();   // 못 한 잡무 (GameController.Chores.cs)
         var missed = world.EndPatrol();
         BlindEndPatrol();    // 기록만 되는 신고를 마친다
@@ -562,12 +566,16 @@ public partial class GameController : MonoBehaviour
 
     void AfterReaction()
     {
+        if (PatrolLeadGo()) return;   // 순찰 알림을 보고 나간다 (GameController.PatrolLead.cs)
+        if (counterPieceStage == 1) return;   // 계산대 연출 중 (GameController.CounterPiece.cs)
+        if (counterPieceStage == 2) { counterPieceStage = 3; AdvanceSlot(); return; }
         if (state.risk >= RiskLimit)
         {
             if (world != null) world.Blackout();
             phase = Phase.BadEnding;
             return;
         }
+        if (CounterPieceBegin()) return;   // 다음 손님 전에 조용한 틈 (GameController.CounterPiece.cs)
         AdvanceSlot();
     }
 
@@ -705,9 +713,11 @@ public partial class GameController : MonoBehaviour
             UpdateThreats();   // 시간이 다 되면 여기서 순찰이 끝난다
             UpdateScares();    // 가끔 놀라는 일 (GameController.Scares.cs)
             UpdateSetPiece();  // 공포 연출 (GameController.SetPiece.cs)
+            UpdatePatrolNote();   // 이상한 일의 글은 끝난 뒤에 짧게 (GameController.PatrolNote.cs)
             return;
         }
         UpdateCounterScare();   // 판단을 받은 손님이 나가는 동안 (GameController.Scares.cs)
+        UpdateCounterPiece();   // 손님을 보낸 뒤 조용한 틈 (GameController.CounterPiece.cs)
         if (phase != Phase.Event || current == null) return;
 
         // 실제 모델이 있는 손님은 그 얼굴로 신분증 사진을 찍고, 없으면 실사 얼굴 사진(Resources/Faces)을 쓴다.

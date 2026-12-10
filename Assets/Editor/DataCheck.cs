@@ -536,6 +536,7 @@ public static class DataCheck
         // 창고 문 밑 내 사원증 (tag_door), 불 꺼진 버스 창 (out_bus): Tools/story/setpiece_art.py
         foreach (var art in new[] { "Anomaly/name_tag", "Vehicles/bus_pane_person_0", "Vehicles/bus_pane_person_1", "Vehicles/bus_pane_person_2", "Vehicles/bus_pane_me" })
             if (Resources.Load<Texture2D>(art) == null) choreBad += Fail("공포 연출 그림 " + art + " 이 없음");
+        choreBad += CheckCounterPieces(seeds);
         choreBad += CheckSounds();
         return bad + hardRuns + choreBad + finaleBad;
     }
@@ -586,6 +587,48 @@ public static class DataCheck
 
     // 회차 7일치 공포 연출 (RunRules.PlanSetPieces, 12-07 PLAN_STEAM 2-1): 다시 정해도 같은지, 다른 후보가 있는데 어제 것을 또 고르지 않았는지,
     // 아직 안 나온 후보가 있는데 나온 것을 또 고르지 않았는지 (어제 것은 빼고 센다)
+    // 계산대 연출 (12-10, RunRules.CounterPiecePlan): 다시 정해도 같은지, 1일차는 젖은 발자국 단계 1, 쉬는 날(2일차)엔 없고 다른 날엔 하나,
+    // 그날 나올 수 있는 것인지, 어제 것을 또 고르지 않았는지, 마지막 날에 유리 밖의 나가 없는지, 다시 나오면 한 단계 위(5일차부터는 모두 단계 2)인지,
+    // 셋 다 단계 1·2가 어느 회차엔가 나오는지
+    static int CheckCounterPieces(int seeds)
+    {
+        int bad = 0;
+        var seen = new Dictionary<string, int>();
+        for (int seed = 0; seed < seeds; seed++)
+        {
+            var plan = RunRules.CounterPiecePlan(seed);
+            if (string.Join(",", plan) != string.Join(",", RunRules.CounterPiecePlan(seed)) && bad < 5) bad += Fail("seed " + seed + ": 계산대 연출 배치가 다시 정할 때마다 다름");
+            var level = new Dictionary<string, int>();
+            string yesterday = null;
+            for (int d = 1; d <= 7; d++)
+            {
+                string e = plan[d] ?? "";
+                if (d == RunRules.CounterPieceRestDay) { if (e != "" && bad < 5) bad += Fail("seed " + seed + ": 쉬는 날에 계산대 연출 " + e); yesterday = null; continue; }
+                if (e == "") { if (bad < 5) bad += Fail("seed " + seed + " " + d + "일차: 계산대 연출이 없음"); yesterday = null; continue; }
+                var parts = e.Split(':');
+                string k = parts[0];
+                int lv = int.Parse(parts[1]);
+                Inc(seen, e);
+                if (d == 1 && e != "door_steps:1" && bad < 5) bad += Fail("seed " + seed + ": 1일차 계산대 연출이 젖은 발자국 단계 1이 아님 (" + e + ")");
+                if (!RunRules.ScareKinds(RunRules.CounterPieces, d).Contains(k) && bad < 5) bad += Fail("seed " + seed + " " + d + "일차: 계산대 연출 " + k + " 는 이 날 나올 수 없음");
+                if (k == yesterday && bad < 5) bad += Fail("seed " + seed + " " + d + "일차: 어제 나온 계산대 연출 " + k + " 가 또 나옴");
+                if (k == "glass_me" && d >= RunRules.SetPieceFinaleDay && bad < 5) bad += Fail("seed " + seed + ": 마지막 날에 유리 밖의 나");
+                int prev; level.TryGetValue(k, out prev);
+                if (lv != RunRules.CounterPieceLevel(prev, d) && bad < 5) bad += Fail("seed " + seed + " " + d + "일차: 계산대 연출 " + e + " 의 단계가 앞서 나온 것의 하나 위(늦은 날은 2 이상)가 아님");
+                if (d >= RunRules.SetPieceLevel2FromDay && lv < 2 && bad < 5) bad += Fail("seed " + seed + " " + d + "일차: 계산대 연출 " + e + " 가 늦은 날인데 단계 1");
+                level[k] = lv;
+                yesterday = k;
+            }
+        }
+        var sb = new System.Text.StringBuilder();
+        foreach (var kv in seen) sb.Append(kv.Key).Append('=').Append(kv.Value).Append(' ');
+        Debug.Log("DATACHECK counter pieces: " + sb);
+        foreach (var k in RunRules.ScareKinds(RunRules.CounterPieces, 7))
+            for (int lv = 1; lv <= RunRules.CounterPieceMaxLevel; lv++)
+                if (!seen.ContainsKey(k + ":" + lv)) bad += Fail("계산대 연출 " + k + " 단계 " + lv + " 가 어느 회차에도 안 나옴");
+        return bad;
+    }
+
     static int CheckSetPieceOrder(List<DayPlan> plan, int seed, System.Func<DayPlan, bool, List<string>> kindsOf, int already)
     {
         int bad = 0;

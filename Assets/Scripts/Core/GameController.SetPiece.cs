@@ -6,7 +6,7 @@ using UnityEngine;
 // 순찰을 시작할 때 이번 순찰의 연출(회차를 시작할 때 정해 둔 것)과 그 단계(RunRules.SetPieceLevel: 다시 나오면 하나 위)를 정하고,
 // 때가 되면 차례대로 진행한다:
 //  안 보는 사이 소리(신호) → 보러 오면 무언가 있다(드러남). 드러나지 않고 지나가도 된다 (그날은 소리만 난 것이다).
-// 글은 잡무를 하는 동안에는 미뤘다가 일을 마친 뒤에 띄운다 ("했다: …" 에 덮이지 않게).
+// 글은 일이 다 끝나고 조용해진 뒤에 짧게 (GameController.PatrolNote.cs, 12-10). 잡무를 하는 동안에도 미룬다 ("했다: …" 에 덮이지 않게).
 public partial class GameController
 {
     string setPiece = "";            // 이번 순찰의 연출 ("" 이면 없다)
@@ -15,7 +15,6 @@ public partial class GameController
     int setPieceStage;               // 0 신호 전, 1 신호가 났다, 2 드러났다(또는 끝), 3 끝 (택배의 마지막 단계)
     float setPieceSince, setPieceAt, setPieceHidden, setPieceFreeSince;
     bool setPieceWasBusy;
-    string setPieceSay;              // 일을 마치면 띄울 글
     string setPieceForce;            // 봇·검사용: 다음 순찰에 이것을 건다 (리플렉션으로 넣는다)
     Texture2D setPiecePhoto;         // photo_me: 받은 사진
     float setPiecePhotoAt = -100f;
@@ -30,7 +29,6 @@ public partial class GameController
         setPieceStage = 0;
         setPieceAt = -1f;
         setPieceHidden = 0f;
-        setPieceSay = null;
         setPieceWasBusy = false;
         setPieceFreeSince = Time.time;
         if (setPiecePhoto != null) Destroy(setPiecePhoto);
@@ -93,6 +91,7 @@ public partial class GameController
             case "tag_door": return scare == "storage_knock";   // 창고 문 안쪽 두드림
             case "out_bus": return scare == "out_car";          // 지나가는 차
             case "out_cctv_pole": return scare == "out_steps";  // 따라오는 발소리 (등 뒤에 선 사람과 섞이지 않게)
+            case "out_vend": return scare == "out_can";          // 굴러오는 캔 (마지막에 발치로 캔이 굴러온다)
         }
         return false;
     }
@@ -107,6 +106,7 @@ public partial class GameController
         setPieceStage = 1;
         setPieceSince = Time.time;
         scareLastAt = patrolElapsed;
+        scareQuietUntil = patrolElapsed + RunRules.SetPieceQuietSec;   // 연출 뒤 조용한 틈 (12-10)
     }
 
     // 이 회차에 이 연출을 이 단계로 보여 줬다 (다음에 나오면 하나 위). 신호가 난 때 한 번
@@ -125,8 +125,7 @@ public partial class GameController
         if (setPieceWasBusy && !ChoreBusy) setPieceFreeSince = Time.time;
         setPieceWasBusy = ChoreBusy;
         var note = world.TakeSetPieceNote();
-        if (note != null) setPieceSay = note;
-        if (setPieceSay != null && !ChoreBusy && Time.time - setPieceFreeSince > 0.7f) { patrolMessage = setPieceSay; setPieceSay = null; }
+        if (note != null) PatrolNote(note);   // 끝나고 조용해지면 띄운다 (GameController.PatrolNote.cs)
         if (setPiece == "" || setPieceStage >= 3) return;
         string key = ChoreBusy ? choreRun.Key(choreStep) : null;
         float worked = ChoreBusy ? Time.time - choreFrom : 0f;
@@ -142,7 +141,7 @@ public partial class GameController
                     {
                         world.CounterBeeps();
                         SetPieceCue();
-                        setPieceSay = Lang.T("…방금 계산대 쪽에서 바코드 찍는 소리가 났다. 삑. …삑. 계산대에는 아무도 없을 텐데.");
+                        PatrolNote(Lang.T("계산대 쪽에서 바코드 찍는 소리가 났었다. 계산대엔 아무도 없었다."));
                         if (setPieceLevel < 2) setPieceStage = 3;
                     }
                 }
@@ -165,7 +164,7 @@ public partial class GameController
                     {
                         world.IceKnock();
                         SetPieceCue();
-                        setPieceSay = Lang.T("…얼음 봉지 밑, 냉동고 안쪽에서 누가 두드렸다. 똑. 똑. 똑. 냉동고 바닥까지 얼음뿐이다.");
+                        PatrolNote(Lang.T("냉동고 안쪽에서 누가 두드렸다. 안에는 얼음뿐이다."));
                         if (setPieceLevel < 2) setPieceStage = 3;
                     }
                 }
@@ -177,7 +176,7 @@ public partial class GameController
                     {
                         setPieceStage = 3;
                         scareLastAt = patrolElapsed;
-                        setPieceSay = Lang.T("등 뒤에서 냉동고 뚜껑이 쿵, 하고 들썩였다. 안에서 밀어 올린 것처럼.");
+                        PatrolNote(Lang.T("냉동고 뚜껑이 안에서 밀려 올라왔었다."));
                     }
                 }
                 break;
@@ -201,7 +200,7 @@ public partial class GameController
                     {
                         world.ParcelKnock(false);
                         scareLastAt = patrolElapsed;
-                        patrolMessage = Lang.T("…내 이름이 적힌 상자 안에서 두드린다. 똑, 똑, 똑. 안쪽에서.");
+                        PatrolNote(Lang.T("내 이름이 적힌 상자 안에서 누가 두드렸다."));
                         setPieceStage = setPieceLevel >= 2 ? 2 : 3;
                     }
                 }
@@ -212,7 +211,7 @@ public partial class GameController
                     {
                         world.ParcelKnock(true);
                         scareLastAt = patrolElapsed;
-                        setPieceSay = Lang.T("들어 올린 상자 안에서 손톱으로 긁는 소리가 났다. 상자를 받친 손바닥으로 전해졌다.");
+                        PatrolNote(Lang.T("들어 올린 상자 안에서 손톱이 긁었다."));
                         setPieceStage = 3;
                     }
                 }
@@ -234,9 +233,9 @@ public partial class GameController
                 {
                     setPieceStage = 3;
                     setPiecePhotoAt = GameTime.Now;
-                    patrolMessage = setPieceLevel >= 2
-                        ? Lang.T("모르는 번호가 사진을 보냈다. 방금 일하던 내 뒷모습. …내 바로 뒤에 누가 서서 이쪽을 보고 있다.")
-                        : Lang.T("모르는 번호가 사진을 보냈다. 방금 일하던 내 뒷모습이다. 매장 안, 내 뒤에서 찍었다. …매장에는 나밖에 없다.");
+                    PatrolNote(setPieceLevel >= 2
+                        ? Lang.T("모르는 번호가 보낸 사진. 방금의 내 뒷모습, 그리고 내 바로 뒤에 선 누군가.")
+                        : Lang.T("모르는 번호가 보낸 사진. 방금 일하던 내 뒷모습이었다."));
                 }
                 break;
 
@@ -258,7 +257,7 @@ public partial class GameController
                     {
                         SetPieceCue();
                         setPieceStage = 3;   // 모니터를 보면 StoreWorld 가 드러내고 글을 넘긴다 (TakeSetPieceNote)
-                        setPieceSay = Lang.T("…계산대 쪽에서 지지직거리는 소리가 난다. CCTV 모니터다.");
+                        PatrolNote(Lang.T("계산대 쪽 CCTV 모니터가 지직거렸다."));
                     }
                 }
                 break;
@@ -271,7 +270,7 @@ public partial class GameController
                     {
                         SetPieceCue();
                         setPieceStage = 3;   // 보면 StoreWorld 가 글을 넘긴다
-                        setPieceSay = Lang.T("…창고 쪽 바닥에서 플라스틱이 긁히는 소리가 났다. 문 밑으로 무언가를 밀어 내는 것처럼.");
+                        PatrolNote(Lang.T("창고 문 쪽에서 플라스틱 긁히는 소리가 났었다."));
                     }
                 }
                 break;
@@ -281,7 +280,16 @@ public partial class GameController
                 {
                     SetPieceCue();
                     setPieceStage = 3;   // 보면 StoreWorld 가 드러내고 글을 넘긴다
-                    patrolMessage = Lang.T("…등 뒤 길가에서 버스가 서는 소리가 났다. 치익—. 이 시간에 다니는 버스는 없다.");
+                    PatrolNote(Lang.T("불 꺼진 버스가 정류장에 섰다 갔다. 이 시간엔 버스가 없다."));
+                }
+                break;
+
+            case "out_vend":
+                // 매장 앞 인도·도로에서 길 건너 자판기 쪽을 안 보는 사이 (StoreWorld.Vend.cs). 보면 그쪽이 드러내고 글을 넘긴다
+                if (setPieceStage == 0 && patrolElapsed > 10f && SetPieceCalm && world.VendFigure(setPieceLevel))
+                {
+                    SetPieceCue();
+                    setPieceStage = 3;
                 }
                 break;
 
@@ -290,7 +298,7 @@ public partial class GameController
                 {
                     SetPieceCue();
                     setPieceStage = 3;   // 그다음 글은 StoreWorld 가 넘긴다 (TakeSetPieceNote)
-                    patrolMessage = Lang.T("…머리 위에서 작은 모터 소리가 났다. 윙—. 골목 벽의 방범 카메라가 돌았다.");
+                    PatrolNote(Lang.T("골목 벽의 방범 카메라가 나를 따라 돌았다."));
                 }
                 break;
 
@@ -305,7 +313,7 @@ public partial class GameController
                         setPieceCallAt = Time.time;
                         setPieceBuzzLast = 0f;
                         world.PhoneBuzz();
-                        patrolMessage = Lang.T("…휴대폰이 울린다. 화면에 뜬 번호는 이 매장 전화다. 매장 안에는 지금 아무도 없다.");
+                        PatrolNote(Lang.T("비어 있는 매장의 번호로 전화가 걸려 왔었다."));
                     }
                 }
                 else if (setPieceStage == 1)
@@ -315,8 +323,8 @@ public partial class GameController
                     if (since >= CallRingSec + 2.6f)
                     {
                         // 단계 2: 끊긴 뒤 그 번호로 문자
-                        if (setPieceLevel >= 2) { world.PhoneBuzz(); patrolMessage = Lang.T("매장 번호로 문자가 왔다. '밖에 추워요. 들어와요.'"); }
-                        else patrolMessage = Lang.T("전화는 끊겼다. 부재중 전화 1통, 이 매장 번호.");
+                        if (setPieceLevel >= 2) { world.PhoneBuzz(); PatrolNote(Lang.T("매장 번호로 온 문자: '밖에 추워요. 들어와요.'")); }
+                        else PatrolNote(Lang.T("부재중 전화 1통. 이 매장 번호였다."));
                         setPieceStage = 3;
                     }
                 }
@@ -352,13 +360,13 @@ public partial class GameController
                     {
                         world.GlassWriting(setPieceLevel);
                         SetPieceCue();
-                        patrolMessage = Lang.T("…멀리 매장 쪽에서 유리를 손가락으로 문지르는 소리가 난다. 끼익… 끼이익.");
+                        PatrolNote(Lang.T("매장 쪽에서 유리를 문지르는 소리가 났었다."));
                     }
                 }
                 else if (setPieceStage == 1 && world.GlassWritingSeen())
                 {
                     setPieceStage = 3;
-                    patrolMessage = Lang.F("출입문 왼쪽 유리 안쪽에 김이 서려 있다. 손가락으로 쓴 글씨: '{0}'. …밖에서 읽히게 써 놓았다. 매장 안에는 아무도 없다.", StoreWorld.GlassWritingText(setPieceLevel));
+                    PatrolNote(Lang.F("출입문 유리 안쪽에 손가락 글씨: '{0}'. 밖에서 읽히게 썼다.", StoreWorld.GlassWritingText(setPieceLevel)));
                 }
                 break;
         }

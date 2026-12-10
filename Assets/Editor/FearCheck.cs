@@ -25,6 +25,7 @@ public static class FearCheck
     static bool Before;   // 공포 연출을 빼고 센다 (넣기 전과 비교: -fearBefore)
     static bool OldPick;  // 공포 연출을 예전처럼 그날그날 고른다 (회차 배치 전과 비교: -fearOldPick, PLAN_STEAM 2-1)
     static bool OldScares; // 어제 나온 놀람도 그대로 고른다 (회차 기억 전과 비교: -fearOldScares, PLAN_STEAM 2-4)
+    static bool NoCounterPiece; // 계산대 연출을 빼고 센다 (넣기 전과 비교: -fearNoCounterPiece, 12-10 REVIEW_FEAR_1210 1)
     static HashSet<string> scaresYesterday = new HashSet<string>();   // 게임의 GameState.scaresYesterday
 
     [MenuItem("Tools/Check Fear")]
@@ -33,6 +34,7 @@ public static class FearCheck
         Before = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-fearBefore") >= 0;
         OldPick = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-fearOldPick") >= 0;
         OldScares = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-fearOldScares") >= 0;
+        NoCounterPiece = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-fearNoCounterPiece") >= 0;
         var repo = new DataRepository();
         repo.Load();
         var src = repo.PlannerSource();
@@ -71,6 +73,7 @@ public static class FearCheck
             var prevSp = new HashSet<string>();
             var prevScare = new HashSet<string>();
             scaresYesterday = new HashSet<string>();
+            var cpPlan = RunRules.CounterPiecePlan(seed);
             var shown = new List<string>();   // 게임의 GameState.setPiecesShown: 연출 단계 (RunRules.SetPieceLevel, PLAN_STEAM 2-2)
             int spPairs = 0, scarePairs = 0;
             foreach (var p in plan)
@@ -164,6 +167,8 @@ public static class FearCheck
                     NotYesterday(ck);
                     if (ck.Count > 0) add("counter:" + ck[rng.Next(ck.Count)], "counter");
                 }
+                // ---- 계산대 연출 (12-10, RunRules.CounterPieces): 회차 씨앗으로 7일치를 정해 둔다. 게임에서는 줄 선 손님이 계속 있으면 빠질 수도 있다
+                if (!Before && !NoCounterPiece && cpPlan[day] != "") add("cpiece:" + cpPlan[day].Replace(':', '@'), "counter");
                 if (p != null)
                 {
                     foreach (var id in p.customers)
@@ -320,6 +325,7 @@ public static class FearCheck
             case "out_figure": return day >= RunRules.RunnerFromDay ? 8 : 5; // 달려와 덮침 2·2·2·0·0·2 / 돌아보고 몇 걸음 2·0·2·0·0·1
             case "out_lying_figure": return day >= 6 ? 7 : 6;                // 6일차~ 1.9m에서 일어남 2·2·2·0·0·1 / 고개를 홱 2·1·2·0·0·1
             case "out_shutter_open": case "out_window_face": case "out_eyes": return 6;   // 2·1·2·0·0·1
+            case "out_vend_cans": return 2;                                  // 자판기에서 한 줄로 도로를 건너오는 캔 1·0·0·0·0·1 (12-10)
             case "out_road_footprints": return 2;                            // 1·0·0·0·0·1
             // 잡무 이상 변형
             case "walkin_watcher": return 6;                                 // 2·1·2·0·0·1
@@ -347,6 +353,16 @@ public static class FearCheck
             case "counter:storage_knock": return 2;                          // 1·0·0·0·1·0
             case "counter:freezer": return 2;                                // 0·0·1·0·1·0
             case "counter:music_dip": return 0;
+            case "counter:cctv_glimpse": return 4;                           // 천장 CCTV 화면 속에만 잠깐, 보면 없다 2·0·2·0·0·0 (12-10)
+            // 계산대 연출 (12-10): 손님을 보낸 뒤 대화창을 내린 틈. 계산대 안에서는 뒤를 돌아볼 수 없다
+            case "cpiece:door_steps@1": return 5;                            // 발자국이 내 앞까지, 호출벨 1·2·1·1·0·0
+            case "cpiece:door_steps@2": return 6;                            // + CCTV 에만 그 자리에 사람 2·2·1·1·0·0
+            case "cpiece:cctv_behind@1": return 8;                           // CCTV 속 내 바로 뒤, 보면 없다 2·2·2·1·1·0
+            case "cpiece:cctv_behind@2": return 9;                           // 어깨 바로 뒤, 귓가 숨소리 2·2·2·1·2·0
+            case "cpiece:glass_me@1": return 6;                              // 유리 밖의 나, 한참 보면 없다 2·0·2·2·0·0
+            case "cpiece:glass_me@2": return 8;
+            case "cpiece:cctv_aisle@1": return 6;                            // CCTV 속 통로, 안 볼 때마다 다가와 3m 2·1·2·0·1·0 (12-10)
+            case "cpiece:cctv_aisle@2": return 7;                            // 계산대 바로 앞, 앞을 보면 한순간 진짜로 2·2·2·0·1·0                              // 문 유리 밖의 나 → 깜빡, 계산대 바로 앞 2·2·2·2·0·0
             // 바깥 놀람
             case "scare:out_steps": return 5;                                // 1·1·2·0·1·0
             case "scare:out_can": return 4;                                  // 0·2·1·0·1·0
@@ -373,6 +389,8 @@ public static class FearCheck
             case "set:tag_door@2": return 7;                                 // + 문 안쪽에서 쿵, 문이 들썩인다 1·2·2·1·1·0
             case "set:out_bus@1": return 6;                                  // 불 꺼진 버스, 한순간 창가마다 이쪽을 보는 사람과 나 2·0·2·2·0·0
             case "set:out_bus@2": return 7;                                  // 다시 켜지면 꽉 차 모두 이쪽 창에서 본다 2·1·2·2·0·0
+            case "set:out_vend@1": return 6;                                 // 길 건너 자판기 앞에 등 진 사람, 보면 깜빡 없고 발치로 캔 2·1·2·0·1·0 (12-10)
+            case "set:out_vend@2": return 7;                                 // 돌아서고 길 한가운데로, 발치로 캔 2·2·2·0·1·0
             case "set:out_cctv_pole@1": return 7;                            // 따라 돌던 카메라가 등 뒤 어둠(3.6m)을 향하고, 돌아보면 한순간 사람 2·1·1·1·2·0
             case "set:out_cctv_pole@2": return 9;                            // 등 뒤 1.7m, 카메라가 도는 동안 바로 뒤 숨소리 2·2·2·1·2·0
             case "set:out_store_call@1": return 4;                           // 빈 매장 번호로 걸려 온 전화 0·0·1·2·1·0
@@ -405,13 +423,15 @@ public static class FearCheck
         { "chore:shelf_spill", "잡무 중 · 진열대 물건 쏟아짐" }, { "chore:flicker", "잡무 중 · 형광등 꺼짐(5일차~ 등 뒤 숨소리)" }, { "chore:microwave", "잡무 중 · 전자레인지 혼자 돎" },
         { "chore:breath", "잡무 중 · 바로 등 뒤 숨소리" },
         { "counter:ceiling", "계산대 놀람 · 위층 소리" }, { "counter:storage_knock", "계산대 놀람 · 창고 두드림" }, { "counter:can_fall", "계산대 놀람 · 캔 떨어짐" },
-        { "counter:freezer", "계산대 놀람 · 냉동고" }, { "counter:music_dip", "계산대 놀람 · 배경 소리" },
+        { "counter:freezer", "계산대 놀람 · 냉동고" }, { "counter:music_dip", "계산대 놀람 · 배경 소리" }, { "counter:cctv_glimpse", "계산대 놀람 · CCTV 화면 속에만 잠깐 선 사람" },
+        { "cpiece:cctv_aisle", "계산대 연출 · CCTV 속 통로의 사람이 안 볼 때마다 다가온다" },
+        { "cpiece:door_steps", "계산대 연출 · 아무도 없이 계산대 앞까지 오는 젖은 발자국" }, { "cpiece:cctv_behind", "계산대 연출 · CCTV 속 내 바로 뒤" }, { "cpiece:glass_me", "계산대 연출 · 유리 밖의 나" },
         { "set:counter_me", "연출 · 빈 계산대 바코드 소리 (2 깜빡일 때 계산대 안의 나, 3 다가온다)" }, { "set:ice_knock", "연출 · 냉동고 안에서 두드림" },
         { "set:parcel_me", "연출 · 내 이름이 적힌 택배, 상자 안 두드림" }, { "set:out_store_me", "연출 · 불이 깜빡일 때 유리 안쪽의 나" },
         { "set:out_glass_writing", "연출 · 김 서린 유리 글씨 '들어오지 마', 보는 앞에서 한 줄 더" }, { "set:photo_me", "연출 · 모르는 번호가 보낸 내 뒷모습 사진" },
         { "set:cctv_me", "연출 · CCTV 속 내가 따라 하지 않고 렌즈를 본다" }, { "set:tag_door", "연출 · 창고 문 밑 내 사원증이 끌려 들어간다" },
         { "set:shadow_me", "연출 · 일하는 동안 내 그림자 뒤로 그림자가 하나 더 (2 어깨에 손)" },
-        { "set:out_bus", "연출 · 불 꺼진 버스, 한순간 창가마다 이쪽을 보는 사람과 나" },
+        { "set:out_bus", "연출 · 불 꺼진 버스, 한순간 창가마다 이쪽을 보는 사람과 나" }, { "set:out_vend", "연출 · 길 건너 자판기 앞에서 버튼을 누르는 사람 (2 돌아서 다가온다)" },
         { "set:out_cctv_pole", "연출 · 골목 방범 카메라가 따라 돌다 등 뒤 어둠을 향한다, 돌아보면 한순간 사람" }, { "set:out_store_call", "연출 · 빈 매장 번호로 걸려 온 전화 (2 '밖에 추워요. 들어와요.')" },
         { "story:yoon_followed", "윤 간호사 마지막 방문 · 뒤따라가는 사람" }, { "story:fake_yoon", "실종 뒤 찾아온 가짜 윤 간호사" },
         { "story:senior_fake", "6일차 하은의 얼굴을 한 것" }, { "story:manager_fake", "7일차 밤에 온 가짜 점장" }, { "story:commute_follower", "7일차 출근길 따라오는 사람" },

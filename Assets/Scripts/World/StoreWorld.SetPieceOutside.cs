@@ -102,7 +102,7 @@ public partial class StoreWorld
             if (!noted && t > 2.5f)
             {
                 noted = true;
-                setPieceNote = Lang.T("골목 벽의 방범 카메라가 내 걸음을 따라 돈다. 내가 멈추면 멈춘다. …다시 걸으면 다시 돈다.");
+                setPieceNote = Lang.T("방범 카메라가 내 걸음을 따라 돈다.");
             }
             // 한동안 따라온 뒤 내가 멈춰 서면, 카메라는 멈추지 않고 내 등 뒤 어둠 쪽으로 계속 돈다
             if (t > 3f && still > 1.2f) { behind = true; break; }
@@ -117,7 +117,7 @@ public partial class StoreWorld
             if (back.sqrMagnitude < 0.01f) back = Vector3.back;
             var spot = BehindSpot(me, back.normalized, level >= 2 ? 1.7f : 3.6f);
             var want = AlleyCamLook(spot + Vector3.up * 0.9f);
-            setPieceNote = Lang.T("내가 멈췄는데도 카메라는 계속 돈다. 윙— 내 어깨 너머, 등 뒤 어둠 쪽으로.");
+            setPieceNote = Lang.T("내가 멈췄는데도 카메라가 등 뒤 어둠 쪽으로 돌았다.");
             if (level >= 2) ScareSound(spot + Vector3.up * 1.55f, BreathClip(), 0.55f, 1f, 8f).pitch = 0.9f;   // 바로 뒤에서
             while (alleyCam != null && Quaternion.Angle(alleyCam.rotation, want) > 0.5f)
             {
@@ -147,7 +147,7 @@ public partial class StoreWorld
                 ScareSound(spot + Vector3.up * 1.5f, BreathClip(), 0.6f, 1.5f, 12f).pitch = 0.92f;
                 yield return new WaitForSeconds(0.32f);
                 if (f != null) Destroy(f.gameObject);
-                setPieceNote = Lang.T("…돌아본 순간, 카메라가 비추던 어둠 속에 누가 서 있었다. 다음 순간엔 아무도 없었다.");
+                setPieceNote = Lang.T("돌아본 순간, 그 어둠 속에 누가 서 있었다.");
                 LastScareNote = "out_cctv_pole_seen";
             }
             else LastScareNote = "out_cctv_pole_unseen";

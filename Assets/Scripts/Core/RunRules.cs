@@ -48,7 +48,7 @@ public static class RunRules
     public static readonly string[] OutsideKinds =
     {
         "out_figure", "out_payphone_ring", "out_red_streetlight", "out_manhole_open", "out_road_footprints",
-        "out_shutter_open", "out_lying_figure", "out_window_face", "out_eyes",
+        "out_shutter_open", "out_lying_figure", "out_window_face", "out_eyes", "out_vend_cans",
     };
     public const string PatrolToken = "@patrol";   // DayPlan.sequence 에서 순찰 자리
     public const string OutsideToken = "@outside"; // DayPlan.sequence 에서 바깥 순찰 자리
@@ -146,14 +146,14 @@ public static class RunRules
     // 계산대: 손님이 판단을 받고 나가는 동안(Reaction)에만, 하루 많아야 한 번 CounterScareChance[day]% (판단 단서와 겹치지 않게).
     // 6~7일차는 늘리지 않고 조용한 틈을 남긴다: 7일차 매장 순찰 128초에 6번(21초마다)이 되자 '소리 = 무시'로 익숙해졌다 (12-06 평가).
     public static readonly float[] ScarePerPatrol = { 0f, 0f, 0.6f, 1.0f, 1.3f, 1.5f, 1.6f, 1.7f };
-    public static readonly int[] CounterScareChance = { 0, 0, 0, 30, 45, 60, 75, 85 };
+    public static readonly int[] CounterScareChance = { 0, 0, 40, 40, 45, 60, 75, 85 };   // 12-10: 2일차도 (계산대 연출이 쉬는 날)
     public const float ScareFirstSec = 10f, ScareGapSec = 28f;
     // 종류와 나오는 날 (매장 / 바깥 / 계산대). 잡무 중에만 나는 것은 ScareChore 에 따로 둔다.
     // flicker: 매장 형광등이 다 같이 잠깐 깜빡인다 (하나만 꺼진 채 남는 '꺼진 형광등' 이상현상과 다르다 — R10).
     // out_store_dark: 바깥에서 볼 때 매장 불이 잠깐 다 꺼졌다 켜진다.
     public static readonly string[] ScareInside = { "can_fall:2", "ceiling:2", "storage_knock:3", "freezer:3", "curtain:3", "flicker:3", "music_dip:5" };
     public static readonly string[] ScareOutside = { "out_can:2", "out_car:2", "out_trash:3", "out_store_dark:3", "out_steps:4", "out_glass:5" };
-    public static readonly string[] ScareCounter = { "ceiling:3", "storage_knock:3", "can_fall:4", "freezer:4", "music_dip:5" };
+    public static readonly string[] ScareCounter = { "cctv_glimpse:2", "ceiling:3", "storage_knock:3", "can_fall:4", "freezer:4", "music_dip:5" };   // cctv_glimpse: 천장 CCTV 화면 속에만 잠깐 (12-10)
     // 잡무를 하는 동안(F 를 누르고 일하는 몇 초) 바로 곁에서 나는 것: 잡무 한 단계를 시작할 때마다 ChoreScareChance[day]% 로
     // 그 단계 도중에 하나 (한 순찰에 ChoreScareMax[day] 번까지, 다른 놀람과 ChoreScareGapSec 초 넘게 띄운다).
     //  shelf_spill  가까운 진열대에서 물건이 우르르 떨어진다 (4일차부터는 반대쪽에서 밀어낸 듯 튀어나오고 건너편 통로에서 발소리)
@@ -164,6 +164,62 @@ public static class RunRules
     public static readonly int[] ChoreScareChance = { 0, 0, 22, 28, 32, 36, 40, 42 };
     public static readonly int[] ChoreScareMax = { 0, 0, 1, 1, 1, 2, 2, 2 };
     public const float ChoreScareGapSec = 18f;
+    // 12-10 (REVIEW_FEAR_1210 3): 순찰 놀람·잡무 중 놀람·연출이 처음 1분에 몰려(4일차 매장 48초에 다섯) 그 뒤 1~1.5분은 걷기만 했다.
+    // 순찰 놀람은 순찰 시간을 토막 내 토막마다 하나, 연출의 신호가 난 뒤 SetPieceQuietSec 초는 다른 놀람이 쉬고,
+    // 잡무 중 놀람은 앞의 놀람과 ChoreScareAfterSec 초 넘게 띄운다 (전엔 6초).
+    public const float SetPieceQuietSec = 20f, ChoreScareAfterSec = 12f;
+    public const float ScareInsideFirstSec = 45f;   // 매장 순찰 놀람의 첫 토막 시작 (봇 12-10: 매장 순찰 놀람의 61%가 처음 60초에)
+
+    // 계산대 연출 (GameController.CounterPiece.cs, StoreWorld.CounterPiece.cs). 12-10 REVIEW_FEAR_1210 1:
+    // 손님 시간(하루의 절반)에는 소리 놀람뿐이고 첫 센 장면이 2일차 순찰(15분)이었다. 그래서 손님이 나간 뒤 하루 한 번,
+    // 그날 손님 시간이 가장 긴 토막의 가운데쯤에서 (1일차는 셋째 손님 뒤) 조용한 틈을 하나 만든다. 대화창을 내리고 끝나면 한 줄 적는다.
+    // 놀람처럼 이상현상이 아니다: 신고할 것도, 위험도도, 남는 것도 없다. 2일차는 쉰다(첫 순찰의 '계산대 안의 나'가 처음 보는 나다).
+    //  door_steps  1 아무도 없는데 출입문 차임. 젖은 맨발 자국이 하나씩 찍히며 계산대 바로 앞까지 와서 멈추고, 호출벨이 한 번 (1일차 그림자 손님의 '차임 없음'과 짝)
+    //              2 그리고 CCTV 화면 속, 발자국이 멈춘 계산대 앞에 누가 서서 나를 본다 (내 눈앞에는 아무도 없다). 숨소리
+    //  cctv_behind 1 CCTV 모니터가 지직거리고 화면 속 내 바로 뒤에 누가 서 있다 (계산대에서는 뒤를 돌아볼 수 없다). 모니터를 보면 지직, 없다
+    //              2 내 어깨 바로 뒤에 얼굴을 대고 선다. 보든 안 보든 끝에 귓가에서 숨소리
+    //  glass_me    1 불이 깜빡인 사이 유리 밖 인도에 초록 조끼를 입은 내가 서서 나를 본다. 한참 보면 다시 깜빡, 없다
+    //              2 출입문 유리 바로 밖, 얼굴이 닿을 만큼. 차임이 울리는데 문은 열리지 않는다
+    //  cctv_aisle  1 천장 CCTV 화면 속 가운데 통로 끝에 누가 서 있다. 모니터를 보는 동안엔 가만히, 눈을 떼면 지직 하고 한 칸씩 다가온다.
+    //                계산대 앞 통로 끝까지 와서 한참 보면 없다 (눈앞의 통로는 내내 비어 있다. 빈 통로에서 발 끄는 소리만) 12-10
+    //              2 끝내 계산대 바로 앞(손님 자리)까지. 모니터에서 눈을 떼 앞을 보면 한순간 진짜로 눈앞에 서 있다
+    // 7일치를 회차 씨앗으로 한 번에 정한다 (CounterPiecePlan): 안 나온 것부터, 어제 것은 피하고, 다시 나오면 한 단계 위 (늦은 날은 처음이어도 2).
+    public static readonly string[] CounterPieces = { "door_steps:1", "cctv_behind:3", "glass_me:3", "cctv_aisle:3" };
+    public const int CounterPieceMaxLevel = 2;
+    public const int CounterPieceRestDay = 2;
+
+    // 앞서 나온 단계보다 하나 위. 늦은 날(SetPieceLevel2FromDay~)에는 처음 나와도 단계 2 (12-10: 넷이 되자 5일차에 처음 나오는 것이 생겼다)
+    public static int CounterPieceLevel(int prev, int day)
+    {
+        return System.Math.Min(CounterPieceMaxLevel, System.Math.Max(prev + 1, day >= SetPieceLevel2FromDay ? 2 : 1));
+    }
+
+    // [day] = "kind:level" ("" 이면 그날은 없다)
+    public static string[] CounterPiecePlan(int seed)
+    {
+        var plan = new string[8];
+        var rng = new System.Random(seed ^ 0x2C0A71E);
+        var level = new Dictionary<string, int>();
+        string yesterday = null;
+        for (int d = 1; d < plan.Length; d++)
+        {
+            plan[d] = "";
+            if (d == CounterPieceRestDay) { yesterday = null; continue; }
+            var all = new List<string>();
+            foreach (var k in ScareKinds(CounterPieces, d)) if (k != yesterday && !(k == "glass_me" && d >= SetPieceFinaleDay)) all.Add(k);   // 마지막 날 '내 눈앞의 나'는 순찰의 절정 몫
+            if (all.Count == 0) continue;
+            var fresh = all.FindAll(k => !level.ContainsKey(k));
+            var pool = fresh.Count > 0 ? fresh : all;
+            string pick = pool[rng.Next(pool.Count)];
+            int prev;
+            level.TryGetValue(pick, out prev);
+            int lv = CounterPieceLevel(prev, d);
+            level[pick] = lv;
+            plan[d] = pick + ":" + lv;
+            yesterday = pick;
+        }
+        return plan;
+    }
 
     // 바깥 이상현상이 다가가면 움직인다 (StoreWorld.OutsideFear.cs). 이상현상 자체·신고·놓친 것의 셈은 그대로다.
     //  out_figure: RunnerFromDay 부터는 나를 보면 뛰어온다. 몇 m 앞에서 멈칫했다가 달려들고, 붙잡히면 위험도 +OutsideCatchRisk 이고 그 순찰은 끝난다
@@ -227,10 +283,13 @@ public static class RunRules
     //                     돌아보면 한순간 거기 누가 서 있다 (StoreWorld.SetPieceOutside.cs)
     //   out_store_call    골목·뒷마당에 있는 동안 휴대폰이 울린다. 걸어온 번호는 이 매장 전화다 (매장엔 아무도 없다).
     //                     이것만 중간 세기다(SetPieceMid): 센 것이 없는 순찰을 채우는 자리에는 고르지 않는다 (PlanSetPieces)
+    //   out_vend          안 보는 사이 길 건너 자판기에서 캔 떨어지는 소리가 이어진다. 보면 자판기 불빛 앞에 누가 등을 지고 서서
+    //                     버튼을 누르고 있다 (StoreWorld.Vend.cs, 12-10 사용자 요청)
     //  그 순찰의 이상현상과 같은 자리·같은 화면을 쓰는 연출은 고르지 않는다 (SetPieceClash)
     public static readonly string[] SetPieceStore = { "counter_me:2", "ice_knock:3", "parcel_me:3", "photo_me:4", "cctv_me:3", "tag_door:3", "shadow_me:3" };
-    public static readonly string[] SetPieceOutside = { "out_store_me:3", "out_glass_writing:4", "out_bus:3", "out_cctv_pole:3", "out_store_call:3" };
+    public static readonly string[] SetPieceOutside = { "out_store_me:3", "out_glass_writing:4", "out_bus:3", "out_cctv_pole:3", "out_store_call:3", "out_vend:3" };
     public const int SetPieceFromDay = 3, SetPieceDay2Chance = 100, SetPieceExtraChance = 30, SetPieceExtraToDay = 5;
+    public const int SetPieceAlwaysFromDay = 6;   // 12-10: 이날부터는 순찰마다 연출 하나 (센 것이 배치돼 있어도)
     public const int FullCounterUiFromDay = 2;   // 이날부터 계산대 단추·조작 안내를 처음부터 다 보인다 (1일차는 처음 필요할 때, PLAN_RELEASE 3-2)
     public const int CounterMeSeenFromDay = 2;   // counter_me 에서 내가 보이기 시작하는 날 (그 전엔 소리만): 단계 2 의 바닥. 12-08 PLAN_RELEASE 3-1 에서 4 → 2
     public const int PhotoSomeoneFromDay = 6;    // photo_me 사진 속 내 뒤에 누가 서 있기 시작하는 날: 단계 2 의 바닥
@@ -248,6 +307,7 @@ public static class RunRules
     //  out_bus           1 한순간 켜진 불에 창가마다 이쪽을 보는 사람과 나, 다시 켜지면 비었다 / 2 다시 켜지면 빈자리 없이 꽉 차 이쪽을 본다
     //  out_cctv_pole     1 따라 돌다 등 뒤 어둠(3.6m), 돌아보면 한순간 사람 / 2 등 뒤 1.7m, 카메라가 도는 동안 바로 뒤에서 숨소리
     //  out_store_call    1 매장 번호로 걸려 온 전화, 부재중 / 2 끊긴 뒤 그 번호로 문자 '밖에 추워요. 들어와요.'
+    //  out_vend          1 한참 보면 자판기 불이 깜빡, 아무도 없고 덜컹 — 발치로 캔이 굴러온다 / 2 깜빡일 때마다 돌아서 나를 보고 → 길 한가운데로 다가오고 → 없다. 발치로 캔이 굴러온다
     //  shadow_me         1 내 그림자 뒤로 그림자가 다가와 선다 / 2 그 그림자가 고개를 내 그림자 어깨 옆으로 기울이고 손을 내 그림자 어깨에 얹는다, 돌아서면 뒤쪽 등이 한 번 깜빡
     public static int SetPieceLevel(string kind, int day, IList<string> shown)
     {
@@ -261,17 +321,20 @@ public static class RunRules
         return System.Math.Min(SetPieceMaxLevel(kind), System.Math.Max(SetPieceFloor(kind, day), prev + 1));
     }
 
+    // 12-10 (REVIEW_FEAR_1210 2): 단계는 다시 나와야만 올랐는데 되풀이를 줄인 뒤로 거의 다시 나오지 않아, 3일차와 7일차가 같은 세기였다.
+    // 그래서 SetPieceLevel2FromDay 부터는 모두 단계 2, 마지막 날(SetPieceFinaleDay) 계산대 안의 나는 단계 3 (내 눈앞까지 다가온다).
+    public const int SetPieceLevel2FromDay = 5, SetPieceFinaleDay = 7;
     public static int SetPieceFloor(string kind, int day)
     {
+        int f = 1;
         switch (kind)
         {
-            case "counter_me": return day >= CounterMeSeenFromDay ? 2 : 1;
-            case "ice_knock": case "parcel_me": return day >= 4 ? 2 : 1;
-            case "shadow_me": return day >= 5 ? 2 : 1;
-            case "photo_me": return day >= PhotoSomeoneFromDay ? 2 : 1;
-            case "out_glass_writing": return day >= 6 ? 2 : 1;
+            case "counter_me": f = day >= SetPieceFinaleDay ? 3 : day >= CounterMeSeenFromDay ? 2 : 1; break;
+            case "ice_knock": case "parcel_me": f = day >= 4 ? 2 : 1; break;
+            case "photo_me": f = day >= PhotoSomeoneFromDay ? 2 : 1; break;
         }
-        return 1;
+        if (day >= SetPieceLevel2FromDay) f = System.Math.Max(f, 2);
+        return System.Math.Min(f, SetPieceMaxLevel(kind));
     }
 
     public static int SetPieceMaxLevel(string kind) { return kind == "counter_me" ? 3 : 2; }
@@ -284,6 +347,7 @@ public static class RunRules
     //  tag_door ↔ '열린 창고 문' (문 밑)
     //  out_bus  ↔ '도로 위 맨발 자국'·'창 안쪽 하얀 사람' (버스가 도로와 건너편 창을 가린다)
     //  out_cctv_pole ↔ '서 있는 사람'·'어둠 속 눈' (등 뒤 어둠에 한순간 선 사람을 이상현상으로 여기지 않게, 골목 안쪽을 같이 쓴다)
+    //  out_vend ↔ '줄지어 선 캔'(같은 자판기)·'바깥에 서 있는 사람' (자판기 앞의 사람을 이상현상으로 여기지 않게)
     //  shadow_me ↔ '서 있는 사람' (돌아본 매장에 정말 사람이 서 있으면 그림자의 주인으로 여긴다). 순찰 위협 '등 뒤의 형체'도 피한다 (SetPieceNotWith)
     public static bool SetPieceClash(string kind, ICollection<string> kinds)
     {
@@ -295,6 +359,7 @@ public static class RunRules
             case "out_bus": return kinds.Contains("out_road_footprints") || kinds.Contains("out_window_face");
             case "out_cctv_pole": return kinds.Contains("out_figure") || kinds.Contains("out_eyes");
             case "shadow_me": return kinds.Contains("standing_figure");
+            case "out_vend": return kinds.Contains("out_vend_cans") || kinds.Contains("out_figure");
         }
         return false;
     }
@@ -345,6 +410,7 @@ public static class RunRules
         var rng = new System.Random(unchecked(seed * 613 + day * 7331 + (outside ? 977 : 0) + 29));
         int roll = rng.Next(100);
         if (day < SetPieceFromDay) return !outside && roll < SetPieceDay2Chance;
+        if (day >= SetPieceAlwaysFromDay) return true;   // 12-10: 늦은 날은 센 이상현상·위협이 있어도 연출 하나 (그날의 절정이 운에 달리지 않게)
         return !(StrongPlanned(day, outside, kinds, chores, threat) && (day > SetPieceExtraToDay || roll >= SetPieceExtraChance));
     }
 
@@ -412,8 +478,15 @@ public static class RunRules
     public static List<string> SetPiecePlanCandidates(int seed, int day, bool outside, ICollection<string> kinds, IList<string> chores, string threat)
     {
         var cands = SetPieceCandidates(seed, day, outside, kinds, chores, threat);
-        if (day >= SetPieceFromDay && !StrongPlanned(day, outside, kinds, chores, threat) && cands.Exists(k => !SetPieceMid(k)))
+        // 늦은 날(SetPieceAlwaysFromDay~)은 센 것이 있어도 중간 세기는 뺀다 (12-10: 6·7일차 바깥의 30%가 '매장 번호로 온 전화'였다)
+        if (day >= SetPieceFromDay && (!StrongPlanned(day, outside, kinds, chores, threat) || day >= SetPieceAlwaysFromDay) && cands.Exists(k => !SetPieceMid(k)))
             cands.RemoveAll(SetPieceMid);
+        // 12-10: 계산대 안의 나는 2일차(처음 보는 나)와 마지막 날(단계 3, 절정)에만. 그 사이엔 다른 것이 있으면 아껴 둔다
+        if (!outside && cands.Contains("counter_me"))
+        {
+            if (day >= SetPieceFinaleDay) return new List<string> { "counter_me" };
+            if (day >= SetPieceFromDay && cands.Count > 1) cands.Remove("counter_me");
+        }
         return cands;
     }
 

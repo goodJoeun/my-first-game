@@ -59,6 +59,8 @@ public static class OutsideLayout
     public static readonly Vector3[] TrashPiles = { new Vector3(8.85f, 0, 2.8f), new Vector3(8.4f, 0, -7.1f) };
     public static readonly string[] TrashWhere = { Lang.K("골목 가운데 쓰레기 더미"), Lang.K("뒷마당 구석 쓰레기 더미") };
 
+    public static readonly Vector3 Vend = new Vector3(-3.2f, 0, FarFacade - 0.42f);   // 길 건너 자판기 (몸통 가운데 바닥, 앞면은 -z: 매장 쪽)
+
     // 문밖 파라솔 탁자 (오른쪽 앞 유리 앞). 머무는 손님(취객)이 앉는다. 손님이 걷는 인도 줄(z 11.75~)보다 유리 쪽.
     public static readonly Vector3 ParasolTable = new Vector3(2.5f, 0, 10.95f);
     public static readonly Vector3 ParasolSeat = new Vector3(2.5f, 0, 11.45f);   // 매장을 보고 앉는 의자

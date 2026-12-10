@@ -218,6 +218,11 @@ public static class StoreDevices
     }
 
     // ------------------------------------------------------------ CCTV 모니터 (화면 판은 SceneBuilder 가 붙인다)
+    // 12-10 (사용자: "CCTV 를 좀 더 잘 보이게"): 계산대 왼쪽 끝에 세워 두던 것을 천장에 매단다. 계산대 시점의 왼쪽 위
+    // (1280×720 에서 x 115~300, y 110~265 쯤: 왼쪽 위 날짜·위험도 밑, 손님·계산대 물건과 겹치지 않는 곳)에 늘 걸려 있어
+    // 손님을 받으면서도 곁눈으로 화면 속이 보인다. 화면은 눈 쪽을 향해 조금 내려다본다.
+    public static readonly Vector3 MonitorAt = new Vector3(-0.78f, 1.80f, 0.22f);
+    static readonly Vector3 MonitorEye = new Vector3(0f, 1.68f, -0.9f);   // CounterCamera.Home
 
     public static Transform Monitor(Transform counter)
     {
@@ -225,23 +230,23 @@ public static class StoreDevices
         var body = SceneBuilder.Mat("Monitor_Body", new Color(0.06f, 0.06f, 0.066f), 0.42f);
         var root = new GameObject("Monitor_Group").transform;
         root.SetParent(counter, false);
-        root.position = new Vector3(-1.15f, 1.17f, -0.05f);
-        root.rotation = Quaternion.Euler(0, -20f, 0);
+        root.position = MonitorAt;
+        root.rotation = Quaternion.LookRotation(MonitorAt - MonitorEye);   // 화면(-z)이 눈을 본다
         Put(root, "Monitor_Body", Slab1(0.500f, 0.380f, -0.030f, 0.044f, 0.016f, 0.007f), body, Vector3.zero, FaceBack);
         Put(root, "Monitor_Back", Slab1(0.34f, 0.26f, -0.03f, 0.052f, 0.04f, 0.028f), body, new Vector3(0, 0.005f, 0.03f), Quaternion.Euler(90f, 0, 0));
         foreach (var e in new[] { new Vector4(0, 0.172f, 0.486f, 0.026f), new Vector4(0, -0.176f, 0.486f, 0.018f), new Vector4(-0.233f, 0, 0.022f, 0.366f), new Vector4(0.233f, 0, 0.022f, 0.366f) })
             Put(root, "Monitor_Bezel", Slab1(e.z, e.w, 0, 0.0155f, 0.006f, 0.004f), body, new Vector3(e.x, e.y, -0.0435f), FaceBack);
-        var neck = new Geo();
-        Sweep(neck, Curve(new[] { new Vector3(0, -0.205f, 0.045f), new Vector3(0, -0.14f, 0.052f), new Vector3(0, -0.06f, 0.045f) }, 12), t => new Vector2(Mathf.Lerp(0.034f, 0.026f, t), 0.013f), 16, 2.2f, Vector3.forward);
-        Put(root, "Monitor_Neck", neck, body, Vector3.zero);
-        var foot = new Geo();
-        Lathe(foot, Prof(0, 0, 0.118f, 0, 0.121f, 0.003f, 0.118f, 0.007f, 0.08f, 0.012f, 0.045f, 0.015f, 0, 0.016f), 40);
-        var f = Put(root, "Monitor_Foot", foot, body, new Vector3(0, -0.2095f, 0.03f));
-        f.transform.localScale = new Vector3(1f, 1f, 0.72f);
         Put(root, "Monitor_Led", Slab1(0.005f, 0.005f, 0, 0.0014f, 0.002f, 0.0006f), led, new Vector3(0.215f, -0.176f, -0.0585f), FaceBack);
         for (int i = 0; i < 4; i++) Put(root, "Monitor_Button", Slab1(0.012f, 0.005f, 0, 0.0018f, 0.002f, 0.0008f), dark, new Vector3(0.125f + i * 0.020f, -0.176f, -0.0585f), FaceBack);
         Note(root, "Monitor_Note", root.TransformPoint(new Vector3(-0.185f, 0.168f, -0.0600f)), root.rotation * Quaternion.Euler(0, 0, 4f), 0.085f, 3);
-        Put(counter, "Monitor_Cable", Cable(new[] { new Vector3(-1.16f, 1.10f, 0.04f), new Vector3(-1.18f, 1.00f, 0.12f), new Vector3(-1.22f, 0.9645f, 0.16f), new Vector3(-1.36f, 0.9645f, 0.22f), new Vector3(-1.46f, 0.9645f, 0.36f), new Vector3(-1.50f, 0.955f, 0.54f), new Vector3(-1.50f, 0.78f, 0.546f) }, 0.0040f), black, Vector3.zero);
+        // 뒤판의 걸쇠 → 천장까지 쇠파이프 하나, 천장에 둥근 받침
+        var mount = root.TransformPoint(new Vector3(0f, 0.06f, 0.10f));
+        Put(root, "Monitor_Bracket", Slab1(0.12f, 0.10f, -0.02f, 0.03f, 0.01f, 0.004f), dark, new Vector3(0f, 0.04f, 0.062f), Quaternion.Euler(90f, 0, 0));
+        Put(counter, "Monitor_Pole", Cable(new[] { mount, mount + Vector3.up * 0.5f, new Vector3(mount.x, StoreLayout.Height - 0.01f, mount.z) }, 0.016f, 8), dark, Vector3.zero);
+        var plate = new Geo();
+        Lathe(plate, Prof(0, 0, 0.06f, 0, 0.062f, 0.004f, 0.05f, 0.012f, 0.022f, 0.016f, 0, 0.016f), 24);
+        Put(counter, "Monitor_Ceiling", plate, dark, new Vector3(mount.x, StoreLayout.Height, mount.z), Quaternion.Euler(180f, 0, 0));
+        Put(counter, "Monitor_Cable", Cable(new[] { root.TransformPoint(new Vector3(0.06f, -0.02f, 0.055f)), root.TransformPoint(new Vector3(0.07f, 0.10f, 0.10f)), mount + new Vector3(0.025f, 0.30f, 0f), new Vector3(mount.x + 0.025f, StoreLayout.Height - 0.01f, mount.z) }, 0.0040f), black, Vector3.zero);
         return root;
     }
 

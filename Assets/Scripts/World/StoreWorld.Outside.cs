@@ -321,6 +321,14 @@ public partial class StoreWorld
                 break;
             }
 
+            case "out_vend_cans":       // 길 건너 자판기 앞에서 캔이 한 줄로 서서 도로를 건너온다 (StoreWorld.Vend.cs)
+            {
+                bool back = Returning(kind);   // 어제 놓쳤으면 매장 앞 연석까지
+                VendCans(kind, a, root, back);
+                where[kind] = back ? Lang.T("길 건너 자판기에서 매장 앞 연석까지 (한 줄로 선 캔)") : Lang.T("길 건너 자판기 앞에서 도로 한가운데까지 (한 줄로 선 캔)");
+                break;
+            }
+
             case "out_eyes":            // 어둠 속에서 눈 한 쌍이 이쪽을 본다 (가끔 깜빡인다)
             {
                 var car = CarBounds();

@@ -48,6 +48,7 @@ public partial class StoreWorld
         posTime.alignment = TextAlignment.Center;
         posTime.color = new Color(0.98f, 0.82f, 0.32f);
         posTime.text = "00:00";
+        SetupPosAlert(t, w, h, font);   // 순찰 점검 알림 띠 (StoreWorld.PatrolLead.cs)
     }
 
     // 포스기 시계가 벽시계보다 앞선 분 (보통 0, clock_off 손님이 있는 동안만 다르다)
@@ -66,8 +67,10 @@ public partial class StoreWorld
     void UpdatePosScreen()
     {
         if (posTime == null) return;
-        string s = PosClockText;
-        if (posTime.text != s) posTime.text = s;
+        bool alert = PosAlertShowing;   // 순찰 점검 알림 (StoreWorld.PatrolLead.cs)
+        string s = alert ? "CHECK" : PosClockText;
+        if (posTime.text != s) { posTime.text = s; posTime.color = alert ? new Color(1f, 0.36f, 0.3f) : new Color(0.98f, 0.82f, 0.32f); }
+        if (posAlertBand != null && posAlertBand.activeSelf != alert) posAlertBand.SetActive(alert);
     }
 
     public struct CounterItem { public string id, name; public bool scanned, extra, fetched; }   // extra: 행사로 하나 더 가져온 것, fetched: 창고에서 꺼내 온 것

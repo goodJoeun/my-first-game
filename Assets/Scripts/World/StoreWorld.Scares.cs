@@ -9,6 +9,7 @@ using UnityEngine;
 //        freezer       안 보는 사이 아이스크림 냉동고 뚜껑이 혼자 밀렸다 닫히는 소리
 //        curtain       워크인 문간 비닐 커튼이 안에서 누가 나온 것처럼 매장 쪽으로 젖혀진다 (보고 있을 때)
 //        music_dip     배경 소리가 늘어지며 낮아졌다가 돌아온다
+//        cctv_glimpse  (계산대) 천장 CCTV 모니터 화면 속 통로 끝에 누가 2~3초 서 있다. 모니터를 보면 지직, 없다 (눈앞의 통로는 비어 있다)
 //  잡무 중 (RunRules.ScareChore: 하는 동안 고개를 돌릴 수 없다)
 //        breath        바로 등 뒤에서 숨소리
 //        shelf_spill · flicker · microwave   StoreWorld.Frights.cs
@@ -94,6 +95,10 @@ public partial class StoreWorld
                 LastScareNote = "breath";
                 return true;
             }
+            case "cctv_glimpse":   // 계산대에서만: CCTV 화면 속 통로에 누가 잠깐 서 있다 (12-10)
+                if (!counter || cctvMonitor == null || cctvCamera == null || BellGhostOn) return false;
+                Run(CctvGlimpse());
+                return true;
             case "music_dip":
                 if (Mood == null || (musicA != null && musicB != null && musicA.volume + musicB.volume < 0.02f)) return false;
                 musicDipAt = Time.time;
@@ -149,6 +154,7 @@ public partial class StoreWorld
     {
         foreach (var c in scareRuns) if (c != null) StopCoroutine(c);
         scareRuns.Clear();
+        scareRunning = 0;
         foreach (var g in scareProps) if (g != null) Destroy(g);
         scareProps.Clear();
         following = false;
@@ -159,10 +165,51 @@ public partial class StoreWorld
         EndSetPieceMore();   // CCTV 속 나·창고 문·불 꺼진 버스 (StoreWorld.SetPieceMore.cs)
         EndAlleyCam();       // 골목 방범 카메라 (StoreWorld.SetPieceOutside.cs)
         EndShadowMe();       // 등 뒤 그림자: 등의 그림자를 원래대로 (StoreWorld.ShadowMe.cs)
+        EndCounterPiece();   // 계산대 연출 (StoreWorld.CounterPiece.cs)
+        EndVend();           // 자판기 불을 원래대로 (StoreWorld.Vend.cs)
         if (carBeam != null) { carBeam.intensity = CarBeamOff; carBeam.transform.position = new Vector3(0, -50f, 0); }
     }
 
-    void Run(IEnumerator e) { scareRuns.Add(StartCoroutine(e)); }
+    void Run(IEnumerator e) { scareRuns.Add(StartCoroutine(Counted(e))); }
+
+    // CCTV 에서만 보이는 자리 (가운데 통로 끝·냉장고 앞 통로·왼쪽 통로 끝). 계산대에서 곧장 보이는 곳이지만 눈앞엔 없다
+    static readonly Vector3[] GlimpseSpots = { new Vector3(0.9f, 0f, 8.2f), new Vector3(3.7f, 0f, 6.4f), new Vector3(-4.0f, 0f, 6.8f) };
+
+    IEnumerator CctvGlimpse()
+    {
+        var cam = Camera.main;
+        var mon = cctvMonitor.bounds.center;
+        var at = GlimpseSpots[Random.Range(0, GlimpseSpots.Length)];
+        var ghost = Figure(storeRoot, at, 180f + Random.Range(-25f, 25f), new Color(0.05f, 0.05f, 0.06f), OnlyCctvLayer);
+        foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        foreach (var c in ghost.GetComponentsInChildren<Collider>()) Destroy(c);
+        scareProps.Add(ghost.gameObject);
+        BellGhostOn = true;
+        LastScareNote = "cctv_glimpse @" + at.ToString("F1");
+        float seen = 0f;
+        for (float end = Time.time + Random.Range(2.4f, 3.4f); Time.time < end && cam != null;)
+        {
+            seen = MonitorLooked(cam, mon) ? seen + Time.deltaTime : 0f;
+            if (seen > 0.35f) break;   // 보면 없어진다
+            yield return null;
+        }
+        var hiss = ScareSound(mon, StaticClip(), 0.32f, 0.5f, 7f, true);
+        yield return CctvStatic(0.3f, hiss);
+        if (ghost != null) Destroy(ghost.gameObject);
+        BellGhostOn = false;
+        if (hiss != null) Destroy(hiss.gameObject);
+    }
+
+    // 지금 놀람·연출이 돌고 있다 (불이 꺼져 있거나 형체·버스가 서 있거나 소리가 이어지는 중). 순찰 글은 이것이 끝난 뒤에 띄운다
+    // (GameController.PatrolNote.cs, 12-10). EndScares 가 멈추면 0으로.
+    int scareRunning;
+    public bool ScareShowing { get { return scareRunning > 0 || darkScare != 0; } }
+    IEnumerator Counted(IEnumerator e)
+    {
+        scareRunning++;
+        while (e.MoveNext()) yield return e.Current;
+        scareRunning = Mathf.Max(0, scareRunning - 1);
+    }
 
     static float Flat(Vector3 a, Vector3 b) { a.y = 0; b.y = 0; return Vector3.Distance(a, b); }
 
@@ -361,7 +408,14 @@ public partial class StoreWorld
             yield return null;
         }
         if (roll != null) Destroy(roll.gameObject);
-        // 멈춘 캔은 1.5초 넘게 안 보는 사이 없어진다 (바닥에 남으면 '바닥 깨끗함'과 어긋난다)
+        // 멈춘 캔은 1.5초 넘게 안 보는 사이 없어진다 (바닥에 남으면 '바닥 깨끗함'과 어긋난다).
+        // 치우기를 기다리는 동안은 '일어나는 중'이 아니다: 따로 돌려 ScareShowing 을 붙잡지 않는다 (봇 12-10: 발치의 캔을 보고 있으니
+        // 자판기 연출의 글이 다음 연출이 올 때까지 안 떴다)
+        if (can != null) scareRuns.Add(StartCoroutine(ClearCanUnseen(can)));
+    }
+
+    IEnumerator ClearCanUnseen(Transform can)
+    {
         float unseen = 0f;
         while (can != null)
         {

@@ -189,6 +189,7 @@ public partial class GameController
                 if (enter) { e.Use(); HomeEnter(); }
                 break;
             case Phase.Reaction:
+                if (k == KeyCode.C && world != null && !phoneOpen) { Ui.Click(); e.Use(); ToggleCctvView(); break; }   // 손님을 보낸 뒤에도 CCTV 를 본다 (계산대 연출)
                 if (!enter) break;
                 e.Use();
                 if (!Ui.TypedDone(reaction, GameTime.Now - reactionAt)) reactionAt = -999f;
@@ -1204,10 +1205,17 @@ public partial class GameController
         if (reactionLines.Count != 1 || reactionLines[0] != reaction) { reactionLines.Clear(); reactionLines.Add(reaction ?? "…"); }
         phoneRect = new Rect();
         if (phoneOpen) DrawPhone();
+        if (counterPieceStage == 1)   // 계산대 연출 중: 대화창을 내린다 (GameController.CounterPiece.cs)
+        {
+            if ((counterPiece == "cctv_behind" || counterPiece == "cctv_aisle" || counterPiece == "door_steps" && counterPieceLevel >= 2) && world.CctvScreenCenter(out _)) Ui.Hint(40, HintY, "C", Lang.T("CCTV 보기"));
+            return;
+        }
         var dbox = new Rect(40, DialogY, WideDialogW(W), DialogH);
-        if (DialogueBox(dbox, current.label, reactionLines, reactionAt, ref reactionScroll, false, true)) reactionAt = -999f;
-        if (Ui.Button(new Rect(W - 40 - ChoiceW, dbox.yMax - 54, ChoiceW, 54), Lang.T("다음"), Ui.Look.Primary, "Enter")) AfterReaction();
-        Ui.Hint(40, HintY, Lang.T("Enter · 클릭"), Lang.T("다음"));
+        bool lead = patrolLeadOn;   // 순찰 알림 (GameController.PatrolLead.cs): 말하는 사람 없이, 단추는 '순찰 시작'
+        if (DialogueBox(dbox, counterPieceStage == 2 || lead ? null : current.label, reactionLines, reactionAt, ref reactionScroll, false, true)) reactionAt = -999f;
+        string go = lead ? Lang.T("순찰 시작") : Lang.T("다음");
+        if (Ui.Button(new Rect(W - 40 - ChoiceW, dbox.yMax - 54, ChoiceW, 54), go, Ui.Look.Primary, "Enter")) AfterReaction();
+        Ui.Hint(40, HintY, Lang.T("Enter · 클릭"), go);
     }
 
     // ---------------------------------------------------------------- 정산 (영수증)
