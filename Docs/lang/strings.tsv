@@ -15,14 +15,14 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
 매장을 돌며 왼쪽 위 목록의 잡무도 하자.	I walk the store and do the chores on the list at the top left.	1	16	Core/GameController.Chores.cs:99
 …매장 쪽에서 출입문 차임이 울렸다.	…The door chime rang out in the store.	1	14	Core/GameController.Chores.cs:136
 계산대 앞엔 아무도 없다. 바닥도 말라 있다.	No one at the counter. The floor is dry.	1	17	Core/GameController.Chores.cs:142
-너무 늦었다. 아까 차임은 누구였을까. (위험도 +{0})	Too late. Who set off that chime? (Risk +{0})	1	18	Core/GameController.Chores.cs:149
+너무 늦었다. 아까 차임은 누구였을까.	Too late. Who set off that chime?	1	15	Core/GameController.Chores.cs:149
 먼저 해야 한다: {0}.	Need to do this first: {0}.	1	6	Core/GameController.Chores.cs:163
 했다: {0}.{1}	Done: {0}.{1}	1	2	Core/GameController.Chores.cs:193
  ({0} 끝)	 ({0} complete)	1	1	Core/GameController.Chores.cs:193
 매장 앞쪽에서 누가 출입문 유리를 두드렸었다.	Someone had knocked on the front door glass.	1	19	Core/GameController.Chores.cs:229
 출입문 유리에 실종 전단이 빽빽하다. 전부 내 얼굴이다.	The door glass is covered in missing-person flyers. Every one of them is my face.	1	22	Core/GameController.Chores.cs:235
 폐기 삼각김밥을 바구니에 도로 넣었다.	I put the expired triangle kimbap back in the basket.	1	16	Core/GameController.Chores.cs:263
-한 입 베어 물었다. 유통기한이 10년 전이다. (위험도 +{0})	I take a bite. It expired ten years ago. (Risk +{0})	1	19	Core/GameController.Chores.cs:267
+한 입 베어 물었다. 유통기한이 10년 전이다.	I take a bite. It expired ten years ago.	1	16	Core/GameController.Chores.cs:267
 폐기 삼각김밥으로 저녁을 때웠다.	Dinner is an expired triangle kimbap.	1	14	Core/GameController.Chores.cs:269
 {0}. 10. {1}.  23:00 까지	10/{1}/{0}  23:00	1	2	Core/GameController.Chores.cs:276
 (상자 {0}개. 송장과 맞는다.)	({0} boxes. Matches the invoice.)	1	9	Core/GameController.Delivery.cs:80
@@ -197,10 +197,10 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
 등 뒤의 형체	Figure behind me	1	5	Core/GameController.Threat.cs:130
 등을 돌릴 때마다 새카만 사람이 조금씩 다가오고 있었습니다.	Every time I turned my back, a pitch-black person crept a little closer.	1	25	Core/GameController.Threat.cs:130
 …계산대 쪽에서 호출벨이 울렸다. 누가 기다린다.	…The service bell rang at the counter. Someone is waiting.	1	19	Core/GameController.Threat.cs:157
-벨 소리가 뚝 그쳤다. 계산대를 너무 오래 비웠다. (위험도 +{0})	The bell stopped dead. I left the counter empty too long. (Risk +{0})	1	22	Core/GameController.Threat.cs:177
+벨 소리가 뚝 그쳤다. 계산대를 너무 오래 비웠다.	The bell stopped dead. I left the counter empty too long.	1	19	Core/GameController.Threat.cs:177
 곧 다음 손님이 올 시간이다. {0}초 안에 {1} 돌아가야 한다.	The next customer is due soon. I need to get {1} within {0} seconds.	1	20	Core/GameController.Threat.cs:186
-매장으로	back inside	2	4	Core/GameController.Threat.cs:186 UI/GameController.Screens.cs:1113
-계산대로	back to the counter	2	4	Core/GameController.Threat.cs:186 UI/GameController.Screens.cs:1113
+매장으로	back inside	2	4	Core/GameController.Threat.cs:186 UI/GameController.Screens.cs:1085
+계산대로	back to the counter	2	4	Core/GameController.Threat.cs:186 UI/GameController.Screens.cs:1085
 정신을 차리니 계산대 안이다. 어떻게 들어왔는지 모르겠다.\n시계가 {0}분 지나 있다.	I come to behind the counter. I don't know how I got inside.\nThe clock has skipped ahead {0} minutes.	1	32	Core/GameController.Threat.cs:271
 정신을 차리니 계산대 안이다.\n시계가 {0}분 지나 있다.	I come to behind the counter.\nThe clock has skipped ahead {0} minutes.	1	20	Core/GameController.Threat.cs:272
   시간이 다 돼 순찰을 마치지 못하고 돌아옴	  Ran out of time and came back before finishing the patrol	1	17	Core/GameController.Threat.cs:296
@@ -373,29 +373,29 @@ F  일하기	F  Work	1	3	UI/GameController.ChoreScreen.cs:25
 버린다	Throw It Out	1	3	UI/GameController.ChoreScreen.cs:110
 {0}일차 · 출근길	Day {0} · Commute	1	5	UI/GameController.CommuteScreen.cs:19
 점장	Manager	4	2	UI/GameController.CommuteScreen.cs:23 UI/GameController.EndingsScreen.cs:158 World/StoreWorld.Endings.cs:350 events/D7_F2_manager_fake.label
-다음	Next	3	2	UI/GameController.CommuteScreen.cs:23 UI/GameController.HandoverScreen.cs:19 UI/GameController.Screens.cs:1216
+다음	Next	3	2	UI/GameController.CommuteScreen.cs:23 UI/GameController.HandoverScreen.cs:19 UI/GameController.Screens.cs:1188
 매장으로 들어가기	Go Inside	1	8	UI/GameController.CommuteScreen.cs:25
-걷기	Walk	3	2	UI/GameController.CommuteScreen.cs:40 UI/GameController.Screens.cs:1084 UI/GameController.Screens.cs:1162
-빨리 걷기	Walk Fast	3	4	UI/GameController.CommuteScreen.cs:41 UI/GameController.Screens.cs:1085 UI/GameController.Screens.cs:1163
-마우스	Mouse	3	3	UI/GameController.CommuteScreen.cs:42 UI/GameController.Screens.cs:1086 UI/GameController.Screens.cs:1164
-둘러보기	Look Around	5	4	UI/GameController.CommuteScreen.cs:42 UI/GameController.HandoverScreen.cs:20 UI/GameController.Screens.cs:574 UI/GameController.Screens.cs:1086 UI/GameController.Screens.cs:1164
+걷기	Walk	3	2	UI/GameController.CommuteScreen.cs:40 UI/GameController.Screens.cs:1056 UI/GameController.Screens.cs:1134
+빨리 걷기	Walk Fast	3	4	UI/GameController.CommuteScreen.cs:41 UI/GameController.Screens.cs:1057 UI/GameController.Screens.cs:1135
+마우스	Mouse	3	3	UI/GameController.CommuteScreen.cs:42 UI/GameController.Screens.cs:1058 UI/GameController.Screens.cs:1136
+둘러보기	Look Around	5	4	UI/GameController.CommuteScreen.cs:42 UI/GameController.HandoverScreen.cs:20 UI/GameController.Screens.cs:546 UI/GameController.Screens.cs:1058 UI/GameController.Screens.cs:1136
 건너뛰기	Skip	3	4	UI/GameController.CommuteScreen.cs:43 UI/GameController.HandoverScreen.cs:21 UI/GameController.HomeScreen.cs:52
-Enter · 클릭	Enter · Click	4	2	UI/GameController.CommuteScreen.cs:80 UI/GameController.EndingsScreen.cs:140 UI/GameController.HomeScreen.cs:51 UI/GameController.Screens.cs:1218
+Enter · 클릭	Enter · Click	4	2	UI/GameController.CommuteScreen.cs:80 UI/GameController.EndingsScreen.cs:140 UI/GameController.HomeScreen.cs:51 UI/GameController.Screens.cs:1190
 4일차부터 · 신고는 기록만 남는다. 맞았는지는 아침에야 안다	From Day 4 · Reports are only logged. You find out if you were right in the morning	1	24	UI/GameController.DemoScreen.cs:12
 5일차 · 단골 한 사람이 보이지 않는다. 경찰이 찾아온다	Day 5 · One of the regulars stops coming. The police come asking	1	21	UI/GameController.DemoScreen.cs:13
 7일차 · 마지막 밤, 마지막 손님	Day 7 · The last night, the last customer	1	11	UI/GameController.DemoScreen.cs:14
-{0}일차 근무 종료	End of Day {0}	2	6	UI/GameController.DemoScreen.cs:25 UI/GameController.Screens.cs:365
-여기까지 플레이 가능합니다	That's as far as you can play for now	2	12	UI/GameController.DemoScreen.cs:26 UI/GameController.Screens.cs:366
+{0}일차 근무 종료	End of Day {0}	2	6	UI/GameController.DemoScreen.cs:25 UI/GameController.Screens.cs:337
+여기까지 플레이 가능합니다	That's as far as you can play for now	2	12	UI/GameController.DemoScreen.cs:26 UI/GameController.Screens.cs:338
 정식판에서는 7일째 밤까지 이어집니다.	The full game continues to the seventh night.	1	16	UI/GameController.DemoScreen.cs:27
 찜하기 (Steam)	Wishlist on Steam	1	3	UI/GameController.DemoScreen.cs:60
-처음으로	Back to Title	6	4	UI/GameController.DemoScreen.cs:63 UI/GameController.PauseScreen.cs:155 UI/GameController.PauseScreen.cs:176 UI/GameController.Screens.cs:378 UI/GameController.Screens.cs:399 UI/GameController.Screens.cs:435
-엔딩 모음	Endings	2	4	UI/GameController.EndingsScreen.cs:34 UI/GameController.Screens.cs:324
+처음으로	Back to Title	6	4	UI/GameController.DemoScreen.cs:63 UI/GameController.PauseScreen.cs:155 UI/GameController.PauseScreen.cs:176 UI/GameController.Screens.cs:350 UI/GameController.Screens.cs:371 UI/GameController.Screens.cs:407
+엔딩 모음	Endings	2	4	UI/GameController.EndingsScreen.cs:34 UI/GameController.Screens.cs:296
 본 엔딩 {0} / {1}	Endings seen: {0} / {1}	1	3	UI/GameController.EndingsScreen.cs:38
 회차 {0}	Runs: {0}	1	2	UI/GameController.EndingsScreen.cs:38
 가장 멀리 간 날 {0}일차	Furthest: Day {0}	1	8	UI/GameController.EndingsScreen.cs:39
-닫기	Close	6	2	UI/GameController.EndingsScreen.cs:41 UI/GameController.EndingsScreen.cs:201 UI/GameController.PauseScreen.cs:206 UI/GameController.Screens.cs:581 UI/GameController.Screens.cs:893 UI/GameController.Screens.cs:977
-배드 엔딩	Bad Ending	4	4	UI/GameController.EndingsScreen.cs:58 UI/GameController.Screens.cs:392 UI/GameController.Screens.cs:393 UI/GameController.Screens.cs:395
-위험도가 한계에 닿았다. 형광등이 모두 꺼지고, 카운터 앞에 서 있는 것이 누구인지 이제야 알 것 같다.	Risk has hit its limit. Every fluorescent light goes out, and only now do I think I know who it is, standing at the counter.	2	40	UI/GameController.EndingsScreen.cs:59 UI/GameController.Screens.cs:396
+닫기	Close	6	2	UI/GameController.EndingsScreen.cs:41 UI/GameController.EndingsScreen.cs:201 UI/GameController.PauseScreen.cs:206 UI/GameController.Screens.cs:553 UI/GameController.Screens.cs:865 UI/GameController.Screens.cs:949
+배드 엔딩	Bad Ending	4	4	UI/GameController.EndingsScreen.cs:58 UI/GameController.Screens.cs:364 UI/GameController.Screens.cs:365 UI/GameController.Screens.cs:367
+위험도가 한계에 닿았다. 형광등이 모두 꺼지고, 카운터 앞에 서 있는 것이 누구인지 이제야 알 것 같다.	Risk has hit its limit. Every fluorescent light goes out, and only now do I think I know who it is, standing at the counter.	2	40	UI/GameController.EndingsScreen.cs:59 UI/GameController.Screens.cs:368
 위험도가 한계(10)에 닿으면.	When Risk hits its limit (10).	1	10	UI/GameController.EndingsScreen.cs:60
 위험도 10	Risk 10	1	3	UI/GameController.EndingsScreen.cs:61
 엔딩 {0}	Ending {0}	1	2	UI/GameController.EndingsScreen.cs:61
@@ -423,14 +423,14 @@ AI 사용 안내	AI Use Disclosure	1	4	UI/GameController.EndingsScreen.cs:188
 게임을 하는 동안 AI 로 새로 만드는 것은 없습니다.	Nothing is generated by AI while you play.	1	19	UI/GameController.EndingsScreen.cs:190
 고마운 분들	Thanks	1	5	UI/GameController.EndingsScreen.cs:191
 플레이해 주셔서 고맙습니다.	Thank you for playing.	1	12	UI/GameController.EndingsScreen.cs:191
-크레딧	Credits	3	3	UI/GameController.EndingsScreen.cs:200 UI/GameController.Screens.cs:328 UI/GameController.Screens.cs:434
+크레딧	Credits	3	3	UI/GameController.EndingsScreen.cs:200 UI/GameController.Screens.cs:300 UI/GameController.Screens.cs:406
 5만	₩50k	1	1	UI/GameController.HandoverScreen.cs:10
 1만	₩10k	1	1	UI/GameController.HandoverScreen.cs:10
 5천	₩5k	1	1	UI/GameController.HandoverScreen.cs:10
 1천	₩1k	1	1	UI/GameController.HandoverScreen.cs:10
 하은 · 전 타임 알바	Ha-eun · Previous Shift	2	7	UI/GameController.HandoverScreen.cs:19 UI/GameController.HandoverScreen.cs:66
 인수인계 받기	Take the Handover	1	6	UI/GameController.HandoverScreen.cs:19
-마우스를 화면 끝으로	Mouse to edge	2	9	UI/GameController.HandoverScreen.cs:20 UI/GameController.Screens.cs:574
+마우스를 화면 끝으로	Mouse to edge	2	9	UI/GameController.HandoverScreen.cs:20 UI/GameController.Screens.cs:546
 인수인계 · 시재 점검	Handover · Cash Float Check	1	8	UI/GameController.HandoverScreen.cs:57
 서명 끝	Signed	1	3	UI/GameController.HandoverScreen.cs:58
 근무 시작 전에	Before your shift	1	6	UI/GameController.HandoverScreen.cs:58
@@ -457,7 +457,7 @@ AI 사용 안내	AI Use Disclosure	1	4	UI/GameController.EndingsScreen.cs:188
 {0}  ·  야간 정기 배송	{0}  ·  Scheduled night delivery	1	6	UI/GameController.InvoiceScreen.cs:51
 품목	Item	1	2	UI/GameController.InvoiceScreen.cs:55
 상자	Boxes	1	2	UI/GameController.InvoiceScreen.cs:56
-합계	Total	3	2	UI/GameController.InvoiceScreen.cs:68 UI/GameController.RegisterScreen.cs:128 UI/GameController.Screens.cs:1294
+합계	Total	3	2	UI/GameController.InvoiceScreen.cs:68 UI/GameController.RegisterScreen.cs:128 UI/GameController.Screens.cs:1266
 {0} 상자	{0} boxes	1	2	UI/GameController.InvoiceScreen.cs:69
 검수자 서명	Checked by	1	5	UI/GameController.InvoiceScreen.cs:79
 기사가 상자를 계산대에 올리는 중	The driver is putting boxes on the counter	1	14	UI/GameController.InvoiceScreen.cs:85
@@ -465,8 +465,8 @@ AI 사용 안내	AI Use Disclosure	1	4	UI/GameController.EndingsScreen.cs:188
 센 상자 {0}  ·  송장과 맞습니다	Counted {0}  ·  Matches the invoice	1	10	UI/GameController.InvoiceScreen.cs:91
 센 상자 {0}  ·  송장은 {1}상자	Counted {0}  ·  Invoice says {1}	1	8	UI/GameController.InvoiceScreen.cs:93
 일시정지	Paused	1	4	UI/GameController.PauseScreen.cs:137
-설정	Settings	3	2	UI/GameController.PauseScreen.cs:142 UI/GameController.PauseScreen.cs:205 UI/GameController.Screens.cs:326
-수칙 노트	Rulebook	2	4	UI/GameController.PauseScreen.cs:146 UI/GameController.Screens.cs:287
+설정	Settings	3	2	UI/GameController.PauseScreen.cs:142 UI/GameController.PauseScreen.cs:205 UI/GameController.Screens.cs:298
+수칙 노트	Rulebook	2	4	UI/GameController.PauseScreen.cs:146 UI/GameController.Screens.cs:259
 시드 {0}  ·  {1}일차  ·  v{2}	Seed {0}  ·  Day {1}  ·  v{2}	1	4	UI/GameController.PauseScreen.cs:163
 처음 화면으로 갈까요?	Return to the title screen?	1	9	UI/GameController.PauseScreen.cs:172
 오늘 밤({0}일차)은 출근할 때 저장한 곳부터 다시 하게 됩니다.	Tonight (Day {0}) will restart from the save made when your shift began.	1	23	UI/GameController.PauseScreen.cs:174
@@ -537,132 +537,132 @@ POS 01  ·  판매	POS 01  ·  SALE	1	2	UI/GameController.RegisterScreen.cs:91
 ② 수칙에 걸리는 손님이면 계산하지 말고 수칙대로	② If a rule applies, don't ring up. Follow the rule	1	20	UI/GameController.RegisterScreen.cs:190
 ③ 다 됐으면 오른쪽 아래 「계산해 주기」	③ When done, press “Ring Up” (bottom right)	1	14	UI/GameController.RegisterScreen.cs:191
 찍기	Scan	1	2	UI/GameController.RegisterScreen.cs:218
-위험도	Risk	2	3	UI/GameController.Screens.cs:254 UI/GameController.Screens.cs:369
-근무를 시작하기 전에 수칙부터 읽으세요  ▶	Read the rules before you start your shift  ▶	1	17	UI/GameController.Screens.cs:289
-새벽 3시 편의점	3 AM Convenience Store	1	6	UI/GameController.Screens.cs:308
-체험판  ·  {0}일차까지	Demo  ·  Up to Day {0}	1	7	UI/GameController.Screens.cs:310
-야간 아르바이트  ·  7일	Part-Time Night Shift  ·  7 Days	1	8	UI/GameController.Screens.cs:310
-사람이 아닌 것을 가려내세요.	Spot what isn't human.	1	12	UI/GameController.Screens.cs:313
-새로 시작	New Game	1	4	UI/GameController.Screens.cs:318
-이어하기	Continue	1	4	UI/GameController.Screens.cs:321
-종료	Quit	1	2	UI/GameController.Screens.cs:330
-v{0}  ·  개발 중 빌드	v{0}  ·  Development build	1	5	UI/GameController.Screens.cs:332
-헤드폰을 쓰고 플레이하길 권합니다	Best played with headphones	1	15	UI/GameController.Screens.cs:334
-근무 종료	Shift Over	1	4	UI/GameController.Screens.cs:365
-하루가 끝났습니다	The day is over	1	8	UI/GameController.Screens.cs:366
-다음 날은 아직 준비 중입니다.	The next day isn't ready yet.	1	12	UI/GameController.Screens.cs:374
-다음 날 출근	Next Shift	1	5	UI/GameController.Screens.cs:377
-이 날 다시 시작	Retry This Day	1	6	UI/GameController.Screens.cs:398
-엔딩 {0} / {1}	Ending {0} / {1}	1	2	UI/GameController.Screens.cs:430
-수칙을 확인했고 인수인계를 받았다.	I've read the rules and taken the handover.	1	15	UI/GameController.Screens.cs:468
-수칙을 확인했다.	I've read the rules.	1	7	UI/GameController.Screens.cs:468
-하은이 알려 준 대로 금고 시재를 세고 인수인계에 서명한다.	I count the safe's cash float the way Ha-eun showed me and sign the handover.	1	24	UI/GameController.Screens.cs:470
-수칙 노트를 먼저 읽어야 근무를 시작할 수 있다.	I have to read the rulebook before I can start my shift.	1	19	UI/GameController.Screens.cs:471
-금고 시재를 세고 인수인계에 서명해야 근무를 시작할 수 있다.	I can't start until I count the safe's cash float and sign the handover.	1	25	UI/GameController.Screens.cs:472
-근무 시작	Start Shift	1	4	UI/GameController.Screens.cs:475
-점장 메모	Note from the Manager	1	4	UI/GameController.Screens.cs:503
-라디오	Radio	1	3	UI/GameController.Screens.cs:523
-정면	Face Front	1	2	UI/GameController.Screens.cs:575
-CCTV 보기	View CCTV	2	2	UI/GameController.Screens.cs:576 UI/GameController.Screens.cs:1210
-계산대 보기	View Counter	2	5	UI/GameController.Screens.cs:577 UI/GameController.Screens.cs:626
-대답	Answer	1	2	UI/GameController.Screens.cs:578
-판단	Decide	1	2	UI/GameController.Screens.cs:579
-충전 금액	Top-up amount	1	4	UI/GameController.Screens.cs:580
-거절하기	Refuse	1	4	UI/GameController.Screens.cs:609
-그만두기	Never Mind	2	4	UI/GameController.Screens.cs:610 UI/GameController.Screens.cs:618
-정면 보기	Face Front	1	4	UI/GameController.Screens.cs:626
-신분증 요청	Ask for ID	1	5	UI/GameController.Screens.cs:630
-신분증 닫기	Close ID	1	5	UI/GameController.Screens.cs:630
-신분증 보기	View ID	1	5	UI/GameController.Screens.cs:630
-(신분증을 보여준다.)	(Shows their ID.)	1	8	UI/GameController.Screens.cs:636
-담배 건넴	Cigarettes Given	1	4	UI/GameController.Screens.cs:645
-진열장 닫기	Close Rack	1	5	UI/GameController.Screens.cs:645
-담배 꺼내기	Get Cigarettes	1	5	UI/GameController.Screens.cs:645
-지폐 닫기	Close Bills	1	4	UI/GameController.Screens.cs:655
-지폐 확인	Check Bills	1	4	UI/GameController.Screens.cs:655
-충전 중	Topping Up	1	3	UI/GameController.Screens.cs:664
-부탁 들어주기	Do the Favor	1	6	UI/GameController.Screens.cs:664
-부탁 거절함	Favor Refused	1	5	UI/GameController.Screens.cs:664
-부탁 들어줌	Favor Done	1	5	UI/GameController.Screens.cs:664
-말 걸었음	Talked	1	4	UI/GameController.Screens.cs:668
-말 걸기	Talk	1	3	UI/GameController.Screens.cs:668
-지난번에 뭐 사셨죠?	What did you get last time?	1	8	UI/GameController.Screens.cs:681
-계산 (담배 먼저)	Ring Up (cigarettes first)	1	6	UI/GameController.Screens.cs:716
-계산 (물건 먼저 찍기)	Ring Up (scan items first)	1	8	UI/GameController.Screens.cs:716
-서명 (상자 먼저 세기)	Sign (count boxes first)	1	8	UI/GameController.Screens.cs:716
-손님이 오고 있다…	A customer is coming…	1	7	UI/GameController.Screens.cs:784
-얼굴: {0}.	Face: {0}.	1	2	UI/GameController.Screens.cs:800
-구매	Buying	1	2	UI/GameController.Screens.cs:807
-결제	Payment	1	2	UI/GameController.Screens.cs:809
-관찰	Observations	1	2	UI/GameController.Screens.cs:873
-<b>담배 진열장</b>   손님이 찾는 담배를 눌러 꺼내세요	<b>Cigarette Rack</b>   Click the pack the customer wants	1	19	UI/GameController.Screens.cs:892
-생년월일  {0}	Date of Birth  {0}	1	4	UI/GameController.Screens.cs:944
-school|{0}장	Principal, {0}	1	1	UI/GameController.Screens.cs:947
-학교	SCHOOL	1	2	UI/GameController.Screens.cs:952
-장인	SEAL	1	2	UI/GameController.Screens.cs:952
-술·담배 판매: {0}년 12월 31일 이전 출생자만 ({1}년 기준)	Alcohol & tobacco: born on or before Dec 31, {0} only (as of {1})	1	17	UI/GameController.Screens.cs:975
-한국은행권	Bank of Korea Note	1	5	UI/GameController.Screens.cs:1011
-한국은행	Bank of Korea	1	4	UI/GameController.Screens.cs:1011
-받은 지폐 {0}장	Bills received: {0}	1	5	UI/GameController.Screens.cs:1015
-바깥 순찰	Outside Patrol	1	4	UI/GameController.Screens.cs:1064
-새벽 순찰	Night Patrol	1	4	UI/GameController.Screens.cs:1064
-이상 신고	Report Anomaly	1	4	UI/GameController.Screens.cs:1075
-커서	Cursor	1	2	UI/GameController.Screens.cs:1087
-바라보는 곳 신고	Report This Spot	1	7	UI/GameController.Screens.cs:1088
-이상 없음 보고	Report All Clear	1	6	UI/GameController.Screens.cs:1089
-돌아가기	Go Back	1	4	UI/GameController.Screens.cs:1089
-잡무	Chores	2	2	UI/GameController.Screens.cs:1090 rules/R12.title
-손전등	Flashlight	1	3	UI/GameController.Screens.cs:1091
-호출벨 — 계산대 앞으로  {0}초	Service bell — Back to the counter  {0}s	1	10	UI/GameController.Screens.cs:1102
-출입문 차임 — 계산대 앞으로  {0}초	Door chime — Back to the counter  {0}s	1	12	UI/GameController.Screens.cs:1103
-이상 없음 — {0}	All Clear — {0}	1	4	UI/GameController.Screens.cs:1113
-매장으로 돌아가기	Back to the Store	1	8	UI/GameController.Screens.cs:1114
-계산대로 돌아가기	Back to the Counter	1	8	UI/GameController.Screens.cs:1114
-꺼냈다. 계산대로 돌아가자. 손님이 기다린다.	Got it. Back to the counter. The customer is waiting.	1	18	UI/GameController.Screens.cs:1156
-창고 안을 뒤지는 중…	Searching the stockroom…	1	8	UI/GameController.Screens.cs:1157
-E 를 눌러 창고에서 꺼내기	Press E to take it from the stockroom	1	10	UI/GameController.Screens.cs:1158
-왼쪽 안쪽 창고 문까지 다녀오기	Go to the stockroom door at the back left	1	13	UI/GameController.Screens.cs:1159
-창고 다녀오기	Stockroom Run	1	6	UI/GameController.Screens.cs:1160
-창고에서 꺼내기	Take from Stockroom	1	7	UI/GameController.Screens.cs:1165
-전자레인지  0:{0}	Microwave  0:{0}	1	5	UI/GameController.Screens.cs:1179
-데우는 중… 손님은 등 뒤에 있다.	Heating… The customer is behind me.	1	12	UI/GameController.Screens.cs:1179
-화장실 열쇠	Restroom Key	1	5	UI/GameController.Screens.cs:1184
-충전기	Charger	1	3	UI/GameController.Screens.cs:1184
-계산대 밑 서랍을 뒤지는 중…	Searching the drawer under the counter…	1	11	UI/GameController.Screens.cs:1184
-순찰 시작	Start patrol	1	4	UI/GameController.Screens.cs:1216
-퇴근하면 자동으로 저장됩니다	Saves automatically when you clock out	1	13	UI/GameController.Screens.cs:1230
-퇴근하기	Clock Out	1	4	UI/GameController.Screens.cs:1231
-야간 근무 정산서	Night Shift Settlement	1	7	UI/GameController.Screens.cs:1265
-{0}일차  ·  {1}	Day {0}  ·  {1}	1	2	UI/GameController.Screens.cs:1266
-수칙	Rules	1	2	UI/GameController.Screens.cs:1398
-순찰	Patrol	1	2	UI/GameController.Screens.cs:1398
-업무	Duties	1	2	UI/GameController.Screens.cs:1398
-간단히 보기	Show summary	1	5	UI/GameController.Screens.cs:1415
-자세히 보기	Show details	1	5	UI/GameController.Screens.cs:1415
-근무 수칙	Shift Rules	1	4	UI/GameController.Screens.cs:1430
-순찰 점검표	Patrol Checklist	1	5	UI/GameController.Screens.cs:1430
-야간 업무	Night Duties	1	4	UI/GameController.Screens.cs:1430
-야간 근무자 필독  ·  반드시 지킬 것	Required reading for night staff  ·  Must be followed	1	13	UI/GameController.Screens.cs:1431
-순찰 때 평소와 같은지 하나씩 확인할 것	On patrol, check each item against how it usually looks	1	16	UI/GameController.Screens.cs:1431
-교대할 때 순서대로 할 것	At shift change, do these in order	1	10	UI/GameController.Screens.cs:1432
-맡은 일 — 하는 법과 평소 모습	Duties: how to do them and what's normal	1	11	UI/GameController.Screens.cs:1432
-점장\n확인	MGR\nCHECKED	1	4	UI/GameController.Screens.cs:1437
-{0}일차 기준	As of Day {0}	1	4	UI/GameController.Screens.cs:1438
-  ·  야간 업무 안내  ·  무단 반출 금지	  ·  Night Duty Guide  ·  Do Not Remove	1	12	UI/GameController.Screens.cs:1463
-  ·  야간 근무 수칙  ·  무단 반출 금지	  ·  Night Shift Rules  ·  Do Not Remove	1	12	UI/GameController.Screens.cs:1463
-마우스 휠로 넘겨 보기	Scroll with the mouse wheel	1	9	UI/GameController.Screens.cs:1465
-평소 매장 — 다르면 신고	The store as usual — report anything different	1	9	UI/GameController.Screens.cs:1484
-평소 바깥 — 다르면 신고	Outside as usual — report anything different	1	9	UI/GameController.Screens.cs:1485
-교대 — 근무 시작 전에	Shift change — before your shift starts	1	8	UI/GameController.Screens.cs:1489
-물류 입고 — 송장과 맞춰 서명	Deliveries — check against the invoice, then sign	1	11	UI/GameController.Screens.cs:1490
-잡무 — 요령과 평소 모습	Chores — how-to and what's normal	1	9	UI/GameController.Screens.cs:1492
-비상벨 — 팔지 말고 벨을 누른다	Panic button — don't sell, press the button	1	12	UI/GameController.Screens.cs:1497
-비상벨 — 이어서	Panic button (continued)	1	6	UI/GameController.Screens.cs:1498
-조용히 거절 — 벨은 누르지 않는다	Refuse quietly — don't press the button	1	13	UI/GameController.Screens.cs:1504
-판매 금지 — 거절하고 내보낸다	No sale — refuse and send them out	1	12	UI/GameController.Screens.cs:1505
-무시	Ignore	1	2	UI/GameController.Screens.cs:1506
-기억할 것	Remember	1	4	UI/GameController.Screens.cs:1507
-새로	NEW	1	2	UI/GameController.Screens.cs:1726
+근무를 시작하기 전에 수칙부터 읽으세요  ▶	Read the rules before you start your shift  ▶	1	17	UI/GameController.Screens.cs:261
+새벽 3시 편의점	3 AM Convenience Store	1	6	UI/GameController.Screens.cs:280
+체험판  ·  {0}일차까지	Demo  ·  Up to Day {0}	1	7	UI/GameController.Screens.cs:282
+야간 아르바이트  ·  7일	Part-Time Night Shift  ·  7 Days	1	8	UI/GameController.Screens.cs:282
+사람이 아닌 것을 가려내세요.	Spot what isn't human.	1	12	UI/GameController.Screens.cs:285
+새로 시작	New Game	1	4	UI/GameController.Screens.cs:290
+이어하기	Continue	1	4	UI/GameController.Screens.cs:293
+종료	Quit	1	2	UI/GameController.Screens.cs:302
+v{0}  ·  개발 중 빌드	v{0}  ·  Development build	1	5	UI/GameController.Screens.cs:304
+헤드폰을 쓰고 플레이하길 권합니다	Best played with headphones	1	15	UI/GameController.Screens.cs:306
+근무 종료	Shift Over	1	4	UI/GameController.Screens.cs:337
+하루가 끝났습니다	The day is over	1	8	UI/GameController.Screens.cs:338
+위험도	Risk	1	3	UI/GameController.Screens.cs:341
+다음 날은 아직 준비 중입니다.	The next day isn't ready yet.	1	12	UI/GameController.Screens.cs:346
+다음 날 출근	Next Shift	1	5	UI/GameController.Screens.cs:349
+이 날 다시 시작	Retry This Day	1	6	UI/GameController.Screens.cs:370
+엔딩 {0} / {1}	Ending {0} / {1}	1	2	UI/GameController.Screens.cs:402
+수칙을 확인했고 인수인계를 받았다.	I've read the rules and taken the handover.	1	15	UI/GameController.Screens.cs:440
+수칙을 확인했다.	I've read the rules.	1	7	UI/GameController.Screens.cs:440
+하은이 알려 준 대로 금고 시재를 세고 인수인계에 서명한다.	I count the safe's cash float the way Ha-eun showed me and sign the handover.	1	24	UI/GameController.Screens.cs:442
+수칙 노트를 먼저 읽어야 근무를 시작할 수 있다.	I have to read the rulebook before I can start my shift.	1	19	UI/GameController.Screens.cs:443
+금고 시재를 세고 인수인계에 서명해야 근무를 시작할 수 있다.	I can't start until I count the safe's cash float and sign the handover.	1	25	UI/GameController.Screens.cs:444
+근무 시작	Start Shift	1	4	UI/GameController.Screens.cs:447
+점장 메모	Note from the Manager	1	4	UI/GameController.Screens.cs:475
+라디오	Radio	1	3	UI/GameController.Screens.cs:495
+정면	Face Front	1	2	UI/GameController.Screens.cs:547
+CCTV 보기	View CCTV	2	2	UI/GameController.Screens.cs:548 UI/GameController.Screens.cs:1182
+계산대 보기	View Counter	2	5	UI/GameController.Screens.cs:549 UI/GameController.Screens.cs:598
+대답	Answer	1	2	UI/GameController.Screens.cs:550
+판단	Decide	1	2	UI/GameController.Screens.cs:551
+충전 금액	Top-up amount	1	4	UI/GameController.Screens.cs:552
+거절하기	Refuse	1	4	UI/GameController.Screens.cs:581
+그만두기	Never Mind	2	4	UI/GameController.Screens.cs:582 UI/GameController.Screens.cs:590
+정면 보기	Face Front	1	4	UI/GameController.Screens.cs:598
+신분증 요청	Ask for ID	1	5	UI/GameController.Screens.cs:602
+신분증 닫기	Close ID	1	5	UI/GameController.Screens.cs:602
+신분증 보기	View ID	1	5	UI/GameController.Screens.cs:602
+(신분증을 보여준다.)	(Shows their ID.)	1	8	UI/GameController.Screens.cs:608
+담배 건넴	Cigarettes Given	1	4	UI/GameController.Screens.cs:617
+진열장 닫기	Close Rack	1	5	UI/GameController.Screens.cs:617
+담배 꺼내기	Get Cigarettes	1	5	UI/GameController.Screens.cs:617
+지폐 닫기	Close Bills	1	4	UI/GameController.Screens.cs:627
+지폐 확인	Check Bills	1	4	UI/GameController.Screens.cs:627
+충전 중	Topping Up	1	3	UI/GameController.Screens.cs:636
+부탁 들어주기	Do the Favor	1	6	UI/GameController.Screens.cs:636
+부탁 거절함	Favor Refused	1	5	UI/GameController.Screens.cs:636
+부탁 들어줌	Favor Done	1	5	UI/GameController.Screens.cs:636
+말 걸었음	Talked	1	4	UI/GameController.Screens.cs:640
+말 걸기	Talk	1	3	UI/GameController.Screens.cs:640
+지난번에 뭐 사셨죠?	What did you get last time?	1	8	UI/GameController.Screens.cs:653
+계산 (담배 먼저)	Ring Up (cigarettes first)	1	6	UI/GameController.Screens.cs:688
+계산 (물건 먼저 찍기)	Ring Up (scan items first)	1	8	UI/GameController.Screens.cs:688
+서명 (상자 먼저 세기)	Sign (count boxes first)	1	8	UI/GameController.Screens.cs:688
+손님이 오고 있다…	A customer is coming…	1	7	UI/GameController.Screens.cs:756
+얼굴: {0}.	Face: {0}.	1	2	UI/GameController.Screens.cs:772
+구매	Buying	1	2	UI/GameController.Screens.cs:779
+결제	Payment	1	2	UI/GameController.Screens.cs:781
+관찰	Observations	1	2	UI/GameController.Screens.cs:845
+<b>담배 진열장</b>   손님이 찾는 담배를 눌러 꺼내세요	<b>Cigarette Rack</b>   Click the pack the customer wants	1	19	UI/GameController.Screens.cs:864
+생년월일  {0}	Date of Birth  {0}	1	4	UI/GameController.Screens.cs:916
+school|{0}장	Principal, {0}	1	1	UI/GameController.Screens.cs:919
+학교	SCHOOL	1	2	UI/GameController.Screens.cs:924
+장인	SEAL	1	2	UI/GameController.Screens.cs:924
+술·담배 판매: {0}년 12월 31일 이전 출생자만 ({1}년 기준)	Alcohol & tobacco: born on or before Dec 31, {0} only (as of {1})	1	17	UI/GameController.Screens.cs:947
+한국은행권	Bank of Korea Note	1	5	UI/GameController.Screens.cs:983
+한국은행	Bank of Korea	1	4	UI/GameController.Screens.cs:983
+받은 지폐 {0}장	Bills received: {0}	1	5	UI/GameController.Screens.cs:987
+바깥 순찰	Outside Patrol	1	4	UI/GameController.Screens.cs:1036
+새벽 순찰	Night Patrol	1	4	UI/GameController.Screens.cs:1036
+이상 신고	Report Anomaly	1	4	UI/GameController.Screens.cs:1047
+커서	Cursor	1	2	UI/GameController.Screens.cs:1059
+바라보는 곳 신고	Report This Spot	1	7	UI/GameController.Screens.cs:1060
+이상 없음 보고	Report All Clear	1	6	UI/GameController.Screens.cs:1061
+돌아가기	Go Back	1	4	UI/GameController.Screens.cs:1061
+잡무	Chores	2	2	UI/GameController.Screens.cs:1062 rules/R12.title
+손전등	Flashlight	1	3	UI/GameController.Screens.cs:1063
+호출벨 — 계산대 앞으로  {0}초	Service bell — Back to the counter  {0}s	1	10	UI/GameController.Screens.cs:1074
+출입문 차임 — 계산대 앞으로  {0}초	Door chime — Back to the counter  {0}s	1	12	UI/GameController.Screens.cs:1075
+이상 없음 — {0}	All Clear — {0}	1	4	UI/GameController.Screens.cs:1085
+매장으로 돌아가기	Back to the Store	1	8	UI/GameController.Screens.cs:1086
+계산대로 돌아가기	Back to the Counter	1	8	UI/GameController.Screens.cs:1086
+꺼냈다. 계산대로 돌아가자. 손님이 기다린다.	Got it. Back to the counter. The customer is waiting.	1	18	UI/GameController.Screens.cs:1128
+창고 안을 뒤지는 중…	Searching the stockroom…	1	8	UI/GameController.Screens.cs:1129
+E 를 눌러 창고에서 꺼내기	Press E to take it from the stockroom	1	10	UI/GameController.Screens.cs:1130
+왼쪽 안쪽 창고 문까지 다녀오기	Go to the stockroom door at the back left	1	13	UI/GameController.Screens.cs:1131
+창고 다녀오기	Stockroom Run	1	6	UI/GameController.Screens.cs:1132
+창고에서 꺼내기	Take from Stockroom	1	7	UI/GameController.Screens.cs:1137
+전자레인지  0:{0}	Microwave  0:{0}	1	5	UI/GameController.Screens.cs:1151
+데우는 중… 손님은 등 뒤에 있다.	Heating… The customer is behind me.	1	12	UI/GameController.Screens.cs:1151
+화장실 열쇠	Restroom Key	1	5	UI/GameController.Screens.cs:1156
+충전기	Charger	1	3	UI/GameController.Screens.cs:1156
+계산대 밑 서랍을 뒤지는 중…	Searching the drawer under the counter…	1	11	UI/GameController.Screens.cs:1156
+순찰 시작	Start patrol	1	4	UI/GameController.Screens.cs:1188
+퇴근하면 자동으로 저장됩니다	Saves automatically when you clock out	1	13	UI/GameController.Screens.cs:1202
+퇴근하기	Clock Out	1	4	UI/GameController.Screens.cs:1203
+야간 근무 정산서	Night Shift Settlement	1	7	UI/GameController.Screens.cs:1237
+{0}일차  ·  {1}	Day {0}  ·  {1}	1	2	UI/GameController.Screens.cs:1238
+수칙	Rules	1	2	UI/GameController.Screens.cs:1370
+순찰	Patrol	1	2	UI/GameController.Screens.cs:1370
+업무	Duties	1	2	UI/GameController.Screens.cs:1370
+간단히 보기	Show summary	1	5	UI/GameController.Screens.cs:1387
+자세히 보기	Show details	1	5	UI/GameController.Screens.cs:1387
+근무 수칙	Shift Rules	1	4	UI/GameController.Screens.cs:1402
+순찰 점검표	Patrol Checklist	1	5	UI/GameController.Screens.cs:1402
+야간 업무	Night Duties	1	4	UI/GameController.Screens.cs:1402
+야간 근무자 필독  ·  반드시 지킬 것	Required reading for night staff  ·  Must be followed	1	13	UI/GameController.Screens.cs:1403
+순찰 때 평소와 같은지 하나씩 확인할 것	On patrol, check each item against how it usually looks	1	16	UI/GameController.Screens.cs:1403
+교대할 때 순서대로 할 것	At shift change, do these in order	1	10	UI/GameController.Screens.cs:1404
+맡은 일 — 하는 법과 평소 모습	Duties: how to do them and what's normal	1	11	UI/GameController.Screens.cs:1404
+점장\n확인	MGR\nCHECKED	1	4	UI/GameController.Screens.cs:1409
+{0}일차 기준	As of Day {0}	1	4	UI/GameController.Screens.cs:1410
+  ·  야간 업무 안내  ·  무단 반출 금지	  ·  Night Duty Guide  ·  Do Not Remove	1	12	UI/GameController.Screens.cs:1435
+  ·  야간 근무 수칙  ·  무단 반출 금지	  ·  Night Shift Rules  ·  Do Not Remove	1	12	UI/GameController.Screens.cs:1435
+마우스 휠로 넘겨 보기	Scroll with the mouse wheel	1	9	UI/GameController.Screens.cs:1437
+평소 매장 — 다르면 신고	The store as usual — report anything different	1	9	UI/GameController.Screens.cs:1456
+평소 바깥 — 다르면 신고	Outside as usual — report anything different	1	9	UI/GameController.Screens.cs:1457
+교대 — 근무 시작 전에	Shift change — before your shift starts	1	8	UI/GameController.Screens.cs:1461
+물류 입고 — 송장과 맞춰 서명	Deliveries — check against the invoice, then sign	1	11	UI/GameController.Screens.cs:1462
+잡무 — 요령과 평소 모습	Chores — how-to and what's normal	1	9	UI/GameController.Screens.cs:1464
+비상벨 — 팔지 말고 벨을 누른다	Panic button — don't sell, press the button	1	12	UI/GameController.Screens.cs:1469
+비상벨 — 이어서	Panic button (continued)	1	6	UI/GameController.Screens.cs:1470
+조용히 거절 — 벨은 누르지 않는다	Refuse quietly — don't press the button	1	13	UI/GameController.Screens.cs:1476
+판매 금지 — 거절하고 내보낸다	No sale — refuse and send them out	1	12	UI/GameController.Screens.cs:1477
+무시	Ignore	1	2	UI/GameController.Screens.cs:1478
+기억할 것	Remember	1	4	UI/GameController.Screens.cs:1479
+새로	NEW	1	2	UI/GameController.Screens.cs:1698
 맑은 고딕 · 바탕 (Windows 글꼴)	Malgun Gothic · Batang (Windows fonts)	1	8	UI/NightUi.cs:36
 도로 위 맨홀	the manhole in the road	1	5	World/OutsideLayout.cs:30
 뒷마당 맨홀	the manhole in the back lot	1	5	World/OutsideLayout.cs:30

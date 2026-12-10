@@ -146,7 +146,7 @@ public partial class GameController
         chimeLate = true;
         dayChimeRisk += RunRules.WalkInChimeRisk;
         state.risk = Mathf.Clamp(state.risk + RunRules.WalkInChimeRisk, 0, RiskLimit);
-        patrolMessage = Lang.F("너무 늦었다. 아까 차임은 누구였을까. (위험도 +{0})", RunRules.WalkInChimeRisk);
+        patrolMessage = Lang.T("너무 늦었다. 아까 차임은 누구였을까.");
     }
 
     void TryChore()
@@ -264,7 +264,7 @@ public partial class GameController
         if (eatOdd)
         {
             state.risk = Mathf.Clamp(state.risk + RunRules.WasteOddRisk, 0, RiskLimit);
-            patrolMessage = Lang.F("한 입 베어 물었다. 유통기한이 10년 전이다. (위험도 +{0})", RunRules.WasteOddRisk);
+            patrolMessage = Lang.T("한 입 베어 물었다. 유통기한이 10년 전이다.");
         }
         else patrolMessage = Lang.T("폐기 삼각김밥으로 저녁을 때웠다.");
     }

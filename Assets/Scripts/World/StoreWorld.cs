@@ -177,6 +177,7 @@ public partial class StoreWorld : MonoBehaviour
         if (clerk != null) modelWalkers.Add(clerk);   // CCTV 속 점원은 날이 바뀌어도 남는다
         ClearDelivery(true);   // 입고 상자·수레 (StoreWorld.Delivery.cs)
         ClearWatchers();       // 창밖에 선 사람 (StoreWorld.Watchers.cs)
+        ResetRiskSigns();      // 유리의 김·화면·심장 소리 (StoreWorld.RiskSigns.cs)
         ResetShopping();
         clockStopped = false;
         flicker = sway = blackout = false;
@@ -205,6 +206,7 @@ public partial class StoreWorld : MonoBehaviour
     {
         blackout = true;
         ClearWatchers();
+        ResetRiskSigns();
         foreach (var h in hums) if (h != null) h.Stop();   // 정전: 모터 소리까지 끊긴다
         StopMusic();
         StopAllCoroutines();
@@ -1351,7 +1353,7 @@ public partial class StoreWorld : MonoBehaviour
         var main = Camera.main;
         if (clerk != null && main != null && !clerkHeld) clerk.rotation = Quaternion.Euler(0, main.transform.eulerAngles.y, 0);
         if (blackout) return;
-        UpdateRiskAmbience();   // 위험도: 창밖에 선 사람, 냉장고 소리 (StoreWorld.Watchers.cs)
+        UpdateRiskAmbience();   // 위험도: 창밖에 선 사람, 냉장고 소리 (StoreWorld.Watchers.cs), 유리의 김 등 (StoreWorld.RiskSigns.cs)
 
         if (flicker) SetLights(Random.value < 0.2f ? 0.15f : 1f);
 

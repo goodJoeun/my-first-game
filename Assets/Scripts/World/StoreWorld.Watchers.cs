@@ -12,6 +12,7 @@ using UnityEngine;
 //        보고 있는 자리에는 새로 서지 않는다(20초가 넘으면 선다). 걸을 때 발소리가 없다(손님 발소리 단서와 헷갈리지 않게).
 //        계산대 일을 하는 동안만 있고 순찰·출근길·아침에는 없다. 손님이 아니고 단서도 아니다(판단과 상관없다).
 //  냉장고 소리: 위험도 3부터 한 단계마다 낮고 크고 멀리까지 들린다. 7부터 가끔 뚝 끊겼다가 다시 돈다.
+//  그 밖의 안팎 효과(유리의 김·입김·냉장고 불·화면·심장 소리)는 StoreWorld.RiskSigns.cs. 위쪽 위험도 칸은 12-10 에 뺐다.
 public partial class StoreWorld
 {
     // 계산대에서 보면 손님 몸(가운데)에 가리지 않게 비켜 선다. 손님이 걷는 인도 줄(z 11.75~)·파라솔 탁자·
@@ -34,6 +35,9 @@ public partial class StoreWorld
         public int spot;
         public float leaveAt;
         public bool leaving;
+        public Renderer breath;          // 유리에 닿는 입김 (StoreWorld.RiskSigns.cs)
+        public bool breathOff;           // 유리에서 멀어 입김이 닿지 않는다
+        public float breathT0, breathPeriod, breathFade;
     }
 
     readonly List<Watcher> watchers = new List<Watcher>();
@@ -74,6 +78,7 @@ public partial class StoreWorld
     public void SetRiskAmbience(int risk, bool counterWork)
     {
         ambienceRisk = risk;
+        riskCounter = counterWork;
         watchersWanted = counterWork ? Mathf.Min(RunRules.RiskWatchers(risk), 4) : 0;
     }
 
@@ -133,6 +138,7 @@ public partial class StoreWorld
             }
         }
         UpdateFridgeHum();
+        UpdateRiskSigns();   // 유리의 김·입김·냉장고 불·화면·심장 소리 (StoreWorld.RiskSigns.cs)
     }
 
     // 보고 있어서 미루기 시작한 지 20초가 넘었는지
@@ -239,6 +245,7 @@ public partial class StoreWorld
             humNextCut = humCutUntil + Random.Range(16f, 32f);
         }
         bool cut = ambienceRisk >= 7 && Time.time < humCutUntil;
+        humCut = cut;
         foreach (var h in hums)
         {
             if (h == null || h.clip == null || !h.clip.name.Contains("fridge")) continue;

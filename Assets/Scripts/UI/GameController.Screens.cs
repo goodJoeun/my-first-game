@@ -237,7 +237,7 @@ public partial class GameController
         else notesRead = true;
     }
 
-    // ---------------------------------------------------------------- 위쪽 정보 (날짜·시각·급여·위험도)
+    // ---------------------------------------------------------------- 위쪽 정보 (날짜·시각)
 
     void DrawHud(float W)
     {
@@ -247,36 +247,8 @@ public partial class GameController
 
         Ui.LabelShadow(new Rect(30, y, 120, 18), Lang.F("{0}일차", day.day), cap, Ui.Accent);
         Ui.LabelShadow(new Rect(28, y + 13, 140, 40), currentTime, Ui.St(32, true, TextAnchor.UpperLeft, false, false), Ui.Text);
-        Ui.VLine(142, y + 4, 44, new Color(1f, 1f, 1f, 0.16f));
-
-        // 급여 칸은 12-09 에 뺐다
-        if (FirstDayStep != 0) return;   // 1일차 출근 화면: 위험도는 첫 손님을 받을 때부터 (아직 쓸 데가 없다)
-        Ui.LabelShadow(new Rect(162, y, 160, 18), Lang.T("위험도"), cap, Ui.Mute);
-        RiskMeter(162, y + 27, state.risk);
-    }
-
-    void RiskMeter(float x, float y, int risk)
-    {
-        const float cw = 16f, ch = 12f, gap = 3f;
-        bool high = risk >= RiskLimit * 0.7f;
-        float pulse = high ? 0.6f + 0.4f * Ui.Pulse(6f) : 1f;
-        for (int i = 0; i < RiskLimit; i++)
-        {
-            var c = new Rect(x + i * (cw + gap), y, cw, ch);
-            if (i < risk)
-            {
-                var col = Color.Lerp(Ui.Accent, Ui.Danger, i / (float)(RiskLimit - 1));
-                Ui.Shadow(c, 5f, Ui.A(col, 0.35f * pulse));
-                Ui.Box(c, Ui.A(col, pulse), 2f);
-            }
-            else
-            {
-                Ui.Box(c, new Color(0f, 0f, 0f, 0.45f), 2f);
-                Ui.Outline(c, new Color(1f, 1f, 1f, 0.14f), 1f, 2f);
-            }
-        }
-        Ui.LabelShadow(new Rect(x + RiskLimit * (cw + gap) + 6f, y - 5f, 80f, 22f), risk + " / " + RiskLimit,
-            Ui.St(15, true, TextAnchor.MiddleLeft, false, false), high ? Ui.Danger : Ui.Dim);
+        // 급여 칸은 12-09 에, 위험도 칸은 12-10 에 뺐다 (사용자: 숫자 대신 매장 안팎의 변화로 느끼게, StoreWorld.RiskSigns.cs).
+        // 위험도 숫자는 정산 화면에만 나온다.
     }
 
     void DrawNotesButton(float W)

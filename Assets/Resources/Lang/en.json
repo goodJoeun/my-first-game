@@ -65,8 +65,8 @@
    "en": "No one at the counter. The floor is dry."
   },
   {
-   "ko": "너무 늦었다. 아까 차임은 누구였을까. (위험도 +{0})",
-   "en": "Too late. Who set off that chime? (Risk +{0})"
+   "ko": "너무 늦었다. 아까 차임은 누구였을까.",
+   "en": "Too late. Who set off that chime?"
   },
   {
    "ko": "먼저 해야 한다: {0}.",
@@ -93,8 +93,8 @@
    "en": "I put the expired triangle kimbap back in the basket."
   },
   {
-   "ko": "한 입 베어 물었다. 유통기한이 10년 전이다. (위험도 +{0})",
-   "en": "I take a bite. It expired ten years ago. (Risk +{0})"
+   "ko": "한 입 베어 물었다. 유통기한이 10년 전이다.",
+   "en": "I take a bite. It expired ten years ago."
   },
   {
    "ko": "{0}. 10. {1}.  23:00 까지",
@@ -769,8 +769,8 @@
    "en": "…The service bell rang at the counter. Someone is waiting."
   },
   {
-   "ko": "벨 소리가 뚝 그쳤다. 계산대를 너무 오래 비웠다. (위험도 +{0})",
-   "en": "The bell stopped dead. I left the counter empty too long. (Risk +{0})"
+   "ko": "벨 소리가 뚝 그쳤다. 계산대를 너무 오래 비웠다.",
+   "en": "The bell stopped dead. I left the counter empty too long."
   },
   {
    "ko": "곧 다음 손님이 올 시간이다. {0}초 안에 {1} 돌아가야 한다.",

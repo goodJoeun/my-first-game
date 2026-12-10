@@ -174,7 +174,7 @@ public partial class GameController
                 bellLate = true;
                 dayBellRisk += RunRules.BellRisk;
                 state.risk = Mathf.Clamp(state.risk + RunRules.BellRisk, 0, RiskLimit);
-                patrolMessage = Lang.F("벨 소리가 뚝 그쳤다. 계산대를 너무 오래 비웠다. (위험도 +{0})", RunRules.BellRisk);
+                patrolMessage = Lang.T("벨 소리가 뚝 그쳤다. 계산대를 너무 오래 비웠다.");
             }
         }
 
