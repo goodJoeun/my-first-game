@@ -10,7 +10,6 @@
   },
   "appearance": {
     "face": "f_17",
-    "outfit": "white_sheet",
     "prop": "",
     "steps": "plain",
     "sex": "m",
@@ -87,7 +86,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "흰 천 아래는 동아리 대학생이었습니다. CCTV에 제대로 비쳤고 그림자도 있었습니다."
   },
   "direction": {

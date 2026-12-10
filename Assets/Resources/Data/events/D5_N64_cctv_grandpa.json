@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_41",
-    "outfit": "old_jumper",
     "prop": "umbrella_cane",
     "steps": "shoes",
     "sex": "m",
@@ -91,7 +90,6 @@
     }
   },
   "replay": {
-    "focus": "cctv_feed",
     "text": "계산대 앞에 서 있었지만 CCTV 화면에는 막걸리와 두부만 있었습니다. 수칙 제7조입니다."
   },
   "direction": {

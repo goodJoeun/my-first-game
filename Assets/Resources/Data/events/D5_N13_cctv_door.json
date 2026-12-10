@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_36",
-    "outfit": "slippers",
     "prop": "",
     "steps": "slippers",
     "sex": "f",
@@ -77,7 +76,6 @@
     }
   },
   "replay": {
-    "focus": "cctv_entrance",
     "text": "입구 카메라에 들어오는 모습이 찍히지 않았습니다. 수칙 제7조입니다."
   },
   "direction": {

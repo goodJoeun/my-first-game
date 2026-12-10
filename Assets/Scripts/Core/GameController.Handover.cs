@@ -59,7 +59,6 @@ public partial class GameController
         foreach (var b in trayBills[t]) if (!b.aside) v += RunRules.HandoverDenoms[t];
         return v;
     }
-    int TrayCount(int t) { int n = 0; foreach (var b in trayBills[t]) if (!b.aside) n++; return n; }
     int DrawerShown { get { int v = 0; for (int t = 0; t < 4; t++) v += TrayValue(t); return v; } }
 
     // 진짜 시재 (옛날 돈 제외). 빼 둔 진짜 지폐는 서명할 때 도로 넣는다.

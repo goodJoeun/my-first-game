@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_43",
-    "outfit": "blouse",
     "prop": "",
     "steps": "heels",
     "sex": "f",
@@ -79,7 +78,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "신분증은 멀쩡했지만 발밑에 그림자가 없었습니다. 계산대에 바짝 붙은 건 그걸 가리려던 것이었습니다."
   },
   "direction": {

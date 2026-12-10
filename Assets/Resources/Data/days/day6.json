@@ -1,7 +1,6 @@
 {
   "day": 6,
   "briefing": "D6_00_briefing",
-  "new_rules": ["R08"],
   "difficulty": {
     "customers": 6,
     "mimics": 2,

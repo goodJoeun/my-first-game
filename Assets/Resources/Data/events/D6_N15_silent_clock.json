@@ -7,7 +7,6 @@
   "condition": { "day": 6 },
   "appearance": {
     "face": "f_38",
-    "outfit": "grey_coat",
     "prop": "",
     "steps": "shoes",
     "sex": "m",
@@ -38,6 +37,6 @@
     "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
     "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
-  "replay": { "focus": "clock", "text": "손님이 있는 동안 벽시계 초침이 멈춰 있었습니다. 수칙 제8조입니다." },
+  "replay": { "text": "손님이 있는 동안 벽시계 초침이 멈춰 있었습니다. 수칙 제8조입니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }
 }

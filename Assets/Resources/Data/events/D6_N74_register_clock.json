@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_40",
-    "outfit": "",
     "prop": "",
     "steps": "plain",
     "sex": "m",
@@ -80,7 +79,6 @@
     }
   },
   "replay": {
-    "focus": "pos",
     "text": "손님이 있는 동안 포스기 시계가 벽시계보다 다섯 시간 넘게 앞서 있었습니다."
   },
   "direction": {

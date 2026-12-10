@@ -1264,16 +1264,12 @@ public partial class GameController
             string rr = cut > 0 ? t.Substring(cut + 2).Trim() : null;
             if (l != null && l.Length > 0 && rr.Length > 0 && Strip(rr).Length <= 18)
             {
-                bool sum = l == Lang.T("합계");
-                var ls = sum ? Ui.St(17, true) : text;
-                var rs = sum ? Ui.St(17, true, TextAnchor.UpperRight, false, false) : right;
-                float rw = Ui.Width(rr, rs);
-                float lh = Ui.Height(l, ls, lw - rw - 14f);
-                if (sum) { y += 2; if (draw) Ui.HLine(x, y, lw, Ui.A(Ui.Ink, 0.6f)); y += 8; }
+                float rw = Ui.Width(rr, right);
+                float lh = Ui.Height(l, text, lw - rw - 14f);
                 if (draw)
                 {
-                    Ui.Label(new Rect(x, y, lw - rw - 14f, lh), l, ls, Ui.Ink);
-                    Ui.Label(new Rect(x, y, lw, 22), rr, rs, Strip(rr).StartsWith("-") ? new Color(0.62f, 0.12f, 0.08f) : Ui.Ink);
+                    Ui.Label(new Rect(x, y, lw - rw - 14f, lh), l, text, Ui.Ink);
+                    Ui.Label(new Rect(x, y, lw, 22), rr, right, Ui.Ink);
                 }
                 y += Mathf.Max(lh, 20f) + 4f;
                 continue;

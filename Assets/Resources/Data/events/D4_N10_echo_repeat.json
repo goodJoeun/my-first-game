@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_33",
-    "outfit": "grey_workwear",
     "prop": "",
     "steps": "boots",
     "sex": "f",
@@ -74,7 +73,6 @@
     }
   },
   "replay": {
-    "focus": "speech",
     "text": "같은 문장을 토씨 하나 틀리지 않고 되풀이했습니다. 수칙 제6조입니다."
   },
   "direction": {

@@ -10,7 +10,6 @@
   },
   "appearance": {
     "face": "f_22",
-    "outfit": "padded_vest",
     "prop": "holed_box",
     "steps": "plain",
     "sex": "m",
@@ -84,7 +83,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "긁는 소리는 상자 속 햄스터였습니다. 산 것도 결제도 평범한 사람이었습니다."
   },
   "direction": {

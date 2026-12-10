@@ -636,7 +636,6 @@ public static class StoreGoods
     {
         var go = SceneBuilder.Box(parent, name, Vector3.zero, size, m);
         go.transform.localPosition = local; go.transform.localRotation = Quaternion.identity;
-        var col = go.GetComponent<Collider>(); if (col != null) Object.DestroyImmediate(col);
         return go.transform;
     }
 

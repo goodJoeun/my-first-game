@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_02",
-    "outfit": "shirt_01",
     "prop": "id_badge",
     "steps": "shoes",
     "sex": "m",
@@ -90,7 +89,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "박 대리는 사람이었습니다. 늘 사는 삼각김밥과 에너지드링크, 카드 결제. 어긋난 말이 없었습니다."
   },
   "direction": {

@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_24",
-    "outfit": "flower_pants",
     "prop": "cart",
     "steps": "slippers",
     "sex": "f",
@@ -83,7 +82,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "말투는 처음부터 끝까지 똑같은 반말이었습니다. 허리 아픈 동네 할머니였습니다."
   },
   "direction": {

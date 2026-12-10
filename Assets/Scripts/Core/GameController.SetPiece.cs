@@ -431,8 +431,6 @@ public partial class GameController
     }
 
     // 봇·검사용: 이번 순찰의 연출을 바꾼다 (진행 중인 것은 처음부터). level 0 이면 게임처럼 정한다
-    void ForceSetPiece(string kind) { ForceSetPieceLevel(kind, 0); }
-
     void ForceSetPieceLevel(string kind, int level)
     {
         setPiece = kind ?? "";

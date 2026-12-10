@@ -4,7 +4,7 @@
   "truth": "mimic",
   "label": "점장",
   "condition": { "day": 7 },
-  "appearance": { "face": "manager", "outfit": "manager_jumper", "prop": "keys", "steps": "shoes", "sex": "m", "age": 52, "fx": ["clock_stop"] },
+  "appearance": { "face": "manager", "prop": "keys", "steps": "shoes", "sex": "m", "age": 52, "fx": ["clock_stop"] },
   "look": ["1일차 출근길에 문 앞에서 수칙 노트를 건네준 점장이다. 그날과 같은 초록 조끼에 안경.", "손에 열쇠 꾸러미를 쥐고 있다."],
   "items": [ { "id": "coffee", "name": "캔커피", "qty": 2 } ],
   "payment": "card",
@@ -28,6 +28,6 @@
     "refuse": { "risk": 1, "flags": ["D7_manager_fake_refused"] },
     "alarm": { "risk": -1, "correct": true, "flags": ["D7_manager_fake_alarmed"] }
   },
-  "replay": { "focus": "clock", "text": "점장의 얼굴을 한 것이 들어온 뒤로 벽시계 초침이 멈춰 있었고, 존댓말과 반말이 섞였습니다. 메모에 적혀 있었습니다. '누가 오든. 나라도.'" },
+  "replay": { "text": "점장의 얼굴을 한 것이 들어온 뒤로 벽시계 초침이 멈춰 있었고, 존댓말과 반말이 섞였습니다. 메모에 적혀 있었습니다. '누가 오든. 나라도.'" },
   "direction": { "bgm": "last_night", "idle_10s_fx": "light_flicker" }
 }

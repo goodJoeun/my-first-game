@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 잡무 (PLAN_NEXT 4단계), 3D 쪽. 순찰하며 자리마다 F 로 일한다. 할 일·급여·이상 변형의 판정은 GameController.Chores.cs.
+// 잡무 (PLAN_NEXT 4단계), 3D 쪽. 순찰하며 자리마다 F 로 일한다. 할 일·이상 변형의 판정은 GameController.Chores.cs.
 //  - 자리는 겨눠서 고른다: 가까이(2.6m) 서서 화면 가운데 가까이(30°) 두면 "F: 폐기 빼기" 처럼 뜬다. 벽·진열대 너머는 안 된다.
 //  - 이상 변형 중 신고로 찾는 것(waste_back, mop_prints)은 순찰 이상현상과 똑같이 Activate 로 켠다 (판정 영역·정산 위치).
 //    사람이 아닌 것이 남긴 흔적이라 순찰 수칙 R10 의 "평소 모습"과 다르고, 수칙 R12 가 잡무마다의 평소 모습을 적는다.

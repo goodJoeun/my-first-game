@@ -7,7 +7,6 @@
   "condition": { "day": 3 },
   "appearance": {
     "face": "f_29",
-    "outfit": "black_jumper",
     "prop": "plastic_bags",
     "steps": "plain",
     "sex": "m",
@@ -36,6 +35,6 @@
     "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
     "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
-  "replay": { "focus": "items", "text": "소금만 12봉지. 수칙에 적힌 그대로였습니다." },
+  "replay": { "text": "소금만 12봉지. 수칙에 적힌 그대로였습니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }
 }

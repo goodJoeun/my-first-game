@@ -7,7 +7,6 @@
   "condition": { "day": 3 },
   "appearance": {
     "face": "f_25",
-    "outfit": "taxi_jumper",
     "prop": "lotto_slip",
     "steps": "shoes",
     "sex": "m",
@@ -40,6 +39,6 @@
     "refuse": { "flags": ["D{day}_smoker_refused"] },
     "alarm": { "flags": ["D{day}_police_called"] }
   },
-  "replay": { "focus": "floor_shadow", "text": "평범한 만 원권으로 담배를 산 어른 손님이었습니다." },
+  "replay": { "text": "평범한 만 원권으로 담배를 산 어른 손님이었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

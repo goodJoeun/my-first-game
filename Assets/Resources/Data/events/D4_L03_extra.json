@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_42",
-    "outfit": "logistics_uniform",
     "prop": "hand_truck",
     "steps": "boots",
     "sex": "m",
@@ -79,7 +78,6 @@
     "alarm": { }
   },
   "replay": {
-    "focus": "delivery_boxes",
     "text": "송장은 네 상자인데 계산대 위에는 다섯 상자였습니다. 송장에 없는 상자는 서명하지 않고 돌려보냅니다."
   },
   "direction": {

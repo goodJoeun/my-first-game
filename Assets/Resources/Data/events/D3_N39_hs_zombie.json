@@ -9,7 +9,6 @@
   "condition": { "day": 3 },
   "appearance": {
     "face": "f_12",
-    "outfit": "torn_uniform",
     "prop": "festival_band",
     "steps": "plain",
     "sex": "m",
@@ -44,6 +43,6 @@
     "refuse": { "correct": true },
     "alarm": { "flags": ["D{day}_police_called"] }
   },
-  "replay": { "focus": "id_birth", "text": "무서운 분장은 고등학교 축제 분장이었습니다. 신분증 생년이 2009년, 판매 기준보다 늦었습니다." },
+  "replay": { "text": "무서운 분장은 고등학교 축제 분장이었습니다. 신분증 생년이 2009년, 판매 기준보다 늦었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

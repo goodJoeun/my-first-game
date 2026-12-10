@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_42",
-    "outfit": "logistics_uniform",
     "prop": "hand_truck",
     "steps": "boots",
     "sex": "m",
@@ -74,7 +73,6 @@
     "alarm": { }
   },
   "replay": {
-    "focus": "delivery_boxes",
     "text": "송장 다섯 상자, 계산대 위도 다섯 상자였습니다. 서명해도 되는 입고였습니다."
   },
   "direction": {

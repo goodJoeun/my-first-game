@@ -10,7 +10,6 @@
   },
   "appearance": {
     "face": "f_18",
-    "outfit": "delivery_vest",
     "prop": "delivery_bag",
     "steps": "boots",
     "sex": "m",
@@ -84,7 +83,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "동전이 많았을 뿐, 모두 지금 쓰는 돈이었습니다. 수칙에 어긋나지 않는 사람이었습니다."
   },
   "direction": {

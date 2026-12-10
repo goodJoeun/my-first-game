@@ -1,7 +1,6 @@
 {
   "day": 2,
   "briefing": "D2_00_briefing",
-  "new_rules": ["R02", "R03", "R10"],
   "difficulty": { "customers": 6, "mimics": 1, "mimics_max": 2, "traps": 1, "clue_visibility": 2, "anomalies": 1 },
   "slots": [
     { "time": "00:20", "pool": "customer" },

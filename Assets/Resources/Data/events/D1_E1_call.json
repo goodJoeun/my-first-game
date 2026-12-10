@@ -4,7 +4,6 @@
   "truth": "none",
   "label": "전화",
   "tags": ["phone"],
-  "placeholder": true,
   "condition": { "day": 1 },
   "appearance": { "fx": ["phone_ring"] },
   "narration": "계산대 옆 전화가 울린다. 발신번호는 표시되지 않는다.",

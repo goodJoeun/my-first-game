@@ -10,7 +10,6 @@
   },
   "appearance": {
     "face": "f_12",
-    "outfit": "tracksuit",
     "prop": "",
     "steps": "plain",
     "sex": "m",
@@ -78,7 +77,6 @@
     }
   },
   "replay": {
-    "focus": "id_none",
     "text": "신분증 없이 남의 카드(김정호, 남성)로 사려 했습니다. 점퍼 안에는 교복 셔츠를 입고 있었습니다."
   },
   "direction": {

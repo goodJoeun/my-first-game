@@ -54,8 +54,7 @@ public partial class StoreWorld
     // 포스기 시계가 벽시계보다 앞선 분 (보통 0, clock_off 손님이 있는 동안만 다르다)
     [System.NonSerialized] public int posClockOffset;
 
-    // 벽시계가 가리키는 지금 시각 (시:분). 벽시계는 실제 시간 1초에 1초씩 간다.
-    public string ClockText { get { return MinutesText(CurrentClockMinutes()); } }
+    // 포스기 시각 (시:분). 벽시계는 실제 시간 1초에 1초씩 가고, 포스기는 posClockOffset 만큼 앞선다.
     public string PosClockText { get { return MinutesText(CurrentClockMinutes() + posClockOffset); } }
 
     static string MinutesText(float minutes)

@@ -7,7 +7,6 @@
   "condition": { "day": 6 },
   "appearance": {
     "face": "f_46",
-    "outfit": "padded_jacket",
     "prop": "food_bag",
     "steps": "plain",
     "sex": "m",
@@ -36,6 +35,6 @@
     "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
     "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
-  "replay": { "focus": "footprints", "text": "평범해 보였지만, 걸어 들어온 자리에 발자국이 하나도 없었습니다." },
+  "replay": { "text": "평범해 보였지만, 걸어 들어온 자리에 발자국이 하나도 없었습니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }
 }

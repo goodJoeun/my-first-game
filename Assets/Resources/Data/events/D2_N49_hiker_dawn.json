@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_20",
-    "outfit": "hiking_jacket",
     "prop": "flashlight",
     "steps": "boots",
     "sex": "m",
@@ -87,7 +86,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "새벽 산행을 가는 평범한 손님이었습니다. 신분증도 그림자도 멀쩡했습니다."
   },
   "direction": {

@@ -10,7 +10,6 @@
   },
   "appearance": {
     "face": "f_45",
-    "outfit": "navy_jacket",
     "prop": "backpack",
     "steps": "boots",
     "sex": "m",
@@ -88,7 +87,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "고등학생처럼 보였지만 신분증은 2001년생 회사원이었습니다."
   },
   "direction": {

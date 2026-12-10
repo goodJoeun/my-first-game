@@ -25,7 +25,7 @@ public partial class StoreWorld
     // 빛의 세기·앞쪽 등을 낮추는 배수·머리에서 빛까지 거리 (봇이 리플렉션으로 바꿔 비교한다)
     static float ShadowLightIntensity = 14f, ShadowMeDim = 0.4f, ShadowLightBack = 1.8f;
     Light shadowMeSpot;                    // 그림자 전용 스포트 (ShadowMePrepare 가 순찰 시작 때 만든다)
-    Vector3 shadowMeLightAt, shadowMeAim;
+    Vector3 shadowMeLightAt;
     readonly List<int> shadowMeDimmed = new List<int>();
     Transform shadowMeMine, shadowMeOther;
     AudioSource shadowMeBreath;
@@ -134,7 +134,6 @@ public partial class StoreWorld
         float side = Vector3.Dot(other - feet, right) > 0f ? 1f : -1f;
         ShadowMePrepare(true);   // 순찰 시작 때 만들어 두었다 (봇·검사로 도중에 걸었으면 지금)
         shadowMeLightAt = lp;
-        shadowMeAim = aim;
         shadowMeSpot.transform.SetPositionAndRotation(lp, Quaternion.LookRotation(Vector3.Lerp(aim, work, 0.5f) - lp));
         shadowMeSpot.color = lights.Length > 1 && lights[1] != null ? lights[1].color : new Color(1f, 0.96f, 0.9f);
         shadowMeSpot.range = Vector3.Distance(lp, work) + 3f;

@@ -5,7 +5,6 @@
   "label": "손님",
   "npc": "collegian",
   "stay": "ramen",
-  "placeholder": true,
   "tags": [
     "calm"
   ],
@@ -14,7 +13,6 @@
   },
   "appearance": {
     "face": "f_16",
-    "outfit": "college_jacket",
     "prop": "earphones",
     "steps": "plain",
     "sex": "m",
@@ -74,7 +72,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "평범한 손님이었습니다. 술·담배 없이 컵라면만 샀고, 그림자도 있었습니다."
   },
   "direction": {

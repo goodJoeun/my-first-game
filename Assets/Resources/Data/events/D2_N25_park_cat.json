@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_02",
-    "outfit": "shirt_01",
     "prop": "id_badge",
     "steps": "shoes",
     "sex": "m",
@@ -84,7 +83,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "박 대리는 사람이었습니다. 야근, 에너지드링크, 승진 이야기까지 늘 하던 말 그대로였습니다."
   },
   "direction": {

@@ -322,7 +322,6 @@ public partial class StoreWorld
     // ------------------------------------------------------------ 이상 변형 storage_figure: 선반 뒤 구석의 사람
 
     Transform sfFigure;
-    BoxCollider sfTarget;
     bool sfSeen, sfTurned;
     float sfSeenFor, sfUnseenFor;
     static Vector3 StorageFigureAt { get { return new Vector3(-7.1f, 0, 2.52f); } }
@@ -334,7 +333,7 @@ public partial class StoreWorld
         sfFigure = fig;
         sfSeen = sfTurned = false;
         sfSeenFor = sfUnseenFor = 0f;
-        sfTarget = Target(kind, a, root, p + new Vector3(0, 0.95f, 0), new Vector3(0.9f, 1.9f, 0.8f), Lang.T("사람"));
+        Target(kind, a, root, p + new Vector3(0, 0.95f, 0), new Vector3(0.9f, 1.9f, 0.8f), Lang.T("사람"));
         where[kind] = Lang.T("창고 선반 뒤 구석");
         StartCoroutine(StorageShuffle(p));   // 들어설 때 구석에서 질질, 질질 (단서: 구석을 봐야 한다)
         return true;
@@ -370,7 +369,6 @@ public partial class StoreWorld
     void EndStorageFigure()
     {
         sfFigure = null;
-        sfTarget = null;
         sfSeen = sfTurned = false;
     }
 

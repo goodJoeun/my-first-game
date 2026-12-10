@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_33",
-    "outfit": "",
     "prop": "",
     "steps": "plain",
     "sex": "f",
@@ -80,7 +79,6 @@
     }
   },
   "replay": {
-    "focus": "pos",
     "text": "한 번 찍은 물건이 포스기에 두 개로 올라갔습니다. 하나씩이라던 손님은 하나가 아니었습니다."
   },
   "direction": {

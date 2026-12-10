@@ -4,9 +4,8 @@
   "truth": "human",
   "label": "박 대리",
   "npc": "park",
-  "placeholder": true,
   "condition": { "day": 1 },
-  "appearance": { "face": "f_02", "outfit": "shirt_01", "prop": "id_badge", "steps": "shoes", "sex": "m", "age": 33, "marks": ["mole_left_brow"], "fx": [] },
+  "appearance": { "face": "f_02", "prop": "id_badge", "steps": "shoes", "sex": "m", "age": 33, "marks": ["mole_left_brow"], "fx": [] },
   "look": ["넥타이를 맨 와이셔츠 차림의 회사원.", "피곤해 보이지만 매일 오는 얼굴이다."],
   "items": [ { "id": "kimbap", "name": "삼각김밥", "qty": 2 }, { "id": "energy", "name": "에너지드링크", "qty": 1 } ],
   "payment": "card",
@@ -29,6 +28,6 @@
     "refuse": { "flags": ["D1_park_refused"] },
     "alarm": { "flags": ["D1_police_called"] }
   },
-  "replay": { "focus": "floor_shadow", "text": "박 대리는 사람이었습니다. 그림자도 있었고 수칙에 어긋난 점도 없었습니다." },
+  "replay": { "text": "박 대리는 사람이었습니다. 그림자도 있었고 수칙에 어긋난 점도 없었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

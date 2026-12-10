@@ -7,7 +7,6 @@
   "condition": { "day": 5 },
   "appearance": {
     "face": "f_31",
-    "outfit": "casual",
     "prop": "",
     "steps": "plain",
     "sex": "f",
@@ -41,6 +40,6 @@
     "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
     "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
-  "replay": { "focus": "payment", "text": "만 원권 다섯 장의 일련번호가 모두 같았습니다. 수칙에 적힌 그 돈이었습니다." },
+  "replay": { "text": "만 원권 다섯 장의 일련번호가 모두 같았습니다. 수칙에 적힌 그 돈이었습니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }
 }

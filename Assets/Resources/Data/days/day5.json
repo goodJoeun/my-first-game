@@ -1,7 +1,6 @@
 {
   "day": 5,
   "briefing": "D5_00_briefing",
-  "new_rules": ["R07"],
   "difficulty": { "customers": 6, "mimics": 2, "traps": 2, "clue_visibility": 2, "anomalies": 2, "outside": 2 },
   "slots": [
     { "time": "00:20", "pool": "customer" },

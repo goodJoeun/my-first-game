@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_35",
-    "outfit": "black_padding",
     "prop": "cap",
     "steps": "plain",
     "sex": "m",
@@ -77,7 +76,6 @@
     }
   },
   "replay": {
-    "focus": "cctv_feed",
     "text": "CCTV 모니터를 보세요. 계산대 앞에 서 있었는데 화면에는 아무도 없었습니다."
   },
   "direction": {

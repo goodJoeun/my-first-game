@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_42",
-    "outfit": "logistics_uniform",
     "prop": "hand_truck",
     "steps": "boots",
     "sex": "m",
@@ -84,7 +83,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "상자 수는 맞았지만 기사 발밑에 그림자가 없었습니다. 기사도 손님과 같은 수칙으로 봅니다."
   },
   "direction": {

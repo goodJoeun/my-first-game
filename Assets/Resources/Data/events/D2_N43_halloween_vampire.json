@@ -8,7 +8,6 @@
   "condition": { "day": 2 },
   "appearance": {
     "face": "f_17",
-    "outfit": "cape",
     "prop": "fake_fangs",
     "steps": "plain",
     "sex": "m",
@@ -43,6 +42,6 @@
     "refuse": { "flags": ["D{day}_halloween_refused"] },
     "alarm": { "flags": ["D{day}_police_called"] }
   },
-  "replay": { "focus": "floor_shadow", "text": "창백한 얼굴은 분장이었습니다. 그림자가 있었고, 신분증도 멀쩡한 스물두 살 대학생이었습니다." },
+  "replay": { "text": "창백한 얼굴은 분장이었습니다. 그림자가 있었고, 신분증도 멀쩡한 스물두 살 대학생이었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

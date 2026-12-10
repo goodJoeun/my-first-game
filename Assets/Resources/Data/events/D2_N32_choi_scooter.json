@@ -7,7 +7,6 @@
   "condition": { "day": 2 },
   "appearance": {
     "face": "f_09",
-    "outfit": "driver_vest",
     "prop": "folding_helmet",
     "steps": "plain",
     "sex": "m",
@@ -37,6 +36,6 @@
     "refuse": { "flags": ["D{day}_choi_refused"] },
     "alarm": { "flags": ["D{day}_police_called"] }
   },
-  "replay": { "focus": "floor_shadow", "text": "최 기사님은 사람이었습니다. 대리운전, 생수와 껌, 현금. 이 동네가 이상하다는 말까지 그대로였습니다." },
+  "replay": { "text": "최 기사님은 사람이었습니다. 대리운전, 생수와 껌, 현금. 이 동네가 이상하다는 말까지 그대로였습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

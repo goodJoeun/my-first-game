@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_43",
-    "outfit": "cardigan",
     "prop": "",
     "steps": "plain",
     "sex": "f",
@@ -81,7 +80,6 @@
     }
   },
   "replay": {
-    "focus": "cctv_feed",
     "text": "계산대 앞에 서 있었지만 CCTV 화면에는 아무도 없었습니다. 아이도, 엄마도."
   },
   "direction": {

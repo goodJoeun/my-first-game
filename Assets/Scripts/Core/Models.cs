@@ -17,7 +17,6 @@ public class Condition
 public class Appearance
 {
     public string face;
-    public string outfit;
     public string prop;
     public string steps;      // 발소리: plain(운동화) / shoes(구두) / heels(하이힐) / boots(작업화·장화) / slippers(슬리퍼). 비우면 plain
     public string sex;        // m / f (신분증 사진·주민번호)
@@ -70,7 +69,7 @@ public class Dialogue
     public AskLine[] ask;     // '말 걸기' 질문의 대답 (이 변형만). 없으면 NPC 기본 대답 (NpcData.ask)
 }
 
-// 손님의 부탁. 사람·괴물이 똑같이 한다. 사람의 부탁을 거절하면 급여 −, 괴물의 부탁을 들어주면 위험도 +
+// 손님의 부탁. 사람·괴물이 똑같이 한다. 사람의 부탁은 거절해도 대가가 없고, 괴물의 부탁을 들어주면 위험도 +
 // 그리고 돌아보면 계산대 안쪽에 서 있다 (수칙 R06B).
 // kind: microwave(전자레인지를 보고 기다림) / storage(창고 문까지 걸어갔다 옴) / key(화장실 열쇠) / charger(충전기)
 //       — key·charger 는 계산대 밑 서랍을 내려다보며 찾는다 / transit(교통카드 충전, 금액을 직접 입력. 현금 손님만)
@@ -252,7 +251,6 @@ public class Outcome
 {
     public int risk;          // 위험도 증감
     public string[] flags;
-    public string followup;   // 다음 날 후속 이벤트 ID
     public bool correct;
 }
 
@@ -284,7 +282,6 @@ public class Outcomes
 [Serializable]
 public class Replay
 {
-    public string focus;
     public string text;
 }
 
@@ -314,7 +311,6 @@ public class EventData
     public bool minor;              // 미성년자
     public bool suspicious;         // 받으면 안 되는 전화
     public Kindness kindness;       // 친절 행동 (윤 간호사)
-    public bool placeholder;        // 임시 내용이면 true
     public string[] tags;           // 풀 슬롯 선택용
     public Condition condition;
     public Appearance appearance;
@@ -395,7 +391,6 @@ public class DayData
 {
     public int day;
     public string briefing;
-    public string[] new_rules;
     public Difficulty difficulty;
     public Slot[] slots;
     public string[] finale;    // 모든 슬롯 뒤에 오는 마지막 손님 후보 (회차마다 그중 하나). 회차 배치(RunPlanner)에는 들어가지 않는다
@@ -422,7 +417,6 @@ public class NpcData
     public string id;
     public string label;
     public string kind;         // regular / minor / trap / normal / monster
-    public string[] facts;      // 단골: 매번 보여 주는 고정 사실 (위장한 것은 여기에 어긋난다)
     public string recall;       // 단골: '지난번에 뭐 사셨죠?' 대답. {items} 자리에 지난 구매 품목
     public string recall_refused; // 지난번에 거절당했을 때
     public AskLine[] ask;         // '말 걸기' 기본 대답 (사람처럼. 괴물의 말실수는 GameController.Talk 가 정한다)
@@ -432,7 +426,6 @@ public class NpcData
 public class EndingData
 {
     public string id;           // suspension / takeover / fired / receiver / manager / regulars / happy / ordinary
-    public int priority;        // 1 이 가장 먼저 판정
     public string title;
     public string text;
     public string hint;
@@ -536,7 +529,6 @@ public class GameState
     public int regulars_met;
     public int regulars_wrong;
     public string yoon_gift;       // 진짜 윤 간호사에게 마지막으로 건넨 것 (핫팩·캔커피). 5일차 경찰이 꺼낸다
-    public int yoon_gift_day;
     public string ending;
     public List<string> returning = new List<string>();   // 놓친 이상현상 ID: 다음 날 같은 순찰에 다시 나온다 (RunRules.ReturnMax)
     public int rackSeed;           // 담배 진열장 배치 (날마다 이 값과 날짜로 섞는다)

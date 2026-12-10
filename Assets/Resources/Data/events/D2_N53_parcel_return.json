@@ -7,7 +7,6 @@
   "condition": { "day": 2 },
   "appearance": {
     "face": "f_22",
-    "outfit": "tracksuit",
     "prop": "parcel_box",
     "steps": "plain",
     "sex": "m",
@@ -36,6 +35,6 @@
     "refuse": { "flags": ["D{day}_parcel_refused"] },
     "alarm": { "flags": ["D{day}_police_called"] }
   },
-  "replay": { "focus": "floor_shadow", "text": "평범한 반품 접수 손님이었습니다. 그림자가 있었고 수칙에 어긋난 점이 없었습니다." },
+  "replay": { "text": "평범한 반품 접수 손님이었습니다. 그림자가 있었고 수칙에 어긋난 점이 없었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

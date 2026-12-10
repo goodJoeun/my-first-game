@@ -10,7 +10,6 @@
   },
   "appearance": {
     "face": "f_16",
-    "outfit": "college_jacket",
     "prop": "textbook",
     "steps": "plain",
     "sex": "m",
@@ -90,7 +89,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "시험 기간 대학생이었습니다. 그림자도 신분증도 멀쩡했습니다."
   },
   "direction": {

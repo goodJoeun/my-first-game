@@ -543,7 +543,7 @@ public static class RunRules
         return "";
     }
     // 물류 입고 (Data/events type "delivery", 수칙 R14): 3일차부터 하루 한 번, DeliveryAfter 이후 첫 슬롯 바로 앞에 끼어든다.
-    // 손님 수·엔딩 집계에 넣지 않는다 (급여·위험도만). 송장에 없는 상자(extra)는 서명하지 않고 돌려보낸다.
+    // 손님 수·엔딩 집계에 넣지 않는다 (위험도만). 송장에 없는 상자(extra)는 서명하지 않고 돌려보낸다.
     public const int DeliveryFromDay = 3;
     public const string DeliveryAfter = "02:10";
     public const int DeliveryMaxBoxes = 6;      // 계산대 위에 올릴 수 있는 상자 (3칸 2단)
@@ -677,7 +677,6 @@ public static class RunTracker
     {
         if (e == null || e.npc != "yoon" || e.truth != "human" || e.kindness == null) return;
         s.yoon_gift = GiftName(e.kindness.label);
-        s.yoon_gift_day = s.day;
     }
 
     // "핫팩 하나 건네기" → "핫팩", "온장고 캔커피 건네기" → "따뜻한 캔커피", "따뜻한 두유 하나 더 얹어 주기" → "따뜻한 두유"

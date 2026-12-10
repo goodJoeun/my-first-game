@@ -8,7 +8,6 @@
   "condition": { "day": 3 },
   "appearance": {
     "face": "f_16",
-    "outfit": "freshman_hoodie",
     "prop": "phone",
     "steps": "plain",
     "sex": "m",
@@ -42,6 +41,6 @@
     "refuse": { "flags": ["D{day}_collegian_refused"] },
     "alarm": { "flags": ["D{day}_police_called"] }
   },
-  "replay": { "focus": "floor_shadow", "text": "어려 보였지만 신분증은 2007년생, 판매 기준 안이었습니다. 신분증을 확인했으면 팔아도 되는 손님이었습니다." },
+  "replay": { "text": "어려 보였지만 신분증은 2007년생, 판매 기준 안이었습니다. 신분증을 확인했으면 팔아도 되는 손님이었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

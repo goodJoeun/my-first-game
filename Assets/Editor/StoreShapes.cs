@@ -300,8 +300,6 @@ public static class StoreShapes
     {
         var g = new Geo();
         Slab(g, size.x / 2, size.z / 2, round, bevel, -size.y / 2, (x, z) => size.y / 2, 6, 4);
-        var bottom = new Geo();
-        Slab(bottom, size.x / 2, size.z / 2, round, bevel * 0.5f, -size.y / 2, (x, z) => -size.y / 2 + 0.0005f, 6, 1);
         return g;
     }
 }

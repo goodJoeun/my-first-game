@@ -7,7 +7,6 @@
   "condition": { "day": 6 },
   "appearance": {
     "face": "f_34",
-    "outfit": "shirt_glasses",
     "prop": "",
     "steps": "shoes",
     "sex": "m",
@@ -38,6 +37,6 @@
     "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
     "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
-  "replay": { "focus": "speech", "text": "'날씨가 좋다던데, 그치?', '빨리 해.' 존댓말 사이에 반말이 섞였습니다." },
+  "replay": { "text": "'날씨가 좋다던데, 그치?', '빨리 해.' 존댓말 사이에 반말이 섞였습니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }
 }

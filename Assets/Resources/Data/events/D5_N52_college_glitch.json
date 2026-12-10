@@ -10,7 +10,6 @@
   },
   "appearance": {
     "face": "f_16",
-    "outfit": "hoodie_01",
     "prop": "laptop_bag",
     "steps": "plain",
     "sex": "m",
@@ -84,7 +83,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "CCTV가 잠깐 지직거렸을 뿐, 손님은 화면에 제대로 비쳤습니다. 사람이었습니다."
   },
   "direction": {

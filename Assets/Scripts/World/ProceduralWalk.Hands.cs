@@ -185,7 +185,6 @@ public partial class ProceduralWalk
 
     // 쥔 손에 같은 물건을 하나 더
     public void GripExtra(bool left, Transform item, float apart) { var h = Hand(left); if (h == null) return; h.extra = item; h.extraX = apart; h.curlWant = Mathf.Min(h.curlWant, 26f); }
-    public Transform ExtraIn(bool left) { var h = Hand(left); return h != null ? h.extra : null; }
     public Transform ReleaseExtra(bool left) { var h = Hand(left); if (h == null) return null; var t = h.extra; h.extra = null; return t; }
     // 쥔 물건의 방향을 바꾼다 (살펴볼 때 돌려 본다)
     public void Turn(bool left, Quaternion turn) { var h = Hand(left); if (h != null) h.turn = turn; }
@@ -348,20 +347,6 @@ public partial class ProceduralWalk
         foreach (var c in cradled) if (!c.along && c.layer == 0) used = Mathf.Max(used, c.s + c.size.x * 0.5f);
         var toElbow = new Vector3(h.limb.side * 0.95f, -0.06f, -0.30f).normalized;
         return transform.TransformPoint(wrist + toElbow * (used + 0.06f * k) + new Vector3(0, 0.05f * k, -(ForearmR + 0.035f) * k));
-    }
-
-    public void DropAll()
-    {
-        if (!ready) return;
-        if (handL != null) handL.item = null;
-        if (handR != null) handR.item = null;
-        if (handL != null) handL.extra = null;
-        if (handR != null) handR.extra = null;
-        if (handL != null) { handL.hang = null; handL.clench = 0f; handL.bar = null; }
-        if (handR != null) { handR.hang = null; handR.clench = 0f; handR.bar = null; }
-        bothItem = null;
-        cradled.Clear();
-        Layout();
     }
 
     // ------------------------------------------------------------ 자세

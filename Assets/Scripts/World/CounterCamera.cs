@@ -26,7 +26,6 @@ public class CounterCamera : MonoBehaviour
     bool easing;
     float easeYaw, easePitch;
 
-    public float Pitch { get { return pitch; } }
     public bool LookingDown { get { return !Zoomed && (easing ? easePitch : pitch) > CounterPitch * 0.6f; } }
 
     // CCTV 보기 (C, 12-08): 계산대 왼쪽 모니터 쪽으로 고개를 돌리고 시야를 좁혀 화면을 당겨 본다.

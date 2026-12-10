@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_44",
-    "outfit": "yellow_raincoat",
     "prop": "umbrella_wet",
     "steps": "boots",
     "sex": "f",
@@ -87,7 +86,6 @@
     }
   },
   "replay": {
-    "focus": "footprints",
     "text": "빗물이 떨어지는 장화를 신고 걸어 들어왔는데 바닥에 발자국이 하나도 없었습니다. 수칙 제8조입니다."
   },
   "direction": {

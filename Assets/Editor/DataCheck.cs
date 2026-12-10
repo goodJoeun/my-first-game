@@ -248,7 +248,7 @@ public static class DataCheck
         }
         Debug.Log("DATACHECK pos events=" + posEvents + " prices=" + repo.Prices.Count);
 
-        // 말 걸기: NPC 마다 세 질문의 기본 대답이 하나씩 있어야 한다. 급여를 깎는 대답(화내기)은 사람만 한다.
+        // 말 걸기: NPC 마다 세 질문의 기본 대답이 하나씩 있어야 한다. 화내는 대답은 사람만 한다.
         // 위장 단골은 진짜의 고정 사실(어디서·언제)과 어긋나는 대답이 적어도 하나 있어야 하고, 진짜와 똑같은 대답은 안 된다.
         // 진짜 단골의 변형은 고정 사실(where·time)을 덮어쓰지 않는다 (진짜는 늘 같은 말을 한다).
         string[] askKeys = { "where", "rain", "time" };
@@ -1204,7 +1204,6 @@ public static class DataCheck
                 if (o.correct) correct++;
                 if (o.correct != (c == want)) bad += Fail(at + ": 정답은 " + want + " 하나여야 함 (" + c + ")");
                 if (!o.correct && c == "sell" && o.risk <= 0) bad += Fail(at + ": 틀린 서명에 위험도 + 가 없음");   // 급여는 12-09 에 뺐다
-                if (o.followup != null && o.followup.Length > 0) bad += Fail(at + ": 입고에는 후속 이벤트가 없다");
             }
             if (correct != 1) bad += Fail(at + ": 정답이 " + correct + "개");
             if (RunRules.IsMonster(e) && d.extra > 0) bad += Fail(at + ": 사람이 아닌 기사에 송장에 없는 상자까지 겹침");
@@ -1249,7 +1248,7 @@ public static class DataCheck
         finally { Object.DestroyImmediate(go); }
     }
 
-    // 잡무 데이터 (Data/chores/*.json): 자리·동작·급여, 이상 변형의 종류와 날, 잡무 수칙 R12
+    // 잡무 데이터 (Data/chores/*.json): 자리·동작, 이상 변형의 종류와 날, 잡무 수칙 R12
     static int CheckChoreData(DataRepository repo)
     {
         int bad = 0;

@@ -6,7 +6,7 @@ using UnityEngine;
 //  - 창고: 순찰 걷기를 그대로 써서 왼쪽 안쪽 창고 문까지 걸어갔다 온다. 문 앞에서 E 로 꺼낸다.
 //  - 괴물의 부탁을 들어주고 돌아보면 그 손님이 계산대 안쪽, 점원 바로 옆에 서 있다.
 //    잠깐 뒤 형광등이 깜빡이면 원래 자리(계산대 앞)에 서 있다. (수칙 R06B)
-// 계산·급여·위험도는 GameController.Request.cs 가 정한다.
+// 계산·위험도는 GameController.Request.cs 가 정한다.
 public partial class StoreWorld
 {
     // 온수기 위 전자레인지 두 대 가운데 계산대 쪽 (StoreGoods.Hotwater 와 같은 자리)
@@ -24,7 +24,6 @@ public partial class StoreWorld
     Vector3 errandPos;
     Quaternion errandRot;
 
-    public bool ErrandWalking { get { return errandWalking; } }
     public bool ErrandFetched { get; private set; }
     public bool Fetching { get { return fetching; } }
 

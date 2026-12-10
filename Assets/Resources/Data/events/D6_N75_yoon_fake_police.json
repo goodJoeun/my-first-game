@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_05",
-    "outfit": "nurse_jacket",
     "prop": "hospital_pass",
     "steps": "plain",
     "sex": "f",
@@ -114,7 +113,6 @@
     }
   },
   "replay": {
-    "focus": "dialogue",
     "text": "윤 간호사는 이미 실종된 뒤였습니다. 병원 출입증을 목에 건 채 응급실을 그만뒀다고 말한 그것은 그녀가 아니었습니다. 들어온 발자국도 나가는 사람처럼 거꾸로 찍혀 있었습니다."
   },
   "direction": {

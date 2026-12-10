@@ -786,11 +786,10 @@ public partial class GameController : MonoBehaviour
     // ---------------------------------------------------------------- 화면용 글 도우미
     // 화면 그리기는 Assets/Scripts/UI/GameController.Screens.cs
 
-    static string Won(int v, bool signed = false)
+    static string Won(int v)
     {
         string s = Lang.F("{0}원", Mathf.Abs(v).ToString("N0"));
-        if (!signed) return v < 0 ? "-" + s : s;
-        return (v >= 0 ? "+" : "-") + s;
+        return v < 0 ? "-" + s : s;
     }
 
     // 전화가 아닌 이벤트(문밖에 온 것)는 선택지 글을 따로 쓴다

@@ -72,9 +72,6 @@ public static class Lang
 
     public static void Save(string code) { PlayerPrefs.SetString(PrefKey, code); PlayerPrefs.Save(); }
 
-    // 언어 이름 (그 언어로)
-    public static string NameOf(string code) { int i = System.Array.IndexOf(Codes, code); return i >= 0 ? Names[i] : code; }
-
     public static string T(string key)
     {
         if (string.IsNullOrEmpty(key)) return key;

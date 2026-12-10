@@ -10,7 +10,7 @@
   "minor": true,
   "condition": { "day": 1 },
   "tags": ["tutorial"],
-  "appearance": { "face": "f_11", "outfit": "hoodie_02", "prop": "backpack_tag", "steps": "plain", "sex": "m", "age": 17, "fx": [] },
+  "appearance": { "face": "f_11", "prop": "backpack_tag", "steps": "plain", "sex": "m", "age": 17, "fx": [] },
   "look": ["후드티를 입었고, 후드 아래로 교복 바지가 보인다.", "후드티 주머니에서 학생증 목걸이 끈이 삐져나와 있다."],
   "items": [ { "id": "beer", "name": "캔맥주", "qty": 2, "restricted": true }, { "id": "snack", "name": "과자", "qty": 1 } ],
   "payment": "card",
@@ -34,6 +34,6 @@
     "refuse": { "correct": true },
     "alarm": { "flags": ["D1_police_called"] }
   },
-  "replay": { "focus": "school_uniform", "text": "후드 아래로 교복 바지가 보였어요. 사람이어도 팔면 안 되는 손님이었습니다." },
+  "replay": { "text": "후드 아래로 교복 바지가 보였어요. 사람이어도 팔면 안 되는 손님이었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

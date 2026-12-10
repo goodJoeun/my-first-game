@@ -12,7 +12,7 @@ using UnityEngine;
 //  - 바깥: 달려오는 사람(out_figure, RunnerFromDay~)이 덮치면 위험도 +OutsideCatchRisk (놓친 것으로는 세지 않는다). StoreWorld.OutsideFear.cs
 //  - 붙잡히면 (PLAN_STEAM 1-1·1-2, 12-07) 그것이 얼굴을 화면 가까이 들이대고(StoreWorld.CatchSceneSec, World/StoreWorld.Catch.cs)
 //    화면이 검게 꺼진다. 그 순찰은 거기서 끝나고 계산대 안에서 정신을 차린다 ("시계가 20분 지나 있다").
-//    새 셈은 없다: 남은 이상현상은 놓친 것(+1씩, 다음 날 더 가까이), 못 한 잡무는 급여 −, 붙잡힌 것 +1 그대로.
+//    새 셈은 없다: 남은 이상현상은 놓친 것(+1씩, 다음 날 더 가까이), 못 한 잡무는 그대로 남고, 붙잡힌 것 +1 그대로.
 //    잡무를 하는 동안은 다가오기만 하고 붙잡지 않는다 (StoreWorld.Stalker.cs).
 // 하루 매장 순찰에 위협은 많아야 하나(RunRules.PatrolThreat). 엔딩 조건은 바꾸지 않는다.
 public partial class GameController

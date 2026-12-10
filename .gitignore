@@ -58,3 +58,7 @@ Thumbs.db
 
 # Steamworks.NET 이 에디터에서 만드는 개발용 App ID (480). 출시 빌드에 넣지 않는다
 /steam_appid.txt
+
+# Python caches (Tools/)
+__pycache__/
+*.pyc

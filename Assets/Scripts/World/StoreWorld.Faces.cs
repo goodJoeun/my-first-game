@@ -186,34 +186,6 @@ public partial class StoreWorld
 
     static float Nonzero(float v) { return Mathf.Abs(v) < 1e-6f ? 1e-6f : v; }
 
-    // 편집기 메뉴용: FaceAnchor 와 단서 자리 빈 오브젝트를 어림한 자리에 만든다. 이미 있는 것은 그대로 둔다. 만든 개수를 돌려준다.
-    public static int MakeFaceSpots(Transform model)
-    {
-        int made = 0;
-        var bounds = ModelBounds(model.gameObject);
-        var anchor = FindDeep(model, "FaceAnchor");
-        if (anchor == null)
-        {
-            var head = HeadBone(model);
-            Vector3 pos; Quaternion rot;
-            FacePose(model, head, bounds, out pos, out rot);
-            anchor = new GameObject("FaceAnchor").transform;
-            anchor.SetParent(head != null ? head : model, false);
-            anchor.SetPositionAndRotation(pos, rot);
-            SetWorldScale(anchor, Vector3.one * (bounds.size.y / AdultHeight));
-            made++;
-        }
-        foreach (var s in FaceSpots)
-        {
-            if (FindDeep(model, s.Key) != null) continue;
-            var t = new GameObject(s.Key).transform;
-            t.SetParent(anchor, false);
-            t.localPosition = s.Value;   // FaceAnchor 의 크기가 키에 맞춰져 있다
-            made++;
-        }
-        return made;
-    }
-
     // ------------------------------------------------------------ 신분증 사진
 
     // 손님 모델을 매장 밖 먼 곳에 따로 세워 정면에서 찍는다. 사진 속 점·흉터는 신분증에 적힌 것(card.marks)이라 손님 얼굴과 다를 수 있다.

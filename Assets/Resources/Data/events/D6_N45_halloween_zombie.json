@@ -10,7 +10,6 @@
   },
   "appearance": {
     "face": "f_17",
-    "outfit": "torn_shirt",
     "prop": "club_stamp",
     "steps": "slippers",
     "sex": "m",
@@ -84,7 +83,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "좀비 분장에 발을 끌었지만 발소리는 분명했고 시계도 멈추지 않았습니다. 사람이었습니다."
   },
   "direction": {

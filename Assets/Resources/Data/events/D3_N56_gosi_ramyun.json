@@ -10,7 +10,6 @@
   },
   "appearance": {
     "face": "f_23",
-    "outfit": "cap_tracksuit",
     "prop": "flashcards",
     "steps": "plain",
     "sex": "m",
@@ -85,7 +84,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "평범한 만 원권으로 컵라면을 산 수험생이었습니다."
   },
   "direction": {

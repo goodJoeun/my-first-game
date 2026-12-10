@@ -7,7 +7,6 @@
   "condition": { "day": 2 },
   "appearance": {
     "face": "f_05",
-    "outfit": "nurse_jacket",
     "prop": "hospital_pass",
     "steps": "plain",
     "sex": "f",
@@ -42,6 +41,6 @@
     "refuse": { "flags": ["D{day}_yoon_refused"] },
     "alarm": { "flags": ["D{day}_police_called"] }
   },
-  "replay": { "focus": "floor_shadow", "text": "윤 간호사는 사람이었습니다. 응급실 야간 근무 이야기와 따뜻한 두유, 그림자도 그대로였습니다." },
+  "replay": { "text": "윤 간호사는 사람이었습니다. 응급실 야간 근무 이야기와 따뜻한 두유, 그림자도 그대로였습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

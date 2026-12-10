@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_42",
-    "outfit": "logistics_uniform",
     "prop": "hand_truck",
     "steps": "boots",
     "sex": "m",
@@ -70,7 +69,6 @@
     "alarm": { }
   },
   "replay": {
-    "focus": "delivery_boxes",
     "text": "송장도 상자도 네 개였고, 발밑에 그림자도 있었습니다. 평범한 입고였습니다."
   },
   "direction": {

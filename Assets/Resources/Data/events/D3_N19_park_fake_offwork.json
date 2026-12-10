@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_02",
-    "outfit": "shirt_01",
     "prop": "id_badge",
     "steps": "shoes",
     "sex": "m",
@@ -110,7 +109,6 @@
     }
   },
   "replay": {
-    "focus": "dialogue",
     "text": "박 대리는 매일 야근하는 사람입니다. '야근이 없는 회사'라는 말은 지금까지의 박 대리와 어긋났고, 지난번 산 것도 틀렸습니다. 들어온 발자국도 나가는 사람처럼 거꾸로 찍혀 있었습니다."
   },
   "direction": {

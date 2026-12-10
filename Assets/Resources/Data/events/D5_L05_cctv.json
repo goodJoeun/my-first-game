@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_42",
-    "outfit": "logistics_uniform",
     "prop": "hand_truck",
     "steps": "boots",
     "sex": "m",
@@ -84,7 +83,6 @@
     }
   },
   "replay": {
-    "focus": "cctv_feed",
     "text": "CCTV 화면에는 수레와 상자만 있고 기사는 비치지 않았습니다."
   },
   "direction": {

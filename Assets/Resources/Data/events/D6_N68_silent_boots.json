@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_45",
-    "outfit": "work_clothes_mud",
     "prop": "work_boots",
     "steps": "boots",
     "sex": "m",
@@ -84,7 +83,6 @@
     }
   },
   "replay": {
-    "focus": "footprints",
     "text": "진흙 묻은 작업화로 걸어 들어왔는데 발자국이 하나도 남지 않았습니다."
   },
   "direction": {

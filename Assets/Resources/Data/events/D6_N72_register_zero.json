@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_26",
-    "outfit": "",
     "prop": "",
     "steps": "shoes",
     "sex": "m",
@@ -80,7 +79,6 @@
     }
   },
   "replay": {
-    "focus": "pos",
     "text": "처음 찍은 물건이 0원으로 찍혔습니다. 값이 없는 손님이었습니다."
   },
   "direction": {

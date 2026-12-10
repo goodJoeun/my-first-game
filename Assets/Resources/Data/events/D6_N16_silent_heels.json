@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_39",
-    "outfit": "dress",
     "prop": "high_heels",
     "steps": "heels",
     "sex": "f",
@@ -87,7 +86,6 @@
     }
   },
   "replay": {
-    "focus": "footsteps",
     "text": "하이힐을 신고 걸어 들어왔는데 발소리도, 발자국도 없었습니다."
   },
   "direction": {

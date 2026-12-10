@@ -7,7 +7,6 @@
   "condition": { "day": 3 },
   "appearance": {
     "face": "f_30",
-    "outfit": "old_hat",
     "prop": "old_wallet",
     "steps": "shoes",
     "sex": "m",
@@ -37,6 +36,6 @@
     "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
     "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
-  "replay": { "focus": "payment", "text": "오백 원짜리 지폐는 지금 쓰지 않는 옛날 돈입니다. 수칙대로 벨을 눌러야 했습니다." },
+  "replay": { "text": "오백 원짜리 지폐는 지금 쓰지 않는 옛날 돈입니다. 수칙대로 벨을 눌러야 했습니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }
 }

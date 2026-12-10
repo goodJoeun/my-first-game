@@ -5,7 +5,7 @@
   "label": "손님",
   "npc": "idcard",
   "condition": { "day": 2 },
-  "appearance": { "face": "f_26", "outfit": "grey_suit", "prop": "wallet", "steps": "shoes", "sex": "m", "age": 40, "fx": [] },
+  "appearance": { "face": "f_26", "prop": "wallet", "steps": "shoes", "sex": "m", "age": 40, "fx": [] },
   "look": ["회색 정장의 남성. 넥타이가 지나치게 반듯하다.", "지갑에서 신분증을 미리 꺼내 들고 있다."],
   "items": [
     { "id": "cigarette", "name": "담배", "qty": 1, "restricted": true },
@@ -32,6 +32,6 @@
     "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
     "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
-  "replay": { "focus": "id_birth", "text": "신분증의 생년월일이 2월 30일이었습니다. 존재하지 않는 날짜입니다." },
+  "replay": { "text": "신분증의 생년월일이 2월 30일이었습니다. 존재하지 않는 날짜입니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }
 }

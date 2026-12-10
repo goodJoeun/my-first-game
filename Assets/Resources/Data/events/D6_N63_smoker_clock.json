@@ -10,7 +10,6 @@
   },
   "appearance": {
     "face": "f_25",
-    "outfit": "guard_uniform",
     "prop": "",
     "steps": "boots",
     "sex": "m",
@@ -85,7 +84,6 @@
     }
   },
   "replay": {
-    "focus": "floor_shadow",
     "text": "시계가 느렸을 뿐 초침은 멈추지 않았습니다. 순찰 중인 경비원이었습니다."
   },
   "direction": {

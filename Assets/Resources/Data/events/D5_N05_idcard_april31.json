@@ -5,7 +5,7 @@
   "label": "손님",
   "npc": "idcard",
   "condition": { "day": 5 },
-  "appearance": { "face": "f_28", "outfit": "knit", "prop": "", "steps": "plain", "sex": "m", "age": 40, "fx": [] },
+  "appearance": { "face": "f_28", "prop": "", "steps": "plain", "sex": "m", "age": 40, "fx": [] },
   "look": ["말끔한 니트를 입은 남성.", "말투가 공손하다."],
   "items": [
     { "id": "beer", "name": "캔맥주", "qty": 1, "restricted": true },
@@ -32,6 +32,6 @@
     "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
     "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
-  "replay": { "focus": "id_birth", "text": "4월은 30일까지입니다. 신분증의 '4월 31일'은 존재하지 않는 날짜였습니다." },
+  "replay": { "text": "4월은 30일까지입니다. 신분증의 '4월 31일'은 존재하지 않는 날짜였습니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }
 }

@@ -9,7 +9,6 @@
   },
   "appearance": {
     "face": "f_09",
-    "outfit": "driver_vest",
     "prop": "folding_helmet",
     "steps": "plain",
     "sex": "m",
@@ -111,7 +110,6 @@
     }
   },
   "replay": {
-    "focus": "dialogue",
     "text": "최 기사님은 늘 '이 동네 이상하다, 밤에 사람이 없다'고 했습니다. 정반대의 말과 기억하지 못하는 지난번은 위장한 것이었습니다. 들어온 발자국도 나가는 사람처럼 거꾸로 찍혀 있었습니다."
   },
   "direction": {

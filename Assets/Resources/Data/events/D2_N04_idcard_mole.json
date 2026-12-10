@@ -7,7 +7,6 @@
   "condition": { "day": 2 },
   "appearance": {
     "face": "f_27",
-    "outfit": "trench_coat",
     "prop": "mole_right",
     "steps": "heels",
     "sex": "f",
@@ -38,6 +37,6 @@
     "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
     "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
-  "replay": { "focus": "id_photo", "text": "신분증 사진의 점은 왼쪽, 손님의 점은 오른쪽이었습니다. 사진 속 사람이 아니었습니다." },
+  "replay": { "text": "신분증 사진의 점은 왼쪽, 손님의 점은 오른쪽이었습니다. 사진 속 사람이 아니었습니다." },
   "direction": { "bgm": "fade_to_silence", "idle_10s_fx": "light_flicker" }
 }
