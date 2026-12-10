@@ -398,6 +398,8 @@ public static class StoreGoods
         m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
         m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         m.SetOverrideTag("RenderType", "Transparent");
+        // URP 는 재질을 다시 검사할 때 순서를 투명(3000) + _QueueOffset 으로 되돌린다: 오프셋에도 -20 을 적어 둬야 2980 이 남는다
+        m.SetFloat("_QueueOffset", -20f);
         m.renderQueue = (int)RenderQueue.Transparent - 20;
         if (fresh) AssetDatabase.CreateAsset(m, path);
         EditorUtility.SetDirty(m);
