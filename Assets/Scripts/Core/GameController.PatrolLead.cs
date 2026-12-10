@@ -47,22 +47,22 @@ public partial class GameController
             if (d >= 4 && k != 0)
             {
                 cue = StoreWorld.LeadThudOutside;
-                return Lang.F("포스기에 CHECK, 바깥 점검 알림이 떴다. {0}. …그때 유리문 너머 인도 쪽에서 무언가 넘어지는 소리가 났다. 밖에는 아무도 보이지 않는다. 손전등을 챙기자.", time);
+                return Lang.F("{0}, 바깥 점검 시간. …방금 유리문 밖 인도에서 무언가 넘어졌다.", time);
             }
             cue = StoreWorld.LeadPos;
-            return Lang.F("포스기에 CHECK, 바깥 점검 알림이 떴다. {0}. 새벽 쓰레기 수거차가 오기 전에 매장 밖을 한 바퀴 돌아야 한다. 손전등을 챙기자.", time);
+            return Lang.F("{0}, 바깥 점검 시간. 쓰레기 수거차가 오기 전에 밖을 돌자.", time);
         }
         if (d >= 3 && k == 1)
         {
             cue = StoreWorld.LeadCctv;
-            return Lang.F("포스기에 CHECK, 매장 점검 알림이 떴다. {0}. …그때 CCTV 화면이 지직거렸다. 매장 안쪽 통로 쪽이다. 지금 화면엔 아무도 없다. 직접 보고 오자.", time);
+            return Lang.F("{0}, 매장 점검 시간. …방금 CCTV 속 안쪽 통로가 지직거렸다.", time);
         }
         if (d >= 4 && k == 2)
         {
             cue = StoreWorld.LeadThudInside;
-            return Lang.F("포스기에 CHECK, 매장 점검 알림이 떴다. {0}. 알림음이 그치자 매장 안쪽에서 툭, 무언가 떨어지는 소리가 났다. 여기서는 보이지 않는다.", time);
+            return Lang.F("{0}, 매장 점검 시간. …매장 안쪽에서 툭, 무언가 떨어졌다.", time);
         }
         cue = StoreWorld.LeadPos;
-        return Lang.F("포스기가 삐빅 울리며 CHECK 를 띄웠다. {0}, 본사가 정해 둔 매장 점검 시간이다. 손님이 끊긴 지금 한 바퀴 돌고 오자.", time);
+        return Lang.F("{0}, 본사가 정한 매장 점검 시간이다. 한 바퀴 돌고 오자.", time);
     }
 }

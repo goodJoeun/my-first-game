@@ -187,7 +187,7 @@ public partial class GameController
                     if (key == "parcel.check" && worked > 0.3f)
                     {
                         // 송장: 일하는 동안 읽힌다. 다 확인하고 나면 상자 안에서 두드린다
-                        patrolMessage = Lang.T("송장을 확인한다. 받는 사람… 내 이름이다. 주소는 이 매장. 보낸 날짜가 내일이다.");
+                        patrolMessage = Lang.T("송장의 받는 사람은 나다. 보낸 날짜는 내일이다.");
                         MarkSetPieceShown();
                         setPieceStage = 1;
                         setPieceSince = Time.time;
@@ -234,7 +234,7 @@ public partial class GameController
                     setPieceStage = 3;
                     setPiecePhotoAt = GameTime.Now;
                     PatrolNote(setPieceLevel >= 2
-                        ? Lang.T("모르는 번호가 보낸 사진. 방금의 내 뒷모습, 그리고 내 바로 뒤에 선 누군가.")
+                        ? Lang.T("모르는 번호가 보낸 내 뒷모습. 바로 뒤에 누가 서 있었다.")
                         : Lang.T("모르는 번호가 보낸 사진. 방금 일하던 내 뒷모습이었다."));
                 }
                 break;

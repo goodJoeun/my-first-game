@@ -161,7 +161,7 @@ public partial class StoreWorld
         if (hiss != null) Destroy(hiss.gameObject);
         LastScareNote = "cctv_me_seen L" + level + (came ? " came" : "");
         setPieceNote = level >= 2 && came
-            ? Lang.T("화면 속 나는 나를 따라 하지 않았다. 화면이 튈 때마다 카메라 바로 밑으로 다가왔다.")
+            ? Lang.T("화면 속 나는 나를 따라 하지 않았다. 튈 때마다 카메라 밑으로 다가왔다.")
             : Lang.T("화면 속 나는 나를 따라 하지 않았다. 돌아서서 렌즈를 올려다봤다.");
     }
 
@@ -406,8 +406,8 @@ public partial class StoreWorld
             yield return new WaitForSeconds(level >= 2 ? 0.4f : 0.3f);
             Destroy(b);
             setPieceNote = level >= 2
-                ? Lang.T("버스 불이 켜질 때마다 창가에서 사람들이 이쪽을 보고 있었다. 마지막엔 빈자리가 없었다.")
-                : Lang.T("버스 불이 켜진 순간, 창가마다 이쪽을 보는 사람들. 내 앞 창엔 내가 앉아 있었다.");
+                ? Lang.T("버스 불이 켜질 때마다 창가의 사람이 늘었다. 마지막엔 빈자리가 없었다.")
+                : Lang.T("버스 창가마다 이쪽을 보는 사람들. 내 앞 창엔 내가 앉아 있었다.");
             LastScareNote = "out_bus_seen L" + level + " pane=" + mine;
             yield return new WaitForSeconds(1.1f);
         }

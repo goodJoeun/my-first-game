@@ -214,8 +214,8 @@ public partial class StoreWorld
         EndShadowMe();
         if (level >= 2 && behind >= 0 && !GameSettings.ReduceFlash) Run(ShadowMeBlink(lights[behind]));
         setPieceNote = level >= 2
-            ? Lang.T("내 그림자 뒤의 그림자가 내 그림자 어깨에 손을 얹었다. 돌아보니 아무도 없다.")
-            : Lang.T("일하는 동안 내 그림자 뒤로 그림자가 하나 더 섰다. 돌아보니 아무도 없다.");
+            ? Lang.T("내 그림자 뒤의 그림자가 내 어깨에 손을 얹었다. 돌아보니 없다.")
+            : Lang.T("내 그림자 뒤에 그림자가 하나 더 섰다. 돌아보니 없다.");
     }
 
     // 그 자리에서 가장 가까운 통로 천장 등 (lights 번호, 없으면 -1)

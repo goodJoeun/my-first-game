@@ -69,7 +69,7 @@ public partial class GameController
         patrolLogged.Clear();
         if (!patrolBlind) return;
         patrolMessage += state.day == RunRules.BlindReportFromDay
-            ? Lang.T(" 오늘부터 신고하면 기록만 남는다. 맞았는지는 아침 정산에서 안다.")
+            ? Lang.T(" 오늘부터 신고는 기록만 남고, 결과는 아침에 안다.")
             : Lang.T(" 신고는 기록만 남는다.");
     }
 

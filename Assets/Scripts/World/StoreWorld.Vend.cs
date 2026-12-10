@@ -92,8 +92,8 @@ public partial class StoreWorld
             bool rolled1 = false;
             yield return VendCanToFeet(cam, new Vector3(VendFront.x, 0f, VendFront.z), r => rolled1 = r);
             setPieceNote = rolled1
-                ? Lang.T("길 건너 자판기 앞에서 누가 계속 버튼을 누르고 있었다. 불이 깜빡이자 아무도 없었고, 발치로 캔 하나가 굴러왔다.")
-                : Lang.T("길 건너 자판기 앞에서 누가 계속 버튼을 누르고 있었다. 불이 깜빡이자 아무도 없었다.");
+                ? Lang.T("자판기 앞에서 누가 버튼을 누르고 있었다. 깜빡하자 없었고, 캔이 굴러왔다.")
+                : Lang.T("자판기 앞에서 누가 버튼을 누르고 있었다. 깜빡하자 없었다.");
             yield break;
         }
         // 2: 깜빡일 때마다 → 돌아서 나를 본다 → 길 한가운데 → 없다. 발치로 캔
@@ -123,8 +123,8 @@ public partial class StoreWorld
         bool rolled = false;
         yield return VendCanToFeet(cam, road, r => rolled = r);
         setPieceNote = rolled
-            ? Lang.T("자판기 앞의 사람이 깜빡일 때마다 돌아서고, 길 한가운데로 다가왔다. 그리고 발치로 캔 하나가 굴러왔다.")
-            : Lang.T("자판기 앞의 사람이 깜빡일 때마다 돌아서고, 길 한가운데로 다가왔다. 마지막 깜빡임에 없었다.");
+            ? Lang.T("자판기 앞의 사람이 깜빡일 때마다 다가왔다. 그리고 캔이 굴러왔다.")
+            : Lang.T("자판기 앞의 사람이 깜빡일 때마다 다가왔다. 마지막엔 없었다.");
     }
 
     // from 쪽(길 건너·도로)에서 캔 하나가 굴러와 발치에서 멈춘다. 굴러갈 자리가 없으면 굴리지 않는다

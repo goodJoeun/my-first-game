@@ -111,7 +111,7 @@ public partial class GameController
             world.QueueGiveUp();
             gaveUp.Add(queuedId);
             queuedId = null;
-            log.Add(Lang.T("(뒤에 서 있던 손님이 한숨을 쉬더니, 물건을 바닥에 내려놓고 나가 버린다.)"));
+            log.Add(Lang.T("(뒤의 손님이 한숨을 쉬고, 물건을 내려놓고 나가 버린다.)"));
         }
     }
 }

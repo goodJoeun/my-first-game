@@ -96,7 +96,7 @@ public partial class GameController
                 if (!run.done[i]) spots.Add(new KeyValuePair<string, string>(run.Key(i), run.steps[i].verb));
         world.BeginChores(spots);
         if (choresToday.Count > 0)
-            patrolMessage = Lang.T("매장을 한 바퀴 돈다. 할 일은 왼쪽 위 목록대로 (F). 평소와 다른 것은 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다.");
+            patrolMessage = Lang.T("매장을 돌며 왼쪽 위 목록의 잡무도 하자.");
     }
 
     // Update 의 순찰 단계에서 (F 키, 하는 중인 일, 늦게 나타나는 이상 변형)
@@ -133,20 +133,20 @@ public partial class GameController
             chimeRung = true;
             chimeDeadline = Time.time + RunRules.WalkInChimeSec;
             world.DoorChimeFar();
-            patrolMessage = Lang.F("…매장 쪽에서 출입문 차임이 울렸다. ({0}초 안에 계산대 앞으로)", (int)RunRules.WalkInChimeSec);
+            patrolMessage = Lang.T("…매장 쪽에서 출입문 차임이 울렸다.");   // 남은 초는 순찰 창 머리에 (PatrolCallTitle)
             return;
         }
         if (Time.time >= chimeDeadline - RunRules.WalkInChimeSec + 1.5f && world.NearCounterDesk)   // 계산대까지 왔으면 받은 것이다. 순찰은 이어서 한다
         {
             chimeLate = true;
-            patrolMessage = Lang.T("계산대 앞에는 아무도 없다. 출입문은 닫혀 있고 바닥도 말라 있다… 하던 일을 마저 하자.");
+            patrolMessage = Lang.T("계산대 앞엔 아무도 없다. 바닥도 말라 있다.");
             return;
         }
         if (Time.time < chimeDeadline) return;
         chimeLate = true;
         dayChimeRisk += RunRules.WalkInChimeRisk;
         state.risk = Mathf.Clamp(state.risk + RunRules.WalkInChimeRisk, 0, RiskLimit);
-        patrolMessage = Lang.F("계산대를 너무 오래 비웠다. 매장이 조용하다. 아까 차임은 누구였을까. (위험도 +{0})", RunRules.WalkInChimeRisk);
+        patrolMessage = Lang.F("너무 늦었다. 아까 차임은 누구였을까. (위험도 +{0})", RunRules.WalkInChimeRisk);
     }
 
     void TryChore()
@@ -264,7 +264,7 @@ public partial class GameController
         if (eatOdd)
         {
             state.risk = Mathf.Clamp(state.risk + RunRules.WasteOddRisk, 0, RiskLimit);
-            patrolMessage = Lang.F("한 입 베어 물었다. 밥알이 차갑고 딱딱하다. 포장지를 다시 본다. 유통기한이 10년 전이다. (위험도 +{0})", RunRules.WasteOddRisk);
+            patrolMessage = Lang.F("한 입 베어 물었다. 유통기한이 10년 전이다. (위험도 +{0})", RunRules.WasteOddRisk);
         }
         else patrolMessage = Lang.T("폐기 삼각김밥으로 저녁을 때웠다.");
     }

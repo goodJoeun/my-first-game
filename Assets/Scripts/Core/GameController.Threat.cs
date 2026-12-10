@@ -20,7 +20,7 @@ public partial class GameController
     // 호출벨을 받았다: 가끔 무언가 있다 (RunRules.BellTrace*, StoreWorld.BellTrace.cs). 받았을 때의 문구를 돌려준다.
     string BellAnswered()
     {
-        string plain = Lang.T("계산대 앞에는 아무도 없다. 호출벨만 아직 조금 떨고 있다… 하던 순찰을 마저 하자.");
+        string plain = Lang.T("계산대 앞엔 아무도 없다. 호출벨만 아직 떨고 있다.");
         if (world == null || state.day < RunRules.BellTraceFromDay || Random.Range(0, 100) >= RunRules.BellTraceChance) return plain;
         var kinds = new List<string> { "ring", "breath" };
         if (state.day >= RunRules.BellCctvFromDay && setPiece != "cctv_me") { kinds.Add("cctv"); kinds.Add("cctv"); }   // CCTV 화면은 연출 cctv_me 가 쓴다
@@ -31,7 +31,7 @@ public partial class GameController
             scareLastAt = patrolElapsed;   // 바로 뒤에 다른 놀람이 겹치지 않게
             bellTrace = k;
             return k == "cctv"
-                ? Lang.T("계산대 앞에는 아무도 없다. …계산대 안쪽 CCTV 모니터에서 지직거리는 소리가 난다.")
+                ? Lang.T("계산대 앞엔 아무도 없다. …CCTV 모니터만 지직거린다.")
                 : Lang.T("계산대 앞에는 아무도 없다. 하던 순찰을 마저 하자.");
         }
         return plain;
@@ -154,7 +154,7 @@ public partial class GameController
             bellDeadline = patrolElapsed + RunRules.BellSec;
             bellAgainAt = patrolElapsed + 8f;
             world.CounterBell(1);
-            patrolMessage = Lang.F("…계산대 쪽에서 호출벨이 울렸다. 누가 계산대 앞에서 기다린다. ({0}초 안에 계산대 앞으로)", (int)RunRules.BellSec);
+            patrolMessage = Lang.T("…계산대 쪽에서 호출벨이 울렸다. 누가 기다린다.");   // 남은 초는 순찰 창 머리에 (PatrolCallTitle)
         }
         if (bellRung && !bellLate && patrolElapsed >= bellDeadline - RunRules.BellSec + 1.5f && world.NearCounterDesk)   // 계산대까지 왔으면 받은 것이다. 순찰은 이어서 한다 (울린 바로 그 순간은 빼고)
         {

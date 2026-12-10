@@ -423,8 +423,8 @@ public partial class GameController : MonoBehaviour
         }
         returnAt = day.slots != null ? Mathf.Max(1, day.slots.Length / 2) : 0;
         dayNote = "";
-        if (lurk.Count > 0) dayNote += Lang.T("\n어제 계산해 준 손님의 젖은 발자국이 매장 안쪽으로 이어져 있다. 나간 자국은 없다.");
-        if (returnsToday.Count > 0) dayNote += Lang.T("\n길 건너편에 어제 돌려보낸 손님이 서 있었다. 벨을 누르지 않은 것은, 다시 온다.");
+        if (lurk.Count > 0) dayNote += Lang.T("\n어제 계산해 준 손님의 젖은 발자국. 들어온 자국뿐이다.");
+        if (returnsToday.Count > 0) dayNote += Lang.T("\n어제 돌려보낸 손님이 길 건너에 서 있다. 벨을 안 누른 것은 다시 온다.");
         if (world != null) world.SetLurkers(lurk);
     }
 
@@ -484,8 +484,8 @@ public partial class GameController : MonoBehaviour
         patrolFalseAt = patrolFalse;
         patrolStartedAt = GameTime.Now;
         patrolMessage = outdoor
-            ? Lang.T("손전등을 들고 매장 밖을 한 바퀴 돈다. 앞 인도와 도로, 오른쪽 골목, 뒷마당까지. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다. (F: 손전등)")
-            : Lang.T("계산대를 떠나 매장을 한 바퀴 돈다. 평소와 다른 것이 있으면 바라보고 신고하자. 아무것도 없으면 그대로 돌아오는 것(R)이 '이상 없음' 보고다.");
+            ? Lang.T("손전등을 들고 인도와 골목, 뒷마당까지 돈다.")
+            : Lang.T("매장을 한 바퀴 돌며 평소와 다른 것을 찾는다.");
         if (!patrolLedIn) world.SetClock(time);   // 알림에서 이미 맞췄다 (GameController.PatrolLead.cs)
         patrolLedIn = false;
         world.BeginPatrol(new List<string>(patrolActive.Keys), outdoor, patrolReturning);
@@ -528,7 +528,7 @@ public partial class GameController : MonoBehaviour
             patrolActive.Remove(kind);
             patrolFound.Add(a);
             patrolMessage = kind == RunRules.StalkerKind || kind == "out_figure"
-                ? Lang.F("신고했다: {0}. 눈을 한 번 깜빡이자 아무도 없다. 발소리도 그쳤다.", a.label)
+                ? Lang.F("신고했다: {0}. 눈을 깜빡이자 아무도 없다.", a.label)
                 : Lang.F("신고했다: {0}. 다시 보니 원래대로 돌아와 있다.", a.label);
         }
     }

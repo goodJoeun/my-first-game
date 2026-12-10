@@ -143,7 +143,7 @@ public partial class StoreWorld
         {
             CounterBell(1);   // 아무도 없는데 호출벨이 한 번
             yield return new WaitForSeconds(2.6f);
-            note = Lang.T("…아무도 없는데 출입문 차임이 울렸다. 젖은 맨발 자국이 하나씩 찍히며 계산대 바로 앞까지 와서 멈췄다. 그리고 눈앞의 호출벨이 한 번 울렸다.");
+            note = Lang.T("…빈 문에서 차임이 울렸다. 젖은 발자국이 계산대 앞까지 와서 벨을 눌렀다.");
         }
         else
         {
@@ -176,8 +176,8 @@ public partial class StoreWorld
             }
             if (hiss != null) Destroy(hiss.gameObject);
             note = saw
-                ? Lang.T("…젖은 맨발 자국이 계산대 바로 앞에서 멈췄다. CCTV 화면 속, 그 자리에 누가 서서 나를 보고 있었다. 내 눈앞에는 아무도 없다.")
-                : Lang.T("…젖은 맨발 자국이 계산대 바로 앞에서 멈췄다. 바로 앞에서 숨소리가 났고, CCTV 모니터가 한참 지직거렸다.");
+                ? Lang.T("…젖은 발자국이 계산대 앞에서 멈췄다. CCTV 속 그 자리엔 누가 서 있었다.")
+                : Lang.T("…젖은 발자국이 계산대 앞에서 멈췄다. 바로 앞에서 숨소리가 났다.");
         }
         yield return DryPrints(prints, 3f);
         if (root != null) Destroy(root.gameObject);
@@ -241,10 +241,10 @@ public partial class StoreWorld
         if (hiss != null) Destroy(hiss.gameObject);
         string note;
         if (level >= 2)
-            note = saw ? Lang.T("…CCTV 화면 속, 누가 내 어깨 바로 뒤에 얼굴을 대고 서 있었다. 귓가에 숨이 닿았다. 계산대 안에서는 뒤를 돌아볼 수가 없다.")
-                       : Lang.T("…CCTV 모니터가 한참 지직거렸다. 그리고 귓가에, 바로 뒤에서 숨소리가 났다.");
+            note = saw ? Lang.T("…CCTV 속, 누가 내 어깨 뒤에 얼굴을 대고 있었다. 귓가에 숨이 닿았다.")
+                       : Lang.T("…CCTV가 한참 지직거렸다. 그리고 바로 뒤에서 숨소리가 났다.");
         else
-            note = saw ? Lang.T("…CCTV 모니터가 지직거렸다. 화면 속 내 바로 뒤에 누가 서 있었다. 모니터를 보자 화면이 한 번 지직, 하고 없었다.")
+            note = saw ? Lang.T("…CCTV 속 내 바로 뒤에 누가 서 있었다. 모니터를 보자 없었다.")
                        : Lang.T("…CCTV 모니터가 한참 지직거리다 그쳤다.");
         CounterPieceFinish(note);
     }
@@ -325,15 +325,15 @@ public partial class StoreWorld
         if (level >= 2 && step == last && !flash) ScareSound(AislePath[last] + Vector3.up * 1.5f, BreathClip(), 0.75f, 0.5f, 5f);
         string note;
         if (level >= 2 && step == last)
-            note = flash ? Lang.T("…CCTV 화면 속, 통로의 누가 내가 안 볼 때마다 다가와 계산대 바로 앞에 섰다. 고개를 들자 한순간, 눈앞에 그것이 서 있었다.")
-                 : sawAny ? Lang.T("…CCTV 화면 속, 통로의 누가 내가 안 볼 때마다 다가와 계산대 바로 앞에 섰다. 눈앞에는 아무도 없다. 숨소리만 났다.")
-                 : Lang.T("…CCTV 모니터가 몇 번 지직거렸다. 그리고 계산대 바로 앞에서 숨소리가 났다.");
+            note = flash ? Lang.T("…CCTV 속 누가 안 볼 때마다 다가왔다. 고개를 들자, 눈앞에 있었다.")
+                 : sawAny ? Lang.T("…CCTV 속 누가 안 볼 때마다 다가와 계산대 앞에 섰다. 눈앞엔 숨소리뿐이다.")
+                 : Lang.T("…CCTV가 몇 번 지직거렸다. 그리고 계산대 앞에서 숨소리가 났다.");
         else if (sawAny && step > 0)
-            note = Lang.T("…CCTV 화면 속 통로에 누가 서 있었다. 모니터에서 눈을 뗄 때마다 한 칸씩 가까워졌다. 눈앞의 통로는 비어 있다.");
+            note = Lang.T("…CCTV 속 통로의 누가 눈을 뗄 때마다 가까워졌다. 눈앞의 통로는 비어 있다.");
         else if (sawAny)
-            note = Lang.T("…CCTV 화면 속 통로 끝에 누가 서서 이쪽을 보고 있었다. 눈을 떼지 않고 보고 있으니 지직, 하고 없었다.");
+            note = Lang.T("…CCTV 속 통로 끝에 누가 서 있었다. 계속 보고 있으니 지직, 사라졌다.");
         else
-            note = Lang.T("…CCTV 모니터가 몇 번 지직거렸다. 화면 속 통로에 무언가 서 있었던 것 같다.");
+            note = Lang.T("…CCTV가 몇 번 지직거렸다. 통로에 무언가 서 있었던 것 같다.");
         CounterPieceFinish(note);
     }
 
@@ -427,9 +427,9 @@ public partial class StoreWorld
         if (me != null) Destroy(me.gameObject);
         string note;
         if (level >= 2)
-            note = Lang.T("…불이 깜빡인 사이, 출입문 유리 바로 밖에 초록 조끼를 입은 사람이 서 있었다. 차임이 울렸는데 문은 열리지 않았다. 다시 깜빡이자 그것은 계산대 바로 앞에 서서 나를 보고 있었다. …나였다.");
+            note = Lang.T("…불이 깜빡이자 문밖에 초록 조끼의 사람이 있었다. 다음엔 계산대 앞에. …나였다.");
         else
-            note = saw ? Lang.T("…불이 깜빡인 사이, 유리 밖 인도에 초록 조끼를 입은 사람이 서서 이쪽을 보고 있었다. 명찰까지 똑같았다. …나였다.")
+            note = saw ? Lang.T("…불이 깜빡이자 유리 밖에 초록 조끼의 사람이 서 있었다. …나였다.")
                        : Lang.T("…불이 한 번 깜빡였다. 유리 밖에 누가 서 있었던 것 같다.");
         CounterPieceFinish(note);
     }

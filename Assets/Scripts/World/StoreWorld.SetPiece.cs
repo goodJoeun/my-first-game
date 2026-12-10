@@ -141,7 +141,7 @@ public partial class StoreWorld
         ScareSound(above, tubeTink, 0.4f, 2f, 18f).pitch = 1.12f;
         darkScare = 0;
         setPieceNote = spots.Count >= 3
-            ? Lang.T("불이 켜질 때마다 내가 더 가까이 있었다. 계산대 안에서, 앞에서, 그리고 눈앞에서.")
+            ? Lang.T("불이 켜질 때마다 내가 더 가까이 있었다. 마지막엔 눈앞에.")
             : Lang.T("불이 켜질 때마다 초록 조끼를 입은 내가 더 가까이 서 있었다.");
     }
 
@@ -524,13 +524,13 @@ public partial class StoreWorld
                     Dull(ScareSound(hit, glassSlam, 1f, 4f, 45f), 4200f);
                     yield return new WaitForSeconds(0.38f);
                     Dull(ScareSound(hit + new Vector3(-0.3f, -0.05f, 0f), glassSlam, 1f, 4f, 45f), 4200f).pitch = 0.94f;
-                    setPieceNote = Lang.F("보는 앞에서 한 글자씩 더 써졌다. '{0}'. 그리고 안에서 유리를 쾅, 쾅.", live);
+                    setPieceNote = Lang.F("보는 앞에서 글자가 늘었다. '{0}'. 그리고 안에서 쾅, 쾅.", live);
                 }
                 else
                 {
                     if (glassKnock == null) glassKnock = GlassKnockClip();
                     Dull(ScareSound(hit, glassKnock, 1f, 3f, 35f), 3600f);
-                    setPieceNote = Lang.F("보는 앞에서 한 글자씩 더 써졌다. '{0}'. 그리고 안에서 똑, 한 번.", live);
+                    setPieceNote = Lang.F("보는 앞에서 글자가 늘었다. '{0}'. 그리고 안에서 똑.", live);
                 }
                 LastScareNote = "out_glass_writing_live L" + glassWritingLevel;
             }

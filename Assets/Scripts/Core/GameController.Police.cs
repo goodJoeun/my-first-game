@@ -105,7 +105,8 @@ public partial class GameController
         return true;
     }
 
-    static string YoonFollowedLine { get { return Lang.T(" (유리 너머로 윤 간호사가 인도를 따라 걸어간다. 조금 뒤, 누군가가 유리 앞을 지나 같은 쪽으로 걸어간다. 고개를 그녀 쪽으로 돌린 채.)"); } }
+    // 그녀의 인사 다음 줄에 (말과 행동을 한 줄에 잇지 않는다)
+    static string YoonFollowedLine { get { return Lang.T("\n(그녀가 나간 뒤, 누가 유리 앞을 지나 그녀 쪽으로 따라간다.)"); } }
 
     // AdvanceSlot 에서: 이 슬롯 앞에 경찰이 들어올 차례면 시작한다 (슬롯은 그대로 남는다)
     bool PoliceNow(Slot slot)
@@ -174,7 +175,7 @@ public partial class GameController
         PoliceReset();
         PoliceLines(Lang.T("늦은 시간에 죄송합니다. 새벽시장 지구대 경위 강태준입니다."),
             "@photo",
-            Lang.T("(사진 한 장을 계산대에 내려놓는다. 병원 출입증 사진을 크게 뽑은 것이다. …윤 간호사다.)"),
+            Lang.T("(병원 출입증 사진을 계산대에 내려놓는다. …윤 간호사다.)"),
             Lang.T("이분 아시죠? 길 건너 병원 응급실 간호사, 윤서연 씨."));
         PoliceAsk(Lang.T("네. 자주 오시는 분이에요."), Lang.T("…잘 모르겠는데요."));
     }
@@ -227,9 +228,9 @@ public partial class GameController
     // 0단계: 아는 사람이냐
     void PoliceKnows(bool yes)
     {
-        if (yes) PoliceLines(Lang.T("(경찰이 고개를 끄덕인다.) 병원 사람들 말이, 퇴근길에 꼭 여기 들렀다더라고요. 이 시간에요."));
+        if (yes) PoliceLines(Lang.T("(경찰이 고개를 끄덕인다.) 퇴근길에 꼭 여기 들렀다더라고요. 이 시간에요."));
         else PoliceLines(Lang.T("(경찰이 잠깐 나를 본다.)"), Lang.T("…병원 사람들 말로는 거의 매일 여기 들렀다던데요. 꼭 이 시간에요."));
-        PoliceLines(Lang.F("{0}부터 연락이 안 됩니다. 아침 근무에 안 나와서 병원에서 신고가 들어왔어요.", Rel(policeLast)));
+        PoliceLines(Lang.F("{0}부터 연락이 안 됩니다. 병원에서 실종 신고가 들어왔어요.", Rel(policeLast)));
         policeStage = 1;
         PoliceLines(Lang.T("마지막으로 보신 게 언제예요?"));
         var opts = new List<string>();
@@ -259,9 +260,8 @@ public partial class GameController
         }
         else if (c == L)
         {
-            PoliceLines(policeSold
-                ? Lang.F("(경찰이 수첩을 넘긴다.) 맞아요. 카드 내역도 {0}, 여기서 끝나요.", Rel(L))
-                : Lang.T("(경찰이 수첩을 넘긴다.) 맞아요. 결제는 없지만, 그날 동료한테 '편의점 들렀다 갈게'라고 문자를 보냈어요."));
+            if (policeSold) PoliceLines(Lang.F("(경찰이 수첩을 넘긴다.) 맞아요. 카드 내역도 {0}, 여기서 끝나요.", Rel(L)));
+            else PoliceLines(Lang.T("(경찰이 수첩을 넘긴다.) 맞아요. 결제는 없지만요."), Lang.T("그날 동료한테 '편의점 들렀다 갈게'라고 문자를 보냈어요."));
         }
         else if (c > L && fake)
         {
@@ -271,7 +271,7 @@ public partial class GameController
                 Lang.F("윤서연 씨 휴대폰은 {0}부터 꺼져 있어요. 집에도 안 들어왔고요.", Rel(L)),
                 Lang.T("(경찰이 나를 똑바로 본다.)"),
                 Lang.T("…그날 여기 온 사람이, 윤서연 씨였어요?"),
-                Lang.T("(대답을 기다리다가, 경찰이 수첩으로 눈을 내린다.) …그건 다시 여쭐게요."));
+                Lang.T("(경찰이 수첩으로 눈을 내린다.) …그건 다시 여쭐게요."));
         }
         else if (c > L)
         {
@@ -325,7 +325,7 @@ public partial class GameController
         else
         {
             if (pick == null) PoliceLines(Lang.T("(경찰이 고개를 끄덕인다.) 결제 기록이 없더라고요."), Lang.T("…왜 안 파셨어요?"),
-                                  Lang.T("(대답을 기다리지 않는다.) 그날 그분을 마지막으로 본 사람이, 여기 알바생이에요."));
+                                  Lang.T("(대답을 기다리지 않는다.) 그분을 마지막으로 본 사람이 여기 알바생이에요."));
             else PoliceLines(Lang.T("(경찰이 수첩을 본다.) 그날 결제 기록은 없는데요."), Lang.T("그걸 들고 오긴 했어요? …계산은 안 해 주셨고요."), Lang.T("(수첩에 무언가 적는다.)"));
         }
         PoliceStrange();
@@ -374,14 +374,14 @@ public partial class GameController
         PoliceLines(Lang.T("혹시라도 그분이 오면—"),
             Lang.T("(경찰이 말을 멈춘다.)"),
             Lang.T("…그분처럼 보이는 사람이 오면, 문 열어 주지 마시고 바로 연락 주세요."),
-            Lang.T("(명함을 계산대에 올려놓는다. 지구대 번호 밑에 볼펜으로 휴대폰 번호가 적혀 있다.)"),
+            Lang.T("(명함을 올려놓는다. 볼펜으로 휴대폰 번호가 적혀 있다.)"),
             Lang.T("실종 전단 하나, 문에 붙여도 되죠?"));
     }
 
     // Choose 에서: 배웅한 뒤
     string PoliceReaction()
     {
-        return Lang.T("(경찰이 나가서 출입문 옆 유리에 전단을 붙인다. 어깨의 무전기가 지직거린다.) (여자 목소리다. '…문 좀 열어 줄래요? 문 좀.') (경찰은 듣지 못했는지, 그대로 걸어간다.)");
+        return Lang.T("(경찰이 문 옆 유리에 전단을 붙인다. 무전기에서 여자 목소리: '…문 좀 열어 줄래요?')");
     }
 
     static string PoliceLabel(string choice) { return choice == "see_off" ? Lang.T("명함 받고 배웅하기") : null; }
