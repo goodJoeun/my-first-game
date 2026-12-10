@@ -101,6 +101,32 @@ def ears_clamp(D, fid, extra=.014, keep=.25):
     print(fid, "ears clamp: limit %.1f mm, widest %.1f -> %.1f mm" % (lim * 1000, np.abs(x[side > .5]).max() * 1000, np.abs(Q[side > .5, 0] - ey[0]).max() * 1000), flush=True)
 
 
+def ears_small(D, fid, target=.078, press=.72, lo=.72, save=True):
+    """주걱 같은 큰 귀 (12-11, sideback 점검의 f_25·f_29·f_37·f_40·f_41·f_42): 뒤·비스듬히 보면 귀가 넓적한 판처럼 머리 옆에서 뻗어 있다.
+    머리 옆면(귀 둘레를 150번 부드럽게 한 면)에서 4mm 넘게 나온 곳의 세로 길이를 재어 target(키 1.74 기준 78mm, 보통 손님 f_02·f_12 는 60~83)까지
+    귀 가운데로 줄이고(한 쪽씩, 배율은 lo 아래로 내리지 않는다), 머리 옆면에서 나온 만큼도 press 배로 붙인다.
+    한 번만 (다시 돌리면 또 준다). 돌린 뒤 maps.py·lidtex.py 를 다시."""
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; sp = M.c.spots; k = P[:, 1].max() / 1.74
+    ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; ch = np.array(sp["mole_chin"]); x = P[:, 0] - ey[0]; y = P[:, 1]; z = P[:, 2]
+    head = M.weight(lambda n: n in ("Head", "Neck"))
+    side = sm(head, .3, .7) * sm(np.abs(x), .055 * k, .07 * k) * (1 - sm(z, ey[2] - .075 * k, ey[2] - .05 * k)) * sm(z, ey[2] - .16 * k, ey[2] - .13 * k) * sm(y, ch[1], ch[1] + .02) * (1 - sm(y, ey[1] + .02 * k, ey[1] + .04 * k))
+    b = smooth(M.F, P, 150, np.clip(side * 1.5, 0, 1)); ex = np.clip((P[:, 0] - b[:, 0]) * np.sign(x), 0, None)
+    w = side * sm(ex, .0015 * k, .006 * k); w = smooth(M.F, w, 4)                     # 귀 (둘레는 차츰)
+    Q = P.copy(); note = []
+    for sg in (-1, 1):
+        on = np.sign(x) == sg; m = on & (side > .5) & (ex > .004 * k)
+        if m.sum() < 30: continue
+        h = y[m].max() - y[m].min(); sc = float(np.clip(target * k / h, lo, 1.0))
+        wt = ex[m] ** 2; cy = (y[m] * wt).sum() / wt.sum(); cz = (z[m] * wt).sum() / wt.sum()
+        ww = w * on; f = 1 - (1 - sc) * ww
+        Q[:, 1] = np.where(on, cy + (Q[:, 1] - cy) * f, Q[:, 1]); Q[:, 2] = np.where(on, cz + (Q[:, 2] - cz) * f, Q[:, 2])
+        Q[:, 0] -= sg * ex * (1 - press) * ww
+        note.append("%s h %.0f -> %.0f mm (x%.2f)" % ("L" if sg < 0 else "R", h * 1000 / k, h * sc * 1000 / k, sc))
+    if save and note: M.save(Q)
+    print(fid, "ears small:", ", ".join(note) or "-", flush=True)
+    return M, Q
+
+
 def chest_smooth(D, fid, lo=1.17, hi=1.47, keep=.15):
     """윗가슴을 가로지르는 M 자 물결 능선 (PLAN_REVIEW C4): 색이 아니라 메시의 굴곡이다. 앞가슴(깃 아래 ~ 명치)의 깊이(z)를
     x·y 의 4차 곡면으로 맞추고 그 곡면 쪽으로 당긴다: 가슴의 큰 둥글기는 남고 2~5 cm 물결만 사라진다 (keep 만큼은 남긴다).
@@ -119,7 +145,7 @@ def chest_smooth(D, fid, lo=1.17, hi=1.47, keep=.15):
 if __name__ == "__main__":
     D = sys.argv[1]
     only = sys.argv[2:]
-    one = not {"earsfit", "chest", "earsclamp"} & set(only)                        # earsfit 뒤의 id 는 귀만 손본다 (아래 셋은 한 번만 돌려야 한다)
+    one = not {"earsfit", "chest", "earsclamp", "earsmall"} & set(only)                        # earsfit 뒤의 id 는 귀만 손본다 (아래 셋은 한 번만 돌려야 한다)
     if one and (not only or "f_30" in only): gray_hair(D, "f_30")
     if one and (not only or "f_12" in only): flat_back(D, "f_12")
     if one and (not only or "f_20" in only): slim_neck(D, "f_20")
@@ -131,6 +157,8 @@ if __name__ == "__main__":
             if i not in skip: ears_fit(D, i, hair=i in ("f_16", "f_33"))
     if "earsclamp" in only:                            # python touch.py <폴더> earsclamp  (f_16·f_33, 한 번만)
         for i in ("f_16", "f_33"): ears_clamp(D, i)
+    if "earsmall" in only:                             # python touch.py <폴더> earsmall [id ...]  (한 번만. 큰 귀를 줄인다)
+        for i in [i for i in only if i != "earsmall"] or ["f_25", "f_29", "f_37", "f_40", "f_41", "f_42"]: ears_small(D, i)
     if "chest" in only:                                # python touch.py <폴더> chest [id ...]  (한 번만. 어두운 점퍼의 윗가슴 물결)
         for i in [i for i in only if i != "chest"] or ["f_18", "f_22", "f_29", "f_32", "f_35", "f_42"]: chest_smooth(D, i)
     if "side" in only: side_face(D, "f_22")            # relief.py 를 돌린 뒤에: python touch.py <폴더> side
