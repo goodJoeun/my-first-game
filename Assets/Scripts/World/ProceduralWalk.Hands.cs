@@ -329,8 +329,10 @@ public partial class ProceduralWalk
     Vector3 CradleWrist(Vector3 shoulder, HandState h)
     {
         float k = height / 1.7f;
-        float across = Mathf.Clamp(0.22f + cradleWidth * 0.3f, 0.24f, 0.30f);
-        var want = shoulder + new Vector3(-h.limb.side * across, -0.19f, 0f) * k;
+        // 손목은 몸 가운데쯤, 명치 아래 높이. 예전에는 가슴 높이에서 가운데를 10cm 넘겨 잡아 팔꿈치가 가슴 앞으로 들렸고,
+        // 옆·뒤에서 보면 팔을 어깨 높이로 치켜든 것처럼 보였다 (12-11)
+        float across = Mathf.Clamp(0.15f + cradleWidth * 0.2f, 0.16f, 0.20f);
+        var want = shoulder + new Vector3(-h.limb.side * across, -0.235f, 0f) * k;
         want.z = Mathf.Max(front, 0.10f * k) + (cradleDepth + 0.006f) * k;
         return want;
     }
@@ -344,7 +346,7 @@ public partial class ProceduralWalk
         var wrist = CradleWrist(ShoulderRest(h), h);
         float used = 0f;
         foreach (var c in cradled) if (!c.along && c.layer == 0) used = Mathf.Max(used, c.s + c.size.x * 0.5f);
-        var toElbow = new Vector3(h.limb.side * 0.92f, 0.08f, -0.38f).normalized;
+        var toElbow = new Vector3(h.limb.side * 0.95f, -0.06f, -0.30f).normalized;
         return transform.TransformPoint(wrist + toElbow * (used + 0.06f * k) + new Vector3(0, 0.05f * k, -(ForearmR + 0.035f) * k));
     }
 
@@ -566,7 +568,7 @@ public partial class ProceduralWalk
         float cosA = Mathf.Clamp((l.la * l.la + len * len - l.lb * l.lb) / (2f * l.la * len), -1f, 1f);
         var hint = new Vector3(l.side * Mathf.Lerp(elbowOut, 1.1f, h.topNow), -1f, -0.45f);
         hint = Vector3.Lerp(hint, new Vector3(l.side * 0.85f, -0.30f, 0.60f), h.cross * (1f - h.hug));   // 반대쪽으로 뻗을 때: 팔꿈치를 앞·바깥으로 (아래팔이 가슴 앞을 지난다)
-        hint = Vector3.Lerp(hint, new Vector3(l.side * 0.74f, -0.47f, 0.46f), h.hug);   // 안을 때는 팔꿈치가 옆구리 앞으로: 아래팔이 가슴과 나란히
+        hint = Vector3.Lerp(hint, new Vector3(l.side * 0.81f, -0.57f, 0.10f), h.hug);   // 안을 때는 팔꿈치가 옆구리 바로 앞·바깥에 낮게: 위팔은 몸 옆에 내려와 있다
         var pole = (hint - dir * Vector3.Dot(hint, dir)).normalized;
         var elbow = dir * (l.la * cosA) + pole * (l.la * Mathf.Sqrt(1f - cosA * cosA));
         Vector3 u = elbow.normalized, f = (dir * len - elbow).normalized;

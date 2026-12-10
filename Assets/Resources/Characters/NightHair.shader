@@ -108,10 +108,12 @@ Shader "Night/Hair"
                 half nl = dot(n, light.direction);
                 half atten = light.distanceAttenuation * lerp(0.15, 1, light.shadowAttenuation);
                 half3 h = normalize(light.direction + v);
-                half th1 = dot(normalize(t + n * (0.10 + strand * 0.22)), h), th2 = dot(normalize(t - n * (0.06 - strand * 0.18)), h);
-                half s1 = pow(saturate(sqrt(1 - th1 * th1)), 90) * 0.30, s2 = pow(saturate(sqrt(1 - th2 * th2)), 22) * 0.55;
+                half th1 = dot(normalize(t + n * (0.10 + strand * 0.10)), h), th2 = dot(normalize(t - n * (0.06 - strand * 0.18)), h);
+                half s1 = pow(saturate(sqrt(1 - th1 * th1)), 48) * 0.30, s2 = pow(saturate(sqrt(1 - th2 * th2)), 14) * 0.55;
                 half side = saturate(nl * 0.7 + 0.3);
-                return light.color * atten * (albedo * saturate(nl * 0.62 + 0.38) + (s1 * half3(0.05, 0.052, 0.056) + s2 * albedo * 0.8) * (1 + 4 * _Wet) * side * (0.35 + strand));
+                // 검은 머리는 바탕색이 거의 0 이라 윤기가 바탕색에 묻히면 옆·뒤에서 새까만 덩어리(가발)로만 보였다 (12-11):
+                // 윤기 띠는 바탕색과 상관없이 조금 밝게. 젖은 머리의 곱은 그만큼 줄였다 (흰 점이 반짝이처럼 튀었다)
+                return light.color * atten * (albedo * saturate(nl * 0.62 + 0.38) + (s1 * half3(0.125, 0.130, 0.140) + s2 * (albedo * 0.8 + half3(0.058, 0.058, 0.062))) * (1 + 0.5 * _Wet) * side * (0.6 + 0.8 * strand));
             }
 
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target

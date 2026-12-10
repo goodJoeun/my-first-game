@@ -253,9 +253,12 @@ public partial class ProceduralWalk : MonoBehaviour
         float load = hs != null && hs.hang != null ? 1f : 0f, held = hs != null && hs.item != null ? 1f : 0f;
         amp *= 1f - 0.45f * load - 0.2f * held * (1f - load);
         float open = Mathf.Atan2(Mathf.Abs(l.a.x), -l.a.y) * Mathf.Rad2Deg;
-        var down = Quaternion.Euler(0, 0, -l.side * (open - armSpread - 6f * load - 2f * r * a));
+        // 서 있을 때는 덜 벌린다: 팔꿈치가 조금 굽어 손이 허벅지 앞쪽(몸통이 좁은 곳)에 오므로 옷에 덜 묻힌다.
+        // 벌린 채 곧게 내리면 뒤에서 볼 때 두 팔이 A 자로 떠 있었다 (12-11)
+        float spreadNow = Mathf.Lerp(Mathf.Max(3f, armSpread - 2.5f), armSpread, Mathf.Max(a, load));
+        var down = Quaternion.Euler(0, 0, -l.side * (open - spreadNow - 6f * load - 2f * r * a));
         float swing = amp * (s > 0f ? s * 0.95f : s * 1.05f) - amp * 0.10f;
-        float bend = Mathf.Lerp(9f, Mathf.Lerp(16f + Mathf.Max(0f, -lateS) * 17f, 82f + Mathf.Max(0f, -lateS) * 22f, r), a) * (1f - 0.55f * load);
+        float bend = Mathf.Lerp(16f, Mathf.Lerp(16f + Mathf.Max(0f, -lateS) * 17f, 82f + Mathf.Max(0f, -lateS) * 22f, r), a) * (1f - 0.55f * load);
         // 뛸 때는 아래팔이 몸 앞쪽으로 모인다
         var upper = Quaternion.Euler(swing - lean * 0.55f + 2f, 0, 0) * Quaternion.Euler(0, -l.side * Mathf.Lerp(4f, 16f, r * a), 0) * down;
         l.up.localRotation = upper;
@@ -264,7 +267,7 @@ public partial class ProceduralWalk : MonoBehaviour
         if (l.end != null)
         {
             float curl = Mathf.Lerp(2f, 6f, a) + Mathf.Max(0f, -lateS) * 4f * a;
-            l.end.localRotation = Quaternion.Inverse(down) * Quaternion.Euler(curl * 0.6f, 0, -l.side * 5f) * down;
+            l.end.localRotation = Quaternion.Inverse(down) * Quaternion.Euler(curl * 0.6f, 0, -l.side * Mathf.Lerp(11f, 5f, a)) * down;   // 서 있을 때는 손끝이 허벅지 쪽으로
         }
     }
 

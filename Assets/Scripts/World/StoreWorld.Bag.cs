@@ -11,15 +11,18 @@ public partial class StoreWorld
     static AudioClip[] rustles;
 
     const float BagW = 0.27f, BagH = 0.30f, BagLoop = 0.11f;   // 너비, 몸통 높이, 손잡이 높이
+    // 계산대에 세운 봉투는 비닐이 주저앉아 낮다 (몸통 높이의 비율). 다 편 높이로 세우면 손잡이가 어깨 높이라 잡은 팔이 치켜 들렸다 (12-11)
+    const float BagSlump = 0.50f;
 
     class Bag
     {
         public Transform t;
         public Mesh mesh;
         public float fill, open, gather;                 // 지금 모양: 담긴 정도, 입구, 손잡이를 한데 모은 정도
+        public float tall = 1f;                          // 몸통이 펴진 정도 (들면 무게로 다 펴진다)
         public float fillWant, openWant, gatherWant;
         public int seed;
-        public Vector3 shaped = -Vector3.one;            // 마지막으로 만든 모양
+        public Vector4 shaped = -Vector4.one;            // 마지막으로 만든 모양
     }
 
     // 봉투에 들어가는 물건들인가 (큰 상자·긴 병이 있으면 그냥 들고 간다)
@@ -63,13 +66,14 @@ public partial class StoreWorld
         if (c == null) yield break;
         me = Vector3.Dot(c.transform.position, right);
         across = me + Mathf.Clamp(across - me, -0.34f * k, 0.34f * k);
-        float depth = itemsAnchor != null ? Vector3.Dot(itemsAnchor.TransformPoint(new Vector3(0f, 0f, 0.255f)), ahead) : near - 0.10f;
+        float depth = itemsAnchor != null ? Vector3.Dot(itemsAnchor.TransformPoint(new Vector3(0f, 0f, 0.195f))   /* 모서리에서 조금 안쪽: 너무 몸 앞이면 잡은 팔꿈치가 뒤로 빠진다 (12-11) */, ahead) : near - 0.10f;
         var spot = right * across + ahead * depth;
         spot.y = floorY;
         var flat = Quaternion.LookRotation(Vector3.Cross(right, up), up);   // 너비가 손님의 좌우로, 입구가 위로
-        var stand = spot + up * (BagLoop + BagH);
+        var stand = spot + up * (BagLoop + BagH * BagSlump);
 
         var bag = MakeBag();
+        bag.tall = BagSlump;
         bag.t.SetPositionAndRotation(stand, flat);
         var tracked = new Goods { id = "bag", name = Lang.T("봉투"), t = bag.t, size = new Vector3(BagW, BagH + BagLoop, 0.12f) };
         Track(c.transform, tracked);
@@ -121,7 +125,7 @@ public partial class StoreWorld
             var it = w.Release(main);
             List<Goods> l;
             if (carrying.TryGetValue(c.transform, out l)) l.Remove(g);
-            if (it != null) StartCoroutine(SinkInto(it, Mathf.Min(g.h + 0.02f, 0.21f)));
+            if (it != null) StartCoroutine(SinkInto(it, Mathf.Min(g.h + 0.02f, BagH * BagSlump - 0.02f)));
             bag.fillWant = Mathf.Clamp01(bag.fillWant + Mathf.Max(0.14f, g.size.x * g.size.y * g.size.z / 0.0055f));
             PlayAt(Rustle(1 + put % 2), mouth, 0.4f);
             w.Reach(main, mouth + up * (g.h * 0.5f + 0.02f), 0.10f);   // 손을 빼낸다
@@ -144,6 +148,7 @@ public partial class StoreWorld
             if (c == null || bag.t == null) yield break;
             float u = Mathf.SmoothStep(0f, 1f, s / 0.5f);
             var at = Vector3.Lerp(gripStart, to, u) + up * (Mathf.Sin(Mathf.PI * u) * 0.04f);
+            bag.tall = Mathf.Lerp(BagSlump, 1f, u);   // 들어 올리는 만큼 몸통이 펴진다 (밑은 계산대에 닿은 채)
             w.Reach(hold, at, 0.06f);
             var rot = Quaternion.Slerp(flat, carry, u);
             var pivot = Vector3.Lerp(at, w.Palm(hold), u);
@@ -151,6 +156,7 @@ public partial class StoreWorld
             yield return null;
         }
         if (c == null || bag.t == null) yield break;
+        bag.tall = 1f;
         w.Hang(hold, bag.t, BagLoop + BagH * 0.62f, 0.165f * k + Mathf.Lerp(0.02f, 0.07f, bag.fillWant));
         w.SetPose(hold, ProceduralWalk.Pose.Free, 0.3f);
     }
@@ -222,23 +228,24 @@ public partial class StoreWorld
 
     static void Shape(Bag b)
     {
-        var now = new Vector3(b.fill, b.open, b.gather);
+        var now = new Vector4(b.fill, b.open, b.gather, b.tall);
         if ((now - b.shaped).sqrMagnitude < 1e-6f) return;
         b.shaped = now;
-        BagMesh(b.mesh, b.fill, b.open, b.gather, b.seed);
+        BagMesh(b.mesh, b.fill, b.open, b.gather, b.seed, b.tall);
     }
 
     static readonly List<Vector3> bagV = new List<Vector3>();
     static readonly List<int> bagT = new List<int>();
 
     // 비닐봉투: 바닥은 얇은 접합선, 물건이 든 만큼 아래가 불룩하고 위는 입구로 모인다. 손잡이 둘은 양옆에서 고리로 올라간다.
-    static void BagMesh(Mesh m, float fill, float open, float gather, int seed)
+    static void BagMesh(Mesh m, float fill, float open, float gather, int seed, float tall = 1f)
     {
         const int NU = 28, NV = 12, NS = 10;
         bagV.Clear();
         bagT.Clear();
-        float bottom = -BagLoop - BagH;
-        float belly = Mathf.Lerp(0.014f, 0.068f, fill);   // 물건이 든 아래의 두께 (반)
+        float high = BagH * tall, sag = Mathf.InverseLerp(1f, BagSlump, tall);
+        float bottom = -BagLoop - high;
+        float belly = Mathf.Lerp(0.014f, 0.068f, fill) * (1f + 0.25f * sag);   // 주저앉으면 아래가 퍼진다   // 물건이 든 아래의 두께 (반)
         float mouth = Mathf.Lerp(0.006f, 0.080f, open);   // 입구의 두께 (반)
         float rise = Mathf.Lerp(0.25f, 0.85f, fill);      // 물건이 찬 높이
         float ph = seed * 0.37f, aTop = 0f, bTop = 0f;
@@ -260,7 +267,7 @@ public partial class StoreWorld
                 float n = Mathf.Sin(th * 5f + v * 7f + ph) * 0.5f + Mathf.Sin(th * 11f - v * 13f + ph * 2f) * 0.3f + Mathf.Sin(th * 3f + v * 19f + ph * 3f) * 0.2f;
                 x += c * n * crease;
                 z += s * n * crease;
-                bagV.Add(new Vector3(x, bottom + v * (BagH - 0.018f * s * s), z));   // 입구는 손잡이 사이가 파였다
+                bagV.Add(new Vector3(x, bottom + v * (high - 0.018f * s * s), z));   // 입구는 손잡이 사이가 파였다
             }
         }
         for (int j = 0; j < NV; j++)
