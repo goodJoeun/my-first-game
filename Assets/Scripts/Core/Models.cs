@@ -196,6 +196,7 @@ public class MessengerMsg
     public float delay;         // 그때부터 이만큼 뒤에 온다 (초)
     public string text;         // 비어 있으면 내가 먼저 보내는 문자 (replies 가 보낼 말)
     public string if_anomaly;   // 오늘 이 이상현상(kind)이 있을 때만
+    public string cctv;         // 이 문자가 올 때 CCTV 에 비치는 것 (behind: 계산대 안쪽 내 뒤에 사람, StoreWorld.BellTrace.cs)
     public string answer;       // 내가 답하면 오는 점장 답장 (reply.answer 가 먼저)
     public MessengerReply[] replies;
 }

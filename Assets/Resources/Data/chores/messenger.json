@@ -126,6 +126,7 @@
           "id": "d3_behind",
           "at": "after:3",
           "delay": 6,
+          "cctv": "behind",
           "text": "계산대 뒤에 누구예요?",
           "replies": [
             {

@@ -730,7 +730,8 @@ public partial class StoreWorld
         return go.transform;
     }
 
-    Transform Figure(Transform parent, Vector3 pos, float yaw, Color clothes, int layer)
+    // dark = false: 어둡게 칠하지 않고 손님 모델 그대로 (12-11 점장 문자 때 CCTV 속 사람: 검은 형체가 아니라 진짜 사람처럼)
+    Transform Figure(Transform parent, Vector3 pos, float yaw, Color clothes, int layer, bool dark = true)
     {
         var f = new GameObject("Figure").transform;
         f.SetParent(parent, false);
@@ -744,7 +745,7 @@ public partial class StoreWorld
             var walk = m.GetComponentInChildren<ProceduralWalk>();
             if (walk != null) { walk.Step(0.02f, 0f); walk.enabled = false; }
             var tint = new MaterialPropertyBlock();
-            foreach (var r in m.GetComponentsInChildren<SkinnedMeshRenderer>())
+            if (dark) foreach (var r in m.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 r.GetPropertyBlock(tint);
                 tint.SetColor("_BaseColor", clothes * 1.6f);

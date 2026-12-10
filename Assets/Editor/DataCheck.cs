@@ -93,6 +93,8 @@ public static class DataCheck
                 bool mine = string.IsNullOrEmpty(msg.text);
                 bool hasReplies = msg.replies != null && msg.replies.Length > 0;
                 if (mine && !hasReplies) bad += Fail(at + ": 글도 보낼 말도 없음");
+                if (!string.IsNullOrEmpty(msg.cctv) && (msg.cctv != "behind" || mine || (msg.at != null && (msg.at.StartsWith("patrol") || msg.at.StartsWith("outside")))))
+                    bad += Fail(at + ": cctv 는 'behind' 하나, 점장 글이 있고 계산대에 있을 때만 (지금 '" + msg.cctv + "', at " + msg.at + ")");
                 if (!string.IsNullOrEmpty(msg.if_anomaly))
                 {
                     int from;

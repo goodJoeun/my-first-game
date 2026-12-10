@@ -85,11 +85,63 @@ public partial class StoreWorld
         if (hiss != null) Destroy(hiss.gameObject);
     }
 
-    // CCTV 화면을 sec 초 동안 지직거리게 (모래 화면)
-    // CCTV 에만 비치는 검은 사람 (내 쪽 바닥에 그림자도, 충돌체도 없다). 띄워 둔 동안 BellGhostOn
-    Transform CctvGhost(Vector3 at, float yaw)
+    // ------------------------------------------------------------ 점장 문자 "계산대 뒤에 누구예요?"
+
+    // 12-11 (사용자: "사장한테 '계산대 뒤에 누구예요?' 할 때, CCTV 에는 진짜 누가 있는 것처럼 보이도록"):
+    // 3일차 점장 문자(Data/chores/messenger.json, cctv "behind")가 올 때 CCTV 속 내 바로 뒤(담배 진열장 쪽)에 사람이 서서
+    // CCTV 카메라를 올려다본다. 검은 형체가 아니라 옷 색 그대로인 사람 (CCTV 에만 비친다, 눈앞에는 없다).
+    //  - 모니터로 1.2초 넘게 본 뒤 눈을 떼면 소리 없이 없다 (다시 보면 빈 자리).
+    //  - 눈을 떼지 않고 8초 넘게 보고 있으면 지직, 하고 없다. 아무도 안 보면 40초 뒤 그냥 없다.
+    // 문자 답("화면이 튀었나 봐요")과 맞물린다. 놀람 칸(scareRunning)은 쓰지 않는다: 손님을 받는 동안 오래 떠 있어 순찰 글을 붙잡았다.
+    public bool MessengerCctv(string kind)
     {
-        var ghost = Figure(storeRoot, at, yaw, FigureDark, OnlyCctvLayer);
+        if (kind != "behind" || cctvMonitor == null || clerk == null || storeRoot == null || outsideMode || patrolling) return false;
+        if (BellGhostOn || CounterPieceRunning) return false;
+        scareRuns.Add(StartCoroutine(MessengerBehind()));
+        LastScareNote = "msg_cctv_behind";
+        return true;
+    }
+
+    static readonly Vector3 MsgBehindOffset = new Vector3(-0.7f, 0f, -0.35f);   // 내 몸(clerk)에서 왼쪽 어깨 뒤로. 바로 뒤(+0.12, -0.62)는 CCTV(왼쪽 뒤 구석) 화면 오른쪽 끝에 반쯤 잘렸다 (12-11 봇 msg)
+
+    IEnumerator MessengerBehind()
+    {
+        var cam = Camera.main;
+        var mon = cctvMonitor.bounds.center;
+        var at = clerk.position + MsgBehindOffset;
+        var look = StoreLayout.CctvCamera - at;
+        look.y = 0f;
+        var ghost = CctvGhost(new Vector3(at.x, 0f, at.z), Quaternion.LookRotation(look).eulerAngles.y, true);
+        float seen = 0f, away = 0f, end = Time.time + 40f;
+        bool saw = false;
+        while (Time.time < end && ghost != null && cam != null && !patrolling && !outsideMode)
+        {
+            var p = clerk.position + MsgBehindOffset;
+            ghost.position = new Vector3(p.x, 0f, p.z);
+            if (MonitorLooked(cam, mon))
+            {
+                seen += Time.deltaTime;
+                away = 0f;
+                if (seen > 1.2f) saw = true;
+                if (seen > 8f)
+                {
+                    var hiss = ScareSound(mon, StaticClip(), 0.3f, 0.5f, 7f, true);
+                    yield return CctvStatic(0.4f, hiss);
+                    if (hiss != null) Destroy(hiss.gameObject);
+                    break;
+                }
+            }
+            else if (saw && (away += Time.deltaTime) > 0.25f) break;
+            yield return null;
+        }
+        ClearCctvGhost(ghost);
+    }
+
+    // CCTV 화면을 sec 초 동안 지직거리게 (모래 화면)
+    // CCTV 에만 비치는 검은 사람 (내 쪽 바닥에 그림자도, 충돌체도 없다). 띄워 둔 동안 BellGhostOn. real: 검게 칠하지 않은 사람
+    Transform CctvGhost(Vector3 at, float yaw, bool real = false)
+    {
+        var ghost = Figure(storeRoot, at, yaw, FigureDark, OnlyCctvLayer, !real);
         foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         foreach (var c in ghost.GetComponentsInChildren<Collider>()) Destroy(c);
         scareProps.Add(ghost.gameObject);

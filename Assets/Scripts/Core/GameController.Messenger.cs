@@ -127,6 +127,7 @@ public partial class GameController
 
     void Deliver(MessengerMsg m)
     {
+        if (!string.IsNullOrEmpty(m.cctv) && world != null) world.MessengerCctv(m.cctv);   // 점장이 CCTV 에서 본 것이 내 모니터에도 비친다 (12-11)
         if (!string.IsNullOrEmpty(m.text)) ManagerLine(m.text);
         if (m.replies != null && m.replies.Length > 0)
         {
