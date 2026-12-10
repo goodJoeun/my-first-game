@@ -98,8 +98,39 @@ public static class LangCheck
         File.WriteAllText("Docs/lang/strings.tsv", sb.ToString(), new UTF8Encoding(false));
         foreach (var l in left) Debug.Log("LANGCHECK left " + l);
         foreach (var k in table.Keys.Where(k => !all.ContainsKey(k)).Take(40)) Debug.Log("LANGCHECK unused " + Esc(k));
+        // 게임 글꼴에 없는 글자 (12-11: 글꼴은 Tools/fonts/subset.py 로 줄였다. 새 한자·가나·드문 기호를 쓰면 여기 나온다 → subset.py 를 다시)
+        //   Font.HasCharacter 는 OS 글꼴까지 보고 참을 주므로 글꼴 파일의 cmap 을 직접 읽는다
+        var fonts = new[] { "NotoSansKR", "NotoSansKR-Bold", "NotoSerifKR" }.Select(n => "Assets/Resources/Fonts/" + n + ".ttf").Where(File.Exists).Select(CmapChars).ToArray();
+        var noGlyph = new SortedSet<char>();
+        foreach (var s in all.Keys.Concat(table.Values.Where(v => v != null)))
+            foreach (char ch in s)
+                if (ch > ' ' && !char.IsSurrogate(ch) && fonts.Any(f => !f.Contains(ch))) noGlyph.Add(ch);
+        if (noGlyph.Count > 0) Debug.Log("LANGCHECK font missing " + new string(noGlyph.Take(80).ToArray()));
         Debug.Log("LANGCHECK keys=" + all.Count + " code=" + codeKeys + " data=" + dataKeys + " chars=" + chars + " translated=" + translated +
-                  " missing=" + (all.Count - translated) + " unused=" + unused + " left=" + left.Count + " → Docs/lang/strings.tsv");
+                  " missing=" + (all.Count - translated) + " unused=" + unused + " left=" + left.Count + " font=" + noGlyph.Count + "/" + fonts.Length + " → Docs/lang/strings.tsv");
+    }
+
+    // TrueType 글꼴의 cmap (3,10) 형식 12 에 있는 글자 (BMP 만)
+    static HashSet<int> CmapChars(string path)
+    {
+        var b = File.ReadAllBytes(path);
+        System.Func<int, int> u16 = o => (b[o] << 8) | b[o + 1];
+        System.Func<int, int> u32 = o => (b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3];
+        var set = new HashSet<int>();
+        for (int i = 0, n = u16(4); i < n; i++)
+        {
+            int rec = 12 + 16 * i;
+            if (Encoding.ASCII.GetString(b, rec, 4) != "cmap") continue;
+            int cm = u32(rec + 8);
+            for (int k = 0, m = u16(cm + 2); k < m; k++)
+            {
+                int so = cm + u32(cm + 4 + 8 * k + 4);
+                if (u16(cm + 4 + 8 * k) != 3 || u16(cm + 4 + 8 * k + 2) != 10 || u16(so) != 12) continue;
+                for (int g = 0, ng = u32(so + 12); g < ng; g++)
+                    for (int c = u32(so + 16 + 12 * g), e = System.Math.Min(u32(so + 20 + 12 * g), 0xFFFF); c <= e; c++) set.Add(c);
+            }
+        }
+        return set;
     }
 
     // 문자열 밖의 // 주석을 뺀다
