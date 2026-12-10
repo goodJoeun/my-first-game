@@ -54,7 +54,13 @@ public static class SceneBuilder
         var wall = Mat("Wall", new Color(0.9f, 0.9f, 0.87f));
         StoreSurfaces.Apply(wall, "Wall_Plaster", 2f, 0.35f, 0.5f);
         Box(store, "Wall_Back", new Vector3(0, 1.5f, StoreLayout.BackZ - 0.05f), new Vector3(W, 3, 0.1f), wall);
-        Box(store, "Wall_Left", new Vector3(-StoreLayout.HalfWidth - 0.05f, 1.5f, mid), new Vector3(0.1f, 3, depth), wall);
+        // 왼쪽 벽: 창고 문간을 비운다 (문 너머는 창고 방, StoreStorage)
+        {
+            float lxw = -StoreLayout.HalfWidth - 0.05f, sz0 = StoreLayout.StorageDoorZ0, sz1 = StoreLayout.StorageDoorZ1, sdh = StoreLayout.StorageDoorH;
+            Box(store, "Wall_Left", new Vector3(lxw, 1.5f, (StoreLayout.BackZ + sz0) / 2f), new Vector3(0.1f, 3, sz0 - StoreLayout.BackZ), wall);
+            Box(store, "Wall_Left", new Vector3(lxw, (sdh + 3f) / 2f, (sz0 + sz1) / 2f), new Vector3(0.1f, 3f - sdh, sz1 - sz0), wall);   // 문 위
+            Box(store, "Wall_Left", new Vector3(lxw, 1.5f, (sz1 + front) / 2f), new Vector3(0.1f, 3, front - sz1), wall);
+        }
         // 오른쪽 벽: 워크인 냉장고 문간과 냉장고 칸 뒤(워크인 쪽으로 열림)를 비운다 (StoreWalkIn)
         {
             float rxw = StoreLayout.HalfWidth + 0.05f, dz0 = StoreLayout.WalkInDoorZ0, dz1 = StoreLayout.WalkInDoorZ1;
@@ -93,6 +99,7 @@ public static class SceneBuilder
             Mat("Exit_Sign", new Color(0.2f, 0.8f, 0.4f), 0.2f, new Color(0.2f, 1.2f, 0.45f)));
         exitSign.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         NewLight(storage, "ExitLight", LightType.Point, StoreLayout.StorageDoor + new Vector3(0.6f, 1.2f, 0), new Color(0.55f, 1f, 0.7f), 0.35f, 3.5f, LightShadows.None);
+        StoreStorage.Build(store);   // 문 너머 창고 방 (12-10, '창고 정리' 잡무)
 
         // --- 계산대
         var counter = new GameObject("Counter").transform;

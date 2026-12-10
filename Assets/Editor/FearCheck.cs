@@ -332,6 +332,8 @@ public static class FearCheck
             case "walkin_posters": return 6;                                 // 일하는 중 노크, 내 얼굴 1·0·0·2·2·1
             case "mop_prints": case "freezer_hands": case "recycle_shoes": return 2;   // 1·0·0·0·0·1
             case "walkin:chime": return 2;                                   // 0·0·0·0·1·1
+            case "storage_figure": return 7;                                 // 창고 선반 뒤 구석, 1m 앞에서 보고 눈을 떼면 이쪽을 본다 2·2·1·0·1·1 (12-10)
+            case "backroom:door": return 5;                                  // 일하는 중 등 뒤에서 문이 닫히고 불이 나감, 바깥 노크 1·2·0·0·2·0 (12-10)
             // 순찰 위협
             case "stalker": return 10;                                       // 2·2·2·0·2·2
             case "bell_cctv": return 8;                                      // 2·2·2·1·1·0

@@ -63,7 +63,15 @@ public static class OutsideBuilder
         SceneBuilder.Box(root, "Building_Upper", new Vector3(0, (upperBottom + OutsideLayout.UpperTop) / 2f, (sb + front) / 2f),
             new Vector3(al * 2f, OutsideLayout.UpperTop - upperBottom, front - sb), facade);
         SceneBuilder.Box(root, "Building_Right", new Vector3((ar + 20f) / 2f, 3.5f, (bf + front) / 2f), new Vector3(20f - ar, 7f, front - bf), brick);
-        SceneBuilder.Box(root, "Building_Left", new Vector3((-16f - al) / 2f, 4f, (bf + front) / 2f), new Vector3(16f - al, 8f, front - bf), brick);
+        // 왼쪽 옆 건물: 매장 창고(StoreStorage)가 들어간 자리를 비운다 (창고 벽보다 조금 넓게, 천장 위는 그대로)
+        {
+            float hx = StoreLayout.StorageInnerX - 0.2f, hz0 = StoreLayout.StorageZ0 - 0.15f, hz1 = StoreLayout.StorageZ1 + 0.15f, hy = StoreLayout.StorageHeight + 0.2f;
+            // 앞쪽·뒤쪽 덩어리는 원래 폭 그대로 (벽돌 무늬가 거리 쪽 면에서 끊기지 않게)
+            SceneBuilder.Box(root, "Building_Left", new Vector3((-16f - al) / 2f, 4f, (hz1 + front) / 2f), new Vector3(16f - al, 8f, front - hz1), brick);
+            SceneBuilder.Box(root, "Building_Left", new Vector3((-16f - al) / 2f, 4f, (bf + hz0) / 2f), new Vector3(16f - al, 8f, hz0 - bf), brick);
+            SceneBuilder.Box(root, "Building_Left", new Vector3((-16f + hx) / 2f, 4f, (hz0 + hz1) / 2f), new Vector3(hx + 16f, 8f, hz1 - hz0), brick);
+            SceneBuilder.Box(root, "Building_Left", new Vector3((hx - al) / 2f, (hy + 8f) / 2f, (hz0 + hz1) / 2f), new Vector3(-al - hx, 8f - hy, hz1 - hz0), brick);
+        }
         SceneBuilder.Box(root, "Building_Far", new Vector3(midX, 4.5f, ff + 2f), new Vector3(span, 9f, 4f), brick);
         SceneBuilder.Box(root, "Wall_Backlot", new Vector3((-al + ar) / 2f, 1.2f, bf - 0.12f), new Vector3(ar + al, 2.4f, 0.25f), concrete);
         // 오른쪽 외벽: 가운데는 골목으로 튀어나온 워크인 냉장고 별채가 덮는다 (그 위만 매장 외벽)

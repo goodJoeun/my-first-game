@@ -55,6 +55,7 @@ public partial class StoreWorld
             {
                 var at = new Vector3(eye.x, StoreLayout.Height + 0.6f, eye.z);
                 if (InWalkIn) at.y = StoreLayout.WalkInHeight + 0.5f;
+                if (InStorage) at.y = StoreLayout.StorageHeight + 0.5f;
                 Run(CeilingScare(at));
                 LastScareNote = "ceiling @" + at.ToString("F1");
                 return true;
@@ -62,7 +63,7 @@ public partial class StoreWorld
             case "storage_knock":
             {
                 float d = Flat(eye, StoreLayout.StorageDoor);
-                if (d < 2.5f || d > 15f) return false;
+                if (d < 2.5f || d > 15f || storageOpen || storageMoving || InStorage) return false;   // 창고 정리로 문을 열어 둔 동안은 없다 (StoreWorld.Storage.cs)
                 Run(KnockScare(StoreLayout.StorageDoor + new Vector3(0.08f, 0.25f, 0f)));
                 LastScareNote = "storage_knock d=" + d.ToString("F1");
                 return true;

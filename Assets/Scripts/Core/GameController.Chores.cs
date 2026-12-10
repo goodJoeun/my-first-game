@@ -37,6 +37,9 @@ public partial class GameController
     // 그 사이 출입문 양옆 유리에 내 얼굴 전단이 안쪽을 보고 빽빽하게 붙는다. 처음 눈에 들어오면 한 줄.
     float postersKnockAt = -1f;
     bool postersKnocked, postersSeenTold;
+    // 창고의 문 변형 (backroom:door, StoreWorld.Storage.cs): 창고 안에서 일을 시작하면 조금 뒤 등 뒤에서 문이 닫히고 불이 나간다. 하루 한 번.
+    bool slamToday, slamDone;
+    float slamAt = -1f, slamNoteAt = -1f;
 
     bool ChoreBusy { get { return choreRun != null; } }
 
@@ -54,6 +57,8 @@ public partial class GameController
         oddShown.Clear();
         postersKnockAt = -1f;
         postersKnocked = postersSeenTold = false;
+        slamToday = slamDone = false;
+        slamAt = slamNoteAt = -1f;
         var p = state.PlanFor(state.day);
         List<string> list = p != null ? p.chores : null;
         // 예전 저장 파일: 회차 시드로 같은 방식으로 고른다
@@ -75,6 +80,7 @@ public partial class GameController
                 foreach (var o in c.odds) if (o.id == parts[1]) run.odd = o;
             choresToday.Add(run);
             if (run.data.id == "walkin" && run.odd != null && run.odd.id == "chime") chimeToday = true;
+            if (run.data.id == "backroom" && run.odd != null && run.odd.id == "door") slamToday = true;
         }
     }
 
@@ -104,6 +110,7 @@ public partial class GameController
     {
         if (world == null || patrolOutside) return;
         UpdateMyPosters();
+        UpdateStorageSlam();   // 일하는 중에 닫힌다 (고개를 못 돌릴 때)
         if (choreRun != null)
         {
             if (Time.time - choreFrom >= choreSec) FinishChoreStep();
@@ -114,7 +121,8 @@ public partial class GameController
             var o = oddsPending[i];
             if (Time.time < o.at) continue;
             // 보는 앞에서 생기지 않게: 그 자리가 화면에 보이면 조금씩 미룬다 (20초가 넘으면 그냥 생긴다)
-            if (o.unseen && world.OddSpotInView(o.kind) && Time.time < o.at + 20f) continue;
+            // 창고 구석의 사람은 끝까지 안 보는 사이에만 (구석에 서 있는 동안 눈앞에 생기지 않게)
+            if (o.unseen && world.OddSpotInView(o.kind) && (Time.time < o.at + 20f || o.kind == "storage_figure")) continue;
             oddsPending.RemoveAt(i);
             ShowOdd(o.kind);
         }
@@ -149,10 +157,27 @@ public partial class GameController
         patrolMessage = Lang.T("너무 늦었다. 아까 차임은 누구였을까.");
     }
 
+    // 창고 안에서 등 뒤로 닫히는 문 (놀람: 판정 영역·위험도 없음). 일하는 중에도 진행한다.
+    void UpdateStorageSlam()
+    {
+        if (slamNoteAt > 0f && Time.time >= slamNoteAt)
+        {
+            slamNoteAt = -1f;
+            PatrolNote(Lang.T("등 뒤에서 창고 문이 닫혔다. 누가 바깥에서 두 번 두드렸다."));
+        }
+        if (slamAt < 0f || slamDone || Time.time < slamAt) return;
+        if (!world.StorageSlamReady) { if (!world.InStorage) slamAt = -1f; return; }   // 창고를 나가면 다음에 일을 시작할 때 다시
+        slamDone = true;
+        slamAt = -1f;
+        world.StorageSlam();
+        slamNoteAt = Time.time + 4.2f;
+    }
+
     void TryChore()
     {
         string key = world.ChoreAim;
         if (key == null) return;
+        if (key == StoreWorld.StorageDoorKey) { world.OpenStorageDoor(); return; }   // 창고 문 열기 (StoreWorld.Storage.cs)
         foreach (var run in choresToday)
             for (int i = 0; i < run.done.Length; i++)
             {
@@ -174,6 +199,9 @@ public partial class GameController
                     postersKnocked = true;
                     postersKnockAt = Time.time + Random.Range(0.7f, 1.2f);
                 }
+                // 창고 안에서 일을 시작하면 조금 뒤 등 뒤에서 문이 닫힌다
+                if (slamToday && !slamDone && slamAt < 0f && run.data.id == "backroom" && world.InStorage)
+                    slamAt = Time.time + Random.Range(1.2f, 1.8f);
                 return;
             }
     }
@@ -216,6 +244,9 @@ public partial class GameController
                 break;
             case "parcel.stack":
                 if (odd == "parcel_moved") QueueOdd(odd, 7f, true);
+                break;
+            case "backroom.count":   // 재고를 세고 눈을 뗀 사이 선반 뒤 구석에
+                if (odd == "storage_figure") QueueOdd(odd, 2.5f, true);
                 break;
         }
     }

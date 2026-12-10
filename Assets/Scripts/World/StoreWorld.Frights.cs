@@ -31,7 +31,7 @@ public partial class StoreWorld
 
     bool ScareShelfSpill(Vector3 eye)
     {
-        if (InWalkIn) return false;
+        if (InWalkIn || InStorage) return false;
         var cam = Camera.main;
         var f = cam.transform.forward; f.y = 0; f.Normalize();
         KeyValuePair<Vector3, Vector3> best = default(KeyValuePair<Vector3, Vector3>);
@@ -178,6 +178,7 @@ public partial class StoreWorld
         if (tubeTink == null) tubeTink = TubeTinkClip();
         var above = new Vector3(eye.x, StoreLayout.Height - 0.1f, eye.z);
         if (InWalkIn) above.y = StoreLayout.WalkInHeight - 0.1f;
+        if (InStorage) above = new Vector3(eye.x, StoreLayout.StorageHeight - 0.1f, eye.z);
         var buzz = ScareSound(above, ballastBuzz, 0.7f, 2.5f, 20f, true);
         // 지지직: 짧게 꺼졌다 켜졌다 (점점 길게 꺼진다)
         float end = Time.time + Random.Range(1.2f, 1.7f);
@@ -226,7 +227,7 @@ public partial class StoreWorld
 
     bool ScareMicrowave(Vector3 eye)
     {
-        if (outsideMode || InWalkIn || (microwaveSource != null && microwaveSource.isPlaying)) return false;
+        if (outsideMode || InWalkIn || InStorage || (microwaveSource != null && microwaveSource.isPlaying)) return false;
         float d = Flat(eye, MicrowaveAt);
         if (d < 0.4f || d > 9f) return false;
         Run(MicrowaveScare());

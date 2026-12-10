@@ -694,6 +694,7 @@ public static class DataCheck
                     if (!RunRules.ScareKinds(outdoor ? RunRules.SetPieceOutside : RunRules.SetPieceStore, p.day).Contains(sp)) bad += Fail("seed " + seed + " " + p.day + "일차: 공포 연출 " + sp + " 는 이 날·이 순찰에 나올 수 없음");
                     if (RunRules.SetPieceClash(sp, ks)) bad += Fail("seed " + seed + " " + p.day + "일차: 공포 연출 " + sp + " 가 그 순찰의 이상현상과 부딪침 (" + string.Join(",", ks.ToArray()) + ")");
                     if (sp == "parcel_me" && !p.chores.Exists(c => RunRules.ChoreHead(c).Split(':')[0] == "parcel")) bad += Fail("seed " + seed + " " + p.day + "일차: 택배 잡무가 없는데 parcel_me");
+                    if (RunRules.SetPieceChoreClash(sp, p.chores)) bad += Fail("seed " + seed + " " + p.day + "일차: 공포 연출 " + sp + " 가 그날 잡무와 부딪침 (창고 정리 날의 문 밑 사원증)");
                     if (sp == "ice_knock" && !p.chores.Exists(c => RunRules.ChoreHead(c) == "restock" || (RunRules.ChoreHead(c).StartsWith("restock:") && RunRules.ChoreHead(c) != "restock:hands")))
                         bad += Fail("seed " + seed + " " + p.day + "일차: 냉동고 잡무가 없는데 ice_knock");
                     if (sp == "ice_knock" && !p.chores.Exists(c => RunRules.ChoreStepIds(c) != null && System.Array.IndexOf(RunRules.ChoreStepIds(c), "ice") >= 0 && RunRules.ChoreHead(c).StartsWith("restock")))
@@ -725,7 +726,7 @@ public static class DataCheck
             else if (t == RunRules.StalkerKind)
             {
                 if (p.day < RunRules.StalkerFromDay) bad += Fail("seed " + seed + " " + p.day + "일차: 등 뒤의 형체는 " + RunRules.StalkerFromDay + "일차부터");
-                if (kinds.Contains("standing_figure") || p.chores.Exists(c => RunRules.ChoreHead(c) == "walkin:watcher")) bad += Fail("seed " + seed + " " + p.day + "일차: 등 뒤의 형체와 서 있는 사람이 같은 날");
+                if (kinds.Contains("standing_figure") || p.chores.Exists(c => RunRules.ChoreHead(c) == "walkin:watcher" || RunRules.ChoreHead(c) == "backroom:figure")) bad += Fail("seed " + seed + " " + p.day + "일차: 등 뒤의 형체와 서 있는 사람이 같은 날");
             }
             else if (t != "") bad += Fail("seed " + seed + ": 모르는 순찰 위협 " + t);
         }
@@ -800,6 +801,20 @@ public static class DataCheck
                 if (availNew >= want && same > 0 && already + bad < 5) bad += Fail("seed " + seed + " " + p.day + "일차: 어제 한 잡무를 또 함 (" + string.Join(",", p.chores.ToArray()) + ")");
                 if (same > 0) seen["repeat"] = (seen.ContainsKey("repeat") ? seen["repeat"] : 0) + 1;
             }
+            // 창고 정리 날은 창고 문을 연다: 이상현상 '열린 창고 문'이 같은 날 나오면 안 된다 (12-10)
+            if (p.chores.Exists(e => RunRules.ChoreHead(e).Split(':')[0] == "backroom") && kinds.Contains("storage_door_open"))
+                bad += Fail("seed " + seed + " " + p.day + "일차: 창고 정리와 '열린 창고 문'이 같은 날");
+        }
+        // 회차에 한 번은 꼭 맡는 잡무 (RunRules.ChoreOnceIds: 워크인 냉장고·창고 정리, 12-10)
+        foreach (var once in RunRules.ChoreOnceIds)
+        {
+            ChoreData oc;
+            if (!repo.Chores.TryGetValue(once, out oc)) { bad += Fail("회차에 한 번은 꼭 맡는 잡무 " + once + " 의 데이터가 없음"); continue; }
+            bool can = plan.Exists(q => q.day >= oc.from_day && q.sequence.Contains(RunRules.PatrolToken));
+            int n = 0;
+            foreach (var q in plan) if (q.chores != null && q.chores.Exists(e => RunRules.ChoreHead(e).Split(':')[0] == once)) n++;
+            if (can && n == 0) bad += Fail("seed " + seed + ": 잡무 " + once + " 가 회차에 한 번도 안 나옴");
+            Inc(seen, "once:" + once + "=" + n);
         }
         return bad;
     }
@@ -1275,7 +1290,7 @@ public static class DataCheck
                     }
                 if (c.pick > 0 && (o.needs == null || o.needs.Length == 0) && !string.IsNullOrEmpty(o.kind)) bad += Fail(at + ": 단계를 고르는 잡무의 이상 변형 " + o.id + " 에 needs 가 없음");
                 // 신고로 찾지 않는 변형은 GameController.Chores 가 id 로 처리한다
-                if (string.IsNullOrEmpty(o.kind) && System.Array.IndexOf(new[] { "waste:date", "walkin:chime" }, c.id + ":" + o.id) < 0) bad += Fail(at + ": 처리하는 코드가 없는 이상 변형 " + o.id);
+                if (string.IsNullOrEmpty(o.kind) && System.Array.IndexOf(new[] { "waste:date", "walkin:chime", "backroom:door" }, c.id + ":" + o.id) < 0) bad += Fail(at + ": 처리하는 코드가 없는 이상 변형 " + o.id);
             }
             // 워크인 냉장고는 수칙 R13 이 평소 모습을 적는다
             if (c.id == "walkin")
@@ -1284,6 +1299,14 @@ public static class DataCheck
                 foreach (var r in repo.Rules) if (r.id == "R13") r13 = r;
                 if (r13 == null || r13.act != "patrol") bad += Fail("워크인 냉장고 잡무가 있는데 순찰 수칙 R13 이 없음");
                 else if (r13.day > c.from_day) bad += Fail("R13 이 워크인 냉장고(" + c.from_day + "일차)보다 늦게 공개됨");
+            }
+            // 창고 정리: 구석의 사람(신고)은 수칙 R13 이 평소 모습(구석은 비어 있다)을 적는다. 잡무 자체는 R12 로 충분하다
+            if (c.id == "backroom" && c.odds != null)
+            {
+                RuleData r13 = null;
+                foreach (var r in repo.Rules) if (r.id == "R13") r13 = r;
+                foreach (var o in c.odds)
+                    if (!string.IsNullOrEmpty(o.kind) && (r13 == null || r13.day > o.from_day)) bad += Fail("창고 이상 변형 " + o.id + "(" + o.from_day + "일차)보다 R13 이 늦게 공개됨");
             }
         }
         if (repo.Chores.Count > 0 && (r12 == null || r12.act != "patrol")) bad += Fail("잡무가 있는데 순찰 수칙 R12(잡무)가 없음");

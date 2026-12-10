@@ -118,6 +118,7 @@ public partial class StoreWorld
         door.transform.position = new Vector3(0, 1.2f, StoreLayout.FrontZ);
         door.AddComponent<BoxCollider>().size = new Vector3(1.6f, 2.4f, 0.3f);
         SetupWalkIn();   // StoreWorld.WalkIn.cs
+        SetupStorage();  // StoreWorld.Storage.cs
     }
 
     // ------------------------------------------------------------ 순찰 시작·끝
@@ -290,7 +291,8 @@ public partial class StoreWorld
             if (n.StartsWith("Building_WalkIn") || n.StartsWith("Alley_Condenser")) return Lang.T("냉장실 별채");
             if (n == "Ceiling") return Lang.T("천장");
             if (n == "Floor") return Lang.T("바닥");
-            if (n.StartsWith("Storage")) return Lang.T("창고 문");
+            if (n.StartsWith("Storage_Door") || n.StartsWith("Storage_Handle") || n.StartsWith("Storage_Sign") || n.StartsWith("Storage_Exit") || n == "Storage_Blocker") return Lang.T("창고 문");
+            if (n.StartsWith("Storage") || n.StartsWith("Prop_Storage") || n.StartsWith("Chore_CupCase") || n.StartsWith("Chore_WaterPack")) return Lang.T("창고");
             if (n.StartsWith("Cigarette")) return Lang.T("담배 진열장");
             if (n == "Wall_Clock") return Lang.T("벽시계");
             if (n.StartsWith("CCTV")) return Lang.T("CCTV 카메라");
@@ -345,6 +347,7 @@ public partial class StoreWorld
         UpdateChoreAim();   // 잡무 자리 (StoreWorld.Chores.cs)
         UpdateWalkIn(t.position);   // 비닐 커튼 (StoreWorld.WalkIn.cs)
         UpdateWalkInWatcher(t.position);   // 들여다보는 사람이 안 보는 사이 옮긴다 (StoreWorld.WalkIn.cs)
+        UpdateStorage(t.position);         // 창고 형광등, 구석의 사람 (StoreWorld.Storage.cs)
         UpdateStalker();            // 등 뒤의 형체 (StoreWorld.Stalker.cs)
         UpdateStalkerDim();         // 형체가 서 있는 통로의 형광등 (StoreWorld.StalkerDim.cs)
         UpdateScares(t.position);   // 가끔 놀라는 일 (StoreWorld.Scares.cs)

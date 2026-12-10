@@ -64,6 +64,14 @@ public static class StoreLayout
 
     // 왼쪽 벽 안쪽 창고 문 (z 0.4 ~ 1.4)
     public static readonly Vector3 StorageDoor = new Vector3(-5.96f, 1.05f, 0.9f);
+    public const float StorageDoorZ0 = 0.4f, StorageDoorZ1 = 1.4f, StorageDoorH = 2.1f;
+    // 창고 (12-10): 창고 문 너머의 좁은 방 (x -8.4 ~ -6.1, z -1.7 ~ 3.3, 천장 2.5m). 왼쪽 옆 건물 안으로 들어간다
+    // (OutsideBuilder 가 옆 건물에서 이 자리를 비운다). 안쪽 벽을 따라 앵글 선반, 오른쪽 끝은 가로지른 선반 뒤 구석, 왼쪽 끝은 사물함·의자.
+    // 문은 잠겨 있지 않지만 '창고 정리' 잡무가 있는 순찰에만 연다 (StoreWorld.Storage.cs).
+    public const float StorageInnerX = -8.4f, StorageWallX = -6.1f, StorageZ0 = -1.7f, StorageZ1 = 3.3f, StorageHeight = 2.5f;
+    public const float StorageNookZ = 2.2f;     // 가로지른 선반(z 1.75 ~ 2.2) 뒤가 구석이다
+    public static bool InStorageNook(Vector3 p) { return InStorage(p) && p.z > StorageNookZ; }
+    public static bool InStorage(Vector3 p) { return p.x < StorageWallX + 0.02f && p.x > StorageInnerX && p.z > StorageZ0 && p.z < StorageZ1; }
 
     // 매장 형광등: 통로 세 줄 위에 줄지어 달린 매입등. '꺼진 형광등' 이상현상은 이 중 하나를 끈다.
     public static readonly Vector3[] StoreLights =

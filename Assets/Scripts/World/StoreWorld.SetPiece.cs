@@ -81,7 +81,7 @@ public partial class StoreWorld
     public bool CounterMe(bool approach)
     {
         var cam = Camera.main;
-        if (cam == null || storeRoot == null || outsideMode || InWalkIn) return false;
+        if (cam == null || storeRoot == null || outsideMode || InWalkIn || InStorage) return false;
         if (darkScare != 0 || flicker || blackout) return false;
         var spot = CounterMeSpot;
         float d = Flat(cam.transform.position, spot);

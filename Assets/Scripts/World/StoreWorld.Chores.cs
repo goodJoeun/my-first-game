@@ -55,6 +55,10 @@ public partial class StoreWorld
             case "walkin.beer": return new Vector3(StoreLayout.HalfWidth + 0.15f, EmptyTierY + 0.12f, StoreLayout.FridgeDoorZ(0));   // 워크인 안, 맥주 칸 뒤
             case "walkin.milk": return new Vector3(StoreLayout.HalfWidth + 0.15f, EmptyTierY + 0.12f, StoreLayout.FridgeDoorZ(2));   // 우유 칸 뒤
             case "walkin.temp": return new Vector3(StoreLayout.WalkInInnerX - 0.02f, 1.42f, StoreLayout.WalkInDoorZ0 + 0.55f);       // 문 옆 온도 기록표
+            case "backroom.count": return new Vector3(StoreLayout.StorageInnerX + 0.58f, 1.3f, 0.9f);       // 창고 안쪽 선반에 걸린 재고표 (문 맞은편)
+            case "backroom.cups": return new Vector3(-6.95f, 0.55f, StoreLayout.StorageZ1 - 0.3f);           // 선반 뒤 구석의 컵라면 상자 더미
+            case "backroom.water": return new Vector3(-7.25f, 0.2f, -0.62f);                                  // 사물함 앞 바닥에 흩어진 생수 묶음
+            case StorageDoorKey: return StoreLayout.StorageDoor;                                                // 창고 문 (F 로 연다, 단계는 아니다)
         }
         return Vector3.zero;
     }
@@ -89,6 +93,9 @@ public partial class StoreWorld
                 case "parcel.check": case "parcel.stack": if (parcelRoot == null) parcelRoot = ParcelPile(ParcelAt, 12f); break;
             }
         foreach (var s in spots) ChoreToolsBegin(s.Key);   // 대걸레·흙 자국, 넘친 쓰레기통, 담배 빈 칸 (StoreWorld.ChoreTools.cs)
+        var keys = new HashSet<string>();
+        foreach (var s in spots) keys.Add(s.Key);
+        BeginStorage(keys);   // 창고 문을 열 수 있게, 구석의 컵라면 상자·흩어진 생수 (StoreWorld.Storage.cs)
         var aisles = new[] { new Vector3(StoreLayout.LeftAisleX + 0.1f, 0, Random.Range(4.0f, 7.0f)), new Vector3(0.05f, 0, Random.Range(5.5f, 7.5f)), new Vector3(StoreLayout.RightAisleX - 0.1f, 0, Random.Range(3.5f, 6.5f)) };
         parcelAislePos = aisles[Random.Range(0, aisles.Length)];
     }
@@ -105,6 +112,7 @@ public partial class StoreWorld
         ChoreAim = ChoreAimVerb = null;
         EmptyTier(0, false);
         EmptyTier(2, false);
+        EndStorage();   // 창고 문을 닫고 불을 끈다 (StoreWorld.Storage.cs)
     }
 
     // ------------------------------------------------------------ 워크인 냉장고: 빈 칸
@@ -143,9 +151,11 @@ public partial class StoreWorld
         if (main == null || choreSpots.Count == 0) return;
         var eye = main.transform.position;
         float best = ChoreAngle;
-        foreach (var s in choreSpots)
+        var door = StorageDoorAimable ? new ChoreSpot { key = StorageDoorKey, verb = Lang.T("창고 문 열기"), at = StoreLayout.StorageDoor } : null;   // 창고 정리가 있는 날 (StoreWorld.Storage.cs)
+        foreach (var s in door != null ? new List<ChoreSpot>(choreSpots) { door } : choreSpots)
         {
             if (s.done) continue;
+            if (s.key.StartsWith("backroom.") && eye.x > StoreLayout.StorageWallX - 0.25f) continue;   // 창고 일은 창고 안에 들어가서 (열린 문 너머로는 안 된다)
             var to = s.at - eye;
             if (to.magnitude > ChoreRange) continue;
             float ang = Vector3.Angle(main.transform.forward, to);
@@ -210,6 +220,11 @@ public partial class StoreWorld
             case "walkin.milk":
                 EmptyTier(key == "walkin.beer" ? 0 : 2, false);   // 채웠다
                 if (fridgeDoor != null) Mix.At(fridgeDoor, at, 0.3f);
+                break;
+            case "backroom.cups":    // 구석의 컵라면 상자를 문 안쪽 오른편으로 옮겨 쌓았다
+            case "backroom.water":   // 흩어진 생수 묶음을 사물함 옆에 쌓았다
+                StorageChoreDone(key);
+                if (putDown != null) Mix.At(putDown, at, 0.4f);
                 break;
             case "trash.bag":   // 묶은 봉투를 쓰레기통 옆에
             {
@@ -321,6 +336,8 @@ public partial class StoreWorld
             }
             case "walkin_posters":   // 워크인에서 일하는 사이 출입문 양옆 유리에 내 얼굴 전단이 안쪽을 보고 빽빽하게 붙었다 (StoreWorld.MyPosters.cs)
                 return ActivateMyPosters(kind, a, root);
+            case "storage_figure":   // 창고에서 재고를 세는 사이 선반 뒤 구석에 누가 구석을 보고 서 있다 (StoreWorld.Storage.cs)
+                return ActivateStorageFigure(kind, a, root);
             case "recycle_shoes":   // 분리수거 자루 옆에 젖은 운동화 한 켤레가 가지런히 (누가 벗어 두고 맨발로 서 있는 것처럼, 앞코가 매장 쪽)
             {
                 var at = RecycleAt + new Vector3(0.55f, 0, 0.62f);
@@ -408,6 +425,7 @@ public partial class StoreWorld
     public bool OddSpotInView(string kind)
     {
         if (kind == "walkin_posters") return MyPostersGlassSeen(16f, true);   // 냉장고 칸 너머로 비스듬히 보여도 본 것으로 (StoreWorld.MyPosters.cs)
+        if (kind == "storage_figure") return StorageNookInView();             // 구석이 보이거나 구석에 있다 (StoreWorld.Storage.cs)
         var spots = new List<Vector3>();
         switch (kind)
         {

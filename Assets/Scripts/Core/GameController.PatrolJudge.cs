@@ -130,6 +130,7 @@ public partial class GameController
             AnomalyData a;
             if (!repo.Anomalies.TryGetValue(id, out a)) continue;
             if (RunRules.IsOutside(a) != outdoor || patrolReturning.Count >= RunRules.ReturnMax || a.day > state.day) { keep.Add(id); continue; }
+            if (a.kind == "storage_door_open" && choresToday.Exists(r => r.data.id == "backroom")) { keep.Add(id); continue; }   // 창고 정리 날은 문을 연다: 다음 날로 (12-10)
             if (!patrolActive.ContainsKey(a.kind)) patrolActive[a.kind] = a;   // 오늘도 나올 것이었으면 자리만 가까워진다
             patrolReturning.Add(a.kind);
             dayReturned.Add(patrolActive[a.kind]);

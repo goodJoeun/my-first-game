@@ -197,27 +197,75 @@ public class RunPlanner
     }
 
     // 그날 할 잡무 (RunRules.ChoresPerDay 개). 어제 한 잡무는 고를 것이 남아 있으면 빼서, 날마다 다른 일을 한다.
+    // 회차에 한 번은 꼭 맡는 잡무(RunRules.ChoreOnceIds: 워크인 냉장고·창고 정리)는 회차 시드로 정한 날까지 안 나왔으면 그날 먼저 넣는다 (12-10).
+    // 1일차부터 그날까지 차례로 고른다 (어제 고른 것과 그때까지 나온 것을 알아야 하므로).
     public static List<ChoreData> PickChoreIds(Source src, int seed, int day)
     {
-        var picked = new List<ChoreData>();
-        if (src == null || src.chores == null || day < 1) return picked;
+        var today = new List<ChoreData>();
+        if (src == null || src.chores == null || day < 1) return today;
         var ids = new List<string>(src.chores.Keys);
         ids.Sort(System.StringComparer.Ordinal);
-        var cand = new List<ChoreData>();
-        foreach (var id in ids) { var c = src.chores[id]; if (c != null && c.from_day <= day && c.where == "patrol") cand.Add(c); }
-        var yesterday = new HashSet<string>();
-        if (day > 2) foreach (var c in PickChoreIds(src, seed, day - 1)) yesterday.Add(c.id);
-        var fresh = cand.FindAll(c => !yesterday.Contains(c.id));
-        var r = new System.Random(unchecked(seed * 397 + day * 7919 + 131));
-        for (int n = 0; n < RunRules.ChoresPerDay && cand.Count > 0; n++)
+        var all = new List<ChoreData>();
+        foreach (var id in ids) { var c = src.chores[id]; if (c != null && c.where == "patrol") all.Add(c); }
+        var must = ChoreOnceDays(src, seed);
+        var before = new HashSet<string>();
+        var yesterday = new List<ChoreData>();
+        for (int d = 1; d <= day; d++)
         {
-            var from = fresh.Count > 0 ? fresh : cand;
-            var c = from[r.Next(from.Count)];
-            cand.Remove(c);
-            fresh.Remove(c);
-            picked.Add(c);
+            today = new List<ChoreData>();
+            var cand = all.FindAll(c => c.from_day <= d);
+            var yest = new HashSet<string>();
+            if (d > 2) foreach (var c in yesterday) yest.Add(c.id);
+            foreach (var kv in must)
+            {
+                if (kv.Value != d || before.Contains(kv.Key) || today.Count >= RunRules.ChoresPerDay) continue;
+                var c = cand.Find(x => x.id == kv.Key);
+                if (c == null) continue;
+                today.Add(c);
+                cand.Remove(c);
+            }
+            var fresh = cand.FindAll(c => !yest.Contains(c.id));
+            var r = new System.Random(unchecked(seed * 397 + d * 7919 + 131));
+            while (today.Count < RunRules.ChoresPerDay && cand.Count > 0)
+            {
+                var from = fresh.Count > 0 ? fresh : cand;
+                var c = from[r.Next(from.Count)];
+                cand.Remove(c);
+                fresh.Remove(c);
+                today.Add(c);
+            }
+            foreach (var c in today) before.Add(c.id);
+            yesterday = today;
         }
-        return picked;
+        return today;
+    }
+
+    // 회차에 한 번은 꼭 맡는 잡무마다 늦어도 그날에는 넣을 날 (서로 다른 날, 회차 시드로)
+    public static List<KeyValuePair<string, int>> ChoreOnceDays(Source src, int seed)
+    {
+        var list = new List<KeyValuePair<string, int>>();
+        if (src == null || src.chores == null) return list;
+        var r = new System.Random(unchecked(seed * 733 + 4049));
+        var used = new HashSet<int>();
+        foreach (var id in RunRules.ChoreOnceIds)
+        {
+            ChoreData c;
+            if (!src.chores.TryGetValue(id, out c) || c == null || c.where != "patrol") continue;
+            var days = new List<int>();
+            for (int d = System.Math.Max(2, c.from_day); d <= RunRules.ChoreLastDay; d++) if (!used.Contains(d)) days.Add(d);
+            if (days.Count == 0) continue;
+            int pick = days[r.Next(days.Count)];
+            used.Add(pick);
+            list.Add(new KeyValuePair<string, int>(id, pick));
+        }
+        return list;
+    }
+
+    // 그날 창고 정리가 있는가 (그날은 창고 문을 연다: 이상현상 '열린 창고 문'을 고르지 않는다)
+    public static bool BackroomDay(Source src, int seed, int day)
+    {
+        foreach (var c in PickChoreIds(src, seed, day)) if (c.id == "backroom") return true;
+        return false;
     }
 
     static bool StepOpen(ChoreData c, string step, int day)
@@ -662,11 +710,13 @@ public class RunPlanner
         Shuffle(ids);
         var kinds = new HashSet<string>();
         int picked = 0;
+        bool backroom = !outside && ds.patrol && BackroomDay(src, seed, ds.day);
         foreach (var id in ids)
         {
             if (picked >= n) break;
             string kind = src.anomalies[id].kind;
             if (RunRules.AnomalyClashes(kind, kinds)) continue;   // 같은 날 헷갈리는 짝 (둘 다 바닥 발자국)
+            if (backroom && kind == "storage_door_open") continue;   // 창고 정리 날은 창고 문을 연다 (12-10)
             if (kinds.Add(kind)) { ds.anomalies.Add(id); picked++; }
         }
     }

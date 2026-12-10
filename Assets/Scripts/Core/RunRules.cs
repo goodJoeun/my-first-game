@@ -79,16 +79,21 @@ public static class RunRules
     public const int MissedAnomalyRisk = 1;      // 놓친 이상현상 하나당 위험도
     // 잡무 (PLAN_NEXT 4단계, Data/chores). 날마다 순찰 잡무 둘, 고른 잡무마다 이상 변형이 있을 확률
     public const int ChoresPerDay = 2;
+    // 회차에 한 번은 꼭 맡는 잡무 (12-10): 새 공간(워크인 냉장고, 창고)이라 회차마다 한 번은 들어가 보게 한다.
+    // 회차 시드로 날을 하나씩 정해 두고(서로 다른 날), 그날까지 한 번도 안 나왔으면 그날 넣는다 (RunPlanner.PickChoreIds).
+    public static readonly string[] ChoreOnceIds = { "walkin", "backroom" };
+    public const int ChoreLastDay = 7;
     public const double ChoreOddChance = 0.5;
     public const int WasteOddRisk = 1;           // 유통기한이 10년 전인 것을 먹었다
     // 잡무의 이상 변형 중 순찰 신고로 찾는 것 (StoreWorld.Chores 에 연출이 있는 것). 놓치면 순찰 이상현상과 같이 위험도.
-    public static readonly string[] ChoreOddKinds = { "waste_back", "mop_prints", "walkin_watcher", "recycle_shoes", "freezer_hands", "parcel_moved", "walkin_posters" };
+    public static readonly string[] ChoreOddKinds = { "waste_back", "mop_prints", "walkin_watcher", "recycle_shoes", "freezer_hands", "parcel_moved", "walkin_posters", "storage_figure" };
     // 같은 날 함께 나오면 헷갈리는 짝 (잡무 이상 변형, 순찰 이상현상): 그 날은 그 이상 변형을 고르지 않는다
     public static readonly string[][] ChoreOddClash =
     {
         new[] { "mop_prints", "wet_footprints" }, new[] { "walkin_watcher", "standing_figure" }, new[] { "freezer_hands", "handprints" },
         new[] { "recycle_shoes", "wet_footprints" }, new[] { "parcel_moved", "counter_object" }, new[] { "walkin_posters", "handprints" },
         new[] { "mop_prints", "unseen_steps" }, new[] { "recycle_shoes", "unseen_steps" },
+        new[] { "storage_figure", "standing_figure" },
     };
     // 회차 배치의 잡무 한 줄: "잡무[:이상 변형][|단계,단계]" (단계를 고르는 잡무만 | 뒤가 있다). 예: "clean:prints|mop,tray"
     public static string ChoreHead(string entry) { int i = entry.IndexOf('|'); return i < 0 ? entry : entry.Substring(0, i); }
@@ -384,7 +389,7 @@ public static class RunRules
             foreach (var c in chores)
             {
                 var h = ChoreHead(c);
-                if (h == "walkin:watcher" || h == "walkin:posters") return true;
+                if (h == "walkin:watcher" || h == "walkin:posters" || h == "backroom:figure") return true;
             }
         return false;
     }
@@ -395,7 +400,7 @@ public static class RunRules
     public static string SetPiece(int seed, int day, bool outside, ICollection<string> kinds, IList<string> chores, string threat)
     {
         if (!SetPieceDue(seed, day, outside, kinds, chores, threat)) return "";
-        var all = ScareKinds(outside ? SetPieceOutside : SetPieceStore, day).FindAll(k => !SetPieceClash(k, kinds) && !SetPieceNotWith(k, threat));
+        var all = ScareKinds(outside ? SetPieceOutside : SetPieceStore, day).FindAll(k => !SetPieceClash(k, kinds) && !SetPieceNotWith(k, threat) && !SetPieceChoreClash(k, chores));
         var bound = all.FindAll(k => SetPieceBound(k) && SetPieceFits(k, chores));
         var pick = bound.Count > 0 ? bound : all.FindAll(k => !SetPieceBound(k));
         if (pick.Count == 0) return "";
@@ -418,7 +423,7 @@ public static class RunRules
     public static List<string> SetPieceCandidates(int seed, int day, bool outside, ICollection<string> kinds, IList<string> chores, string threat)
     {
         if (!SetPieceDue(seed, day, outside, kinds, chores, threat)) return new List<string>();
-        return ScareKinds(outside ? SetPieceOutside : SetPieceStore, day).FindAll(k => (!SetPieceBound(k) || SetPieceFits(k, chores)) && !SetPieceClash(k, kinds) && !SetPieceNotWith(k, threat));
+        return ScareKinds(outside ? SetPieceOutside : SetPieceStore, day).FindAll(k => (!SetPieceBound(k) || SetPieceFits(k, chores)) && !SetPieceClash(k, kinds) && !SetPieceNotWith(k, threat) && !SetPieceChoreClash(k, chores));
     }
 
     // 회차 7일치 연출을 한 번에 정한다 (12-07, PLAN_STEAM 2-1). 그날 그 순찰에 나오는지는 SetPiece 와 같다(SetPieceDue).
@@ -492,6 +497,14 @@ public static class RunRules
 
     static bool SetPieceBound(string kind) { return kind == "ice_knock" || kind == "parcel_me"; }
 
+    // 그날 잡무와 부딪치는 연출: 문 밑 사원증(tag_door)은 창고 문이 닫혀 있어야 한다 → 창고 정리 날(문을 연다)엔 고르지 않는다 (12-10)
+    public static bool SetPieceChoreClash(string kind, IList<string> chores)
+    {
+        if (kind != "tag_door" || chores == null) return false;
+        foreach (var c in chores) if (ChoreHead(c).Split(':')[0] == "backroom") return true;
+        return false;
+    }
+
     // 그 연출을 시작할 잡무가 오늘 있는가
     static bool SetPieceFits(string kind, IList<string> chores)
     {
@@ -522,7 +535,7 @@ public static class RunRules
         if (chores != null)
             foreach (var c in chores)
             {
-                if (ChoreHead(c) == "walkin:watcher") watcher = true;
+                if (ChoreHead(c) == "walkin:watcher" || ChoreHead(c) == "backroom:figure") watcher = true;   // 창고 구석의 사람도 (12-10)
                 if (ChoreHead(c) == "walkin:chime") chime = true;
             }
         if (day >= StalkerFromDay && a < StalkerChance && !person && !watcher && !empty) return "stalker";

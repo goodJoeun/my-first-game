@@ -86,6 +86,8 @@ public static class PatrolCheck
                 Shot(cam, "chore_walkin_watcher", new Vector3(6.6f, 1.62f, wz - 0.9f), new Vector3(4.6f, 1.5f, wz));
                 Shot(cam, "chore_walkin_inside", new Vector3(6.55f, 1.62f, 1.25f), new Vector3(6.5f, 1.1f, 8.6f));
                 Shot(cam, "chore_walkin_door", new Vector3(4.2f, 1.62f, 1.0f), new Vector3(6.0f, 1.1f, 1.3f));
+                Shot(cam, "chore_storage_figure", new Vector3(-7.99f, 1.62f, 2.3f), new Vector3(-7.1f, 1.2f, 2.55f));   // 창고 선반 뒤 구석 (12-10)
+                Shot(cam, "chore_storage_room", new Vector3(-6.4f, 1.62f, 0.9f), new Vector3(-8.2f, 1.0f, 0.6f));
                 // 워크인 안에서 빈 칸 너머로 겨눠도 찾을 수 있어야 한다
                 cam.transform.position = new Vector3(6.55f, 1.62f, wz - 0.5f);
                 cam.transform.LookAt(new Vector3(4.9f, 1.5f, wz));
@@ -149,7 +151,7 @@ public static class PatrolCheck
                     if (!OutsideLayout.Walkable(vp)) continue;
                     if (vp.z > OutsideLayout.SidewalkFar && vp.z < OutsideLayout.RoadFar) vp.y += OutsideLayout.RoadY;
                 }
-                else if (!StoreLayout.InWalkIn(vp) && (Mathf.Abs(vp.x) > StoreLayout.HalfWidth - 0.3f || vp.z < StoreLayout.BackZ + 0.3f || vp.z > StoreLayout.FrontZ - 0.3f)) continue;   // 워크인 냉장고 안은 된다
+                else if (!StoreLayout.InWalkIn(vp) && !StoreLayout.InStorage(vp) && (Mathf.Abs(vp.x) > StoreLayout.HalfWidth - 0.3f || vp.z < StoreLayout.BackZ + 0.3f || vp.z > StoreLayout.FrontZ - 0.3f)) continue;   // 워크인 냉장고 안은 된다
                 if (Physics.CheckSphere(vp, 0.25f, ~0, QueryTriggerInteraction.Ignore)) continue;
                 if (Physics.CheckSphere(new Vector3(vp.x, 0.6f, vp.z), 0.25f, ~0, QueryTriggerInteraction.Ignore)) continue;   // 계산대·진열대 안
                 yield return vp;

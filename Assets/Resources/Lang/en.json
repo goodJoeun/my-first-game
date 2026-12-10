@@ -8533,8 +8533,8 @@
    "en": "If the <b>chime rings while you're in the walk-in</b>, get <b>to the counter within 20 seconds</b>. Check, then finish what you were doing"
   },
   {
-   "ko": "워크인 냉장고는 음료 냉장고 뒤편의 냉장실이다. 순찰 때 빈 칸을 뒤에서 채우고 온도 기록표를 쓴다. 손님이 없으니 칸 너머 매장에는 아무도 없다. 칸 너머에 누가 서서 이쪽을 들여다보면 신고한다. 눈을 떼면 그것은 계산대 앞이나 워크인 문 앞으로 자리를 옮긴다. 어디에 서 있든 신고한다. 워크인 안에 있을 때 매장 쪽에서 출입문 차임이 울리면 하던 일을 그대로 두고 20초 안에 계산대 앞까지 간다. 늦으면 위험하다. 가 보고 아무도 없으면 하던 일을 마저 한다.",
-   "en": "The walk-in cooler is the cold room behind the drink fridges. On patrol, fill the empty slots from behind and fill in the temperature log. With no customers in, there is no one in the store beyond the shelves. If someone stands beyond the shelves looking in at you, report it. Look away and it moves to the counter or to the walk-in door. Wherever it stands, report it. If the door chime rings out in the store while you're in the walk-in, drop what you are doing and get to the counter within 20 seconds. Being late is dangerous. If no one is there, finish what you were doing."
+   "ko": "워크인 냉장고는 음료 냉장고 뒤편의 냉장실이다. 순찰 때 빈 칸을 뒤에서 채우고 온도 기록표를 쓴다. 손님이 없으니 칸 너머 매장에는 아무도 없다. 칸 너머에 누가 서서 이쪽을 들여다보면 신고한다. 눈을 떼면 그것은 계산대 앞이나 워크인 문 앞으로 자리를 옮긴다. 어디에 서 있든 신고한다. 워크인 안에 있을 때 매장 쪽에서 출입문 차임이 울리면 하던 일을 그대로 두고 20초 안에 계산대 앞까지 간다. 늦으면 위험하다. 가 보고 아무도 없으면 하던 일을 마저 한다. 창고 정리를 맡은 날에는 창고 문을 열고 들어가 일한다. 창고에는 아무도 없다. 선반 뒤 구석에 누가 서 있으면 신고한다.",
+   "en": "The walk-in cooler is the cold room behind the drink fridges. On patrol, fill the empty slots from behind and fill in the temperature log. With no customers in, there is no one in the store beyond the shelves. If someone stands beyond the shelves looking in at you, report it. Look away and it moves to the counter or to the walk-in door. Wherever it stands, report it. If the door chime rings out in the store while you're in the walk-in, drop what you are doing and get to the counter within 20 seconds. Being late is dangerous. If no one is there, finish what you were doing. On days you're given the stockroom, open its door and go in to work. No one is in the stockroom. If someone stands in the corner behind the shelf, report it."
   },
   {
    "ko": "물류 입고",
@@ -10695,6 +10695,90 @@
   {
    "ko": "자판기 앞에서 누가 버튼을 누르고 있었다. 깜빡하자 없었고, 캔이 굴러왔다.",
    "en": "Someone was pressing buttons at the vending machine. A flicker, and they were gone. A can rolled to my feet."
+  },
+  {
+   "ko": "워크인·창고",
+   "en": "Walk-in and stockroom"
+  },
+  {
+   "ko": "<b>창고</b>  문을 열고 들어가 일한다. <b>선반 뒤 구석</b>은 비어 있다. 누가 서 있으면 신고",
+   "en": "<b>Stockroom</b>  Open the door and go in to work. The <b>corner behind the shelf</b> is empty. If someone stands there, report"
+  },
+  {
+   "ko": "<b>창고 선반 뒤 구석</b>  사람이 있으면 신고",
+   "en": "<b>Stockroom corner behind the shelf</b>  Report anyone there"
+  },
+  {
+   "ko": "창고 정리",
+   "en": "Stockroom"
+  },
+  {
+   "ko": "창고 선반 재고 세기",
+   "en": "Count the stock on the stockroom shelves"
+  },
+  {
+   "ko": "재고 세기",
+   "en": "Count stock"
+  },
+  {
+   "ko": "선반의 상자를 세어 재고표에 적는다…",
+   "en": "I count the boxes on the shelf and write it on the stock sheet…"
+  },
+  {
+   "ko": "선반 뒤 컵라면 상자 꺼내 두기",
+   "en": "Bring out the cup noodle boxes from behind the shelf"
+  },
+  {
+   "ko": "상자 옮기기",
+   "en": "Move boxes"
+  },
+  {
+   "ko": "구석의 컵라면 상자를 문 옆으로 옮긴다…",
+   "en": "I carry the cup noodle boxes from the corner to the door…"
+  },
+  {
+   "ko": "흩어진 생수 묶음 쌓기",
+   "en": "Stack the scattered water packs"
+  },
+  {
+   "ko": "생수 쌓기",
+   "en": "Stack water"
+  },
+  {
+   "ko": "바닥의 생수 묶음을 사물함 옆에 쌓는다…",
+   "en": "I stack the water packs from the floor by the lockers…"
+  },
+  {
+   "ko": "창고 선반 뒤 구석에 서 있는 사람",
+   "en": "Someone standing in the corner behind the stockroom shelf"
+  },
+  {
+   "ko": "창고에서 재고를 세는 사이, 선반 뒤 구석에 누가 구석을 보고 서 있었다. 들어올 때는 아무도 없었다.",
+   "en": "While I was counting stock, someone was standing in the corner behind the shelf, facing the wall. No one was there when I came in."
+  },
+  {
+   "ko": "등 뒤에서 닫힌 창고 문",
+   "en": "The stockroom door that shut behind me"
+  },
+  {
+   "ko": "창고에서 일하는 사이 문이 저절로 닫히고 불이 나갔다. 어둠 속에서 누가 문 바깥을 두 번 두드렸다.",
+   "en": "While I was working in the stockroom, the door shut by itself and the light went out. In the dark, someone knocked twice on the outside of the door."
+  },
+  {
+   "ko": "창고 문 열기",
+   "en": "Open stockroom door"
+  },
+  {
+   "ko": "창고",
+   "en": "Stockroom"
+  },
+  {
+   "ko": "창고 선반 뒤 구석",
+   "en": "the corner behind the stockroom shelf"
+  },
+  {
+   "ko": "등 뒤에서 창고 문이 닫혔다. 누가 바깥에서 두 번 두드렸다.",
+   "en": "The stockroom door shut behind me. Someone knocked twice from outside."
   }
  ]
 }

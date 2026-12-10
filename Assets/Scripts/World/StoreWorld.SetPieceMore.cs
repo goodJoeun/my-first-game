@@ -205,7 +205,7 @@ public partial class StoreWorld
     public bool TagDoor(int level)
     {
         var cam = Camera.main;
-        if (cam == null || storeRoot == null || outsideMode || InWalkIn || tagCard != null) return false;
+        if (cam == null || storeRoot == null || outsideMode || InWalkIn || InStorage || storageOpen || storageMoving || tagCard != null) return false;
         float d = Flat(cam.transform.position, TagAt);
         if (d < 3.5f || d > 14f || ScareSeen(TagAt + Vector3.up * 0.04f)) return false;
         var tex = Resources.Load<Texture2D>("Anomaly/name_tag");

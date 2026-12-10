@@ -71,7 +71,7 @@ public partial class StoreWorld
     public bool ShadowMe(int level)
     {
         var cam = Camera.main;
-        if (cam == null || storeRoot == null || outsideMode || InWalkIn || shadowMeOn) return false;
+        if (cam == null || storeRoot == null || outsideMode || InWalkIn || InStorage || shadowMeOn) return false;
         if (darkScare != 0 || flicker || blackout) return false;
         var eye = cam.transform.position;
         var fwd = cam.transform.forward;

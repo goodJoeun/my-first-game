@@ -137,7 +137,7 @@ public static class StoreLighting
     static bool KeepCube(string n) { return n.StartsWith("Tube_") || n.StartsWith("WalkIn_Strip") || n.StartsWith("Glass") || n == "Fridge_Front" || n == "Freezer_Lid" || n.StartsWith("Window") || n.StartsWith("Lamp") || n.StartsWith("Road_Paint") || n.StartsWith("Monitor_Screen"); }
 
     // 벽·바닥·건물: 모서리를 둥글리지 않는다
-    static bool IsStructure(string n) { return n == "Floor" || n.StartsWith("WalkIn_Shell") || n == "Ceiling" || n.StartsWith("Wall_") || n.StartsWith("Building") || n.StartsWith("Sidewalk") || n == "Road" || n.StartsWith("Alley") || n.StartsWith("Backlot") || n.StartsWith("Front_"); }
+    static bool IsStructure(string n) { return n == "Floor" || n.StartsWith("WalkIn_Shell") || n.StartsWith("Storage_Shell") || n == "Ceiling" || n.StartsWith("Wall_") || n.StartsWith("Building") || n.StartsWith("Sidewalk") || n == "Road" || n.StartsWith("Alley") || n.StartsWith("Backlot") || n.StartsWith("Front_"); }
 
     // 모서리를 둥글릴 반지름 (m). 손잡이·봉은 관처럼, 큰 집기는 손에 잡힐 만큼, 얇은 판은 빛이 걸릴 만큼.
     static float Radius(string n, Vector3 s)
@@ -153,6 +153,7 @@ public static class StoreLighting
         if (n.StartsWith("Fixture_")) return 0.009f;
         if (n.StartsWith("Curb")) return 0.030f;
         if (n.StartsWith("WalkIn_CaseBand") || n.StartsWith("WalkIn_Seam")) return 0f;   // 상자에 감긴 인쇄 띠, 판넬 이음매: 납작한 띠라 둥글리지 않는다
+        if (n.StartsWith("Storage_CaseBand") || n.StartsWith("Storage_SheetLine") || n.StartsWith("Storage_LockerSeam") || n.StartsWith("Storage_LockerVent")) return 0f;   // 창고: 띠·줄·틈
         return Mathf.Clamp(min * 0.22f, 0.0009f, 0.009f);
     }
 
@@ -174,6 +175,11 @@ public static class StoreLighting
                     var p = new Vector3(x, y, z);
                     if (!InsideFurniture(p)) positions.Add(p);
                 }
+        // 창고 (StoreStorage): 통로와 선반 뒤 구석. 불을 끈 채로 구워서 거의 검다 (문간으로 새어 든 매장 빛만)
+        foreach (float x in new[] { -7.7f, -6.8f })
+            foreach (float z in new[] { -0.9f, 0.0f, 0.9f, 1.55f, 2.7f })
+                foreach (float y in new[] { 0.3f, 1.2f, 2.2f })
+                    positions.Add(new Vector3(x, y, z));
         // 바깥: 걸어 다니는 곳에 2m 간격 (바깥 순찰의 이상현상·손님이 주변 빛을 받게)
         for (float x = OutsideLayout.LeftEnd + 0.5f; x < OutsideLayout.RightEnd; x += 2f)
             for (float z = OutsideLayout.BackFence + 0.5f; z < OutsideLayout.FarFacade; z += 2f)
