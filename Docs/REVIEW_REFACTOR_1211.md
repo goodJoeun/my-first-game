@@ -239,3 +239,32 @@ OutsideFear(812줄)는 엮인 곳이 27개라 뒤로 미룹니다. 그 안의 �
 4. **GameController 작은 도우미**(AddRisk·TryBadEnding·CmdArgs)와 **수칙 노트 떼어 내기.**
 5. **빌드 무게.** 노멀 맵 1024, 얼굴 압축, 글꼴 줄이기 순서로 합니다. 하나씩 바꾸고 계산대·신분증 화면을 이전과 비교합니다.
 6. 에디터 BuildKit과 파이썬 chr_io. 게임 크기와는 상관없고 정리 효과만 있습니다. 장면을 다시 지은 뒤 Main.unity를 비교합니다.
+
+## 결과 (12-11 밤, 권하는 순서대로 한 것)
+
+| 커밋 | 한 일 | 확인 |
+| --- | --- | --- |
+| 695eb0b | 지우기(1장), README·급여 주석 정리 | 컴파일, DataCheck 문제 0 |
+| ebad9f1 | 소리 합성 → `SynthClips`, 녹음본이 있으면 합성하지 않음 | SoundDump 46개 중 45개 바이트 같음(`shutter_rattle`은 원래 실행마다 다름), DataCheck 0 |
+| e09c58d | `OnScreen`·`LineClear`(RaycastNonAlloc)·CCTV 유령·`FlickerOut`·`WalkOut`·`FlatQuad`, 버스·차 재질과 메시를 차와 함께 지움, 매 프레임 할당 4곳, `Flattened`(멈춘 연출 안의 깜빡임도 멈춤) | 봇 setpiece·commute·fear·scare·queue 예외 없음 (scare `out_can`·`breath` ok=False 는 12-10 에도 같음) |
+| 2ec327b | `AddRisk`·`TryBadEnding`·`ClockShift`·`CmdArgs`, DataRepository 목록 한 번, `Condition.InDays`·`Difficulty.*Max`, 수칙 노트 → `UI/GameController.Notes.cs` | DataCheck 0, LangCheck missing 0 unused 0 |
+| 1f5bb79 | 노멀 맵 1024, 신분증 얼굴 사진 BC7, 글꼴 줄이기(`Tools/fonts/subset.py`), LangCheck 에 글꼴에 없는 글자 | 봇 빌드 679→569MB. 같은 시드 계산대 화면 차이 없음, 얼굴 사진 평균 오차 0.44/255, 남긴 글자는 글리프 바이트까지 같음, LangCheck `font=0/3` |
+| eb38a06 | `RunRules.PatrolKinds`(게임·DataCheck·FearCheck), DataCheck 는 문제가 있으면 1 로 끝남 | FearCheck FEAR 123줄 같음, DataCheck 0 |
+| c66f05c | SceneBuilder `Box` = `Prim`(정육면체) | 컴파일 |
+
+- 전체 확인(c66f05c 뒤): 컴파일, DataCheck 문제 0, LangCheck missing 0·font 0/3, PatrolCheck checked=312 failed=0, FearCheck 같음, 봇 tour 7일 끝까지(엔딩, 위험도 0, 예외 0, LANGMISS 0, 화면 296장, 4일차 오인 신고 되풀이는 "이미 기록했다").
+- 줄 수: 스크립트 32,612 → 32,398줄, StoreWorld 17,642 → 16,498줄(SynthClips 로 919줄 나감), 에디터 7,619 → 7,586줄. 예상대로 줄 수보다 빌드 무게 효과가 큽니다.
+- 글꼴: 26.8MB → 15.1MB. 한글 음절 11,172자는 다 남겼습니다(대사를 고쳐도 다시 할 일이 없게). 새 한자·가나·드문 기호를 쓰면 LangCheck 가 `font missing` 을 알립니다. 그때는 `subset.py` 머리말대로 원본에서 다시 만듭니다.
+
+하지 않은 것과 까닭:
+
+- StrobeReveal 5곳·걷기 도우미·Frights 의 FlickerScare 변형: 조명 함수·소리·자리가 곳마다 달라 묶으면 인자만 늘어납니다.
+- RunPlanner 단골 몫 표: 단골마다 규칙이 다르고, 묶다가 회차 무작위 순서가 바뀔 수 있습니다.
+- 출근길 `InView` 는 시야 원뿔 판정이라 `OnScreen` 과 다릅니다. SetPieceMore:182·SetPieceOutside:135 는 화면 여백이 비대칭이라 그대로 둡니다.
+- 수칙 노트는 다른 클래스가 아니라 같은 GameController 의 다른 파일로 옮겼습니다. PlayBot 이 `notes*` 필드를 이름으로 40곳 넘게 읽고 써서, 필드를 옮기면 봇이 오류 없이 멈춥니다.
+- IMGUI 도우미(휴대폰 틀·`Ui.Alpha`·끝 화면·종이·대사 넘기기): 모양이 곳마다 조금씩 달라 화면 비교가 필요하고, 같은 시각 다른 세션이 대화창·UI 를 고치고 있어 미뤘습니다.
+- 에디터 쿼드·텍스처 재질·묶음 만들기: 자리마다 충돌체·그림자·좌표계가 달라 효과가 작고, 다른 세션이 SceneBuilder·StoreExtras·StoreDevices 를 고치는 중이었습니다.
+- 파이썬 chr_io: 읽는 쪽은 이미 `chr_io.Chr` 가 있고 새 도구는 그것을 씁니다. 남은 것은 파일을 제자리에서 고치는 도구(arms·neck·hairgrow·relief)와 캐릭터를 처음부터 만드는 도구(make_npc·build_npc·heads)인데, 바이트가 같은지 보려면 캐릭터 만들기를 통째로 다시 돌려야 해서 미뤘습니다.
+- 손님 겉 그림(`_tex`) 1024(약 80MB 더): 계산대 얼굴이 흐려질 수 있어 하지 않았습니다. 글꼴을 KS X 1001 한글 2,350자만 남기면 약 11MB 더 줄지만 대사를 고칠 때마다 다시 해야 합니다.
+- 메시 half, `git gc`, `Docs/store/trailer` LFS: 하지 않았습니다.
+- 알려진 것: 휴대폰 화면의 `LTE ▮▮▮` 의 ▮ 는 원래 Noto 에 없습니다(윈도에서는 OS 글꼴로, Steam Deck 에서는 네모로 보일 수 있습니다). 글꼴을 줄이기 전부터 그랬습니다.
