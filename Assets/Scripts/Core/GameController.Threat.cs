@@ -173,7 +173,7 @@ public partial class GameController
             {
                 bellLate = true;
                 dayBellRisk += RunRules.BellRisk;
-                state.risk = Mathf.Clamp(state.risk + RunRules.BellRisk, 0, RiskLimit);
+                AddRisk(RunRules.BellRisk);
                 patrolMessage = Lang.T("벨 소리가 뚝 그쳤다. 계산대를 너무 오래 비웠다.");
             }
         }
@@ -196,7 +196,7 @@ public partial class GameController
     void BeginCaught(string kind, int risk)
     {
         patrolActive.Remove(kind);
-        state.risk = Mathf.Clamp(state.risk + risk, 0, RiskLimit);
+        AddRisk(risk);
         caughtBy = kind;
         caughtAt = GameTime.Now;
         caughtOutside = patrolOutside;
@@ -222,7 +222,7 @@ public partial class GameController
     {
         if (!wakeHold) return false;
         phase = Phase.Wake;
-        currentTime = ClockAfter(currentTime, CaughtMinutes);
+        currentTime = ClockShift(currentTime, CaughtMinutes, true);
         if (world != null) world.SetClock(currentTime);
         return true;
     }
@@ -237,15 +237,6 @@ public partial class GameController
             wakeTextEnd = Mathf.Min(wakeTextEnd, w + 0.6f);   // 글은 다음 손님 위에 남지 않게 곧 사라진다
             AdvanceSlot();
         }
-    }
-
-    static string ClockAfter(string time, int minutes)
-    {
-        var p = (time ?? "").Split(':');
-        int h, m;
-        if (p.Length != 2 || !int.TryParse(p[0], out h) || !int.TryParse(p[1], out m)) return time;
-        int t = ((h * 60 + m + minutes) % (24 * 60) + 24 * 60) % (24 * 60);
-        return (t / 60).ToString("00") + ":" + (t % 60).ToString("00");
     }
 
     // 깨어나는 화면: 검게 있다가 걷히며 계산대가 보인다. OnGUI 맨 끝에서 (단계와 상관없이)

@@ -125,7 +125,7 @@ public partial class GameController
         if (RunRules.IsMonster(current))
         {
             // 돌아보면 계산대 안쪽, 바로 옆에 서 있다
-            state.risk = Mathf.Clamp(state.risk + RequestMonsterRisk, 0, RiskLimit);
+            AddRisk(RequestMonsterRisk);
             dayRequestMonster++;
             if (world != null && world.PeekInsideCounter(PeekSec))
             {

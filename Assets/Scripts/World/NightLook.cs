@@ -25,9 +25,8 @@ public static class NightLook
     {
         GameSettings.Load();
         SetBrightness(GameSettings.Brightness);
-        var args = System.Environment.GetCommandLineArgs();
-        int i = System.Array.IndexOf(args, "-look");
-        if (i >= 0 && i + 1 < args.Length && args[i + 1].Length > 0) { Apply(char.ToLowerInvariant(args[i + 1][0])); return; }
+        var look = CmdArgs.Value("-look");
+        if (!string.IsNullOrEmpty(look)) { Apply(char.ToLowerInvariant(look[0])); return; }
         Apply(GameSettings.ScreenLook ? Default : 'a');   // 설정의 '화면 질감' (끄면 A)
     }
 

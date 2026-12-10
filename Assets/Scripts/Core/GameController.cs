@@ -10,6 +10,17 @@ public partial class GameController : MonoBehaviour
 
     const int RiskLimit = 10;
 
+    void AddRisk(int n) { state.risk = Mathf.Clamp(state.risk + n, 0, RiskLimit); }
+
+    // 위험도가 한도에 닿았으면 정전 → 배드 엔딩 (true)
+    bool TryBadEnding()
+    {
+        if (state.risk < RiskLimit) return false;
+        if (world != null) world.Blackout();
+        phase = Phase.BadEnding;
+        return true;
+    }
+
     class Record
     {
         public EventData ev;
@@ -127,12 +138,7 @@ public partial class GameController : MonoBehaviour
         StartDay();
     }
 
-    static int SeedArg()
-    {
-        var a = System.Environment.GetCommandLineArgs();
-        int i = System.Array.IndexOf(a, "-seed"), v;
-        return i >= 0 && i + 1 < a.Length && int.TryParse(a[i + 1], out v) ? v : 0;
-    }
+    static int SeedArg() { return CmdArgs.Int("-seed", 0); }
 
     // 7일 회차의 손님 배치를 정한다. 저장 파일에 같이 남아서 다시 하기를 해도 같은 손님이 온다.
     void EnsurePlan()
@@ -355,7 +361,7 @@ public partial class GameController : MonoBehaviour
         rackOpen = false;
         billsOpen = false;
 
-        state.risk = Mathf.Clamp(state.risk + o.risk, 0, RiskLimit);
+        AddRisk(o.risk);
         // 여러 날에 나올 수 있는 이벤트는 플래그에 {day} 를 써서 그 날의 플래그로 남긴다.
         if (o.flags != null) foreach (var f in o.flags) state.Add(f.Replace("{day}", state.day.ToString()));
         AddFollowup(current, choice);
@@ -452,14 +458,18 @@ public partial class GameController : MonoBehaviour
         return ev;
     }
 
-    static string MinutesBefore(string time, int minutes)
+    // "HH:MM" 에 minutes 분을 더한 시각. wrap 이면 자정을 넘어 돈다, 아니면 00:00 아래로 가지 않는다. 읽을 수 없으면 그대로
+    static string ClockShift(string time, int minutes, bool wrap)
     {
         var p = (time ?? "").Split(':');
         int h, m;
         if (p.Length != 2 || !int.TryParse(p[0], out h) || !int.TryParse(p[1], out m)) return time;
-        int t = Mathf.Max(0, h * 60 + m - minutes);
+        int t = h * 60 + m + minutes;
+        t = wrap ? (t % 1440 + 1440) % 1440 : Mathf.Max(0, t);
         return (t / 60).ToString("00") + ":" + (t % 60).ToString("00");
     }
+
+    static string MinutesBefore(string time, int minutes) { return ClockShift(time, -minutes, false); }
 
     // ---------------------------------------------------------------- 순찰
 
@@ -555,15 +565,10 @@ public partial class GameController : MonoBehaviour
         patrolDone = true;
         MessengerOn(patrolOutside ? "outside_end" : "patrol_end");
         // 놓친 이상현상은 위험도로 돌아온다 (엔딩 조건은 바꾸지 않는다). 이번 순찰에서 놓친 것만 센다.
-        state.risk = Mathf.Clamp(state.risk + (patrolMissed.Count - missedBefore) * RunRules.MissedAnomalyRisk, 0, RiskLimit);
+        AddRisk((patrolMissed.Count - missedBefore) * RunRules.MissedAnomalyRisk);
         RememberMissed(missedBefore);                       // 놓친 것은 내일 더 가까이 다시 나온다 (GameController.PatrolJudge.cs)
         JudgeEmpty(patrolMissed.Count > missedBefore);      // 이상 없는 순찰을 '이상 없음'으로 마쳤는지
-        if (state.risk >= RiskLimit)
-        {
-            world.Blackout();
-            phase = Phase.BadEnding;
-            return;
-        }
+        if (TryBadEnding()) return;
         if (HoldForWake()) return;   // 붙잡혀 끝난 순찰: 계산대에서 정신을 차린 뒤에 다음으로 (GameController.Threat.cs)
         AdvanceSlot();
     }
@@ -576,12 +581,7 @@ public partial class GameController : MonoBehaviour
         if (PatrolLeadGo()) return;   // 순찰 알림을 보고 나간다 (GameController.PatrolLead.cs)
         if (counterPieceStage == 1) return;   // 계산대 연출 중 (GameController.CounterPiece.cs)
         if (counterPieceStage == 2) { counterPieceStage = 3; AdvanceSlot(); return; }
-        if (state.risk >= RiskLimit)
-        {
-            if (world != null) world.Blackout();
-            phase = Phase.BadEnding;
-            return;
-        }
+        if (TryBadEnding()) return;
         if (CounterPieceBegin()) return;   // 다음 손님 전에 조용한 틈 (GameController.CounterPiece.cs)
         AdvanceSlot();
     }

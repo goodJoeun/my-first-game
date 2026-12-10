@@ -11,6 +11,9 @@ public class Condition
     public string flag;      // 이전 선택의 플래그
     public int risk_min;     // 위험도 하한
     public int day_max;      // 0 이면 상한 없음 (무작위 배치에서 이 날까지만 나온다)
+
+    // d 일차가 day ~ day_max 안인가 (조건이 없으면 늘)
+    public static bool InDays(Condition c, int d) { return c == null || (c.day <= d && (c.day_max <= 0 || d <= c.day_max)); }
 }
 
 [Serializable]
@@ -372,6 +375,12 @@ public class Difficulty
     public int anomalies_max;   // 0 이면 anomalies 와 같다
     public int outside;         // 바깥 순찰 때 이상현상 수 (하한)
     public int outside_max;     // 0 이면 outside 와 같다
+
+    // 상한 (…_max 가 0 이거나 하한보다 작으면 하한)
+    public int MimicsMax { get { return Math.Max(mimics, mimics_max); } }
+    public int TrapsMax { get { return Math.Max(traps, traps_max); } }
+    public int AnomaliesMax { get { return Math.Max(anomalies, anomalies_max); } }
+    public int OutsideMax { get { return Math.Max(outside, outside_max); } }
 }
 
 // 순찰 때 찾아야 하는 이상현상. 연출은 StoreWorld.Patrol 의 kind 별 코드가 맡는다.

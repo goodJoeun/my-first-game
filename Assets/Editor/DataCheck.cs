@@ -1224,8 +1224,7 @@ public static class DataCheck
                 foreach (var e in repo.Events.Values)
                 {
                     if (!RunRules.IsDelivery(e) || e.delivery == null) continue;
-                    int f = e.condition != null ? e.condition.day : 0, t = e.condition != null ? e.condition.day_max : 0;
-                    if (f > day || (t > 0 && t < day)) continue;
+                    if (!Condition.InDays(e.condition, day)) continue;
                     if (RunRules.IsMonster(e)) dm++; else if (e.delivery.extra > 0) de++; else dn++;
                 }
                 if (dn == 0) bad += Fail(day + "일차에 고를 평범한 입고가 없음");

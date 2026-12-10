@@ -346,7 +346,7 @@ public static class Ui
 
     // 글이 칸을 넘치는지 적는다 (PLAN_STEAM 6-1 가짜 영어 시험, 명령줄 -langfit). 같은 칸은 한 번만.
     // 칸 = 가상 좌표의 사각형과 글자 크기 (글은 언어마다 달라서 열쇠에 넣지 않는다) → 한국어 실행과 견주어 새로 넘친 칸을 찾는다.
-    public static readonly bool FitLog = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-langfit") >= 0;
+    public static readonly bool FitLog = CmdArgs.Has("-langfit");
     static readonly HashSet<string> fitSeen = new HashSet<string>();
     static void Fit(Rect r, string text, GUIStyle st, float needW = -1f)
     {

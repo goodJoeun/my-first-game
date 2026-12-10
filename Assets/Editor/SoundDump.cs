@@ -16,9 +16,7 @@ public static class SoundDump
     [MenuItem("Tools/Dump Synth Sounds")]
     public static void Run()
     {
-        var args = System.Environment.GetCommandLineArgs();
-        int di = System.Array.IndexOf(args, "-dumpdir");
-        string dir = di >= 0 && di + 1 < args.Length ? args[di + 1] : "D:/sdgen/sounds/now";
+        string dir = CmdArgs.Value("-dumpdir") ?? "D:/sdgen/sounds/now";
         Directory.CreateDirectory(dir);
         SynthClips.SynthOnly = true;
         try { Dump(dir); }

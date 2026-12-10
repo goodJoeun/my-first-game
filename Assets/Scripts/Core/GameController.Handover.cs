@@ -111,7 +111,7 @@ public partial class GameController
         if (oldLeft)
         {
             dayHandoverRisk += RunRules.HandoverOldRisk;
-            state.risk = Mathf.Clamp(state.risk + RunRules.HandoverOldRisk, 0, RiskLimit);
+            AddRisk(RunRules.HandoverOldRisk);
         }
         // 빼 둔 진짜 지폐는 도로 넣고, 옛날 돈은 금고 밖에 둔다
         for (int t = 0; t < 4; t++)

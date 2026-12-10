@@ -157,7 +157,7 @@ public partial class GameController
         if (NothingReported && !patrolTimeUp && !missedAny)
         {
             dayEmptyCleared++;
-            state.risk = Mathf.Clamp(state.risk + RunRules.EmptyReportRisk, 0, RiskLimit);
+            AddRisk(RunRules.EmptyReportRisk);
         }
         else dayEmptyMissed++;
     }

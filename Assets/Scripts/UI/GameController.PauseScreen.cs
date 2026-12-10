@@ -20,7 +20,7 @@ public partial class GameController
     Vector2 settingsScroll;
     int settingsTab;                 // 0 일반, 1 화면
     bool brightFromSettings;         // 밝기 맞추기를 설정에서 열었는가 (닫으면 설정으로)
-    static readonly bool BotRun = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-botmode") >= 0;
+    static readonly bool BotRun = CmdArgs.Has("-botmode");
 
     public bool MenuOpen { get { return menu != Menu.None; } }
 
@@ -219,7 +219,7 @@ public partial class GameController
         {
             GameSettings.Defaults();
             Mix.Apply();
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-look") < 0) NightLook.Apply(NightLook.Default);
+            if (!CmdArgs.Has("-look")) NightLook.Apply(NightLook.Default);
             NightLook.SetBrightness(GameSettings.Brightness);
             RenderQuality.Apply(GameSettings.Quality, GameSettings.VSync);
             changed = true;
@@ -319,7 +319,7 @@ public partial class GameController
         {
             GameSettings.ScreenLook = sl == 1;
             changed = true;
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-look") < 0) NightLook.Apply(GameSettings.ScreenLook ? NightLook.Default : 'a');
+            if (!CmdArgs.Has("-look")) NightLook.Apply(GameSettings.ScreenLook ? NightLook.Default : 'a');
         }
         Ui.Label(new Rect(cx + 216, y, cw - 216, rowH), Lang.T("낮은 채도·필름 입자"), noteSt, Ui.Mute);
         y += rowH + 6;

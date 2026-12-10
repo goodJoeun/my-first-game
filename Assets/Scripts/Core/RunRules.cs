@@ -62,7 +62,7 @@ public static class RunRules
 #if DEMO
     public static readonly bool Demo = true;
 #else
-    public static readonly bool Demo = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-demo") >= 0;
+    public static readonly bool Demo = CmdArgs.Has("-demo");
 #endif
     public static bool DemoLocked(int day) { return Demo && day > DemoLastDay; }   // 데모에서 이 날은 할 수 없다 (데모 끝 화면)
     // Steam 상점 App ID (6-6, 사용자가 등록한 뒤 넣는다). 0 이면 데모 끝 화면에 찜하기 단추가 없다

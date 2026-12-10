@@ -81,10 +81,5 @@ public static class BuildGame
         }
     }
 
-    static string Arg(string name)
-    {
-        var a = System.Environment.GetCommandLineArgs();
-        int i = System.Array.IndexOf(a, name);
-        return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
-    }
+    static string Arg(string name) { return CmdArgs.Value(name); }
 }

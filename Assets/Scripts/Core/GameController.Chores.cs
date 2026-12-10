@@ -153,7 +153,7 @@ public partial class GameController
         if (Time.time < chimeDeadline) return;
         chimeLate = true;
         dayChimeRisk += RunRules.WalkInChimeRisk;
-        state.risk = Mathf.Clamp(state.risk + RunRules.WalkInChimeRisk, 0, RiskLimit);
+        AddRisk(RunRules.WalkInChimeRisk);
         patrolMessage = Lang.T("너무 늦었다. 아까 차임은 누구였을까.");
     }
 
@@ -294,7 +294,7 @@ public partial class GameController
         if (!eat) { patrolMessage = Lang.T("폐기 삼각김밥을 바구니에 도로 넣었다."); return; }
         if (eatOdd)
         {
-            state.risk = Mathf.Clamp(state.risk + RunRules.WasteOddRisk, 0, RiskLimit);
+            AddRisk(RunRules.WasteOddRisk);
             patrolMessage = Lang.T("한 입 베어 물었다. 유통기한이 10년 전이다.");
         }
         else patrolMessage = Lang.T("폐기 삼각김밥으로 저녁을 때웠다.");

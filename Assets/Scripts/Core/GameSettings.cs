@@ -45,12 +45,7 @@ public static class GameSettings
         if (a != null && float.TryParse(a, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f)) Quality = Mathf.Clamp(Mathf.RoundToInt(f), 0, 2);
     }
 
-    static string Arg(string name)
-    {
-        var args = System.Environment.GetCommandLineArgs();
-        int i = System.Array.IndexOf(args, name);
-        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
-    }
+    static string Arg(string name) { return CmdArgs.Value(name); }
 
     public static void Save()
     {
@@ -74,7 +69,7 @@ public static class GameSettings
     {
         if (!loaded) Load();
         Mix.Apply();
-        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-look") < 0)
+        if (!CmdArgs.Has("-look"))
             NightLook.Apply(ScreenLook ? NightLook.Default : 'a');
         NightLook.SetBrightness(Brightness);
         RenderQuality.Apply(Quality, VSync);

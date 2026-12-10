@@ -157,8 +157,7 @@ public class RunPlanner
         {
             var e = src.events[id];
             if (!RunRules.IsDelivery(e) || e.delivery == null) continue;
-            int from = e.condition != null ? e.condition.day : 0, to = e.condition != null ? e.condition.day_max : 0;
-            if (from > day || (to > 0 && to < day)) continue;
+            if (!Condition.InDays(e.condition, day)) continue;
             if (RunRules.IsMonster(e)) monster.Add(id); else if (e.delivery.extra > 0) extra.Add(id); else normal.Add(id);
         }
         double roll = r.NextDouble();
@@ -394,8 +393,8 @@ public class RunPlanner
             var df = ds.data.difficulty;
             int fixedMon = 0, fixedTrap = 0;
             foreach (var e in ds.customers) { if (RunRules.IsMonster(e)) fixedMon++; if (RunRules.IsTrap(e)) fixedTrap++; }
-            mim[ds.day] = System.Math.Max(0, Range(df.mimics, System.Math.Max(df.mimics, df.mimics_max)) - fixedMon);
-            trp[ds.day] = System.Math.Max(0, Range(df.traps, System.Math.Max(df.traps, df.traps_max)) - fixedTrap);
+            mim[ds.day] = System.Math.Max(0, Range(df.mimics, df.MimicsMax) - fixedMon);
+            trp[ds.day] = System.Math.Max(0, Range(df.traps, df.TrapsMax) - fixedTrap);
             int c = 0, p = 0;
             foreach (var s in ds.data.slots) { if (s.pool == "customer") c++; if (s.pool == "phone") p++; }
             cap[ds.day] = c;
@@ -548,8 +547,8 @@ public class RunPlanner
         {
             if (src.anomalies == null) continue;
             var df = ds.data.difficulty;
-            if (ds.patrol && !ds.emptyStore) PickAnomalies(ds, false, Range(df.anomalies, System.Math.Max(df.anomalies, df.anomalies_max)));
-            if (ds.outside && !ds.emptyOutside) PickAnomalies(ds, true, Range(df.outside, System.Math.Max(df.outside, df.outside_max)));
+            if (ds.patrol && !ds.emptyStore) PickAnomalies(ds, false, Range(df.anomalies, df.AnomaliesMax));
+            if (ds.outside && !ds.emptyOutside) PickAnomalies(ds, true, Range(df.outside, df.OutsideMax));
         }
 
         // 8) 하루 순서: 손님·전화·순찰이 매번 다른 순서로 온다 (시간대는 날짜 JSON 그대로).
@@ -732,8 +731,7 @@ public class RunPlanner
         var c = e.condition;
         if (c != null)
         {
-            if (c.day > d) return false;
-            if (c.day_max > 0 && d > c.day_max) return false;
+            if (!Condition.InDays(c, d)) return false;
             if (!string.IsNullOrEmpty(c.flag)) return false; // 플래그 조건 이벤트는 무작위 배치에 넣지 않는다
         }
         return RulesKnown(src, e, d);
@@ -896,7 +894,7 @@ public class RunPlanner
                 if (!seen.Add(e.id)) hard.Add(Lang.F("{0} 가 한 회차에 두 번 나옴", e.id));
                 if (!string.IsNullOrEmpty(e.npc) && !npcs.Add(e.npc)) hard.Add(Lang.F("{0}일차에 {1} 가 두 번 나옴", d, e.npc));
                 if (!Solvable(src, e, d)) hard.Add(Lang.F("{0} 는 {1}일차까지의 수칙으로 판별할 단서가 없음", e.id, d));
-                if (e.condition != null && (e.condition.day > d || (e.condition.day_max > 0 && d > e.condition.day_max)))
+                if (!Condition.InDays(e.condition, d))
                     hard.Add(Lang.F("{0} 는 {1}일차에 나올 수 없음", e.id, d));
                 if (!RulesKnown(src, e, d)) hard.Add(Lang.F("{0} 가 아직 공개되지 않은 수칙을 단서로 씀 ({1}일차)", e.id, d));
                 string face = e.appearance != null ? e.appearance.face : null;
@@ -959,14 +957,14 @@ public class RunPlanner
                     if (RunRules.IsOutside(a)) outdoor++; else store++;
                 }
                 // 이상 없는 순찰은 0 개여야 한다
-                int aMin = ds.patrol && !ds.emptyStore ? df.anomalies : 0, aMax = ds.patrol && !ds.emptyStore ? System.Math.Max(df.anomalies, df.anomalies_max) : 0;
+                int aMin = ds.patrol && !ds.emptyStore ? df.anomalies : 0, aMax = ds.patrol && !ds.emptyStore ? df.AnomaliesMax : 0;
                 if (store < aMin || store > aMax) hard.Add(Lang.F("{0}일차 순찰 이상현상 {1} ({2}~{3}이어야 함)", d, store, aMin, aMax));
-                int oMin = ds.outside && !ds.emptyOutside ? df.outside : 0, oMax = ds.outside && !ds.emptyOutside ? System.Math.Max(df.outside, df.outside_max) : 0;
+                int oMin = ds.outside && !ds.emptyOutside ? df.outside : 0, oMax = ds.outside && !ds.emptyOutside ? df.OutsideMax : 0;
                 if (outdoor < oMin || outdoor > oMax) hard.Add(Lang.F("{0}일차 바깥 순찰 이상현상 {1} ({2}~{3}이어야 함)", d, outdoor, oMin, oMax));
                 if (ds.emptyStore && ds.emptyOutside) hard.Add(Lang.F("{0}일차 매장·바깥 순찰이 둘 다 비었음", d));
                 if ((ds.emptyStore || ds.emptyOutside) && d < RunRules.EmptyFromDay) hard.Add(Lang.F("{0}일차는 이상 없는 순찰이 나올 수 없음", d));
             }
-            int mMax = System.Math.Max(df.mimics, df.mimics_max), tMax = System.Math.Max(df.traps, df.traps_max);
+            int mMax = df.MimicsMax, tMax = df.TrapsMax;
             if (mon < df.mimics || mon > mMax) soft.Add(Lang.F("{0}일차 닮은 것 {1} (표: {2}~{3})", d, mon, df.mimics, mMax));
             if (trap < df.traps || trap > tMax) soft.Add(Lang.F("{0}일차 함정 {1} (표: {2}~{3})", d, trap, df.traps, tMax));
         }

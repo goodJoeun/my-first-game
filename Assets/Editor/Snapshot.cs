@@ -15,9 +15,8 @@ public static class Snapshot
         QualitySettings.shadows = ShadowQuality.All;
         QualitySettings.shadowDistance = 20f;
         // 화면 질감 시안 (PLAN_STEAM 4-1): -look a|b|c
-        var args = System.Environment.GetCommandLineArgs();
-        int li = System.Array.IndexOf(args, "-look");
-        char look = li >= 0 && li + 1 < args.Length ? char.ToLowerInvariant(args[li + 1][0]) : NightLook.Default;
+        var lookArg = CmdArgs.Value("-look");
+        char look = !string.IsNullOrEmpty(lookArg) ? char.ToLowerInvariant(lookArg[0]) : NightLook.Default;
         NightLook.Apply(look);
 
         var mat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Customer.mat");

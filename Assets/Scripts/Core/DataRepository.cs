@@ -22,87 +22,73 @@ public class DataRepository
 
     public void Load()
     {
-        foreach (var t in Resources.LoadAll<TextAsset>("Data/events"))
-        {
-            var e = Parse<EventData>(t);
-            if (e != null && !string.IsNullOrEmpty(e.id)) Events[e.id] = e;
-        }
-        foreach (var t in Resources.LoadAll<TextAsset>("Data/days"))
-        {
-            var d = Parse<DayData>(t);
-            if (d != null && d.day > 0) Days[d.day] = d;
-        }
-        foreach (var t in Resources.LoadAll<TextAsset>("Data/rules"))
-        {
-            var r = Parse<RuleData>(t);
-            if (r != null && !string.IsNullOrEmpty(r.id)) Rules.Add(r);
-        }
-        foreach (var t in Resources.LoadAll<TextAsset>("Data/npcs"))
-        {
-            var n = Parse<NpcData>(t);
-            if (n != null && !string.IsNullOrEmpty(n.id)) Npcs[n.id] = n;
-        }
-        foreach (var t in Resources.LoadAll<TextAsset>("Data/endings"))
-        {
-            var en = Parse<EndingData>(t);
-            if (en != null && !string.IsNullOrEmpty(en.id)) Endings[en.id] = en;
-        }
-        foreach (var t in Resources.LoadAll<TextAsset>("Data/cigarettes"))
-        {
-            var list = Parse<CigaretteList>(t);
-            if (list != null && list.brands != null) Cigarettes.AddRange(list.brands);
-        }
-        foreach (var t in Resources.LoadAll<TextAsset>("Data/goods"))
-        {
-            var list = Parse<GoodsPriceList>(t);
-            if (list != null && list.goods != null) Prices.AddRange(list.goods);
-        }
-        foreach (var t in Resources.LoadAll<TextAsset>("Data/anomalies"))
-        {
-            var an = Parse<AnomalyData>(t);
-            if (an != null && !string.IsNullOrEmpty(an.id)) Anomalies[an.id] = an;
-        }
-        foreach (var t in Resources.LoadAll<TextAsset>("Data/chores"))
-        {
-            if (t.name == "messenger" || t.name == "handover") continue;
-            var c = Parse<ChoreData>(t);
-            if (c != null && !string.IsNullOrEmpty(c.id) && c.steps != null) Chores[c.id] = c;
-        }
-        var msg = Resources.Load<TextAsset>("Data/chores/messenger");
-        if (msg != null) Messenger = Parse<MessengerData>(msg);
-        var ho = Resources.Load<TextAsset>("Data/chores/handover");
-        if (ho != null) Handover = Parse<HandoverData>(ho);
-        var cm = Resources.Load<TextAsset>("Data/story/commute");
-        if (cm != null) Commute = Parse<CommuteData>(cm);
-        var hm = Resources.Load<TextAsset>("Data/story/home");
-        if (hm != null) Home = Parse<HomeData>(hm);
+        ReadAll<EventData>("events", (e, f) => { if (!string.IsNullOrEmpty(e.id)) Events[e.id] = e; });
+        ReadAll<DayData>("days", (d, f) => { if (d.day > 0) Days[d.day] = d; });
+        ReadAll<RuleData>("rules", (r, f) => { if (!string.IsNullOrEmpty(r.id)) Rules.Add(r); });
+        ReadAll<NpcData>("npcs", (n, f) => { if (!string.IsNullOrEmpty(n.id)) Npcs[n.id] = n; });
+        ReadAll<EndingData>("endings", (en, f) => { if (!string.IsNullOrEmpty(en.id)) Endings[en.id] = en; });
+        ReadAll<CigaretteList>("cigarettes", (l, f) => { if (l.brands != null) Cigarettes.AddRange(l.brands); });
+        ReadAll<GoodsPriceList>("goods", (l, f) => { if (l.goods != null) Prices.AddRange(l.goods); });
+        ReadAll<AnomalyData>("anomalies", (an, f) => { if (!string.IsNullOrEmpty(an.id)) Anomalies[an.id] = an; });
+        ReadAll<ChoreData>("chores", (c, f) => { if (!string.IsNullOrEmpty(c.id) && c.steps != null) Chores[c.id] = c; }, "messenger", "handover");
+        Messenger = ReadOne<MessengerData>("chores/messenger");
+        Handover = ReadOne<HandoverData>("chores/handover");
+        Commute = ReadOne<CommuteData>("story/commute");
+        Home = ReadOne<HomeData>("story/home");
         Rules.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
         Translate();
         Validate();
     }
 
+    // Resources/Data/<dir> 의 파일마다 읽어 add(값, 파일 이름). skip 에 든 파일은 읽지 않는다
+    static void ReadAll<T>(string dir, System.Action<T, string> add, params string[] skip) where T : class
+    {
+        foreach (var t in Resources.LoadAll<TextAsset>("Data/" + dir))
+        {
+            if (System.Array.IndexOf(skip, t.name) >= 0) continue;
+            var v = Parse<T>(t);
+            if (v != null) add(v, t.name);
+        }
+    }
+
+    // 파일 하나 (없으면 null)
+    static T ReadOne<T>(string path) where T : class
+    {
+        var t = Resources.Load<TextAsset>("Data/" + path);
+        return t != null ? Parse<T>(t) : null;
+    }
+
+    // 글 칸이 있는 데이터 전부와 그 이름 (Translate·CollectText 가 같은 목록을 돈다: 새 종류를 번역에서 빠뜨리지 않게)
+    IEnumerable<KeyValuePair<object, string>> TextParts()
+    {
+        foreach (var e in Events.Values) yield return Part(e, "events/" + e.id);
+        foreach (var d in Days.Values) yield return Part(d, "days/day" + d.day);
+        foreach (var r in Rules) yield return Part(r, "rules/" + r.id);
+        foreach (var n in Npcs.Values) yield return Part(n, "npcs/" + n.id);
+        foreach (var en in Endings.Values) yield return Part(en, "endings/" + en.id);
+        foreach (var a in Anomalies.Values) yield return Part(a, "anomalies/" + a.id);
+        yield return Part(Cigarettes, "cigarettes");
+        yield return Part(Prices, "goods");
+        foreach (var c in Chores.Values) yield return Part(c, "chores/" + c.id);
+        yield return Part(Messenger, "chores/messenger");
+        yield return Part(Handover, "chores/handover");
+        yield return Part(Commute, "story/commute");
+        yield return Part(Home, "story/home");
+    }
+
+    static KeyValuePair<object, string> Part(object o, string where) { return new KeyValuePair<object, string>(o, where); }
+
     // 글 칸을 지금 언어로 (PLAN_STEAM 6-1). 한국어면 아무것도 하지 않는다.
     void Translate()
     {
         if (Lang.Korean) return;
-        Lang.Data(Events.Values); Lang.Data(Days.Values); Lang.Data(Rules); Lang.Data(Npcs.Values); Lang.Data(Endings.Values);
-        Lang.Data(Anomalies.Values); Lang.Data(Cigarettes); Lang.Data(Prices); Lang.Data(Chores.Values);
-        Lang.Data(Messenger); Lang.Data(Handover); Lang.Data(Commute); Lang.Data(Home);
+        foreach (var p in TextParts()) Lang.Data(p.Key);
     }
 
     // LangCheck: 불러온 데이터의 한글 칸을 모두 (원문, 어디)로
     public void CollectText(System.Action<string, string> add)
     {
-        foreach (var e in Events.Values) Lang.Collect(e, "events/" + e.id, add);
-        foreach (var d in Days.Values) Lang.Collect(d, "days/day" + d.day, add);
-        foreach (var r in Rules) Lang.Collect(r, "rules/" + r.id, add);
-        foreach (var n in Npcs.Values) Lang.Collect(n, "npcs/" + n.id, add);
-        foreach (var en in Endings.Values) Lang.Collect(en, "endings/" + en.id, add);
-        foreach (var a in Anomalies.Values) Lang.Collect(a, "anomalies/" + a.id, add);
-        Lang.Collect(Cigarettes, "cigarettes", add); Lang.Collect(Prices, "goods", add);
-        foreach (var c in Chores.Values) Lang.Collect(c, "chores/" + c.id, add);
-        Lang.Collect(Messenger, "chores/messenger", add); Lang.Collect(Handover, "chores/handover", add);
-        Lang.Collect(Commute, "story/commute", add); Lang.Collect(Home, "story/home", add);
+        foreach (var p in TextParts()) Lang.Collect(p.Key, p.Value, add);
     }
 
     static T Parse<T>(TextAsset asset) where T : class

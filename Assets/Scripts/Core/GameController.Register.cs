@@ -167,10 +167,6 @@ public partial class GameController
     {
         if (world != null) return world.PosClockText;
         int off = current != null && current.pos == "clock_off" ? PosClockOff : 0;
-        var p = (currentTime ?? "00:00").Split(':');
-        int h, m;
-        if (p.Length != 2 || !int.TryParse(p[0], out h) || !int.TryParse(p[1], out m)) return currentTime;
-        int t = (h * 60 + m + off) % 1440;
-        return (t / 60).ToString("00") + ":" + (t % 60).ToString("00");
+        return ClockShift(currentTime ?? "00:00", off, true);
     }
 }

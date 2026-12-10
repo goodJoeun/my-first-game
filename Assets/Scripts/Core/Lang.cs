@@ -46,9 +46,8 @@ public static class Lang
 
     static string Arg()
     {
-        var a = System.Environment.GetCommandLineArgs();
-        int i = System.Array.IndexOf(a, "-lang");
-        return i >= 0 && i + 1 < a.Length ? a[i + 1].ToLowerInvariant() : null;
+        var v = CmdArgs.Value("-lang");
+        return v != null ? v.ToLowerInvariant() : null;
     }
 
     // 지금 실행에서 바로 쓰는 언어를 바꾼다 (설정 화면은 Save 도 부른다)

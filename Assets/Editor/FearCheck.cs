@@ -31,10 +31,10 @@ public static class FearCheck
     [MenuItem("Tools/Check Fear")]
     public static void Run()
     {
-        Before = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-fearBefore") >= 0;
-        OldPick = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-fearOldPick") >= 0;
-        OldScares = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-fearOldScares") >= 0;
-        NoCounterPiece = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-fearNoCounterPiece") >= 0;
+        Before = CmdArgs.Has("-fearBefore");
+        OldPick = CmdArgs.Has("-fearOldPick");
+        OldScares = CmdArgs.Has("-fearOldScares");
+        NoCounterPiece = CmdArgs.Has("-fearNoCounterPiece");
         var repo = new DataRepository();
         repo.Load();
         var src = repo.PlannerSource();
