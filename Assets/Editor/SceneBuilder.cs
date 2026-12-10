@@ -279,14 +279,7 @@ public static class SceneBuilder
 
     internal static GameObject Box(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat)
     {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        go.name = name;
-        Object.DestroyImmediate(go.GetComponent<Collider>());
-        go.transform.SetParent(parent, false);
-        go.transform.position = pos;
-        go.transform.localScale = scale;
-        go.GetComponent<Renderer>().sharedMaterial = mat;
-        return go;
+        return Prim(parent, name, PrimitiveType.Cube, pos, scale, mat);
     }
 
     // 천장 매입등: 갓(굽는 정적 물체)과 확산판(Tube_, 연출로 밝기가 바뀌어 굽지 않음). 확산판 렌더러를 돌려준다.
