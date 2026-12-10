@@ -8,6 +8,7 @@ using UnityEngine;
 // 소품은 물건을 안는 팔 쪽 손(잘 쓰지 않는 손)에 끈·손잡이를 쥐고 늘어뜨린다. 물건은 잘 쓰는 손이 집어 그 팔에 안긴다.
 // 다만 지팡이 우산(umbrella_cane)은 잘 쓰는 손에 쥐고 걸을 때 바닥을 짚는다 (ProceduralWalk.Cane). 안는 팔에 걸면 늘 늘어져 짚지 못한다.
 // 계산대 앞에서 물건을 다 내려놓은 뒤 소품을 계산대 왼쪽 끝에 내려놓고, 나갈 때 비어 있는 손으로 다시 든다. 포스기로 찍는 물건이 아니다.
+// 왼쪽 끝 = CCTV 모니터 받침(발 x -0.76~-0.58, z 0.24~0.42)·전화기 왼쪽 뒤, 라이터 진열대(x -1.35~, z 0.35~0.45) 오른쪽 (12-10: 모니터가 전화기 자리에 서면서 옮김).
 // 손님과 같은 그림자·CCTV 층을 쓴다 (그림자 없는 손님의 우산도 그림자가 없다, CCTV 에 비치지 않는 손님의 우산도 비치지 않는다).
 public partial class StoreWorld
 {
@@ -39,20 +40,20 @@ public partial class StoreWorld
             case "folding_helmet":
                 p.t = BuildHelmet(e.id.Contains("choi_fall"));
                 p.len = 0.15f; p.clear = 0.21f;
-                p.rest = new Vector3(-0.66f, -0.085f, 0.15f); p.restRot = Quaternion.Euler(180f, 20f, 0f);   // 정수리가 위로 (테가 계산대에 닿게)
+                p.rest = new Vector3(-0.70f, -0.085f, 0.15f); p.restRot = Quaternion.Euler(180f, 20f, 0f);   // 정수리가 위로 (테가 계산대에 닿게)
                 break;
             case "umbrella_dry":
             case "umbrella_cane":
                 bool cane = ap.prop == "umbrella_cane";
                 p.t = BuildUmbrella(cane ? new Color(0.09f, 0.09f, 0.10f) : new Color(0.10f, 0.13f, 0.24f), cane);
                 p.len = cane ? 0.43f : 0.36f; p.clear = 0.16f;
-                p.rest = new Vector3(-0.36f, 0.03f, 0.22f); p.restRot = Quaternion.Euler(0f, -6f, -90f);   // 손잡이를 오른쪽에 두고 눕힌다
-                if (cane) { p.cane = UmbrellaLen * CaneStretch; p.hand = habit.left; p.rest.x += 0.08f; }   // 긴 만큼 오른쪽으로 (끝이 모니터에 닿지 않게)
+                p.rest = new Vector3(-0.34f, 0.03f, 0.27f); p.restRot = Quaternion.Euler(0f, -6f, -90f);   // 손잡이를 오른쪽에 두고 눕힌다 (모니터 받침 발 뒤, 손님 쪽)
+                if (cane) { p.cane = UmbrellaLen * CaneStretch; p.hand = habit.left; p.rest.z += 0.03f; p.restRot = Quaternion.Euler(0f, -1f, -90f); }   // 긴 만큼 끝이 왼쪽 끝 라이터 진열대(z 0.35~0.45)에 닿지 않게 손님 쪽으로, 곧게
                 break;
             case "holed_box":
                 p.t = BuildPetBox();
                 p.len = 0.14f; p.clear = 0.22f;
-                p.rest = new Vector3(-0.68f, 0.225f, 0.14f); p.restRot = Quaternion.Euler(0f, 8f, 0f);
+                p.rest = new Vector3(-0.72f, 0.225f, 0.14f); p.restRot = Quaternion.Euler(0f, 8f, 0f);
                 break;
             default: return;
         }

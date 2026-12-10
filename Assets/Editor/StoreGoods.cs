@@ -597,7 +597,7 @@ public static class StoreGoods
         // 라이터 상자 (왼쪽 끝 앞)
         var box = new GameObject("Counter_Small_Lighters").transform;
         box.SetParent(counter, false);
-        box.position = new Vector3(-1.44f, top, 0.40f); box.rotation = Quaternion.Euler(0, 188f, 0);   // 모니터 왼쪽 앞: '낯선 물건' 이상현상 자리(x -0.95~0.42)를 피한다. 손님 쪽을 본다
+        box.position = new Vector3(-1.44f, top, 0.40f); box.rotation = Quaternion.Euler(0, 188f, 0);   // 계산대 왼쪽 끝 손님 쪽: '낯선 물건' 이상현상 자리(x -1.15~-0.98, z 0.02~0.30 / -0.28~0.42)와 손님 소지품 자리를 피한다. 손님 쪽을 본다
         var card = SceneBuilder.Mat("Counter_Small_Card", new Color(0.93f, 0.82f, 0.2f), 0.2f);
         Local(box, "Counter_Small_Tray", new Vector3(0, 0.012f, 0), new Vector3(0.17f, 0.024f, 0.10f), card);
         Local(box, "Counter_Small_Back", new Vector3(0, 0.07f, -0.047f), new Vector3(0.17f, 0.14f, 0.006f), card);

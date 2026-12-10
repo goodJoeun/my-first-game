@@ -355,7 +355,7 @@ public static class FearCheck
             case "counter:storage_knock": return 2;                          // 1·0·0·0·1·0
             case "counter:freezer": return 2;                                // 0·0·1·0·1·0
             case "counter:music_dip": return 0;
-            case "counter:cctv_glimpse": return 4;                           // 천장 CCTV 화면 속에만 잠깐, 보면 없다 2·0·2·0·0·0 (12-10)
+            case "counter:cctv_glimpse": return 4;                           // 계산대 CCTV 화면 속에만 잠깐, 보면 없다 2·0·2·0·0·0 (12-10)
             // 계산대 연출 (12-10): 손님을 보낸 뒤 대화창을 내린 틈. 계산대 안에서는 뒤를 돌아볼 수 없다
             case "cpiece:door_steps@1": return 5;                            // 발자국이 내 앞까지, 호출벨 1·2·1·1·0·0
             case "cpiece:door_steps@2": return 6;                            // + CCTV 에만 그 자리에 사람 2·2·1·1·0·0

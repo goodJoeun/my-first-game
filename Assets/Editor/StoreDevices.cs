@@ -218,10 +218,13 @@ public static class StoreDevices
     }
 
     // ------------------------------------------------------------ CCTV 모니터 (화면 판은 SceneBuilder 가 붙인다)
-    // 12-10 (사용자: "CCTV 를 좀 더 잘 보이게"): 계산대 왼쪽 끝에 세워 두던 것을 천장에 매단다. 계산대 시점의 왼쪽 위
-    // (1280×720 에서 x 115~300, y 110~265 쯤: 왼쪽 위 날짜·위험도 밑, 손님·계산대 물건과 겹치지 않는 곳)에 늘 걸려 있어
-    // 손님을 받으면서도 곁눈으로 화면 속이 보인다. 화면은 눈 쪽을 향해 조금 내려다본다.
-    public static readonly Vector3 MonitorAt = new Vector3(-0.78f, 1.80f, 0.22f);
+    // 12-10 (사용자: "CCTV 를 좀 더 잘 보이게"): 계산대 왼쪽 끝에 세워 두던 것을 천장에 매달았다가,
+    // 같은 날 (사용자: "CCTV 를 전화기 자리로 옮겨줘") 계산대 위 전화기 자리에 받침 기둥으로 세운다. 전화기는 받침 앞 왼쪽(점원 쪽)으로.
+    // 계산대에 바로 세우면 계산대 시점(1280×720)의 y 400~610 이라 손님과 말하는 내내 대화창(y 445~)에 가리고, 천장은 포스기 창(y ~285 까지)에 가렸다.
+    // 그래서 기둥으로 올려 화면이 그 둘 사이 왼쪽 빈 띠(x 220~420, y 290~440)에 오게 하고, 그 띠에 맞게 17인치쯤으로 줄인다.
+    // 화면(-z)은 계산대 시점의 눈을 본다 (조금 올려다본다).
+    public static readonly Vector3 MonitorAt = new Vector3(-0.62f, 1.469f, 0.24f);
+    const float MonitorScale = 0.69f;   // 몸통 35×26cm
     static readonly Vector3 MonitorEye = new Vector3(0f, 1.68f, -0.9f);   // CounterCamera.Home
 
     public static Transform Monitor(Transform counter)
@@ -232,21 +235,35 @@ public static class StoreDevices
         root.SetParent(counter, false);
         root.position = MonitorAt;
         root.rotation = Quaternion.LookRotation(MonitorAt - MonitorEye);   // 화면(-z)이 눈을 본다
+        root.localScale = Vector3.one * MonitorScale;
         Put(root, "Monitor_Body", Slab1(0.500f, 0.380f, -0.030f, 0.044f, 0.016f, 0.007f), body, Vector3.zero, FaceBack);
         Put(root, "Monitor_Back", Slab1(0.34f, 0.26f, -0.03f, 0.052f, 0.04f, 0.028f), body, new Vector3(0, 0.005f, 0.03f), Quaternion.Euler(90f, 0, 0));
         foreach (var e in new[] { new Vector4(0, 0.172f, 0.486f, 0.026f), new Vector4(0, -0.176f, 0.486f, 0.018f), new Vector4(-0.233f, 0, 0.022f, 0.366f), new Vector4(0.233f, 0, 0.022f, 0.366f) })
             Put(root, "Monitor_Bezel", Slab1(e.z, e.w, 0, 0.0155f, 0.006f, 0.004f), body, new Vector3(e.x, e.y, -0.0435f), FaceBack);
         Put(root, "Monitor_Led", Slab1(0.005f, 0.005f, 0, 0.0014f, 0.002f, 0.0006f), led, new Vector3(0.215f, -0.176f, -0.0585f), FaceBack);
         for (int i = 0; i < 4; i++) Put(root, "Monitor_Button", Slab1(0.012f, 0.005f, 0, 0.0018f, 0.002f, 0.0008f), dark, new Vector3(0.125f + i * 0.020f, -0.176f, -0.0585f), FaceBack);
-        Note(root, "Monitor_Note", root.TransformPoint(new Vector3(-0.185f, 0.168f, -0.0600f)), root.rotation * Quaternion.Euler(0, 0, 4f), 0.085f, 3);
-        // 뒤판의 걸쇠 → 천장까지 쇠파이프 하나, 천장에 둥근 받침
-        var mount = root.TransformPoint(new Vector3(0f, 0.06f, 0.10f));
-        Put(root, "Monitor_Bracket", Slab1(0.12f, 0.10f, -0.02f, 0.03f, 0.01f, 0.004f), dark, new Vector3(0f, 0.04f, 0.062f), Quaternion.Euler(90f, 0, 0));
-        Put(counter, "Monitor_Pole", Cable(new[] { mount, mount + Vector3.up * 0.5f, new Vector3(mount.x, StoreLayout.Height - 0.01f, mount.z) }, 0.016f, 8), dark, Vector3.zero);
-        var plate = new Geo();
-        Lathe(plate, Prof(0, 0, 0.06f, 0, 0.062f, 0.004f, 0.05f, 0.012f, 0.022f, 0.016f, 0, 0.016f), 24);
-        Put(counter, "Monitor_Ceiling", plate, dark, new Vector3(mount.x, StoreLayout.Height, mount.z), Quaternion.Euler(180f, 0, 0));
-        Put(counter, "Monitor_Cable", Cable(new[] { root.TransformPoint(new Vector3(0.06f, -0.02f, 0.055f)), root.TransformPoint(new Vector3(0.07f, 0.10f, 0.10f)), mount + new Vector3(0.025f, 0.30f, 0f), new Vector3(mount.x + 0.025f, StoreLayout.Height - 0.01f, mount.z) }, 0.0040f), black, Vector3.zero);
+        Note(root, "Monitor_Note", root.TransformPoint(new Vector3(-0.185f, 0.168f, -0.0600f)), root.rotation * Quaternion.Euler(0, 0, 4f), 0.10f, 3);
+        // 받침: 뒤판의 걸쇠 → 짧은 팔 → 계산대에 선 기둥 → 둥근 무거운 발 (발 밑면이 계산대 윗면 0.96)
+        const float top = 0.96f;
+        var flat = root.forward; flat.y = 0f; flat.Normalize();
+        var side = Vector3.Cross(Vector3.up, flat);
+        Put(root, "Monitor_Bracket", Slab1(0.12f, 0.10f, -0.02f, 0.03f, 0.01f, 0.004f), dark, new Vector3(0f, 0f, 0.062f), Quaternion.Euler(90f, 0, 0));
+        var mount = root.TransformPoint(new Vector3(0f, 0f, 0.088f));
+        var pole = mount + flat * 0.035f; pole.y = top;
+        Put(counter, "Monitor_Arm", Cable(new[] { mount, Vector3.Lerp(mount, new Vector3(pole.x, mount.y, pole.z), 0.5f), new Vector3(pole.x, mount.y, pole.z) + flat * 0.012f }, 0.011f, 6), dark, Vector3.zero);
+        Put(counter, "Monitor_Pole", Cable(new[] { pole + Vector3.up * 0.01f, pole + Vector3.up * 0.3f, new Vector3(pole.x, mount.y + 0.05f, pole.z) }, 0.0145f, 8), dark, Vector3.zero);
+        var cap = new Geo();
+        Lathe(cap, Prof(0, 0, 0.017f, 0, 0.017f, 0.006f, 0.010f, 0.010f, 0, 0.011f), 16);
+        Put(counter, "Monitor_PoleCap", cap, dark, new Vector3(pole.x, mount.y + 0.05f, pole.z));
+        var collar = new Geo();
+        Lathe(collar, Prof(0, 0, 0.022f, 0, 0.023f, 0.004f, 0.023f, 0.030f, 0.022f, 0.034f, 0, 0.034f), 20);
+        Put(counter, "Monitor_Collar", collar, dark, new Vector3(pole.x, mount.y - 0.017f, pole.z));
+        var foot = new Geo();
+        Lathe(foot, Prof(0, 0, 0.088f, 0, 0.091f, 0.004f, 0.088f, 0.010f, 0.05f, 0.016f, 0.022f, 0.019f, 0, 0.020f), 40);
+        Put(counter, "Monitor_Foot", foot, body, pole);
+        // 선: 뒤판에서 기둥을 따라 내려와 발 옆을 지나 손님 쪽 모서리 너머로 떨어진다 (왼쪽에 눕는 손님 우산을 피해 오른쪽으로)
+        var down = pole + side * 0.024f;
+        Put(counter, "Monitor_Cable", Cable(new[] { root.TransformPoint(new Vector3(0.06f, -0.04f, 0.075f)), new Vector3(down.x, mount.y - 0.08f, down.z), new Vector3(down.x, top + 0.12f, down.z), new Vector3(down.x, top + 0.004f, down.z) + flat * 0.10f, new Vector3(pole.x + 0.10f, top + 0.0045f, 0.52f), new Vector3(pole.x + 0.10f, 0.955f, 0.545f), new Vector3(pole.x + 0.10f, 0.78f, 0.546f) }, 0.0040f), black, Vector3.zero);
         return root;
     }
 

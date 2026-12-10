@@ -9,7 +9,7 @@ using UnityEngine;
 //        freezer       안 보는 사이 아이스크림 냉동고 뚜껑이 혼자 밀렸다 닫히는 소리
 //        curtain       워크인 문간 비닐 커튼이 안에서 누가 나온 것처럼 매장 쪽으로 젖혀진다 (보고 있을 때)
 //        music_dip     배경 소리가 늘어지며 낮아졌다가 돌아온다
-//        cctv_glimpse  (계산대) 천장 CCTV 모니터 화면 속 통로 끝에 누가 2~3초 서 있다. 모니터를 보면 지직, 없다 (눈앞의 통로는 비어 있다)
+//        cctv_glimpse  (계산대) CCTV 모니터 화면 속 통로 끝에 누가 2~3초 서 있다. 모니터를 보면 지직, 없다 (눈앞의 통로는 비어 있다)
 //  잡무 중 (RunRules.ScareChore: 하는 동안 고개를 돌릴 수 없다)
 //        breath        바로 등 뒤에서 숨소리
 //        shelf_spill · flicker · microwave   StoreWorld.Frights.cs

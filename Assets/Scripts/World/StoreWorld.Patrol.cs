@@ -404,7 +404,8 @@ public partial class StoreWorld
 
             case "counter_object":  // 계산대 위에 낯선 물건 (우산 / 검은 장갑 / 낡은 인형 / 젖은 모자)
             {
-                var pos = new Vector3(Random.value < 0.35f ? Random.Range(-0.95f, -0.80f) : Random.Range(-0.28f, 0.42f), 0.98f, Random.Range(0.05f, 0.35f));
+                bool leftEnd = Random.value < 0.35f;   // 계산대 왼쪽 끝 (CCTV 모니터·전화기 왼쪽) 또는 손님 물건 자리
+                var pos = leftEnd ? new Vector3(Random.Range(-1.15f, -0.98f), 0.98f, Random.Range(0.02f, 0.30f)) : new Vector3(Random.Range(-0.28f, 0.42f), 0.98f, Random.Range(0.05f, 0.35f));
                 float yaw = Random.Range(0f, 180f);
                 string thing;
                 switch (Random.Range(0, 4))

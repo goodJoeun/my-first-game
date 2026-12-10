@@ -158,7 +158,7 @@ public static class RunRules
     // out_store_dark: 바깥에서 볼 때 매장 불이 잠깐 다 꺼졌다 켜진다.
     public static readonly string[] ScareInside = { "can_fall:2", "ceiling:2", "storage_knock:3", "freezer:3", "curtain:3", "flicker:3", "music_dip:5" };
     public static readonly string[] ScareOutside = { "out_can:2", "out_car:2", "out_trash:3", "out_store_dark:3", "out_steps:4", "out_glass:5" };
-    public static readonly string[] ScareCounter = { "cctv_glimpse:2", "ceiling:3", "storage_knock:3", "can_fall:4", "freezer:4", "music_dip:5" };   // cctv_glimpse: 천장 CCTV 화면 속에만 잠깐 (12-10)
+    public static readonly string[] ScareCounter = { "cctv_glimpse:2", "ceiling:3", "storage_knock:3", "can_fall:4", "freezer:4", "music_dip:5" };   // cctv_glimpse: 계산대 CCTV 화면 속에만 잠깐 (12-10)
     // 잡무를 하는 동안(F 를 누르고 일하는 몇 초) 바로 곁에서 나는 것: 잡무 한 단계를 시작할 때마다 ChoreScareChance[day]% 로
     // 그 단계 도중에 하나 (한 순찰에 ChoreScareMax[day] 번까지, 다른 놀람과 ChoreScareGapSec 초 넘게 띄운다).
     //  shelf_spill  가까운 진열대에서 물건이 우르르 떨어진다 (4일차부터는 반대쪽에서 밀어낸 듯 튀어나오고 건너편 통로에서 발소리)
@@ -185,7 +185,7 @@ public static class RunRules
     //              2 내 어깨 바로 뒤에 얼굴을 대고 선다. 보든 안 보든 끝에 귓가에서 숨소리
     //  glass_me    1 불이 깜빡인 사이 유리 밖 인도에 초록 조끼를 입은 내가 서서 나를 본다. 한참 보면 다시 깜빡, 없다
     //              2 출입문 유리 바로 밖, 얼굴이 닿을 만큼. 차임이 울리는데 문은 열리지 않는다
-    //  cctv_aisle  1 천장 CCTV 화면 속 가운데 통로 끝에 누가 서 있다. 모니터를 보는 동안엔 가만히, 눈을 떼면 지직 하고 한 칸씩 다가온다.
+    //  cctv_aisle  1 계산대 CCTV 화면 속 가운데 통로 끝에 누가 서 있다. 모니터를 보는 동안엔 가만히, 눈을 떼면 지직 하고 한 칸씩 다가온다.
     //                계산대 앞 통로 끝까지 와서 한참 보면 없다 (눈앞의 통로는 내내 비어 있다. 빈 통로에서 발 끄는 소리만) 12-10
     //              2 끝내 계산대 바로 앞(손님 자리)까지. 모니터에서 눈을 떼 앞을 보면 한순간 진짜로 눈앞에 서 있다
     // 7일치를 회차 씨앗으로 한 번에 정한다 (CounterPiecePlan): 안 나온 것부터, 어제 것은 피하고, 다시 나오면 한 단계 위 (늦은 날은 처음이어도 2).
