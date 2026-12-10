@@ -181,7 +181,7 @@ public partial class GameController : MonoBehaviour
         PatrolJudgeStartDay(); // '이상 없음' 보고·다시 나오는 이상현상 (GameController.PatrolJudge.cs)
         ScaresStartDay();      // 가끔 놀라는 일 (GameController.Scares.cs)
         CounterPieceStartDay(); // 계산대 연출 (GameController.CounterPiece.cs)
-        HandoverStartDay();    // 시재 점검·교대 (GameController.Handover.cs)
+        HandoverStartDay();    // 교대·인수인계 메모 (GameController.Handover.cs)
         briefing = repo.Get(day.briefing);
         settle = repo.Get(day.settle);
         currentTime = "00:00";
@@ -646,7 +646,6 @@ public partial class GameController : MonoBehaviour
             sb.AppendLine();
         }
 
-        HandoverSettleRisk(sb);
         sb.AppendLine(Lang.F("위험도  {0} / {1}", state.risk, RiskLimit));
         return sb.ToString();
     }

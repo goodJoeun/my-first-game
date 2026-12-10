@@ -6,12 +6,12 @@ using UnityEngine;
 // Unity -batchmode -executeMethod RiskCheck.Run : 위험도가 실제로 10 에 닿는지 (PLAN_STEAM 1-3, 12-07). DataCheck.Run 도 부른다.
 // DataCheck 의 엔딩 전략은 정답만 두거나 일부러 틀리기만 해서 순찰을 두지 않는다. 그래서 위험도 숫자가 정답 봇(7일 내내 0)과
 // 12-06 회차(최고 5) 둘뿐이었다. 여기서는 사람처럼 가끔 틀리는 플레이어로 회차를 끝까지 둔다.
-// 회차 배치·이벤트 결과·순찰 위협·잡무·메신저·시재는 게임과 같은 데이터·함수를 쓰고, 플레이어가 하는 것만 확률로 굴린다.
+// 회차 배치·이벤트 결과·순찰 위협·잡무·메신저는 게임과 같은 데이터·함수를 쓰고, 플레이어가 하는 것만 확률로 굴린다.
 //  judge  손님·전화·물류 기사·마지막 손님을 맞게 판단할 확률. 틀리면 틀린 선택 하나 (그 선택의 risk·플래그 그대로)
 //         괴물의 부탁을 들어줌(+GameController.RequestMonsterRisk), 어제 벨 없이 돌려보낸 것에게 문을 열어 줌(FU_return answer),
 //         점장 번호로 온 이상한 문자를 따름(메신저 risk 답)도 1-judge 로.
 //  miss   순찰 이상현상(매장·바깥·잡무 이상 변형)을 놓칠 확률(+1, 매장·바깥 것은 다음 날 같은 순찰에 다시: 하루 ReturnMax).
-//         시재의 옛날 돈을 못 빼고 서명(+1), 폐기 '10년 전' 삼각김밥을 먹음(miss×0.6, +1)도.
+//         폐기 '10년 전' 삼각김밥을 먹음(miss×0.6, +1)도.
 //         이상 없는 순찰은 1-miss 로 '이상 없음'(−1). 오인 신고를 하면 없다.
 //  threat 호출벨·워크인 차임에 늦을 확률 (+1)
 //  catchP 등 뒤의 형체·달려오는 사람(RunnerFromDay~)에게 붙잡힐 확률 (+1, PLAN_STEAM 1-1: 그 순찰은 거기서 끝난다 —
@@ -184,10 +184,6 @@ public static class RiskCheck
         };
         bool over = false;
 
-        // 출근: 시재 점검 (옛날 돈)
-        if (repo.Handover != null && repo.Handover.days != null)
-            foreach (var h in repo.Handover.days)
-                if (h.day == ds.day && h.old > 0 && rng.NextDouble() < pf.miss) over |= add("handover", RunRules.HandoverOldRisk);
         // 점장 메신저: 이상한 문자를 따른다
         if (!over && repo.Messenger != null && repo.Messenger.days != null)
             foreach (var md in repo.Messenger.days)

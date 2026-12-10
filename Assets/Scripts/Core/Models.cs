@@ -113,7 +113,7 @@ public class ChoreOdd
     public string[] needs;      // 이 변형이 나오려면 그날 골라야 하는 단계 (pick 이 있는 잡무)
 }
 
-// 시재 점검·교대 (Data/chores/handover.json, PLAN_NEXT 4단계, 수칙 R15). 출근하면 금고 지폐를 권종마다 세어 인수인계 메모와 맞춘다.
+// 교대·인수인계 (Data/chores/handover.json): 출근 화면의 전 타임 알바의 말과 손글씨 메모 (12-11: 금고 시재 세기는 뺐다)
 [Serializable]
 public class HandoverData { public HandoverDay[] days; }
 
@@ -127,9 +127,6 @@ public class HandoverDay
     public string memo;         // 인수인계 메모
     public string hand;         // 메모 글씨: senior(평소) / other(바뀐 글씨)
     public string sign;
-    public int memo_total;      // 메모에 적힌 시재
-    public int[] cash;          // 금고에 실제로 있는 5만·1만·5천·천 원권 장 수 (옛날 돈 제외)
-    public int old;             // 옛날 돈 한 장이 더 섞인 권종 (원). 0 이면 없음
     public bool wet;            // 메모 끝이 젖어 번져 있다
 }
 

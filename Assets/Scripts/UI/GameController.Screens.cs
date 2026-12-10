@@ -175,7 +175,7 @@ public partial class GameController
         {
             case Phase.Briefing:
                 if (SeniorTalking) { if (enter) { e.Use(); SeniorEnter(); } break; }   // 하은의 인수인계 말 (GameController.Senior.cs)
-                if (enter && notesRead && !HandoverPending) { Ui.Click(); e.Use(); StartWork(); }
+                if (enter && notesRead) { Ui.Click(); e.Use(); StartWork(); }
                 break;
             case Phase.Commute:
                 if (enter) { e.Use(); CommuteEnter(); }
@@ -249,7 +249,7 @@ public partial class GameController
     void DrawNotesButton(float W)
     {
         var r = new Rect(W - 214, 16, 190, 42);
-        bool nudge = phase == Phase.Briefing && !notesRead && !SeniorTalking && FirstDayStep != 1;   // 1일차는 시재를 센 뒤에 노트를 권한다
+        bool nudge = phase == Phase.Briefing && !notesRead && !SeniorTalking;
         if (nudge) Ui.Shadow(r, 16f, Ui.A(Ui.Accent, 0.2f + 0.35f * Ui.Pulse(4f)));
         if (Ui.Button(r, Lang.T("수칙 노트"), nudge ? Ui.Look.Primary : Ui.Look.Secondary, "Tab")) ToggleNotes();
         if (nudge)
@@ -424,34 +424,32 @@ public partial class GameController
         if (SeniorTalking) { DrawSeniorTalk(W, H); return; }   // 하은이 계산대 건너편에서 인수인계를 한다 (UI/GameController.HandoverScreen.cs)
         int step = FirstDayStep;
         float y = Narration(86, briefing.narration + dayNote, W), top = y;
-        if (step != 1) y = Memo(new Rect(54, y + 16, 500, 0), briefing.memo);
-        if (step == 0 || step == 3) Radio(new Rect(54, y + 22, 500, 0), briefing.radio);
-        DrawHandover(W, H, top);   // 시재 점검·교대 (UI/GameController.HandoverScreen.cs)
+        y = Memo(new Rect(54, y + 16, 500, 0), briefing.memo);
+        if (step != 2) Radio(new Rect(54, y + 22, 500, 0), briefing.radio);
+        DrawHandover(W, H, top);   // 교대·인수인계 메모 (UI/GameController.HandoverScreen.cs)
 
         var st = Ui.St(16, false, TextAnchor.MiddleLeft, false, false);
-        if (notesRead && !HandoverPending)
+        if (notesRead)
         {
             Ui.Circle(new Vector2(46, H - 56), 4f, Ui.Calm);
-            Ui.LabelShadow(new Rect(58, H - 68, 500, 24), handoverToday != null ? Lang.T("수칙을 확인했고 인수인계를 받았다.") : Lang.T("수칙을 확인했다."), st, Ui.Calm);
+            Ui.LabelShadow(new Rect(58, H - 68, 500, 24), Lang.T("수칙을 확인했다."), st, Ui.Calm);
         }
-        else if (step == 1) Ui.LabelShadow(new Rect(40, H - 68, 640, 24), Lang.T("하은이 알려 준 대로 금고 시재를 세고 인수인계에 서명한다."), st, Ui.Text);
-        else if (!notesRead) Ui.LabelShadow(new Rect(40, H - 68, 600, 24), Lang.T("수칙 노트를 먼저 읽어야 근무를 시작할 수 있다."), st, Ui.Text);
-        else Ui.LabelShadow(new Rect(40, H - 68, 640, 24), Lang.T("금고 시재를 세고 인수인계에 서명해야 근무를 시작할 수 있다."), st, Ui.Text);
-        if (step == 1 || step == 2) return;   // 1일차: 근무 시작 단추는 수칙까지 읽은 뒤에 나온다
-        GUI.enabled = notesRead && !notesOpen && !HandoverPending;
+        else Ui.LabelShadow(new Rect(40, H - 68, 600, 24), Lang.T("수칙 노트를 먼저 읽어야 근무를 시작할 수 있다."), st, Ui.Text);
+        if (step == 2) return;   // 1일차: 근무 시작 단추는 수칙까지 읽은 뒤에 나온다
+        GUI.enabled = notesRead && !notesOpen;
         if (Ui.Button(new Rect(W - 40 - 260, H - 40 - 56, 260, 56), Lang.T("근무 시작"), Ui.Look.Primary, "Enter")) StartWork();
         GUI.enabled = true;
     }
 
-    // 1일차 출근은 한꺼번에 띄우지 않고 차례로 연다 (PLAN_POLISH 3-1): 하은의 말 → 금고 시재 → 수칙 노트 → 근무 시작.
-    // 0 = 차례 없음(2일차부터·출근 화면 밖), 1 = 시재를 세는 중, 2 = 수칙을 읽을 차례, 3 = 근무를 시작할 수 있다.
+    // 1일차 출근은 한꺼번에 띄우지 않고 차례로 연다 (PLAN_POLISH 3-1): 하은의 말 → 수칙 노트 → 근무 시작.
+    // 0 = 차례 없음(2일차부터·출근 화면 밖), 2 = 수칙을 읽을 차례, 3 = 근무를 시작할 수 있다.
+    // (1 = 금고 시재를 세는 중이었다. 12-11 에 시재 세기를 빼서 없다.)
     // 수칙이 공개되는 날은 그대로다. 보여 주는 차례만 바꾼다.
     int FirstDayStep
     {
         get
         {
             if (state == null || state.day != 1 || phase != Phase.Briefing) return 0;
-            if (HandoverPending) return 1;
             return notesRead ? 3 : 2;
         }
     }

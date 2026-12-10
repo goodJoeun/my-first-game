@@ -1124,46 +1124,29 @@ public static class DataCheck
         return bad;
     }
 
-    // 시재 점검·교대 (Data/chores/handover.json, 수칙 R15): 1~7일차 하루 하나. 메모의 권종별 장 수 합이 메모 시재와 같고,
-    // 금고(cash)는 메모와 같거나 조금 모자라다. 옛날 돈은 지폐 수칙(R04)이 나온 날부터. 모자란 날이 적어도 하루.
+    // 교대·인수인계 (Data/chores/handover.json): 1~7일차 하루 하나. 선배가 있는 날은 말, 없는 날은 한 줄, 메모 글씨·서명.
+    // 12-11: 금고 시재 세기(수칙 R15)를 뺐다 — R15 가 다시 생기거나 메모에 시재 줄이 남아 있으면 안 된다.
     static int CheckHandoverData(DataRepository repo)
     {
-        int bad = 0, shortDays = 0, oldDays = 0;
+        int bad = 0;
         var h = repo.Handover;
         if (h == null || h.days == null) return Fail("교대: Data/chores/handover.json 이 없음");
-        RuleData r15 = null, r04 = null;
-        foreach (var r in repo.Rules) { if (r.id == "R15") r15 = r; if (r.id == "R04") r04 = r; }
-        if (r15 == null || r15.day != 1 || r15.act != "note") bad += Fail("교대: 수칙 R15 (1일차, act note) 가 없음");
+        foreach (var r in repo.Rules) if (r.id == "R15") bad += Fail("교대: 수칙 R15(교대·시재)는 12-11 에 뺐다");
         var seen = new HashSet<int>();
-        var re = new System.Text.RegularExpressions.Regex(@"([\d,]+)×(\d+)");
         foreach (var d in h.days)
         {
             if (d == null) { bad += Fail("교대: 빈 날"); continue; }
             string at = "교대 " + d.day + "일차";
             if (d.day < 1 || d.day > 7 || !seen.Add(d.day)) bad += Fail(at + ": 날이 1~7 밖이거나 겹침");
-            if (d.cash == null || d.cash.Length != 4) { bad += Fail(at + ": cash 는 5만·1만·5천·천 원권 장 수 넷"); continue; }
-            int real = 0;
-            for (int t = 0; t < 4; t++) { if (d.cash[t] < 0) bad += Fail(at + ": 장 수가 음수"); real += d.cash[t] * RunRules.HandoverDenoms[t]; }
-            int memoSum = 0;
-            foreach (System.Text.RegularExpressions.Match m in re.Matches(d.memo ?? ""))
-                memoSum += int.Parse(m.Groups[1].Value.Replace(",", "")) * int.Parse(m.Groups[2].Value);
-            if (memoSum != d.memo_total) bad += Fail(at + ": 메모의 권종별 합 " + memoSum + " ≠ memo_total " + d.memo_total);
-            if (real > d.memo_total || d.memo_total - real > 5000) bad += Fail(at + ": 금고 " + real + " 가 메모 " + d.memo_total + " 보다 많거나 너무 모자람");
-            if (real < d.memo_total) shortDays++;
-            if (d.old != 0)
-            {
-                oldDays++;
-                if (System.Array.IndexOf(RunRules.HandoverDenoms, d.old) < 0) bad += Fail(at + ": old 권종 " + d.old);
-                if (r04 == null || d.day < r04.day) bad += Fail(at + ": 지폐 수칙(R04) 전에 옛날 돈");
-            }
+            if (string.IsNullOrEmpty(d.memo)) bad += Fail(at + ": 메모가 없음");
+            else if (d.memo.Contains("시재") || d.memo.Contains("×")) bad += Fail(at + ": 메모에 시재 줄이 남아 있음");
             if (d.senior ? (d.lines == null || d.lines.Length == 0) : string.IsNullOrEmpty(d.absent)) bad += Fail(at + ": 선배의 말(lines) 또는 없을 때 글(absent)이 없음");
+            if (d.lines != null) foreach (var l in d.lines) if (l.Contains("시재") || l.Contains("권종")) bad += Fail(at + ": 선배가 아직 시재 세기를 말함");
             if (d.hand != "senior" && d.hand != "other") bad += Fail(at + ": hand 는 senior/other");
             if (string.IsNullOrEmpty(d.sign)) bad += Fail(at + ": 서명이 없음");
         }
         for (int day = 1; day <= 7; day++) if (!seen.Contains(day)) bad += Fail("교대: " + day + "일차가 없음");
-        if (shortDays == 0) bad += Fail("교대: 시재가 모자란 날이 없음 (서명 수칙이 쓸모없다)");
-        if (oldDays == 0) bad += Fail("교대: 옛날 돈이 섞인 날이 없음");
-        Debug.Log("DATACHECK handover days=" + seen.Count + " short=" + shortDays + " old=" + oldDays);
+        Debug.Log("DATACHECK handover days=" + seen.Count);
         return bad;
     }
 

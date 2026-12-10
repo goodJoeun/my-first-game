@@ -117,26 +117,6 @@
    "en": "Refuse to sign · Send it back"
   },
   {
-   "ko": "시재 맞음에 서명했다.",
-   "en": "I signed off on the cash float as correct."
-  },
-  {
-   "ko": "메모에 차액 {0}을 적고 서명하지 않았다.",
-   "en": "I noted the {0} difference in the memo and didn't sign."
-  },
-  {
-   "ko": "메모에 차액을 적었다. (시재는 맞았다. 점장이 다시 세게 된다)",
-   "en": "I noted a difference in the memo. (The cash float was correct. The manager will have to count it again.)"
-  },
-  {
-   "ko": "<b>교대</b>",
-   "en": "<b>Shift Change</b>"
-  },
-  {
-   "ko": "  금고에 옛날 돈을 그대로 두고 서명함  (위험도 +{0})",
-   "en": "  Signed with old money still in the safe  (Risk +{0})"
-  },
-  {
    "ko": "휴대폰",
    "en": "Phone"
   },
@@ -1661,22 +1641,6 @@
    "en": "Credits"
   },
   {
-   "ko": "5만",
-   "en": "₩50k"
-  },
-  {
-   "ko": "1만",
-   "en": "₩10k"
-  },
-  {
-   "ko": "5천",
-   "en": "₩5k"
-  },
-  {
-   "ko": "1천",
-   "en": "₩1k"
-  },
-  {
    "ko": "하은 · 전 타임 알바",
    "en": "Ha-eun · Previous Shift"
   },
@@ -1689,60 +1653,16 @@
    "en": "Mouse to edge"
   },
   {
-   "ko": "인수인계 · 시재 점검",
-   "en": "Handover · Cash Float Check"
-  },
-  {
-   "ko": "서명 끝",
-   "en": "Signed"
-  },
-  {
    "ko": "근무 시작 전에",
    "en": "Before your shift"
-  },
-  {
-   "ko": "금고",
-   "en": "Safe"
-  },
-  {
-   "ko": "지폐를 누르면 빼 둔다",
-   "en": "Click a bill to set it aside"
-  },
-  {
-   "ko": "칸을 눌러 센다",
-   "en": "Click a tray to count it"
-  },
-  {
-   "ko": "빼 둔 돈",
-   "en": "Set aside"
   },
   {
    "ko": "없음",
    "en": "None"
   },
   {
-   "ko": "센 돈  {0}",
-   "en": "Counted  {0}"
-  },
-  {
-   "ko": "센 칸 {0} / 4",
-   "en": "Trays counted {0} / 4"
-  },
-  {
-   "ko": "시재 맞음 · 서명",
-   "en": "Float Matches · Sign"
-  },
-  {
-   "ko": "차액 있음 · 메모에 적기",
-   "en": "Float Is Off · Note It"
-  },
-  {
    "ko": "인수인계",
    "en": "Handover"
-  },
-  {
-   "ko": "세기",
-   "en": "Count"
   },
   {
    "ko": "{0}장",
@@ -2109,24 +2029,12 @@
    "en": "Ending {0} / {1}"
   },
   {
-   "ko": "수칙을 확인했고 인수인계를 받았다.",
-   "en": "I've read the rules and taken the handover."
-  },
-  {
    "ko": "수칙을 확인했다.",
    "en": "I've read the rules."
   },
   {
-   "ko": "하은이 알려 준 대로 금고 시재를 세고 인수인계에 서명한다.",
-   "en": "I count the safe's cash float the way Ha-eun showed me and sign the handover."
-  },
-  {
    "ko": "수칙 노트를 먼저 읽어야 근무를 시작할 수 있다.",
    "en": "I have to read the rulebook before I can start my shift."
-  },
-  {
-   "ko": "금고 시재를 세고 인수인계에 서명해야 근무를 시작할 수 있다.",
-   "en": "I can't start until I count the safe's cash float and sign the handover."
   },
   {
    "ko": "근무 시작",
@@ -2449,10 +2357,6 @@
    "en": "On patrol, check each item against how it usually looks"
   },
   {
-   "ko": "교대할 때 순서대로 할 것",
-   "en": "At shift change, do these in order"
-  },
-  {
    "ko": "점장\n확인",
    "en": "MGR\nCHECKED"
   },
@@ -2479,10 +2383,6 @@
   {
    "ko": "물류 입고 — 송장과 맞춰 서명",
    "en": "Deliveries — check against the invoice, then sign"
-  },
-  {
-   "ko": "교대 — 근무 시작 전에",
-   "en": "Shift change — before your shift starts"
   },
   {
    "ko": "평소 바깥 — 다르면 신고",
@@ -8557,18 +8457,6 @@
    "en": "From Day 3, after 2 AM, the delivery driver brings boxes on a hand truck. Count the boxes he puts on the counter one by one; if they match the invoice, sign for the delivery. If a box not on the invoice is mixed in, do not sign; send it back with the driver. Do not open it, even if there are sounds inside. Judge the driver by the same rules as customers: no shadow, or not showing on CCTV, means the panic button."
   },
   {
-   "ko": "교대·시재",
-   "en": "Shift Change · Cash Float"
-  },
-  {
-   "ko": "출근하면 금고 <b>시재를 권종마다 세어</b> 인수인계 메모와 맞춘다",
-   "en": "At the start of shift, <b>count the safe's cash float by denomination</b> and check it against the handover memo"
-  },
-  {
-   "ko": "금고에 <b>옛날 돈</b>이 섞여 있으면 빼 둔다",
-   "en": "If <b>old money</b> is mixed into the safe, set it aside"
-  },
-  {
    "ko": "문이 열릴 때 차임 소리가 나지 않는 손님은 사람이 아니다.",
    "en": "A customer who comes in without the door chime sounding is not human."
   },
@@ -9865,32 +9753,12 @@
    "en": "Almost there. I'm at the door."
   },
   {
-   "ko": "(계산대 너머에서 선배가 금고 쪽을 가리킨다) 신입이지? 시재는 이 메모랑 맞춰 보면 돼.",
-   "en": "(From across the counter, Ha-eun points toward the safe.) You're the newbie, right? Just check the cash float against this memo."
-  },
-  {
-   "ko": "권종마다 세어 보고 맞으면 서명해. 모자라면 서명하지 말고 메모에 적고.",
-   "en": "Count each denomination and sign if it matches. If it's short, don't sign—write it on the memo."
-  },
-  {
-   "ko": "시재 25만 원\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\n담배 진열장 아래 칸 비었음. 폐기는 다음 순찰 때.",
-   "en": "Cash float ₩250,000\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\nCig rack bottom row empty. Expired stock next patrol."
-  },
-  {
    "ko": "— 하은",
    "en": "— Ha-eun"
   },
   {
    "ko": "(선배가 하품을 하며 계산대에 기댄다) 어제 별일 없었지?",
    "en": "(Ha-eun yawns and leans on the counter.) All quiet last night?"
-  },
-  {
-   "ko": "아까 단체 손님 와서 정신없었어. 시재 한번 잘 세 봐.",
-   "en": "A big group came in earlier, total chaos. Count the float carefully, okay?"
-  },
-  {
-   "ko": "시재 25만 원\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\n화장실 휴지 채워 둠. 새벽엔 문 잠그지 말 것.",
-   "en": "Cash float ₩250,000\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\nRestroom TP restocked. Don't lock the door late at night."
   },
   {
    "ko": "(선배가 휴대폰을 보다가 고개를 든다) 나 내일부터 며칠 못 나와. 점장님한테는 말해 놨어.",
@@ -9901,40 +9769,16 @@
    "en": "…The rulebook. Follow it exactly. No matter how weird it gets."
   },
   {
-   "ko": "시재 25만 원\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\n물류 오늘부터 새벽에 들어옴. 상자 꼭 세.",
-   "en": "Cash float ₩250,000\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\nDeliveries start tonight, before dawn. Count the boxes. Seriously."
-  },
-  {
-   "ko": "전 타임 알바가 없다. 불 꺼진 계산대 금고 위에 메모만 놓여 있다.",
-   "en": "Ha-eun isn't here. Only a memo sits on the safe at the darkened counter."
-  },
-  {
-   "ko": "시재 25만 원\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\n오늘은 내가 늦게까지 있었어. 너 오는 거 봤어.",
-   "en": "Cash float ₩250,000\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\nI stayed late today. I saw you coming."
-  },
-  {
    "ko": "오늘도 전 타임 알바가 없다. 금고가 조금 열려 있다.",
    "en": "Ha-eun isn't here again today. The safe is open a crack."
-  },
-  {
-   "ko": "시재 25만 원\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\n금고 다시 세지 마. 내가 세 놨어.",
-   "en": "Cash float ₩250,000\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\nDon't recount the safe. I already counted it."
   },
   {
    "ko": "전 타임 알바가 없다. 메모 끝이 젖어 번져 있다.",
    "en": "Ha-eun isn't here. The end of the memo is wet and smeared."
   },
   {
-   "ko": "시재 25만 원\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\n오늘 나 들를게. 손님으로.",
-   "en": "Cash float ₩250,000\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\nI'll stop by tonight. As a customer."
-  },
-  {
    "ko": "전 타임 알바가 없다. 메모 글씨가 처음의 글씨로 돌아와 있다.",
    "en": "Ha-eun isn't here. The handwriting on the memo is back to the way it was at first."
-  },
-  {
-   "ko": "시재 25만 원\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\n마지막 밤이지? 오는 사람 얼굴 잘 봐. 아는 얼굴일수록.",
-   "en": "Cash float ₩250,000\n50,000×2 / 10,000×10 / 5,000×6 / 1,000×20\nYour final night, right? Look hard at every face that comes in. Especially the ones you know."
   },
   {
    "ko": "첫 출근. 버스에서 내리니 길 건너편에 편의점 불빛이 보인다.",
@@ -10333,14 +10177,6 @@
    "en": "Judge the driver by <b>customer rules</b> (shadow, CCTV)"
   },
   {
-   "ko": "금고 <b>시재</b>를 권종마다 세어 메모와 맞추기",
-   "en": "Count the safe's <b>float</b> by denomination against the memo"
-  },
-  {
-   "ko": "<b>옛날 돈</b>은 빼 두기",
-   "en": "Set aside <b>old money</b>"
-  },
-  {
    "ko": "순찰",
    "en": "Patrol"
   },
@@ -10393,14 +10229,6 @@
    "en": "<b>Chores</b>  Look at the spot, press F"
   },
   {
-   "ko": "<b>모자라면</b> 서명하지 말고 차액을 메모에 적는다",
-   "en": "<b>If it's short</b>, don't sign; write the difference on the memo"
-  },
-  {
-   "ko": "<b>모자라면</b> 서명 말고 차액 적기",
-   "en": "<b>Short</b>: don't sign, write the difference"
-  },
-  {
    "ko": "통장에서 학자금이 빠져나갔다는 알림이 와 있다.",
    "en": "There's an alert: my student loan payment has gone out."
   },
@@ -10417,10 +10245,6 @@
    "en": "On patrol, also do the day's chores. They change every day. Look at a chore spot and press F. Chores as usual: The expired-stock basket holds the one lunch box and two triangle kimbap you pulled. If what you pulled is back on display in the fridge, report it. You may eat one expired triangle kimbap, but only one that expired last night. A mopped floor shows no marks until it dries. If wet footprints appear on it, report it. No one takes their shoes off beside the recycling sacks. The inside of the freezer lid you tidied has no marks. Parcels stacked in the holding spot stay there until morning. Otherwise, report it."
   },
   {
-   "ko": "출근하면 전 타임 알바에게 인수인계를 받는다. 금고의 지폐를 권종마다 세어 인수인계 메모의 시재와 맞으면 서명한다. 모자라면 서명하지 말고 차액을 메모에 적는다. 금고에 지금은 쓰지 않는 옛날 돈이 섞여 있으면 눌러서 빼 둔다.",
-   "en": "At the start of shift, take the handover from the part-timer on the shift before. Count the bills in the safe by denomination; if they match the cash float on the handover memo, sign. If it's short, do not sign; write the difference on the memo. If old money no longer in use is mixed into the safe, click it to set it aside."
-  },
-  {
    "ko": "{0}: …아무 이상도 없다. 괜히 신고했다.",
    "en": "{0}: …Nothing wrong. I shouldn't have reported it."
   },
@@ -10431,10 +10255,6 @@
   {
    "ko": "폐기 삼각김밥으로 저녁을 때웠다.",
    "en": "Dinner is an expired triangle kimbap."
-  },
-  {
-   "ko": "시재 맞음에 서명했다. 금고는 {0} 모자랐다.",
-   "en": "I signed off on the cash float as correct. The safe was {0} short."
   },
   {
    "ko": "{0} 급여가 입금되었습니다",
@@ -10723,6 +10543,54 @@
   {
    "ko": "등 뒤에서 창고 문이 닫혔다. 누가 바깥에서 두 번 두드렸다.",
    "en": "The stockroom door shut behind me. Someone knocked twice from outside."
+  },
+  {
+   "ko": "(계산대 너머에서 선배가 수칙 노트를 가리킨다) 신입이지? 저 노트부터 읽어.",
+   "en": "(From across the counter, Ha-eun points at the rule notebook.) You're the newbie, right? Read that notebook first."
+  },
+  {
+   "ko": "인수인계는 메모에 적어 놨어. 별거 없어.",
+   "en": "The handover's on the memo. Nothing much."
+  },
+  {
+   "ko": "담배 진열장 아래 칸 비었음.\n폐기는 다음 순찰 때.",
+   "en": "Cig rack bottom row empty.\nExpired stock next patrol."
+  },
+  {
+   "ko": "아까 단체 손님 와서 정신없었어. 진열대 좀 봐 줘.",
+   "en": "A big group came in earlier, total chaos. Give the shelves a look, okay?"
+  },
+  {
+   "ko": "화장실 휴지 채워 둠.\n새벽엔 문 잠그지 말 것.",
+   "en": "Restroom TP restocked.\nDon't lock the door late at night."
+  },
+  {
+   "ko": "물류 오늘부터 새벽에 들어옴.\n상자 꼭 세.",
+   "en": "Deliveries start tonight, before dawn.\nCount the boxes. Seriously."
+  },
+  {
+   "ko": "전 타임 알바가 없다. 불 꺼진 계산대 위에 메모만 놓여 있다.",
+   "en": "Ha-eun isn't here. Only a memo sits on the darkened counter."
+  },
+  {
+   "ko": "오늘은 내가 늦게까지 있었어.\n너 오는 거 봤어.",
+   "en": "I stayed late today.\nI saw you coming."
+  },
+  {
+   "ko": "금고는 열지 마.\n내가 다 세 놨어.",
+   "en": "Don't open the safe.\nI already counted it all."
+  },
+  {
+   "ko": "오늘 나 들를게.\n손님으로.",
+   "en": "I'll stop by tonight.\nAs a customer."
+  },
+  {
+   "ko": "마지막 밤이지?\n오는 사람 얼굴 잘 봐. 아는 얼굴일수록.",
+   "en": "Your final night, right?\nLook hard at every face that comes in. Especially the ones you know."
+  },
+  {
+   "ko": "세기",
+   "en": "Count"
   }
  ]
 }

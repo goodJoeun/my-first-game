@@ -110,10 +110,9 @@ public partial class GameController
         // 머리글
         float x = r.x + 36, y = r.y + 16;
         var head = Ui.St(32, true, TextAnchor.MiddleLeft, true, false);
-        bool onlyHandover = cur == 2 && !HasWorkBesides("R15");
         string title = cur == 0 ? Lang.T("근무 수칙") : cur == 1 ? Lang.T("순찰 점검표") : Lang.T("야간 업무");
         string sub = cur == 0 ? Lang.T("야간 근무자 필독  ·  반드시 지킬 것") : cur == 1 ? Lang.T("순찰 때 평소와 같은지 하나씩 확인할 것")
-            : onlyHandover ? Lang.T("교대할 때 순서대로 할 것") : Lang.T("맡은 일 — 하는 법과 평소 모습");
+            : Lang.T("맡은 일 — 하는 법과 평소 모습");
         Ui.Label(new Rect(x, y, 400, 44), title, head, Ui.Ink);
         float hw = Ui.Width(title, head);
         Ui.Label(new Rect(x + hw + 18, y + 13, 420, 22), sub, Ui.St(15, false, TextAnchor.MiddleLeft, false, false), Ui.InkSoft);
@@ -132,7 +131,7 @@ public partial class GameController
         notesViewH = view.height;
         int shown = 0;
         foreach (var rule in repo.Rules) if (!rule.hidden && rule.day <= state.day) shown++;
-        string fit = state.day + "|" + shown + "|" + cur + "|" + notesFull + "|" + notesDuty + "|" + handoverDone + "|" + Lang.Current + "|" + col + "|" + view.height;
+        string fit = state.day + "|" + shown + "|" + cur + "|" + notesFull + "|" + notesDuty + "|" + Lang.Current + "|" + col + "|" + view.height;
         if (fit != notesFitKey) { notesFitKey = fit; FitNotes(col, view.height); }
         float h = Mathf.Max(NoteColumn(0, 0, col, true, false), NoteColumn(0, 0, col, false, false)) - NotesTail;
         GUI.backgroundColor = Ui.Ink;
@@ -150,14 +149,6 @@ public partial class GameController
         GUI.color = Color.white;
     }
 
-    // 업무 쪽에 이것 말고 다른 수칙이 있는지 (1일차에는 교대만 있다)
-    bool HasWorkBesides(string id)
-    {
-        foreach (var rule in repo.Rules)
-            if (!rule.hidden && rule.day <= state.day && PageOf(rule) == 2 && rule.id != id) return true;
-        return false;
-    }
-
     // 한 단을 그리고 높이를 돌려준다 (draw 가 false 면 재기만 한다)
     float NoteColumn(float x, float y, float w, bool left, bool draw)
     {
@@ -167,12 +158,8 @@ public partial class GameController
             case 1:   // 순찰: 왼쪽 매장, 오른쪽 바깥
                 return left ? NoteGroup(x, y, w, "patrol", "R10", Lang.T("평소 매장 — 다르면 신고"), green, "◎", draw)
                             : NoteGroup(x, y, w, "patrol", "R11", Lang.T("평소 바깥 — 다르면 신고"), green, "◎", draw);
-            case 2:   // 업무: 왼쪽 교대 → 물류, 오른쪽 잡무·워크인
-                if (left)
-                {
-                    y = NoteGroup(x, y, w, "note", "R15", Lang.T("교대 — 근무 시작 전에"), new Color(0.30f, 0.22f, 0.36f), "⇔", draw);
-                    return NoteGroup(x, y, w, "refuse", "R14", Lang.T("물류 입고 — 송장과 맞춰 서명"), new Color(0.28f, 0.34f, 0.40f), "□", draw);
-                }
+            case 2:   // 업무: 왼쪽 물류, 오른쪽 잡무·워크인 (12-11: 교대·시재 R15 를 뺐다)
+                if (left) return NoteGroup(x, y, w, "refuse", "R14", Lang.T("물류 입고 — 송장과 맞춰 서명"), new Color(0.28f, 0.34f, 0.40f), "□", draw);
                 return NoteGroup(x, y, w, "patrol", "R12,R13", Lang.T("잡무 — 요령과 평소 모습"), new Color(0.36f, 0.30f, 0.18f), "F", draw);   // 잡무 (PLAN_NEXT 4단계), 워크인 냉장고
         }
         // 수칙: 왼쪽 비상벨, 오른쪽 거절·판매 금지·무시·기억할 것. 비상벨이 길어 넘치면 남는 것을 오른쪽 위에 이어 쓴다
@@ -228,7 +215,7 @@ public partial class GameController
     readonly Dictionary<string, float> keyColCache = new Dictionary<string, float>();
     float GroupKeyCol(string act, string only, GUIStyle st, GUIStyle bold, float tw)
     {
-        string gk = act + "|" + only + "|" + notesDuty + "|" + notesFull + "|" + notesExpandFresh + "|" + state.day + "|" + handoverDone + "|" + Lang.Current + "|" + tw + "|" + st.fontSize;
+        string gk = act + "|" + only + "|" + notesDuty + "|" + notesFull + "|" + notesExpandFresh + "|" + state.day + "|" + Lang.Current + "|" + tw + "|" + st.fontSize;
         float kw;
         if (keyColCache.TryGetValue(gk, out kw)) return kw;
         var pts = new List<string>();
@@ -294,10 +281,10 @@ public partial class GameController
         return best;
     }
 
-    // 오늘 새로 생긴 것 (형광펜·탭의 빨간 점). 1일차 교대·시재(R15)는 하은과 함께 이미 끝냈으니 빼낸다 (PLAN_POLISH 3-1)
+    // 오늘 새로 생긴 것 (형광펜·탭의 빨간 점)
     bool NoteFresh(RuleData rule)
     {
-        return rule.day == state.day && !(state.day == 1 && rule.act == "note" && handoverToday != null && handoverDone);
+        return rule.day == state.day;
     }
 
     // 간단히 보기의 한 덩어리: 항목마다 무리 색 점을 앞에 붙여 이어 쓴다. 점은 바로 뒤 낱말과 붙어 다니고,
@@ -349,7 +336,7 @@ public partial class GameController
                 }
                 y += 39;
             }
-            // 형광펜은 오늘 새로 생긴 수칙에만. 1일차 교대·시재(R15)는 하은과 함께 이미 끝냈으니 칠하지 않는다 (PLAN_POLISH 3-1)
+            // 형광펜은 오늘 새로 생긴 수칙에만
             bool names = act != "patrol", fresh = NoteFresh(rule);
             // 간단히 보기: 오늘 새로 생긴 것은 원래 문장으로 펼치고 (펼치면 한 화면을 넘칠 때는 짧게, FitNotes), 나머지는 짧은 항목(cues)을 한 덩어리로
             bool brief = Brief(rule);

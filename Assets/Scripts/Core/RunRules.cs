@@ -560,10 +560,6 @@ public static class RunRules
     public const int DeliveryFromDay = 3;
     public const string DeliveryAfter = "02:10";
     public const int DeliveryMaxBoxes = 6;      // 계산대 위에 올릴 수 있는 상자 (3칸 2단)
-    // 시재 점검·교대 (Data/chores/handover.json, 수칙 R15): 출근하면 금고 지폐를 권종마다 세어 인수인계 메모와 맞춘다.
-    // 근무 시작 전 일이라 손님 수·엔딩 집계와 상관없다 (위험도만).
-    public static readonly int[] HandoverDenoms = { 50000, 10000, 5000, 1000 };
-    public const int HandoverOldRisk = 1;        // 금고에 섞인 옛날 돈을 빼 두지 않고 서명했다
     // 머무는 손님 (EventData.stay): 다음 손님 몇 명이 끝날 때까지 매장에 남는다 (순찰·아침이 오면 먼저 나간다)
     public static readonly string[] StayKinds = { "ramen", "parasol" };
     public const int StayRamenCustomers = 1;
