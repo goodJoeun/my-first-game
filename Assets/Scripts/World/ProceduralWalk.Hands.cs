@@ -46,9 +46,10 @@ public partial class ProceduralWalk
         public float topNow, roll, tilt;
         public Transform hang;                // 손잡이를 쥐고 늘어뜨린 것 (봉투): 원점이 손잡이
         public float hangLen, hangClear;      // 손잡이에서 무게중심까지, 몸 가운데에서 떨어져야 하는 거리
-        public Vector3 hangTip, hangPrev;     // 무게중심 (세계 좌표, 흔들림)
-        public Vector3 hangPivot;             // 지난 프레임의 손잡이 자리
+        public Vector3 hangTip, hangPrev;     // 손잡이에서 무게중심까지 (세계 방향, 이번·지난 프레임. 12-11 부터 손잡이 기준)
+        public Vector3 hangPivot, hangVel;    // 지난 프레임의 손잡이 자리·빠르기
         public bool hangSet;
+        public float hangAge;                 // 걸고 나서 지난 시간 (처음에는 다리에서 천천히 밀어낸다)
         public float caneLen;                 // 0 보다 크면 지팡이: 빈손으로 걸을 때 끝을 바닥에 짚는다 (손잡이에서 끝까지 길이)
         public bool caneOn;                   // 지난 프레임에 짚고 있었다
         public Vector3 canePlant, caneFrom;   // 짚은 자리 (세계 좌표), 옮겨 짚기 시작한 자리
@@ -610,27 +611,55 @@ public partial class ProceduralWalk
         else if (h.item != null && h.limb.low != null) pivot = Vector3.Lerp(h.limb.low.position, h.limb.end.position, 0.9f);   // 같은 손에 산 물건을 쥐면 끈을 손목에 건다
         if (!h.hangSet)
         {
-            h.hangTip = h.hangPrev = pivot - h.hang.up * h.hangLen;
+            h.hangTip = h.hangPrev = -h.hang.up * h.hangLen;
             h.hangPivot = pivot;
+            h.hangVel = new Vector3(float.NaN, 0f, 0f);   // 첫 프레임은 손 빠르기를 모른다: 가속도로 치지 않는다
+            h.hangAge = 0f;
             h.hangSet = true;
         }
-        dt = Mathf.Clamp(dt, 0f, 0.05f);
-        // 손을 따라 움직이는 만큼은 그대로 두고, 손에 대해 흔들리는 것만 잦아든다 (걸어도 뒤로 끌리지 않는다)
+        // 손잡이 기준 진자 (12-11, 사용자: "봉투가 부자연스럽게 흔들리다가 잡힌다"). 예전에는 세계 좌표 Verlet 이라
+        //  ① 손님이 돌아서거나 한 프레임이 길어지면(손이 한 번에 많이 움직이면) 그만큼이 통째로 흔들림이 되어 봉투가 155° 까지 돌았고,
+        //  ② 걷는 팔 흔들기(1초 남짓)가 봉투(끈 40cm, 1.3초)의 제 흔들림과 거의 같아 감쇠(3.4/s)로는 ±50° 로 계속 흔들리다가
+        //  ③ 다리에 닿는 순간 바깥으로 딱 잘려 '잡히는' 것처럼 보였다.
+        // 이제: 손의 가속도만 봉투를 흔든다(손목이 받아 주므로 한도 6 m/s²), 감쇠는 거의 임계(7/s), 기울기는 35° 를 넘으면 부드럽게 되돌리고,
+        // 다리에 닿으면 그쪽으로 가던 속도를 버린다(튕기지 않는다). 손이 한 번에 40cm 넘게 옮겨지면(순간이동) 흔들림 없이 따라간다.
+        float realDt = Mathf.Max(dt, 1e-4f);
+        dt = Mathf.Clamp(dt, 1e-4f, 0.05f);
+        h.hangAge += dt;
         var carried = pivot - h.hangPivot;
         h.hangPivot = pivot;
-        var move = carried + (h.hangTip - h.hangPrev - carried) * Mathf.Exp(-dt * 3.4f);
-        h.hangPrev = h.hangTip;
-        h.hangTip += move + Vector3.down * (9.81f * dt * dt);
-        h.hangTip = pivot + (h.hangTip - pivot).normalized * h.hangLen;
-        // 다리에 닿으면 바깥으로 밀린다
-        var local = transform.InverseTransformPoint(h.hangTip);
-        float clear = h.hangClear / Mathf.Max(0.01f, transform.lossyScale.x);
-        if (local.x * h.limb.side < clear)
+        var vel = carried / realDt;
+        var acc = float.IsNaN(h.hangVel.x) ? Vector3.zero : (vel - h.hangVel) / realDt;
+        h.hangVel = vel;
+        if (carried.sqrMagnitude > 0.4f * 0.4f) { acc = Vector3.zero; h.hangVel = Vector3.zero; h.hangPrev = h.hangTip; }
+        acc = Vector3.ClampMagnitude(acc, 6f);
+        var r = h.hangTip;
+        var swing = (r - h.hangPrev) * Mathf.Exp(-dt * 7f);
+        var next = r + swing + (Vector3.down * 9.81f - acc) * (dt * dt);
+        next = next.normalized * h.hangLen;
+        float tilt = Vector3.Angle(next, Vector3.down);
+        if (tilt > 35f)
         {
-            local.x = h.limb.side * clear;
-            h.hangTip = pivot + (transform.TransformPoint(local) - pivot).normalized * h.hangLen;
+            var back = Vector3.Slerp(next.normalized, Vector3.down, Mathf.Clamp01((tilt - 35f) / tilt) * 0.6f);
+            next = back * h.hangLen;
+            r = Vector3.Lerp(r, next, 0.5f);   // 되돌린 만큼 바깥으로 가던 속도도 줄인다
         }
-        var up = (pivot - h.hangTip).normalized;
+        // 다리에 닿으면 바깥으로 밀린다 (밀린 쪽으로는 속도를 버린다)
+        var local = transform.InverseTransformDirection(next);
+        float clear = h.hangClear / Mathf.Max(0.01f, transform.lossyScale.x);
+        var pivotLocal = transform.InverseTransformPoint(pivot);
+        float tipX = pivotLocal.x + local.x / Mathf.Max(0.01f, transform.lossyScale.x);
+        if (tipX * h.limb.side < clear)
+        {
+            // 걸자마자 한 프레임에 10~15° 튀어 나가지 않게 처음 0.3초는 조금씩 (계산대에서 막 든 봉투)
+            float ease = Mathf.Lerp(0.12f, 1f, Mathf.Clamp01(h.hangAge / 0.3f));
+            local.x += (h.limb.side * clear - tipX) * ease * Mathf.Max(0.01f, transform.lossyScale.x);
+            next = transform.TransformDirection(local).normalized * h.hangLen;
+            r = next - swing * 0.3f;
+        }
+        h.hangPrev = r;
+        h.hangTip = next;
+        var up = -next.normalized;
         var along = Vector3.ProjectOnPlane(transform.forward, up);
         if (along.sqrMagnitude < 1e-5f) along = Vector3.ProjectOnPlane(transform.right, up);
         h.hang.SetPositionAndRotation(pivot, Quaternion.LookRotation(Vector3.Cross(along.normalized, up), up));
