@@ -64,8 +64,11 @@ public static class StoreStorage
         SceneBuilder.Box(root, "Storage_ClipMetal", board + new Vector3(0.01f, 0.15f, 0), new Vector3(0.02f, 0.03f, 0.09f), steel);
 
         // --- 가로지른 선반 (z 1.75 ~ 2.2): 구석을 가린다. 뒤(구석 쪽)에 합판.
-        Rack(root, -7.6f, xw - 0.04f, 1.75f, 2.2f, levels, 2.0f, angle, shelfMat, 4);
-        SceneBuilder.Box(root, "Storage_RackBoard", new Vector3((-7.6f + xw - 0.04f) / 2f, 1.0f, 2.215f), new Vector3(xw - 0.04f + 7.6f, 1.98f, 0.012f), ply);
+        // 12-11: 안쪽 끝이 x -7.6 이면 안쪽 벽 선반 모서리(x -7.86, z 1.6)와 30cm 라 사람(지름 50cm)이 구석에 못 들어갔다
+        // (봇은 순간이동이라 몰랐다). -7.2 로 줄여 68cm 틈을 낸다. 문간에서는 여전히 이 선반과 합판이 구석을 가린다.
+        const float crossX0 = -7.2f;
+        Rack(root, crossX0, xw - 0.04f, 1.75f, 2.2f, levels, 2.0f, angle, shelfMat, 4);
+        SceneBuilder.Box(root, "Storage_RackBoard", new Vector3((crossX0 + xw - 0.04f) / 2f, 1.0f, 2.215f), new Vector3(xw - 0.04f - crossX0, 1.98f, 0.012f), ply);
 
         // --- 문 쪽 벽 왼편 낮은 선반 (z -1.0 ~ 0.25): 세제통·화장지 묶음
         float[] low = { 0.10f, 0.55f, 1.0f, 1.45f };

@@ -53,6 +53,14 @@ public partial class StoreWorld
             storageDoorSaved = true;
             storageDoorPos = storageDoor.position;
             storageDoorRot = storageDoor.rotation;
+            // 손잡이·표지판을 문짝에 붙인다 (12-11 전에 지은 장면은 형제였다: 문이 열려도 떠 있었다. 정적 묶음이면 그림은 그대로지만 막지는 않는다)
+            var group = storageDoor.parent;
+            if (group != null)
+                for (int i = group.childCount - 1; i >= 0; i--)
+                {
+                    var c = group.GetChild(i);
+                    if (c != storageDoor && (c.name == "Storage_Handle" || c.name.StartsWith("Storage_Sign"))) c.SetParent(storageDoor, true);
+                }
         }
         float dz0 = StoreLayout.StorageDoorZ0, dz1 = StoreLayout.StorageDoorZ1;
         var b = new GameObject("Storage_Blocker");

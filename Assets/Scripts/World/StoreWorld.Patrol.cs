@@ -97,6 +97,9 @@ public partial class StoreWorld
         foreach (var mf in storeRoot.GetComponentsInChildren<MeshFilter>())
         {
             if (mf.name == "WalkIn_Strip") continue;   // 워크인 냉장고 문간의 비닐 커튼: 지나간다 (StoreWorld.WalkIn.cs 가 젖힌다)
+            // 창고 문짝에 붙은 손잡이·표지판: 문짝 충돌체로 충분하다. 예전 장면에서는 문짝의 자식이 아니라 문이 열려도 제자리에 남아
+            // 문간 머리 높이(1.7~1.9m)를 막았다: 사람이 창고에 못 들어갔다 (12-11, 봇은 순간이동이라 몰랐다)
+            if (mf.name.StartsWith("Storage_Sign") || mf.name == "Storage_Handle") continue;
             if (mf.GetComponent<Collider>() == null) mf.gameObject.AddComponent<BoxCollider>();
             if (mf.name == "Storage_Door") storageDoor = mf.transform;
             // 속에서 비치는 판: 저장된 재질은 빌드에서 _EMISSION 이 꺼져 있다 (형광등 TubeGlow 와 같은 까닭) → 여기서 켠다

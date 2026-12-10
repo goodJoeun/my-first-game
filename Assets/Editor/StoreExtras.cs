@@ -50,6 +50,8 @@ public static class StoreExtras
         var sd = StoreLayout.StorageDoor;
         var signs = store.Find("Storage") ?? store;
         Pic(signs, "Storage_SignFace", "Sign_Staff", sd + new Vector3(0.0515f, 0.75f, 0), Quaternion.Euler(0, -90f, 0), 0.50f, 0.18f, 0f);
+        var doorLeaf = signs.Find("Storage_Door");   // 문 표지 글씨도 문짝에 (열면 같이 돈다, 12-11)
+        if (doorLeaf != null) signs.Find("Storage_SignFace").SetParent(doorLeaf, true);
         Pic(signs, "Storage_ExitFace", "Sign_Exit", sd + new Vector3(0.0815f, 1.3f, 0), Quaternion.Euler(0, -90f, 0), 0.36f, 0.16f, 0.9f);
 
         // --- 우산꽂이: 문 오른쪽 안 (유리 밑)

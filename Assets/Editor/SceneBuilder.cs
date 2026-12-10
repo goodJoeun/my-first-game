@@ -91,9 +91,10 @@ public static class SceneBuilder
         // --- 창고 문 (왼쪽 벽 안쪽 구석)
         var storage = new GameObject("Storage").transform;
         storage.SetParent(store);
-        Box(storage, "Storage_Door", StoreLayout.StorageDoor, new Vector3(0.06f, 2.1f, 1.0f), Mat("Storage_Door", new Color(0.35f, 0.3f, 0.26f), 0.3f));
-        Box(storage, "Storage_Handle", StoreLayout.StorageDoor + new Vector3(0.05f, -0.05f, -0.38f), new Vector3(0.05f, 0.04f, 0.14f), Mat("Frame", Color.black));
-        Box(storage, "Storage_Sign", StoreLayout.StorageDoor + new Vector3(0.04f, 0.75f, 0), new Vector3(0.02f, 0.18f, 0.5f), Mat("Storage_Sign", new Color(0.9f, 0.9f, 0.85f)));
+        var storageDoor = Box(storage, "Storage_Door", StoreLayout.StorageDoor, new Vector3(0.06f, 2.1f, 1.0f), Mat("Storage_Door", new Color(0.35f, 0.3f, 0.26f), 0.3f)).transform;
+        // 손잡이·표지판은 문짝에 붙인다: 문이 열려도 제자리에 떠서 문간 머리 높이를 막았다 (12-11, StoreWorld.Storage.cs 도 런타임에 붙인다)
+        Box(storage, "Storage_Handle", StoreLayout.StorageDoor + new Vector3(0.05f, -0.05f, -0.38f), new Vector3(0.05f, 0.04f, 0.14f), Mat("Frame", Color.black)).transform.SetParent(storageDoor, true);
+        Box(storage, "Storage_Sign", StoreLayout.StorageDoor + new Vector3(0.04f, 0.75f, 0), new Vector3(0.02f, 0.18f, 0.5f), Mat("Storage_Sign", new Color(0.9f, 0.9f, 0.85f))).transform.SetParent(storageDoor, true);
         // 문 위 초록 비상구 표시등: 어두운 구석이 보일 만큼만 밝힌다
         var exitSign = Box(storage, "Storage_ExitSign", StoreLayout.StorageDoor + new Vector3(0.06f, 1.3f, 0), new Vector3(0.04f, 0.16f, 0.36f),
             Mat("Exit_Sign", new Color(0.2f, 0.8f, 0.4f), 0.2f, new Color(0.2f, 1.2f, 0.45f)));
