@@ -36,3 +36,30 @@ chime(문 종) ring·payphone_ring(전화벨) alarm(비상벨) beep(바코드) f
 | breath.wav | #2195 숨소리 (flac) | 30.2~33.0초: 가장 거친 숨 한 번 |
 | glass_knock.wav | #0319 유리 두드림 (mp3) | 전체 (빠르게 여러 번) |
 | lunge_shriek.wav | #2460 펀치 (flac) | 전체. 24비트 범위를 넘는 표본 2개가 있어 libFLAC 가 읽지 못해 따로 풀고 ±1 로 잘랐다 |
+
+## 공포 소리 녹음본 2차 (2026-12-10)
+
+1차의 남은 넷과 2차 열둘을 BigSoundBank(bigsoundbank.com, 각 페이지에 "CC0 (public domain)" 표기) 녹음으로 바꿨다. 사용자가 내려받기를 허락했고(12-10), 고르기는 Claude 가 소리 모양(크기 곡선·스펙트로그램)을 보고 했다. 원본은 `D:\sdgen\sounds\dl1210\<번호>.ogg`(사이트의 미리 듣기 OGG), 손질은 `Tools/portraits/sound_build_1210.py` 가 한다: 구간 자르기, 40Hz 밑 빼기, 천장·문 너머 소리는 낮은 통과 필터, 크기를 그 합성음(소리 나는 부분의 평균)에 맞추기. 들어 보고 비교하는 페이지는 `D:\sdgen\sounds\pick1210\pick_all.html`.
+
+Unity 가져오기 설정의 Normalize 는 끈다(`.meta` 의 `normalize: 0`). 켜 두면 가장 큰 값을 1로 올려 맞춘 크기보다 최대 3dB 커진다.
+
+| 파일 | 원본 (BigSoundBank, CC0) | 쓴 부분·손질 |
+|---|---|---|
+| door_knock.wav | #0095 Door Knock | 7.2~8.6초: 세 번 두드림 |
+| door_knock1.wav | #0095 Door Knock | 9.5~10.1초: 마지막 한 번 |
+| glass_slam.wav | #0198 Striking at a Glass Door + #2455 Body fall #4 | 유리 타격 한 번(6.9초쯤)에 몸이 부딪는 낮은 쿵(260Hz 밑)을 겹침 |
+| stalker_catch.wav | #2453 Body Fall #2 | 0.1~1.3초: 옷이 쓸리며 몸이 부딪는 소리 |
+| ballast_buzz.wav | #0086 Electric Transformer #2 | 0.2~2.45초, 끝 0.25초를 앞에 겹쳐 이음매 없이 되풀이 |
+| tube_tink.wav | #2143 Flashing light bulb #1 | 전구가 켜지는 '틱' |
+| nail_scratch.wav | #2220 Defrost #2 | 0.15~1.3초: 빠르게 긁기, 7kHz 위를 줄임 |
+| nail_scrape.wav | #2219 Defrost #1 | 0.3~1.0초: 한 번 길게 긁기 |
+| glass_squeak.wav | #0689 Cleaning glass | 1.66~2.15초: 유리에 손이 끼익 미끄러지는 소리 |
+| bone_crack.wav | #1408 Bones cracking #2 | 뚜둑 |
+| shutter_rattle.wav | #2470 Manual roller shutter, opening out. #1 | 5.0~6.45초 |
+| ceiling_drag.wav | #0773 Metal filing cabinet | 무거운 서랍을 끌고 쿵, 700Hz 위를 빼 위층에서 들리게 |
+| ceiling_thud.wav | #2452 Body Fall #1 | 쿵 — 쿵, 320Hz 위를 빼 위층에서 들리게 |
+| tag_door_thud.wav | #1501 Door Slamming #4 | 900Hz 위를 빼 문 너머로 |
+| phone_buzz.wav | #1036 Mobile vibrator in a pocket | 진동 한 번(1.2초) |
+| desk_bell.wav | #2530 Counter bell #2 | 땡, 2.2초에서 잦아들게 |
+
+합성음 그대로 둔 것: `cctv_static`(녹음한 백색 잡음과 다르지 않다), `tag_slide`·`parcel_knock`·`paper_slap`(맞는 CC0 녹음을 못 찾았다), 3차 일상 소리.
