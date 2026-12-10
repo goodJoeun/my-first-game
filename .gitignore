@@ -62,3 +62,6 @@ Thumbs.db
 # Python caches (Tools/)
 __pycache__/
 *.pyc
+
+# Steam 미리보기 영상 (각 55MB 안팎, Steamworks 에 언어별로 올린다. 만드는 법은 Docs/store/STORE_PAGE.md 10-1)
+Docs/store/trailer/
