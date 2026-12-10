@@ -29,7 +29,11 @@ public partial class StoreWorld
     static readonly Vector3 TruckGrip = new Vector3(0.15f, 1.12f, 0.02f);   // 수레 공간: 오른손이 쥐는 손잡이 자리 (왼손은 x 를 뒤집는다)
     static readonly Vector3 TruckPark = new Vector3(-0.83f, 0, 2.71f); // 기사가 수레를 세우는 자리 (수레는 계산대 왼쪽 앞에 선다)
     static readonly Vector3 TruckParkLook = new Vector3(-0.29f, 0, -0.96f);
-    static readonly float[] CounterBoxX = { -0.60f, -0.31f, -0.02f };  // 전화기(왼쪽 앞)와 카드 단말기(오른쪽) 사이
+    // 모니터 받침 발(x -0.58~-0.40, z -0.02~0.17) 앞과 카드 단말기(x 0.19~) 사이. 12-11: 왼쪽 칸(-0.60)이 받침 기둥을 꿰뚫어 오른쪽으로 당겼다
+    // (사용자: "택배 박스 계산대에 놓을 때 CCTV 랑 겹쳐진다"). 오른쪽 칸 끝(0.17)은 카드 단말기(0.185~) 앞에서 멈춘다.
+    // 2단은 오른쪽 칸부터 쌓는다 (CounterSlot): 왼쪽 칸 2단은 계산대 시점에서 모니터 아랫단 뒤로 숨어 겹쳐 보였다 (12-11 봇 deliv, 상자 4·5개).
+    // 상자가 6개일 때만 왼쪽 2단을 쓴다.
+    static readonly float[] CounterBoxX = { -0.50f, -0.235f, 0.03f };
     const float CounterBoxZ = 0.38f, CounterTopY = 0.96f;
     static readonly Vector3 PileAt = new Vector3(-1.30f, 0, -0.62f);   // 서명한 상자: 계산대 뒤 바닥 (의자 앞)
 
@@ -206,6 +210,7 @@ public partial class StoreWorld
     Vector3 CounterSlot(int k)
     {
         int col = k % CounterBoxX.Length, layer = k / CounterBoxX.Length;
+        if (layer > 0) col = CounterBoxX.Length - 1 - col;   // 위층은 오른쪽(모니터에서 먼 쪽)부터
         return new Vector3(CounterBoxX[col] + Random.Range(-0.012f, 0.012f), CounterTopY + BoxH * (layer + 0.5f) + 0.001f, CounterBoxZ + Random.Range(-0.015f, 0.015f));
     }
 
