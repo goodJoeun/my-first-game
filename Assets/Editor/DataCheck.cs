@@ -42,6 +42,7 @@ public static class DataCheck
         int problems = CheckContent(repo) + CheckRuns(repo, Seeds);
         RiskCheck.Run(repo);   // 보통 플레이어의 위험도 분포 (PLAN_STEAM 1-3): 검사가 아니라 숫자만 남긴다 (RISK 줄)
         Debug.Log("DATACHECK done problems=" + problems);
+        if (Application.isBatchMode) EditorApplication.Exit(problems > 0 ? 1 : 0);   // 문제가 있으면 1 로 끝난다 (12-11)
     }
 
     [MenuItem("Tools/Check Runs")]
@@ -462,12 +463,7 @@ public static class DataCheck
             choreBad += CheckPlanDelivery(repo, plan, choreSeen, seed, choreBad);
             choreBad += CheckPlanYoon(repo, plan, choreSeen, seed, choreBad);   // 실종 전후의 윤 간호사 (GameController.Police.cs)
             CountPlanReports(repo, plan, reportPatrols);   // 신고 5번 제한 (12-09)
-            System.Func<DayPlan, bool, List<string>> kindsOf = (dp, outdoor) =>
-            {
-                var ks = new List<string>();
-                foreach (var id in dp.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a) && RunRules.IsOutside(a) == outdoor) ks.Add(a.kind); }
-                return ks;
-            };
+            System.Func<DayPlan, bool, List<string>> kindsOf = (dp, outdoor) => RunRules.PatrolKinds(repo.Anomalies, dp, outdoor);
             RunRules.PlanSetPieces(seed, plan, kindsOf);   // 게임의 EnsurePlan 과 같다 (PLAN_STEAM 2-1)
             choreBad += CheckSetPieceOrder(plan, seed, kindsOf, choreBad);
             choreBad += CheckPlanThreats(repo, plan, choreSeen, seed, choreBad);
@@ -682,8 +678,7 @@ public static class DataCheck
             foreach (bool outdoor in new[] { false, true })
             {
                 if (outdoor && !p.sequence.Contains(RunRules.OutsideToken)) continue;
-                var ks = new List<string>();
-                foreach (var id in p.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a) && RunRules.IsOutside(a) == outdoor) ks.Add(a.kind); }
+                var ks = RunRules.PatrolKinds(repo.Anomalies, p, outdoor);
                 string th = outdoor ? "" : t;
                 string sp = outdoor ? p.setpiece_outside : p.setpiece_store;
                 Inc(seen, "setpiece:" + (sp == "" ? (outdoor ? "out_none" : "none") : sp));

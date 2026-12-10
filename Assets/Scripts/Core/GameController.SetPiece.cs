@@ -70,14 +70,7 @@ public partial class GameController
     // 그날 그 순찰(매장/바깥)에 배치된 이상현상 종류
     List<string> PatrolKinds(DayPlan p, bool outside)
     {
-        var kinds = new List<string>();
-        if (p != null && p.anomalies != null)
-            foreach (var id in p.anomalies)
-            {
-                AnomalyData a;
-                if (repo.Anomalies.TryGetValue(id, out a) && RunRules.IsOutside(a) == outside) kinds.Add(a.kind);
-            }
-        return kinds;
+        return RunRules.PatrolKinds(repo.Anomalies, p, outside);
     }
 
     // 이번 순찰에 연출과 겹치는 놀람은 빼 둔다 (UpdateScares·UpdateChoreScare 가 부른다)

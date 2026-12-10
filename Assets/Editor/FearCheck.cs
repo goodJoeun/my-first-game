@@ -442,12 +442,7 @@ public static class FearCheck
         { "cust:mimic", "괴물 손님 (사람 모습, 단서로만 구별)" }, { "cust:disguise", "위장 단골 (나를 아는 척)" },
     };
 
-    static List<string> PatrolKinds(DataRepository repo, DayPlan p, bool outside)
-    {
-        var ks = new List<string>();
-        foreach (var id in p.anomalies) { AnomalyData a; if (repo.Anomalies.TryGetValue(id, out a) && RunRules.IsOutside(a) == outside) ks.Add(a.kind); }
-        return ks;
-    }
+    static List<string> PatrolKinds(DataRepository repo, DayPlan p, bool outside) { return RunRules.PatrolKinds(repo.Anomalies, p, outside); }
 
     static void Label(Dictionary<string, string> d, string k, string v) { if (!d.ContainsKey(k)) d[k] = v; }
     static void Inc(Dictionary<string, int> c, string k) { int v; c.TryGetValue(k, out v); c[k] = v + 1; }

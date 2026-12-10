@@ -76,6 +76,19 @@ public static class RunRules
 #endif
 
     public static bool IsOutside(AnomalyData a) { return a != null && a.area == "outside"; }
+
+    // 그날 그 순찰(매장/바깥)에 배치된 이상현상 종류 (게임의 연출 고르기와 DataCheck·FearCheck 가 같이 쓴다)
+    public static List<string> PatrolKinds(Dictionary<string, AnomalyData> anomalies, DayPlan p, bool outside)
+    {
+        var kinds = new List<string>();
+        if (p != null && p.anomalies != null)
+            foreach (var id in p.anomalies)
+            {
+                AnomalyData a;
+                if (anomalies.TryGetValue(id, out a) && IsOutside(a) == outside) kinds.Add(a.kind);
+            }
+        return kinds;
+    }
     public const int MissedAnomalyRisk = 1;      // 놓친 이상현상 하나당 위험도
     // 잡무 (PLAN_NEXT 4단계, Data/chores). 날마다 순찰 잡무 둘, 고른 잡무마다 이상 변형이 있을 확률
     public const int ChoresPerDay = 2;
