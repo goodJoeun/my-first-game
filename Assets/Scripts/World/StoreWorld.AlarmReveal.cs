@@ -1,0 +1,429 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+// 비상벨에 괴물 손님이 정체를 드러낸다 (12-10, 사용자: "그냥 사라지기만 해서 두려운 느낌이 안 난다").
+// 예전(Vanish)에는 불이 꺼졌다 켜지면 없어질 뿐이었다. 이제는 벨이 울리면 손님이 숨을 멈추고 눈을 깜빡이지 않은 채
+// 이쪽을 보고, 매장 소리가 끊기고 배경 소리가 늘어지며, 형광등이 지지직 가라앉은 뒤 셋 가운데 하나:
+//   crack  고개가 뚜둑, 뚜둑 옆으로 꺾이고 얼굴이 검게 죽으며 눈만 하얗게 뜬다 → 암전 → 번쩍일 때마다 계산대를 넘어
+//          얼굴이 다가와 있다 (0.95m 에서 쿵, 0.34m 에서 비명과 화면 흔들림) → 암전 → 없다
+//   eyes   불이 꺼지고 하얀 두 눈만 남아 쿵, 쿵, 쿵 어둠 속에서 다가온다 → 귓가의 숨 → 눈이 꺼지고 불이 들어오면 없다
+//   slide  고개가 꺾인 채 걷지 않고 뒤로 미끄러져 출입문 유리에 쾅 → 암전 → 없다. 아무도 없는 문에서 딩동
+// 회차의 첫 번째는 늘 crack (가장 센 것, GameController 가 AlarmRevealFirst 로 알려 준다). 그 뒤로는 바로 전 것과 다르게,
+// 늦은 날일수록 crack 이 잦다. 계산대 안쪽에 들어와 있던 손님(부탁하는 미믹, R06B)은 slide 를 하지 않는다 (계산대를 뚫고 간다).
+// 끝은 예전과 같다: 불이 다시 들어오면 손님도, 들어올 때 찍힌 발자국도 없다 (on_alarm 글과 맞는다).
+// 도는 동안(AlarmRevealOn) 대화창을 내리고 글은 끝난 뒤에 한 글자씩 (GameController.Screens.cs), 다음 손님·계산대 놀람은 미룬다.
+// 번쩍임 줄이기(설정)를 켜면 SetLights 가 부드럽게 따라가므로 번쩍이는 동안을 길게 잡는다.
+// 걸음(ProceduralWalk)은 끄고 여기서 Step 을 부른다: LateUpdate 의 Step 이 몸 기울기·얼굴 자리를 덮지 않게 (StoreWorld.Catch.cs 와 같다).
+public partial class StoreWorld
+{
+    public bool AlarmRevealOn { get; private set; }
+    [System.NonSerialized] public bool AlarmRevealFirst;     // 이 회차의 첫 비상벨 괴물 (GameController.Choose)
+    [System.NonSerialized] public int AlarmRevealDay = 1;    // 늦은 날일수록 crack 이 잦다
+    [System.NonSerialized] public string AlarmRevealForce;   // 봇·검사용: crack / eyes / slide
+    public string LastAlarmReveal { get; private set; }
+    string alarmRevealPrev;
+    GameObject alarmRevealFig;
+    bool alarmRevealDark, alarmRevealHums;
+    AudioSource alarmRevealLoop;
+    float revealFlickAt;
+
+    class RevealRig
+    {
+        public Transform fig, head, anchor;
+        public ProceduralWalk walk;
+        public Vector3 fwd, right;   // 얼굴의 앞·오른쪽 (머리뼈 기준)
+        public float scale = 1f;
+        public Transform[] eyes;
+        public SkinnedMeshRenderer[] skins;
+        public Vector3 Face { get { return FaceFront(head, anchor, fwd, scale, fig); } }
+    }
+
+    string PickAlarmReveal(bool inside)
+    {
+        if (!string.IsNullOrEmpty(AlarmRevealForce) && !(inside && AlarmRevealForce == "slide")) return AlarmRevealForce;
+        if (AlarmRevealFirst) return "crack";
+        string[] names = { "crack", "eyes", "slide" };
+        bool late = AlarmRevealDay >= 4;
+        float[] w = { late ? 0.45f : 0.35f, 0.35f, inside ? 0f : late ? 0.2f : 0.3f };
+        float sum = 0f;
+        for (int i = 0; i < 3; i++) { if (names[i] == alarmRevealPrev) w[i] = 0f; sum += w[i]; }
+        float x = Random.value * sum;
+        for (int i = 0; i < 3; i++) { if (x < w[i]) return names[i]; x -= w[i]; }
+        return "crack";
+    }
+
+    IEnumerator AlarmReveal()
+    {
+        var c = customer;
+        var cam = Camera.main;
+        var walk = c != null ? c.GetComponentInChildren<ProceduralWalk>() : null;
+        var head = c != null ? FindBone(c.transform, "Head") : null;
+        if (cam == null || walk == null || head == null) { yield return Vanish(); yield break; }
+
+        var r = new RevealRig { fig = c.transform, walk = walk, head = head };
+        r.anchor = FindBone(head, "FaceAnchor");
+        // 뼈는 모두 돌지 않은 채 모델 공간에 있다 (ProceduralWalk): 머리뼈의 쉬는 자세는 골반의 부모와 같은 방향이다
+        var hips = FindBone(r.fig, "Hips");
+        var rig = hips != null && hips.parent != null ? hips.parent : walk.transform;
+        r.fwd = rig.InverseTransformDirection(r.fig.forward).normalized;
+        r.right = rig.InverseTransformDirection(r.fig.right).normalized;
+        r.scale = r.anchor != null ? r.anchor.lossyScale.x : 1f;
+        r.skins = c.GetComponentsInChildren<SkinnedMeshRenderer>();
+        if (glowMaterial != null)
+        {
+            r.eyes = new Transform[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var g = Part(PrimitiveType.Sphere, r.fig, Vector3.zero, Vector3.zero, glowMaterial, new Color(0.86f, 0.88f, 0.84f) * 1.35f);
+                g.name = "AlarmEye";
+                g.layer = ScareLayer;
+                g.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                r.eyes[i] = g.transform;
+            }
+        }
+        walk.enabled = false;
+        if (walk.skin != null)   // 눈을 깜빡이지 않는다
+        {
+            var mb = new MaterialPropertyBlock();
+            walk.skin.GetPropertyBlock(mb);
+            mb.SetFloat("_Blink", 0f);
+            walk.skin.SetPropertyBlock(mb);
+            walk.skin = null;
+        }
+
+        bool inside = r.fig.position.z < 0.5f;   // 계산대 앞판(z 0.54)보다 안쪽
+        string style = PickAlarmReveal(inside);
+        alarmRevealPrev = LastAlarmReveal = style;
+        LastScareNote = "alarm_" + style;
+        Debug.Log("[alarm] D" + AlarmRevealDay + " reveal " + style + (AlarmRevealFirst ? " (first)" : "") + (inside ? " inside" : ""));
+        AlarmRevealFirst = false;
+        AlarmRevealOn = true;
+        alarmRevealFig = c;
+
+        var cc = cam.GetComponent<CounterCamera>();
+        if (cc != null) cc.LookAtPoint(r.Face);
+        musicDipAt = Time.time;   // 배경 소리가 늘어지며 낮아진다
+        PauseHums(true);          // 냉장고·환풍기 소리가 뚝 끊긴다
+        alarmRevealHums = true;
+        bool lights = !blackout && darkScare == 0;
+        if (lights) { darkScare = 1; alarmRevealDark = true; }
+        revealFlickAt = 0f;
+
+        IEnumerator body = style == "eyes" ? RevealEyesInDark(r, cam, lights, inside) : style == "slide" ? RevealSlide(r, cam, lights, cc) : RevealCrack(r, cam, lights, cc, inside);
+        while (body.MoveNext()) yield return body.Current;
+        EndAlarmReveal();
+    }
+
+    // 끝나거나 멈췄을 때 (EndScares): 손님을 치우고 불·소리·시선을 되돌린다
+    void EndAlarmReveal()
+    {
+        if (!AlarmRevealOn) return;
+        AlarmRevealOn = false;
+        if (alarmRevealFig != null && customer == alarmRevealFig) ClearCustomer();
+        else if (alarmRevealFig != null) Destroy(alarmRevealFig);
+        alarmRevealFig = null;
+        if (alarmRevealLoop != null) Destroy(alarmRevealLoop.gameObject);
+        alarmRevealLoop = null;
+        if (alarmRevealDark)
+        {
+            alarmRevealDark = false;
+            darkScare = 0;
+            if (!blackout) SetLights(1f);
+        }
+        if (alarmRevealHums) { alarmRevealHums = false; PauseHums(false); }
+        var cam = Camera.main;
+        var cc = cam != null ? cam.GetComponent<CounterCamera>() : null;
+        if (cc != null) { cc.shake = 0f; cc.LookAt(0f, 0f); }
+    }
+
+    // ------------------------------------------------------------ 세 가지
+
+    IEnumerator RevealCrack(RevealRig r, Camera cam, bool lights, CounterCamera cc, bool inside)
+    {
+        var eye = cam.transform.position;
+        var dir = (r.Face - eye).normalized;
+        float d0 = Vector3.Distance(eye, r.Face);
+        float lean1 = inside ? 16f : 40f, lean2 = inside ? 20f : 38f;   // 계산대 앞판에 걸쳐 몸을 내민다 (다리는 계산대 상판에 가린다)
+        float hold = GameSettings.ReduceFlash ? 0.42f : 0.13f;
+        float t = 0f, roll = 0f, rollTo = 0f;
+        int cracks = 0;
+        // 1) 노려보다가 고개가 뚜둑, 뚜둑 꺾인다. 얼굴이 검게 죽고 눈만 하얗게 뜬다. 형광등이 지지직 가라앉는다
+        while (t < 1.9f && r.fig != null)
+        {
+            float dt = Time.deltaTime;
+            t += dt;
+            if (t > 0.45f) { RevealBuzz(eye, lights); RevealFlicker(lights, 0.4f, 0.75f); }
+            if (cracks == 0 && t > 0.95f) { cracks++; rollTo = 34f; RevealCrackSound(r, 1f); }
+            if (cracks == 1 && t > 1.4f) { cracks++; rollTo = 80f; RevealCrackSound(r, 0.86f); }
+            roll = Mathf.MoveTowards(roll, rollTo, dt * 420f);
+            RevealShade(r, Mathf.Lerp(1f, 0.26f, Mathf.InverseLerp(1.0f, 1.8f, t)));
+            RevealPose(r, eye, roll, Mathf.Lerp(0f, 6f, t / 1.9f), null, dt, false);
+            RevealEyes(r, eye, Mathf.InverseLerp(1.0f, 1.5f, t));
+            yield return null;
+        }
+        if (r.fig == null) yield break;
+        // 2) 암전: 하얀 두 눈만 계산대 앞에 떠 있다
+        RevealDark(eye, lights);
+        yield return RevealHold(r, eye, 80f, 6f, null, 1f, 0.45f);
+        // 3) 번쩍: 계산대를 넘어 몸을 내밀고 있다 (쿵)
+        var near = eye + dir * Mathf.Min(0.95f, d0 * 0.6f);
+        RevealPose(r, eye, 80f, lean1, near, 0.02f, true);
+        RevealEyes(r, eye, 1f);
+        if (catchHit == null) catchHit = CatchHitClip();
+        ScareSound(near, catchHit, 0.9f, 1f, 12f);
+        if (lights) SetLights(0.42f);
+        yield return RevealHold(r, eye, 82f, lean1, near, 1f, hold);
+        if (lights) SetLights(0.02f);
+        yield return RevealHold(r, eye, 82f, lean1, near, 1f, 0.3f);
+        // 4) 번쩍: 얼굴이 눈앞에 (비명, 화면이 흔들린다)
+        var close = eye + dir * 0.34f + Vector3.up * -0.015f;
+        RevealPose(r, eye, 86f, lean2, close, 0.02f, true);
+        RevealEyes(r, eye, 1f);
+        if (lungeShriek == null) lungeShriek = LungeShriekClip();
+        ScareSound(close, lungeShriek, 1f, 1f, 12f).spatialBlend = 0.6f;
+        if (cc != null) cc.shake = 2.6f;
+        if (lights) SetLights(0.45f);
+        yield return RevealHold(r, eye, 86f, lean2, close, 1f, hold + 0.03f);
+        // 5) 암전: 눈도 꺼지고, 불이 들어오면 아무도 없다
+        if (lights) SetLights(0f);
+        yield return RevealHold(r, eye, 86f, lean2, close, 1f, 0.15f);
+        RevealGone(r);
+        yield return new WaitForSeconds(0.6f);
+        yield return RevealLightsBack(lights);
+    }
+
+    IEnumerator RevealEyesInDark(RevealRig r, Camera cam, bool lights, bool inside)
+    {
+        var eye = cam.transform.position;
+        var dir = (r.Face - eye).normalized;
+        float d0 = Vector3.Distance(eye, r.Face);
+        float t = 0f, roll = 0f;
+        // 1) 노려본다. 고개가 천천히 기울고 눈이 희게 뜬다
+        while (t < 1.1f && r.fig != null)
+        {
+            float dt = Time.deltaTime;
+            t += dt;
+            if (t > 0.35f) { RevealBuzz(eye, lights); RevealFlicker(lights, 0.45f, 0.8f); }
+            roll = Mathf.Lerp(0f, 14f, Mathf.SmoothStep(0f, 1f, t / 1.1f));
+            RevealShade(r, Mathf.Lerp(1f, 0.5f, Mathf.InverseLerp(0.6f, 1.1f, t)));
+            RevealPose(r, eye, roll, 0f, null, dt, false);
+            RevealEyes(r, eye, Mathf.InverseLerp(0.6f, 1.1f, t));
+            yield return null;
+        }
+        if (r.fig == null) yield break;
+        // 2) 불이 꺼진다. 눈만 남아 쿵, 쿵, 쿵 다가온다
+        RevealDark(eye, lights);
+        if (lights) SetLights(0f);
+        RevealShade(r, 0.12f);
+        yield return RevealHold(r, eye, roll, 0f, null, 1f, 0.55f);
+        if (ceilingThud == null) ceilingThud = Thud("ceiling_thud", 2, 0.62f, 48f, 1.2f, 1f);
+        // 눈 두 점이 한 줄로만 다가오면 크기만 바뀌어 잘 모른다: 뛸 때마다 옆으로도 자리를 옮긴다
+        float[] dists = { Mathf.Min(1.25f, d0 * 0.68f), Mathf.Min(0.78f, d0 * 0.42f), 0.4f };
+        float[] leans = { 14f, 26f, 32f };
+        float[] side = { -0.24f, 0.15f, 0f }, rise = { -0.06f, 0.04f, -0.01f };
+        if (inside) for (int i = 0; i < leans.Length; i++) leans[i] *= 0.5f;
+        var camRight = cam.transform.right;
+        Vector3 at = r.Face;
+        for (int i = 0; i < dists.Length && r.fig != null; i++)
+        {
+            at = eye + dir * dists[i] + camRight * side[i] + Vector3.up * rise[i];
+            roll += 6f;
+            RevealPose(r, eye, roll, leans[i], at, 0.02f, true);
+            var s = ScareSound(at, ceilingThud, 0.75f + 0.1f * i, 1f, 14f);
+            s.pitch = 0.78f - 0.04f * i;
+            yield return RevealHold(r, eye, roll, leans[i], at, 1f, i < dists.Length - 1 ? 0.48f : 0.2f);
+        }
+        if (r.fig == null) yield break;
+        // 3) 귓가의 숨. 고개가 더 기운다
+        var breathAt = eye + cam.transform.right * 0.22f + cam.transform.forward * 0.1f;
+        var breath = ScareSound(breathAt, BreathClip(), 0.85f, 0.5f, 5f);
+        breath.pitch = 0.86f;
+        breath.spatialBlend = 0.75f;
+        for (float k = 0f; k < 0.9f && r.fig != null; k += Time.deltaTime)
+        {
+            RevealPose(r, eye, roll + 18f * (k / 0.9f), leans[leans.Length - 1], at, Time.deltaTime, false);
+            RevealEyes(r, eye, 1f);
+            yield return null;
+        }
+        // 4) 눈이 꺼지고 조용하다. 불이 들어오면 아무도 없다
+        RevealGone(r);
+        if (breath != null) Destroy(breath.gameObject);
+        yield return new WaitForSeconds(0.45f);
+        yield return RevealLightsBack(lights);
+    }
+
+    IEnumerator RevealSlide(RevealRig r, Camera cam, bool lights, CounterCamera cc)
+    {
+        var eye = cam.transform.position;
+        float t = 0f, roll = 0f, rollTo = 0f;
+        bool cracked = false;
+        // 1) 노려보다가 고개가 뚜둑 꺾인다
+        while (t < 0.9f && r.fig != null)
+        {
+            float dt = Time.deltaTime;
+            t += dt;
+            if (t > 0.3f) { RevealBuzz(eye, lights); RevealFlicker(lights, 0.45f, 0.8f); }
+            if (!cracked && t > 0.55f) { cracked = true; rollTo = 26f; RevealCrackSound(r, 1f); }
+            roll = Mathf.MoveTowards(roll, rollTo, dt * 380f);
+            RevealShade(r, Mathf.Lerp(1f, 0.45f, Mathf.InverseLerp(0.55f, 0.9f, t)));
+            RevealPose(r, eye, roll, 0f, null, dt, false);
+            RevealEyes(r, eye, Mathf.InverseLerp(0.55f, 0.9f, t));
+            yield return null;
+        }
+        if (r.fig == null) yield break;
+        // 2) 걷지 않고 이쪽을 본 채 뒤로 미끄러진다 (갈수록 빠르게), 출입문 유리 바로 안쪽까지
+        var from = r.fig.position;
+        var to = new Vector3(0f, 0f, StoreLayout.FrontZ - 0.55f);
+        const float glide = 1.35f;
+        for (float k = 0f; k < glide && r.fig != null; k += Time.deltaTime)
+        {
+            float u = Mathf.Pow(k / glide, 2.2f);
+            r.fig.position = Vector3.Lerp(from, to, u);
+            RevealFlicker(lights, 0.25f, 0.7f);
+            RevealPose(r, eye, roll, -5f, null, Time.deltaTime, false);
+            RevealEyes(r, eye, 1f);
+            yield return null;
+        }
+        if (r.fig == null) yield break;
+        // 3) 유리에 쾅. 암전, 불이 들어오면 아무도 없고, 아무도 없는 문에서 딩동
+        var door = new Vector3(0f, 1.4f, StoreLayout.FrontZ - 0.05f);
+        if (glassSlam == null) glassSlam = GlassSlamClip();
+        ScareSound(door, glassSlam, 0.95f, 3f, 30f);
+        if (cc != null) cc.shake = 0.8f;
+        RevealDark(eye, lights);
+        if (lights) SetLights(0f);
+        yield return RevealHold(r, eye, roll, -5f, null, 1f, 0.2f);
+        RevealGone(r);
+        yield return new WaitForSeconds(0.4f);
+        yield return RevealLightsBack(lights);
+        yield return new WaitForSeconds(0.3f);
+        if (chime != null) ScareSound(door, chime, 0.5f, 2f, 25f).pitch = 0.97f;
+        yield return new WaitForSeconds(0.5f);
+    }
+
+    // ------------------------------------------------------------ 도움
+
+    // 한 프레임의 자세: 걷지 않고, 숨을 멈추고, eye 를 본다. lean 만큼 앞으로 기울고(계산대 너머로 몸을 내민다),
+    // want 가 있으면 얼굴 앞면이 그 자리에 오게 몸을 옮긴다. snap 이면 몸의 방향도 한 번에 (불이 꺼진 사이).
+    void RevealPose(RevealRig r, Vector3 eye, float roll, float lean, Vector3? want, float dt, bool snap)
+    {
+        if (r.fig == null) return;
+        var flat = eye - r.fig.position;
+        flat.y = 0f;
+        if (flat.sqrMagnitude > 1e-4f)
+        {
+            var aim = Quaternion.LookRotation(flat) * Quaternion.Euler(lean, 0f, 0f);
+            r.fig.rotation = snap ? aim : Quaternion.Slerp(r.fig.rotation, aim, 1f - Mathf.Exp(-dt * 9f));
+        }
+        r.walk.speed = 0f;
+        r.walk.breath = 0.05f;   // 숨을 멈춘다
+        r.walk.lookAt = eye;
+        r.walk.lookTarget = null;
+        r.walk.headRoll = roll;
+        r.walk.Step(snap ? 0.2f : dt, Time.time);
+        if (want.HasValue) r.fig.position += want.Value - r.Face;
+    }
+
+    // 하얀 두 눈 (StoreWorld.Catch.cs 와 같은 자리). 멀수록 조금 크게 (계산대 너머 1.9m 에서도 두 점으로 보이게)
+    void RevealEyes(RevealRig r, Vector3 eye, float glow)
+    {
+        if (r.eyes == null || r.fig == null) return;
+        var ff = r.head.TransformDirection(r.fwd).normalized;
+        var right = r.head.TransformDirection(r.right).normalized;
+        var mid = r.Face + ff * 0.002f * r.scale;
+        float size = 0.0065f * r.scale * Mathf.Clamp(Vector3.Distance(eye, mid) / 0.6f, 1f, 2.2f) * Mathf.Clamp01(glow);
+        float parent = Mathf.Max(1e-4f, r.fig.lossyScale.x);
+        for (int i = 0; i < 2; i++)
+        {
+            if (r.eyes[i] == null) continue;
+            var g = mid + (i == 0 ? -right : right) * 0.032f * r.scale;
+            r.eyes[i].position = g + (eye - g).normalized * 0.02f * r.scale;   // 고개가 꺾이면 안쪽 눈이 광대 뒤로 숨는다: 내 쪽으로 당긴다
+            r.eyes[i].localScale = Vector3.one * size / parent;
+        }
+    }
+
+    // 몸 전체의 밝기 (1 그대로 ~ 0 새카맣게). 같은 모델을 여러 손님이 쓰므로 재질 대신 손님마다의 블록에
+    void RevealShade(RevealRig r, float k)
+    {
+        if (r.skins == null) return;
+        var c = new Color(k, k, k, 1f);
+        var mb = new MaterialPropertyBlock();
+        foreach (var s in r.skins)
+        {
+            if (s == null) continue;
+            s.GetPropertyBlock(mb);
+            mb.SetColor("_BaseColor", c);
+            s.SetPropertyBlock(mb);
+        }
+    }
+
+    // 자세를 잡은 채 sec 초
+    IEnumerator RevealHold(RevealRig r, Vector3 eye, float roll, float lean, Vector3? want, float glow, float sec)
+    {
+        for (float k = 0f; k < sec && r.fig != null; k += Time.deltaTime)
+        {
+            RevealPose(r, eye, roll, lean, want, Time.deltaTime, false);
+            RevealEyes(r, eye, glow);
+            yield return null;
+        }
+    }
+
+    void RevealCrackSound(RevealRig r, float pitch)
+    {
+        if (boneCrack == null) boneCrack = BoneCrackClip();
+        var s = ScareSound(r.head.position, boneCrack, 0.95f, 1f, 12f);
+        s.pitch = pitch * Random.Range(0.96f, 1.04f);
+    }
+
+    // 형광등 안정기가 지지직 (한 번만 켠다)
+    void RevealBuzz(Vector3 eye, bool lights)
+    {
+        if (!lights || alarmRevealLoop != null) return;
+        if (ballastBuzz == null) ballastBuzz = BallastBuzzClip();
+        alarmRevealLoop = ScareSound(eye + Vector3.up * 1.1f + Vector3.forward * 1.2f, ballastBuzz, 0.5f, 2f, 16f, true);
+        scareProps.Remove(alarmRevealLoop.gameObject);   // 여기서 치운다
+    }
+
+    void RevealFlicker(bool lights, float low, float high)
+    {
+        if (!lights || Time.time < revealFlickAt) return;
+        bool dip = Random.value < 0.35f;
+        SetLights(dip ? Random.Range(low * 0.5f, low) : Random.Range(low, high));
+        revealFlickAt = Time.time + (dip ? Random.Range(0.04f, 0.09f) : Random.Range(0.12f, 0.32f));
+    }
+
+    // 뚝 꺼진다: 형광등이 '틱', 지지직 소리도 끊긴다
+    void RevealDark(Vector3 eye, bool lights)
+    {
+        if (alarmRevealLoop != null) Destroy(alarmRevealLoop.gameObject);
+        alarmRevealLoop = null;
+        if (!lights) return;
+        SetLights(0.02f);
+        if (tubeTink == null) tubeTink = TubeTinkClip();
+        ScareSound(eye + Vector3.up * 1.2f + Vector3.forward * 1f, tubeTink, 0.55f, 2f, 16f).pitch = 0.8f;
+    }
+
+    // 어둠 속에서 없어진다: 손님도, 들어올 때 찍힌 발자국도 (다시 켜지면 바닥이 말라 있다)
+    void RevealGone(RevealRig r)
+    {
+        if (r.eyes != null) foreach (var e in r.eyes) if (e != null) e.gameObject.SetActive(false);
+        if (alarmRevealFig != null && customer == alarmRevealFig) ClearCustomer();
+        else if (alarmRevealFig != null) Destroy(alarmRevealFig);
+        alarmRevealFig = null;
+        r.fig = null;
+        ClearFootprints();
+    }
+
+    // 불이 돌아온다: 두어 번 떨다가 켜진다
+    IEnumerator RevealLightsBack(bool lights)
+    {
+        if (!lights) yield break;
+        SetLights(0.3f);
+        yield return new WaitForSeconds(0.06f);
+        SetLights(0.04f);
+        yield return new WaitForSeconds(0.09f);
+        SetLights(1f);
+        yield return new WaitForSeconds(0.15f);
+    }
+}

@@ -382,7 +382,9 @@ public partial class GameController : MonoBehaviour
             world.posClockOffset = 0;   // 포스기 시계가 제자리로
             world.BagWanted = choice == "sell" && wantsBag;   // 물건이 많으면 봉투에 담아 들고 간다
             if (followed) world.FollowLeaving();   // Resolve 가 손님 자리를 비우기 전에
+            if (choice == "alarm") { world.AlarmRevealFirst = !state.Has(AlarmRevealSeen); world.AlarmRevealDay = state.day; }
             world.Resolve(current, choice);
+            if (world.AlarmRevealOn) state.Add(AlarmRevealSeen);   // 비상벨에 괴물이 정체를 드러냈다: 회차의 첫 번째만 늘 가장 센 것 (StoreWorld.AlarmReveal.cs)
             if (current.id == ReturnEventId) world.ResolveDoorFigure(choice == "answer");
         }
         if (followed) reaction += YoonFollowedLine;
@@ -564,8 +566,11 @@ public partial class GameController : MonoBehaviour
         AdvanceSlot();
     }
 
+    const string AlarmRevealSeen = "seen_alarm_reveal";
+
     void AfterReaction()
     {
+        if (world != null && world.AlarmRevealOn) return;   // 비상벨에 괴물이 정체를 드러내는 중 (StoreWorld.AlarmReveal.cs)
         if (PatrolLeadGo()) return;   // 순찰 알림을 보고 나간다 (GameController.PatrolLead.cs)
         if (counterPieceStage == 1) return;   // 계산대 연출 중 (GameController.CounterPiece.cs)
         if (counterPieceStage == 2) { counterPieceStage = 3; AdvanceSlot(); return; }

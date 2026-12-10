@@ -161,6 +161,7 @@ public partial class StoreWorld
         following = false;
         followQueue.Clear();
         musicDipAt = -100f;
+        EndAlarmReveal();    // 비상벨에 정체를 드러내던 괴물 (StoreWorld.AlarmReveal.cs)
         EndDarkScare();
         RestoreCctvFeed();   // 호출벨 뒤 CCTV 지직거림 (StoreWorld.BellTrace.cs)
         EndSetPieceMore();   // CCTV 속 나·창고 문·불 꺼진 버스 (StoreWorld.SetPieceMore.cs)

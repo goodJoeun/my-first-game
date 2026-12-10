@@ -10,6 +10,7 @@ public class CounterCamera : MonoBehaviour
     public float pitchMin = -40f;
     public float pitchMax = 20f;
     public float returnSpeed = 0f; // 0 이면 손을 떼도 시선 유지
+    public float shake;            // 잠깐 흔들림 (도). 저절로 줄어든다 (비상벨에 덮쳐 오는 괴물, StoreWorld.AlarmReveal.cs)
     public bool locked;            // 손님 부탁을 들어주는 동안: 마우스·Space 로 돌아보지 못한다 (LookAt 만)
 
     // 화면 가장자리로 돌아보기: 화면 너비에서 양쪽 band 만큼이 돌리는 자리. 맨 끝에서 edgeSpeed 도/초.
@@ -63,6 +64,18 @@ public class CounterCamera : MonoBehaviour
         easeYaw = Mathf.Clamp(toYaw, -yawLimit, yawLimit);
         easePitch = Mathf.Clamp(toPitch, pitchMin, locked ? LockedPitchMax : pitchMax);   // 부탁: 계산대 밑 서랍까지 내려다본다
         easing = true;
+    }
+
+    // 세계의 한 점을 화면 가운데로 (당겨 보지 않는다). 비상벨에 정체를 드러내는 괴물 (StoreWorld.AlarmReveal.cs)
+    public void LookAtPoint(Vector3 p)
+    {
+        var d = p - transform.position;
+        if (transform.parent != null) d = transform.parent.InverseTransformDirection(d);
+        var e = baseRot.eulerAngles;
+        float basePitch = e.x > 180f ? e.x - 360f : e.x;
+        float toYaw = Mathf.DeltaAngle(e.y, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
+        float down = Mathf.Atan2(-d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
+        LookAt(toYaw, down - basePitch);
     }
 
     public void LookAtCctv(Vector3 screenCenter)
@@ -141,6 +154,8 @@ public class CounterCamera : MonoBehaviour
         if (locked) Zoomed = false;
         zoomT = Mathf.MoveTowards(zoomT, Zoomed ? 1f : 0f, dt * 2.6f);
         ApplyZoom();
-        transform.localRotation = Quaternion.Euler(0, yaw, 0) * baseRot * Quaternion.Euler(pitch, 0, 0);
+        shake = Mathf.MoveTowards(shake, 0f, dt * 4f);
+        var jolt = shake > 0f ? Quaternion.Euler(Mathf.Sin(Time.time * 53f) * shake, Mathf.Sin(Time.time * 71f + 1f) * shake, 0f) : Quaternion.identity;
+        transform.localRotation = Quaternion.Euler(0, yaw, 0) * baseRot * Quaternion.Euler(pitch, 0, 0) * jolt;
     }
 }

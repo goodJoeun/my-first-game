@@ -1177,6 +1177,7 @@ public partial class GameController
         if (reactionLines.Count != 1 || reactionLines[0] != reaction) { reactionLines.Clear(); reactionLines.Add(reaction ?? "…"); }
         phoneRect = new Rect();
         if (phoneOpen) DrawPhone();
+        if (world != null && world.AlarmRevealOn) { reactionAt = GameTime.Now; return; }   // 비상벨에 괴물이 정체를 드러내는 동안 대화창을 내리고, 글은 끝난 뒤 한 글자씩 (StoreWorld.AlarmReveal.cs)
         if (counterPieceStage == 1)   // 계산대 연출 중: 대화창을 내린다 (GameController.CounterPiece.cs)
         {
             if ((counterPiece == "cctv_behind" || counterPiece == "cctv_aisle" || counterPiece == "door_steps" && counterPieceLevel >= 2) && world.CctvScreenCenter(out _)) Ui.Hint(40, HintY, "C", Lang.T("CCTV 보기"));

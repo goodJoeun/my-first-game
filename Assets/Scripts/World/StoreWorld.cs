@@ -274,7 +274,7 @@ public partial class StoreWorld : MonoBehaviour
         if (choice == "alarm")
         {
             PlayOnce(alarm);
-            if (mimic) StartCoroutine(Vanish());
+            if (mimic) Run(AlarmReveal());   // 정체를 드러내고 사라진다 (StoreWorld.AlarmReveal.cs, 12-10)
             else StartCoroutine(Leave(Mathf.Max(3.3f, Pace(customer.transform) * 1.9f), prints, false));   // 비상벨에 놀라 뛰어 나간다
         }
         else if (choice == "refuse" && mimic)
@@ -976,7 +976,8 @@ public partial class StoreWorld : MonoBehaviour
         return route;
     }
 
-    // 비상벨에 괴물이 사라지는 모습: 암전 / 여러 번 깜빡이다 암전 / 눈을 떼지 않고 뒷걸음질 치다 암전
+    // 비상벨에 괴물이 사라지는 예전 모습: 암전 / 여러 번 깜빡이다 암전 / 눈을 떼지 않고 뒷걸음질 치다 암전.
+    // 이제는 AlarmReveal(StoreWorld.AlarmReveal.cs)이 하고, 이것은 머리뼈가 없는 모델일 때만 쓴다.
     IEnumerator Vanish()
     {
         var c = customer;
