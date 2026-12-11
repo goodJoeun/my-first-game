@@ -5,6 +5,8 @@
 #   한 번만 (두 번 돌리면 지운 자리를 또 다시 그린다).
 #   얇은 금속테(f_20): 렌즈 둘레를 각도마다 따라가 찾는다. 두꺼운 검은 뿔테(f_34): 테가 둘레보다 훨씬 어두운 한 덩어리라
 #   어두운 곳을 그대로 쓰고, 렌즈를 통해 찍혀 밝기가 다른 렌즈 안은 바깥에 이어지게 맞춘다 (lens_tone). 다리는 검은 머리에 묻혀 옆 그림은 건너뛴다.
+#   위만 검은 반테(점장): 아래는 가는 금속테라 가는 테 길로 찾고, 렌즈 안 밝기를 맞추고(LENS_TONE), 머리카락 덮개 위 다리는 살결 없이
+#   둘레 색으로만 메우고, 옆 그림은 경첩에서 시작한다(HINGE_SIDE). 시드는 SEED. 앞에서 비스듬히 보인 관자놀이는 텍스처 칸 사이를 메운다.
 import os, sys
 import numpy as np, cv2
 from PIL import Image
@@ -23,7 +25,13 @@ PROMPT2 = "photorealistic skin, pores, soft studio light, sharp focus"
 NEG = "glasses, eyeglasses, spectacles, frame, rim, lines, metal, reflection, sunglasses"
 NEG2 = "blurry, smooth plastic skin, painting, cartoon, makeup, tattoo, scar"
 SIDE = "close-up photo of the side of an older Korean man's head, temple, short grey hair, ear, sun-tanned skin"
-PROMPTS = {"f_34": ("close-up photo of the bare face of a Korean man in his forties, eyes, eyebrows, cheeks and nose bridge, natural skin texture",
+HINGE_SIDE = {"manager"}  # 다리가 경첩 뒤로 바로 검은 옆머리에 묻힌다: 옆 그림은 경첩에서 (눈 쪽 10mm 까지) 시작하고 세기 .7 로 (다리 끝은 머리카락 속)
+SEED = {"manager": 11}    # RealVisXL 시드 (점장: 7 은 경첩 자리에 검은·파란 점을 그렸다. 3·5·13·17·21 도 경첩이나 눈 밑 줄)
+LENS_TONE = {"manager"}   # 가는 테지만 렌즈 안이 렌즈 빛으로 뿌옇게 밝다: 렌즈 안 밝기를 바깥에 맞춘다 (안 하면 지운 테 자리에 밝은 테 자국)
+PROMPTS = {"manager": ("close-up photo of the bare face of a Korean man in his fifties, eyes, eyebrows, cheeks and nose bridge, natural skin texture",
+                       # 옆: "black hair" 를 넣으면 다리 자리를 검은 머리 띠로 다시 그린다
+                       "close-up photo of the bare temple skin between the eye and the ear of a Korean man in his fifties, smooth natural skin texture, hairline above"),
+           "f_34": ("close-up photo of the bare face of a Korean man in his forties, eyes, eyebrows, cheeks and nose bridge, natural skin texture",
                     "close-up photo of the side of a Korean man's head, temple, short black hair, ear, natural skin texture")}
 ell = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(r * PXM) * 2 + 1,) * 2)
 
@@ -129,6 +137,12 @@ def thick_frame(im, m, hair, rings, tp, W, H):
     for c0, R in rings: near |= np.abs(ring_dist(c0, R, xx, yy)) < 3 * PXM
     frac = np.bincount(lab[near], minlength=n) / np.maximum(st[:, cv2.CC_STAT_AREA], 1)
     frame = np.isin(lab, [i for i in range(1, n) if frac[i] > .3 and st[i, cv2.CC_STAT_AREA] > 4 * PXM * PXM])
+    # 고리 위 4mm·아래 3mm 안, 고리 바깥 끝에서 옆으로 12mm 안만. 점장(위만 검은 반테)은 테 끝이 머리카락 덮개 밖의 검은 옆머리에
+    # 닿아 덩어리가 관자놀이 위로 뻗어 두꺼운 테로 잘못 보았다. 자르면 가는 테 길로 간다
+    top = min(c0[1] - R.max() for c0, R in rings); bot = max(c0[1] + R.max() for c0, R in rings)
+    ring_x = [c0[0] + np.cos(np.linspace(-np.pi, np.pi, len(R), endpoint=False) + np.pi / len(R)) * R for c0, R in rings]
+    xl, xr = min(r.min() for r in ring_x), max(r.max() for r in ring_x)
+    frame &= (yy > top - 4 * PXM) & (yy < bot + 3 * PXM) & (xx > xl - 12 * PXM) & (xx < xr + 12 * PXM)
     if cv2.morphologyEx(frame.astype(np.uint8), cv2.MORPH_OPEN, ell(1.)).sum() / PXM ** 2 < THICK: return None
     n2, lab2, st2, _ = cv2.connectedComponentsWithStats((~frame).astype(np.uint8), 4)
     frame |= np.isin(lab2, [i for i in range(1, n2) if st2[i, cv2.CC_STAT_AREA] < 30 * PXM * PXM])
@@ -142,8 +156,8 @@ def thick_frame(im, m, hair, rings, tp, W, H):
         Rin = np.where(F.any(1), rr[F.argmax(1)], R); dr = np.arange(-4, -.49, .25) * PXM; q = Rin[:, None] + dr[None]
         pts = [c0[1] + np.sin(ang)[:, None] * q, c0[0] + np.cos(ang)[:, None] * q]
         for img, th in ((tps, BRIGHT), (bhs, DARK)):
-            V = map_coordinates(img, pts, order=1); k = V.argmax(1); R2 = np.where(V.max(1) > th, Rin + dr[k], -1e3)
-            mask |= np.abs(ring_dist(c0, R2, xx, yy)) < .9 * PXM
+            V = map_coordinates(img, pts, order=1); k = V.argmax(1); R2 = np.where(V.max(1) > th, Rin + dr[k], np.nan)
+            mask |= np.abs(np.nan_to_num(ring_dist(c0, R2, xx, yy), nan=1e9)) < .9 * PXM   # 없는 각도는 NaN (보간하면 렌즈 안으로 방사선이 생긴다)
     ends = []
     for side in (1, -1):                                               # 다리 시작: 테에서 가장 바깥 끝
         ys, xs = np.nonzero(frame & (side * (xx - W / 2) > 0)); i = np.argmax(side * xs); ends.append((side, (xs[i], ys[i])))
@@ -192,7 +206,9 @@ def lens_tone(im, mask, lens, m, hair, f=4):
     return np.clip(im + d * lens[..., None], 0, 1)
 
 
-def find_frame(im, m, hair, eyes, W, H, X, Y):
+def find_frame(im, m, hair, eyes, W, H, X, Y, tone=False, fid_hinge=False):
+    """(지울 곳, 옆 그림을 시작할 곳, 렌즈 안, 둘레 색으로만 메울 곳, 두꺼운 테인가). tone: 가는 테도 렌즈 안 밝기를 바깥에 맞춘다.
+    fid_hinge: 옆 그림을 다리 끝 대신 경첩에서 시작한다 (다리가 바로 검은 옆머리에 묻히면 다리 끝은 머리카락 속이다)"""
     S, bh, tp = lines(im, m)
     dark = (bh > DARK) & m; arm = np.zeros((H, W), np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(dark.astype(np.uint8), 8)
@@ -203,7 +219,7 @@ def find_frame(im, m, hair, eyes, W, H, X, Y):
         for _ in range(2): c0, R = trace_ring(S, c0)
         rings.append((c0, R))
     thick = thick_frame(im, m, hair, rings, tp, W, H)
-    if thick is not None: return thick
+    if thick is not None: return thick + (None, True)
     for c0, R in rings:
         band |= (np.abs(ring_dist(c0, R, xx, yy)) < BAND * PXM).astype(np.uint8)
         # 다리: 테의 바깥 위 끝(경첩)에서 옆으로
@@ -212,7 +228,7 @@ def find_frame(im, m, hair, eyes, W, H, X, Y):
         i = np.argmax(px * side * up - 1e9 * (~up)); hinge = (px[i], py[i])
         path = straight(S, m, hinge, side)
         for p in path: cv2.circle(arm, (int(p[0]), int(p[1])), int(1.4 * PXM), 1, -1)
-        ends.append((side, path[-1] if path else hinge))
+        ends.append((side, hinge if fid_hinge else path[-1] if path else hinge))
         j = np.argmax(-px * side * up - 1e9 * (~up)); inner.append((px[j], py[j]))
     for p in bridge(S, *inner): cv2.circle(band, (int(p[0]), int(p[1])), int(1.4 * PXM), 1, -1)
     near = cv2.dilate(band | arm, ell(3)).astype(bool)
@@ -224,20 +240,26 @@ def find_frame(im, m, hair, eyes, W, H, X, Y):
         NB = len(R); ang = (np.arange(NB) + .5) / NB * 2 * np.pi - np.pi; dr = np.arange(-4, 1.01, .25) * PXM
         rr = R[:, None] + dr[None]; V = map_coordinates(tps, [c0[1] + np.sin(ang)[:, None] * rr, c0[0] + np.cos(ang)[:, None] * rr], order=1)
         k = V.argmax(1); R2 = np.where(V.max(1) > BRIGHT, R + dr[k], np.nan)
-        d = ring_dist(c0, np.nan_to_num(R2, nan=-1e3), xx, yy)
+        d = np.nan_to_num(ring_dist(c0, R2, xx, yy), nan=1e9)          # 없는 각도는 NaN (보간하면 렌즈 안으로 방사선이 생긴다)
         mask |= np.abs(d) < .9 * PXM
     # 다리 둘레의 굵은 경첩 덩어리 (black-hat 창보다 커서 어두운 정도로 본다)
     lum = im @ np.array([.3, .59, .11], np.float32)
     mask |= cv2.dilate(((lum < .22) & cv2.dilate(arm, ell(3)).astype(bool)).astype(np.uint8), ell(.6)).astype(bool)
-    return mask & m, ends, None
+    # 둘레 색으로만 메울 곳: 렌즈 고리에서 10mm 넘게 떨어진 다리 가운데 머리카락 덮개(2mm 둘레까지) 위 (점장: 다리가 경첩 뒤로 바로 옆머리에 묻힌다)
+    rd = np.min([ring_dist(c0, R, xx, yy) for c0, R in rings], axis=0); mask &= m
+    hb = cv2.dilate((hair > .3).astype(np.uint8), ell(2.)).astype(bool)
+    lens = (rd < 0) & ~mask & m if tone else None                          # 렌즈 안 (렌즈 빛이 낀 피부의 밝기를 바깥에 맞춘다)
+    return mask, ends, lens, mask & (rd > 10 * PXM) & hb, False
 
 
-def paint(im, mask, seed=7, strength=.55, prompt=PROMPT):
+def paint(im, mask, seed=7, strength=.55, prompt=PROMPT, keep=None, m=None):
     """mask 자리를 다시 그린다 (밖은 그대로). 먼저 둘레 색으로 메워 테 모양을 없앤 뒤(Telea), 그 위에 RealVisXL 로 살결을 입힌다.
     처음부터 RealVisXL 에 맡기면 둘레의 렌즈 빛·자국을 보고 투명한 테를 다시 그린다."""
     import torch
     from diffusers import StableDiffusionXLInpaintPipeline, DPMSolverMultistepScheduler
-    fill = cv2.inpaint((im * 255).astype(np.uint8), mask.astype(np.uint8) * 255, 7, cv2.INPAINT_TELEA).astype(np.float32) / 255
+    hole = mask.copy()
+    if m is not None: hole |= ~m & cv2.dilate(mask.astype(np.uint8), ell(5.)).astype(bool)   # 머리 윤곽 밖 배경 회색이 메운 색에 섞이지 않게 (관자놀이 흰 얼룩)
+    fill = cv2.inpaint((im * 255).astype(np.uint8), hole.astype(np.uint8) * 255, 7, cv2.INPAINT_TELEA).astype(np.float32) / 255
     wide = cv2.dilate(mask.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(2 * PXM) | 1,) * 2))
     ys, xs = np.nonzero(wide); H, W = mask.shape; pad = int(10 * PXM)
     x0, x1, y0, y1 = max(xs.min() - pad, 0), min(xs.max() + pad, W), max(ys.min() - pad, 0), min(ys.max() + pad, H)
@@ -254,6 +276,8 @@ def paint(im, mask, seed=7, strength=.55, prompt=PROMPT):
     out = np.asarray(out.resize((x1 - x0, y1 - y0), Image.LANCZOS)).astype(np.float32) / 255
     soft = cv2.GaussianBlur(cm.astype(np.float32), (0, 0), 1.5 * PXM / 2)[..., None]
     res = fill.copy(); res[y0:y1, x0:x1] = crop * (1 - soft) + out * soft
+    if keep is not None:                                                    # 검은 머리카락 위: 살결을 그리지 않고 둘레 색으로만 메운다
+        k = cv2.GaussianBlur(keep.astype(np.float32), (0, 0), .5 * PXM)[..., None]; res = res * (1 - k) + fill * k
     return res, cv2.GaussianBlur(wide.astype(np.float32), (0, 0), 1.5 * PXM / 2) > .01
 
 
@@ -266,8 +290,15 @@ def write_back(c, tex, o, m, res, mask):
     np.add.at(acc, (ti, tj), res[sel]); np.add.at(cnt, (ti, tj), 1); np.add.at(wa, (ti, tj), soft[sel])
     hit = cnt > 0; out = tex.copy(); a = (wa[hit] / cnt[hit])[:, None]
     out[hit] = tex[hit] * (1 - a) + (acc[hit] / cnt[hit][:, None]) * a
-    # 조각 밖 여백(겹쳐 읽히는 테두리)에도 옆 칸 색을 번지게 한다: 남은 테가 조각 경계에 점선으로 보이지 않게
     cov = np.isnan(npr.raster(np.stack([c.UV[:, 0] * tw, (1 - c.UV[:, 1]) * th], 1), np.zeros(len(c.P)), c.F, np.ones((len(c.P), 1)), tw, th)[..., 0])
+    # 비스듬히 보인 면(관자놀이)은 화소 하나가 텍스처 칸 여럿에 걸쳐 칠한 칸 사이가 비어 원래 테가 줄무늬로 남는다:
+    # 조각 안에서 다 칠한 칸(그림 쪽 비중 .5 넘게) 3칸 안의 빈 칸은 둘레 칠한 칸의 평균으로
+    full = np.zeros((th, tw), np.float32); full[hit] = (a[:, 0] > .5)
+    gap = ~cov & ~hit & cv2.dilate(full, np.ones((7, 7), np.uint8)).astype(bool)
+    if gap.any():
+        num = cv2.GaussianBlur(out * full[..., None], (0, 0), 1.5); den = cv2.GaussianBlur(full, (0, 0), 1.5)[..., None]
+        ok = gap & (den[..., 0] > .05); out[ok] = (num / np.maximum(den, 1e-6))[ok]
+    # 조각 밖 여백(겹쳐 읽히는 테두리)에도 옆 칸 색을 번지게 한다: 남은 테가 조각 경계에 점선으로 보이지 않게
     near = cv2.dilate(hit.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool) & cov
     if near.any():
         from scipy.ndimage import distance_transform_edt
@@ -276,9 +307,11 @@ def write_back(c, tex, o, m, res, mask):
     return out
 
 
-def side_arm(S, m, im, start):
-    """옆에서 본 그림: 관자놀이에서 귀 쪽(화면 오른쪽)으로 머리카락 가장자리를 따라가는 다리. 시작은 앞 그림에서 찾은 다리 끝"""
+def side_arm(S, m, im, start, back=0.):
+    """옆에서 본 그림: 관자놀이에서 귀 쪽(화면 오른쪽)으로 머리카락 가장자리를 따라가는 다리. 시작은 앞 그림에서 찾은 다리 끝.
+    back: 시작에서 눈 쪽으로도 이만큼(mm) (경첩에서 시작할 때 눈꼬리 쪽에 남은 경첩 조각)"""
     arm = np.zeros(S.shape, np.uint8); path = straight(S, m, start, 1, reach=60., spread=14.)
+    if back: path = path + straight(S, m, start, -1, reach=back, spread=14.)
     for p in path: cv2.circle(arm, (int(p[0]), int(p[1])), int(1.6 * PXM), 1, -1)
     lum = im @ np.array([.3, .59, .11], np.float32); near = cv2.dilate(arm, ell(2.5)).astype(bool)
     _, bh, tp = lines(im, m)
@@ -293,14 +326,14 @@ def main(D, fid, prev):
     X = lambda x: W / 2 - (x - cen[0]) * 1000 * PXM; Y = lambda y: H / 2 - (y - cen[1]) * 1000 * PXM
     im, o, m, _ = view(c, tex, cen, W, H)
     hair = np.nan_to_num(o[..., 5]); pfront, pside = PROMPTS.get(fid, (PROMPT, SIDE))
-    mask, ends, lens = find_frame(im, m, hair, eyes, W, H, X, Y); thick = lens is not None
+    mask, ends, lens, keep, thick = find_frame(im, m, hair, eyes, W, H, X, Y, fid in LENS_TONE, fid in HINGE_SIDE)
     vis = (im * 255).astype(np.uint8).copy(); vis[mask] = (vis[mask] * .4 + np.array([255, 0, 0]) * .6).astype(np.uint8)
     os.makedirs("unglass_prev", exist_ok=True)
     if prev == "mask":
         rows = [vis]; out = tex
     else:
-        res, changed = paint(lens_tone(im, mask, lens, m, hair) if thick else im, mask, prompt=pfront)
-        if thick: changed |= lens
+        res, changed = paint(lens_tone(im, mask, lens, m, hair) if lens is not None else im, mask, seed=SEED.get(fid, 7), prompt=pfront, keep=keep, m=m)
+        if lens is not None: changed |= lens
         rows = [np.vstack([vis, (res * 255).astype(np.uint8)])]
         out = write_back(c, tex, o, m, res, changed)
     # 옆머리로 넘어간 다리: 앞에서 찾은 다리 끝에서 옆 그림으로 이어 찾는다
@@ -308,12 +341,12 @@ def main(D, fid, prev):
         p3 = o[int(py), int(px), 2:5]; cam = -int(np.sign(px - W / 2)); sc = (cen[0], cen[1], cen[2] - .06)
         im2, o2, m2, _ = view(c, out, sc, W, H, cam)
         u = W / 2 - (p3[2] - sc[2]) * 1000 * PXM; v = H / 2 - (p3[1] - sc[1]) * 1000 * PXM
-        S2, _, _ = lines(im2, m2); mk2, _ = side_arm(S2, m2, im2, (u, v))
+        S2, _, _ = lines(im2, m2); mk2, _ = side_arm(S2, m2, im2, (u, v), 10. if fid in HINGE_SIDE else 0.)
         v2 = (im2 * 255).astype(np.uint8).copy(); v2[mk2] = (v2[mk2] * .4 + np.array([255, 0, 0]) * .6).astype(np.uint8)
         cv2.circle(v2, (int(u), int(v)), 10, (0, 255, 0), 3)
         if prev == "mask": rows.append(v2); continue
         if not mk2.any(): continue
-        res2, ch2 = paint(im2, mk2, prompt=pside)
+        res2, ch2 = paint(im2, mk2, prompt=pside, strength=.7 if fid in HINGE_SIDE else .55, m=m2 if fid in HINGE_SIDE else None)
         out = write_back(c, out, o2, m2, res2, ch2)
         rows.append(np.vstack([v2, (res2 * 255).astype(np.uint8)]))
     if prev == "mask":

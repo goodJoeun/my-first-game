@@ -75,9 +75,11 @@ public static class IdCards
         return c;
     }
 
+    // 안경을 썼나: 사건 자료(glasses·prop 안경), 또는 얼굴 사진이 안경을 쓴 사람. 사진에서 만든 모델은 텍스처에 테가 그려져
+    // 늘 안경을 썼으므로, 테를 지운 얼굴(CharacterModels.GlassesErased)도 사건 자료와 상관없이 3D 테를 쓴다 (점장: 사건 자료엔 안경이 없다)
     public static bool Glasses(EventData e)
     {
-        return e != null && e.appearance != null && (e.appearance.glasses || e.appearance.prop == "glasses");
+        return e != null && e.appearance != null && (e.appearance.glasses || e.appearance.prop == "glasses" || IdPhoto.PaintedGlasses(e.appearance.face));
     }
 
     // 주민번호 앞자리와 성별 자리: 850230-1******
