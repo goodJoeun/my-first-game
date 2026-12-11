@@ -35,7 +35,11 @@ public partial class StoreWorld
     // 상자가 6개일 때만 왼쪽 2단을 쓴다.
     static readonly float[] CounterBoxX = { -0.50f, -0.235f, 0.03f };
     const float CounterBoxZ = 0.38f, CounterTopY = 0.96f;
-    static readonly Vector3 PileAt = new Vector3(-1.30f, 0, -0.62f);   // 서명한 상자: 계산대 뒤 바닥 (의자 앞)
+    // 서명한 상자: 계산대 뒤 바닥, 점원 오른쪽에 계산대 안쪽 면(z -0.2)에 붙여 쌓는다 (x 0.82~1.37, z -0.25~-0.52).
+    // 12-11: 예전 자리(x -1.30, z -0.62, 의자 앞)는 의자와 계산대 사이에 28cm 씩만 남겨, 상자가 있는 날(3일차~)에는
+    // 사람(지름 50cm)이 계산대 왼쪽 끝으로 나가지 못했다 = 창고에 못 갔다 (봇 -tourphys, 순간 이동하는 봇은 몰랐다).
+    // 왼쪽에서 계산대 면에 붙여도 의자와 60cm 라 빠듯했다. 오른쪽은 담배 진열장까지 1m 넘게 비고, 나가는 길(왼쪽)이 아니다.
+    static readonly Vector3 PileAt = new Vector3(0.95f, 0, -0.38f);
 
     Transform truck, truckDeck;      // truck: 바퀴 축이 원점인 수레. truckDeck: 상자를 쌓는 자리
     Vector3 truckFacing = Vector3.back;
@@ -414,7 +418,7 @@ public partial class StoreWorld
                 pileRoot = new GameObject("DeliveryPile").transform;
                 pileRoot.SetParent(storeRoot, false);
                 pileRoot.position = PileAt;
-                pileRoot.rotation = Quaternion.Euler(0, 12f, 0);
+                pileRoot.rotation = Quaternion.Euler(0, 3f, 0);   // 계산대 면과 거의 나란히 (많이 돌리면 오른쪽 칸이 통로로 나온다)
                 dayObjects.Add(pileRoot.gameObject);
             }
             int col = k % 2, layer = k / 2;
