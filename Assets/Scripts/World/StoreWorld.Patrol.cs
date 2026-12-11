@@ -407,43 +407,58 @@ public partial class StoreWorld
 
             case "counter_object":  // 계산대 위에 낯선 물건 (우산 / 검은 장갑 / 낡은 인형 / 젖은 모자)
             {
-                bool leftEnd = Random.value < 0.35f;   // 계산대 왼쪽 끝 (CCTV 모니터·전화기 왼쪽) 또는 손님 물건 자리
-                var pos = leftEnd ? new Vector3(Random.Range(-1.15f, -0.98f), 0.98f, Random.Range(0.02f, 0.30f)) : new Vector3(Random.Range(-0.28f, 0.42f), 0.98f, Random.Range(0.05f, 0.35f));
-                float yaw = Random.Range(0f, 180f);
-                string thing;
-                switch (Random.Range(0, 4))
+                // 12-12 (사용자: "계산대에 수상한 물건이 놓일 때 다른 물건과 겹친다"): 자리·각도를 아무렇게나 고르니 60cm 우산이 카드 단말기·동전 받침을
+                // 가로질렀다. 이제 놓아 본 뒤 계산대 위 물건(단말기·받침·스캐너·포스기·모니터 기둥·라이터·모금함·전선…)과 겹치면 다시 고른다.
+                // 우산은 계산대 손님 쪽 모서리를 따라 눕힌다 (비스듬하면 어디에도 안 들어간다).
+                int pick = Random.Range(0, 4);
+                var blockers = CounterBlockers();
+                Vector3 pos = Vector3.zero;
+                string thing = null;
+                for (int tryN = 0; ; tryN++)
                 {
-                    case 0:
-                        thing = Lang.T("검은 우산");
-                        Thing(root, pos, Quaternion.Euler(0, yaw, 90f), new Color(0.06f, 0.06f, 0.07f), 0.004f, -0.30f, 0.004f, -0.24f, 0.012f, -0.22f, 0.020f, -0.05f, 0.026f, 0.12f, 0.020f, 0.24f, 0.007f, 0.27f, 0.005f, 0.31f, 0.0f, 0.315f);   // 접은 천
-                        Thing(root, pos + Quaternion.Euler(0, yaw, 0) * new Vector3(0.28f, 0.0f, 0.0f), Quaternion.Euler(0, yaw, 90f), new Color(0.24f, 0.13f, 0.07f), 0f, -0.055f, 0.013f, -0.05f, 0.014f, 0.0f, 0.011f, 0.05f, 0f, 0.052f);                          // 손잡이
-                        break;
-                    case 1:
-                        thing = Lang.T("검은 장갑 한 짝");
-                        var glove = new Color(0.05f, 0.05f, 0.05f);
-                        var gr = Quaternion.Euler(0, yaw, 0);
-                        Thing(root, pos + gr * new Vector3(0, 0, -0.09f), gr * Quaternion.Euler(90f, 0, 0), glove, 0f, 0f, 0.030f, 0.004f, 0.034f, 0.03f, 0.038f, 0.08f, 0.041f, 0.12f, 0.034f, 0.15f, 0f, 0.16f).localScale = new Vector3(1f, 1f, 0.42f);
-                        for (int f = 0; f < 4; f++)
-                            Thing(root, pos + gr * new Vector3(-0.030f + f * 0.020f, -0.002f, 0.045f - Mathf.Abs(f - 1.4f) * 0.006f), gr * Quaternion.Euler(86f, (f - 1.5f) * 7f, 0), glove, 0f, 0f, 0.0095f, 0.003f, 0.0098f, 0.03f, 0.0088f, 0.058f, 0.005f, 0.068f, 0f, 0.070f);
-                        Thing(root, pos + gr * new Vector3(0.036f, -0.002f, -0.005f), gr * Quaternion.Euler(86f, 48f, 0), glove, 0f, 0f, 0.011f, 0.004f, 0.0112f, 0.03f, 0.0095f, 0.052f, 0f, 0.060f);
-                        break;
-                    case 2:
-                        thing = Lang.T("낡은 인형");
-                        var dr = Quaternion.Euler(0, yaw, 0);
-                        var cloth = new Color(0.46f, 0.13f, 0.11f); var skin = new Color(0.74f, 0.66f, 0.56f);
-                        Thing(root, pos - Vector3.up * 0.02f, dr, cloth, 0f, 0f, 0.052f, 0.002f, 0.056f, 0.010f, 0.046f, 0.045f, 0.034f, 0.085f, 0.024f, 0.108f, 0.016f, 0.116f, 0f, 0.118f);                                   // 치마·몸
-                        Thing(root, pos + Vector3.up * 0.090f, dr * Quaternion.Euler(0, 0, 7f), skin, 0f, 0f, 0.016f, 0.004f, 0.030f, 0.020f, 0.036f, 0.042f, 0.034f, 0.062f, 0.022f, 0.080f, 0f, 0.086f);                          // 머리 (기울었다)
-                        Thing(root, pos + Vector3.up * 0.118f + dr * Vector3.back * 0.004f, dr * Quaternion.Euler(-10f, 0, 7f), new Color(0.10f, 0.07f, 0.05f), 0.034f, 0.0f, 0.040f, 0.018f, 0.039f, 0.036f, 0.028f, 0.056f, 0f, 0.064f);   // 머리카락
-                        foreach (float sd in new[] { -1f, 1f })
-                        {
-                            Thing(root, pos + Vector3.up * 0.078f + dr * new Vector3(sd * 0.026f, 0, 0), dr * Quaternion.Euler(0, 0, sd * -138f), cloth, 0f, 0f, 0.010f, 0.003f, 0.011f, 0.03f, 0.009f, 0.058f, 0f, 0.064f);
-                            Thing(root, pos + Vector3.up * 0.133f + dr * new Vector3(sd * 0.012f, 0, 0.0335f), dr, Color.black, 0f, -0.004f, 0.0035f, -0.002f, 0.0035f, 0.002f, 0f, 0.004f);
-                        }
-                        break;
-                    default:
-                        thing = Lang.T("젖은 모자");
-                        Thing(root, pos - Vector3.up * 0.018f, Quaternion.Euler(1.5f, yaw, 2f), new Color(0.10f, 0.12f, 0.145f), 0f, 0.008f, 0.084f, 0.004f, 0.150f, 0.0f, 0.153f, 0.004f, 0.150f, 0.008f, 0.092f, 0.013f, 0.086f, 0.03f, 0.084f, 0.075f, 0.074f, 0.100f, 0.040f, 0.108f, 0f, 0.104f);
-                        break;
+                    bool leftEnd = tryN >= 30 || Random.value < 0.35f;   // 계산대 왼쪽 끝 (CCTV 모니터·전화기 왼쪽) 또는 손님 물건 자리
+                    pos = leftEnd ? new Vector3(Random.Range(-1.15f, -0.98f), 0.98f, Random.Range(0.02f, 0.30f)) : new Vector3(Random.Range(-0.28f, 0.42f), 0.98f, Random.Range(0.05f, 0.35f));
+                    float yaw = Random.Range(0f, 180f);
+                    if (pick == 0) { yaw = (Random.value < 0.5f ? 0f : 180f) + Random.Range(-8f, 8f); pos.z = Random.Range(0.30f, 0.44f); if (leftEnd) pos.x = Random.Range(-1.0f, -0.88f); }
+                    var holder = new GameObject("CounterThing").transform;
+                    holder.SetParent(root, false);
+                    switch (pick)
+                    {
+                        case 0:
+                            thing = Lang.T("검은 우산");
+                            Thing(holder, pos, Quaternion.Euler(0, yaw, 90f), new Color(0.06f, 0.06f, 0.07f), 0.004f, -0.30f, 0.004f, -0.24f, 0.012f, -0.22f, 0.020f, -0.05f, 0.026f, 0.12f, 0.020f, 0.24f, 0.007f, 0.27f, 0.005f, 0.31f, 0.0f, 0.315f);   // 접은 천
+                            Thing(holder, pos + Quaternion.Euler(0, yaw, 0) * new Vector3(0.28f, 0.0f, 0.0f), Quaternion.Euler(0, yaw, 90f), new Color(0.24f, 0.13f, 0.07f), 0f, -0.055f, 0.013f, -0.05f, 0.014f, 0.0f, 0.011f, 0.05f, 0f, 0.052f);                          // 손잡이
+                            break;
+                        case 1:
+                            thing = Lang.T("검은 장갑 한 짝");
+                            var glove = new Color(0.05f, 0.05f, 0.05f);
+                            var gr = Quaternion.Euler(0, yaw, 0);
+                            Thing(holder, pos + gr * new Vector3(0, 0, -0.09f), gr * Quaternion.Euler(90f, 0, 0), glove, 0f, 0f, 0.030f, 0.004f, 0.034f, 0.03f, 0.038f, 0.08f, 0.041f, 0.12f, 0.034f, 0.15f, 0f, 0.16f).localScale = new Vector3(1f, 1f, 0.42f);
+                            for (int f = 0; f < 4; f++)
+                                Thing(holder, pos + gr * new Vector3(-0.030f + f * 0.020f, -0.002f, 0.045f - Mathf.Abs(f - 1.4f) * 0.006f), gr * Quaternion.Euler(86f, (f - 1.5f) * 7f, 0), glove, 0f, 0f, 0.0095f, 0.003f, 0.0098f, 0.03f, 0.0088f, 0.058f, 0.005f, 0.068f, 0f, 0.070f);
+                            Thing(holder, pos + gr * new Vector3(0.036f, -0.002f, -0.005f), gr * Quaternion.Euler(86f, 48f, 0), glove, 0f, 0f, 0.011f, 0.004f, 0.0112f, 0.03f, 0.0095f, 0.052f, 0f, 0.060f);
+                            break;
+                        case 2:
+                            thing = Lang.T("낡은 인형");
+                            var dr = Quaternion.Euler(0, yaw, 0);
+                            var cloth = new Color(0.46f, 0.13f, 0.11f); var skin = new Color(0.74f, 0.66f, 0.56f);
+                            Thing(holder, pos - Vector3.up * 0.02f, dr, cloth, 0f, 0f, 0.052f, 0.002f, 0.056f, 0.010f, 0.046f, 0.045f, 0.034f, 0.085f, 0.024f, 0.108f, 0.016f, 0.116f, 0f, 0.118f);                                   // 치마·몸
+                            Thing(holder, pos + Vector3.up * 0.090f, dr * Quaternion.Euler(0, 0, 7f), skin, 0f, 0f, 0.016f, 0.004f, 0.030f, 0.020f, 0.036f, 0.042f, 0.034f, 0.062f, 0.022f, 0.080f, 0f, 0.086f);                          // 머리 (기울었다)
+                            Thing(holder, pos + Vector3.up * 0.118f + dr * Vector3.back * 0.004f, dr * Quaternion.Euler(-10f, 0, 7f), new Color(0.10f, 0.07f, 0.05f), 0.034f, 0.0f, 0.040f, 0.018f, 0.039f, 0.036f, 0.028f, 0.056f, 0f, 0.064f);   // 머리카락
+                            foreach (float sd in new[] { -1f, 1f })
+                            {
+                                Thing(holder, pos + Vector3.up * 0.078f + dr * new Vector3(sd * 0.026f, 0, 0), dr * Quaternion.Euler(0, 0, sd * -138f), cloth, 0f, 0f, 0.010f, 0.003f, 0.011f, 0.03f, 0.009f, 0.058f, 0f, 0.064f);
+                                Thing(holder, pos + Vector3.up * 0.133f + dr * new Vector3(sd * 0.012f, 0, 0.0335f), dr, Color.black, 0f, -0.004f, 0.0035f, -0.002f, 0.0035f, 0.002f, 0f, 0.004f);
+                            }
+                            break;
+                        default:
+                            thing = Lang.T("젖은 모자");
+                            Thing(holder, pos - Vector3.up * 0.018f, Quaternion.Euler(1.5f, yaw, 2f), new Color(0.10f, 0.12f, 0.145f), 0f, 0.008f, 0.084f, 0.004f, 0.150f, 0.0f, 0.153f, 0.004f, 0.150f, 0.008f, 0.092f, 0.013f, 0.086f, 0.03f, 0.084f, 0.075f, 0.074f, 0.100f, 0.040f, 0.108f, 0f, 0.104f);
+                            break;
+                    }
+                    if (tryN >= 40 || !Overlaps(holder, blockers)) break;
+                    foreach (var mf in holder.GetComponentsInChildren<MeshFilter>()) Destroy(mf.sharedMesh);   // Thing 이 새로 만든 메시
+                    DestroyImmediate(holder.gameObject);
                 }
                 Target(kind, a, root, pos + new Vector3(0, 0.05f, 0), new Vector3(0.8f, 0.3f, 0.6f), Lang.T("계산대"));
                 where[kind] = Lang.F("계산대 위 ({0})", thing);
@@ -695,6 +710,35 @@ public partial class StoreWorld
     static readonly string[] FigureFaces = { "f_29", "f_37", "f_26", "f_23", "f_18" };
 
     // 회전체 하나 (둥근 물건): 옆선의 (반지름, 높이) 쌍
+    // 계산대 위에 올려진 물건들의 경계 (계산대 판·몸통·고무판·메모지처럼 바닥이 되는 것은 빼고)
+    List<Bounds> CounterBlockers()
+    {
+        var list = new List<Bounds>();
+        if (storeRoot == null) return list;
+        foreach (var r in storeRoot.GetComponentsInChildren<Renderer>())
+        {
+            if (!r.enabled || r is ParticleSystemRenderer) continue;
+            var b = r.bounds;
+            if (b.min.y < 0.93f || b.min.y > 1.25f) continue;   // 계산대 판(0.96) 위에 얹힌 것만
+            if (b.center.x < -1.7f || b.center.x > 1.7f || b.center.z < -0.3f || b.center.z > 0.6f) continue;
+            string n = r.name;
+            if (n == "Counter_Top" || n == "Counter_Body" || n == "Counter_Mat" || n == "Counter_Note") continue;
+            list.Add(b);
+        }
+        return list;
+    }
+
+    static bool Overlaps(Transform holder, List<Bounds> blockers)
+    {
+        foreach (var r in holder.GetComponentsInChildren<Renderer>())
+        {
+            var b = r.bounds;
+            b.Expand(0.01f);
+            foreach (var o in blockers) if (b.Intersects(o)) return true;
+        }
+        return false;
+    }
+
     Transform Thing(Transform parent, Vector3 pos, Quaternion rot, Color color, params float[] prof)
     {
         const int sides = 20;
