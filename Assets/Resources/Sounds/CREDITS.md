@@ -63,3 +63,20 @@ Unity 가져오기 설정의 Normalize 는 끈다(`.meta` 의 `normalize: 0`). �
 | desk_bell.wav | #2530 Counter bell #2 | 땡, 2.2초에서 잦아들게 |
 
 합성음 그대로 둔 것: `cctv_static`(녹음한 백색 잡음과 다르지 않다), `tag_slide`·`parcel_knock`·`paper_slap`(맞는 CC0 녹음을 못 찾았다), 3차 일상 소리.
+
+## 밤의 배경 소리 (PLAN_RELEASE 6-1, 2026-12-11)
+
+합성 드론(`StoreWorld.Music.cs` `SynthMood`) 대신 쓰는 CC0 음원이다. `bgm_<분위기>` 파일이 있으면 그것이 돌고, 지우면 합성 드론으로 돌아간다. 사용자가 "추천하는 걸로 받아서 넣어주세요"(12-11)라고 해, 고르기는 Claude 가 스펙트로그램·크기 곡선을 보고 했다(귀로 듣지 않았다): 꾸준한 드론과 느린 화음만 고르고, 두드림·으르렁·딸깍처럼 게임의 단서나 놀람과 헷갈릴 소리가 든 곡은 뺐다. 손질은 `Tools/portraits/music_build_1211.py`, 원본은 `D:\sdgen\sounds\music1211`(저장소에 없다).
+
+각 페이지에 CC0(퍼블릭 도메인)로 적혀 있다(12-11 확인). Freesound 둘은 원본을 받으려면 로그인이 필요해 누구나 받을 수 있는 미리 듣기(hq.ogg)를 썼다.
+
+| 파일 | 밤 | 원본 (CC0) | 쓴 부분·손질 |
+|---|---|---|---|
+| bgm_empty_store.ogg | 1일차 | OpenGameArt "The World Fell Silent" 묶음의 Outpost (되풀이판), Tsorthan Grove — opengameart.org/content/the-world-fell-silent | 전체 123초 |
+| bgm_missing_news.ogg | 2일차 | OpenGameArt "The World Fell Silent" (되풀이판), Tsorthan Grove — 같은 페이지 | 앞 102초(뒤쪽의 부딪는 소리는 뺐다), 끝 5초를 처음에 겹침 |
+| bgm_uneasy.ogg | 3일차 | OpenGameArt "Ambience Pack 1 -- Sci Fi Horror" 의 The Surreal Truth, Joth — opengameart.org/content/ambience-pack-1-sci-fi-horror | 끝의 빈 4초를 빼고 3초 겹침 |
+| bgm_tense.ogg | 4·5일차 | Freesound #457046 Horror Pulsating Drone Loop, gerainsan — freesound.org/people/gerainsan/sounds/457046 | 전체 13초, 부드럽게 눌러 배음을 더함 |
+| bgm_blackout.ogg | 6일차 | Freesound #512510 Horror Drone Ambience, shelbyshark — freesound.org/people/shelbyshark/sounds/512510 | 30~150초, 5초 겹침, 부드럽게 눌러 배음을 더함 |
+| bgm_last_night.ogg | 7일차 | OpenGameArt "Ambient Horror Track 01", CleytonKauffman — opengameart.org/content/ambient-horror-track-01 | 앞의 빈 구간을 빼고 3초 겹침 |
+
+크기: 평균은 합성 드론(-11dB)을 넘지 않고, A 가중으로는 합성 드론(-32dB)보다 6dB 까지만 크게 맞췄다(가운데 음역이 많은 곡이 단서 소리를 가리지 않게). `.meta` 는 `normalize: 0`, 압축한 채 메모리에(`loadType: 1`). 밤마다의 볼륨은 `StoreWorld.Music.cs` 의 `MoodVolume` 그대로다.
