@@ -44,7 +44,7 @@ public partial class GameController
             if (rule.hidden || rule.day > state.day) continue;
             int p = PageOf(rule);
             has[p] = true;
-            if (NoteFresh(rule)) fresh[p] = true;
+            if (NoteFresh(rule) || LinesOf(rule).anyFresh) fresh[p] = true;
         }
         has[0] = true;
     }
@@ -221,7 +221,7 @@ public partial class GameController
         var pts = new List<string>();
         foreach (var rule in repo.Rules)
             if (InGroup(rule, act, only))
-                pts.AddRange(Brief(rule) && rule.cues != null && rule.cues.Length > 0 ? rule.cues : rule.points);
+                pts.AddRange(LinesOf(rule).text[Brief(rule) ? 1 : 0]);
         kw = pts.Count > 0 ? KeyCol(pts, st, bold, tw) : tw * 0.44f;
         keyColCache[gk] = kw;
         return kw;
@@ -287,6 +287,49 @@ public partial class GameController
         return rule.day == state.day;
     }
 
+    // 오늘까지 나온 줄만 (RuleData.pointDays·cueDays, PLAN_RELEASE 3-3): 순찰 점검표는 그 줄이 가리키는 일이 생기는 날에 한 줄씩 늘어난다.
+    // text[0] 은 문장(points), text[1] 은 짧은 항목(cues, 없으면 points). fresh 는 수칙은 전부터 있었고 그 줄만 오늘 새로 생긴 것 (형광펜)
+    class NoteLines
+    {
+        public string stamp;
+        public readonly string[][] text = new string[2][];
+        public readonly bool[][] fresh = new bool[2][];
+        public bool anyFresh;
+    }
+    readonly Dictionary<RuleData, NoteLines> noteLines = new Dictionary<RuleData, NoteLines>();
+
+    NoteLines LinesOf(RuleData rule)
+    {
+        NoteLines n;
+        if (!noteLines.TryGetValue(rule, out n)) noteLines[rule] = n = new NoteLines();
+        string stamp = state.day + "|" + Lang.Current;
+        if (n.stamp == stamp) return n;
+        n.stamp = stamp; n.anyFresh = false;
+        for (int c = 0; c < 2; c++)
+        {
+            bool cue = c == 1 && rule.cues != null && rule.cues.Length > 0;
+            var src = (cue ? rule.cues : rule.points) ?? new string[0];
+            var text = new List<string>(); var fresh = new List<bool>();
+            for (int i = 0; i < src.Length; i++)
+            {
+                int d = rule.LineDay(cue, i);
+                if (d > state.day) continue;
+                text.Add(src[i]); fresh.Add(d == state.day && rule.day < state.day);
+                if (d == state.day && rule.day < state.day) n.anyFresh = true;
+            }
+            n.text[c] = text.ToArray(); n.fresh[c] = fresh.ToArray();
+        }
+        return n;
+    }
+
+    // 줄 맨 앞의 굵은 낱말 ("<b>호출벨</b>이 울리면 …" 의 '호출벨'): 오늘 새로 생긴 줄의 형광펜 자리
+    static string BoldLead(string pt)
+    {
+        if (!pt.StartsWith("<b>")) return null;
+        int e = pt.IndexOf("</b>");
+        return e > 3 ? pt.Substring(3, e - 3) : null;
+    }
+
     // 간단히 보기의 한 덩어리: 항목마다 무리 색 점을 앞에 붙여 이어 쓴다. 점은 바로 뒤 낱말과 붙어 다니고,
     // 한 줄에 들어가는 항목은 그 안에서 줄을 바꾸지 않는다 ('소금만 / 잔뜩'처럼 갈라지지 않게. 줄은 항목 사이에서만 바뀐다)
     // 폭은 그릴 때와 같은 글(<b> 포함)과 모두 굵은 글꼴로 잰 것 가운데 큰 쪽으로 넉넉히 본다
@@ -340,7 +383,10 @@ public partial class GameController
             bool names = act != "patrol", fresh = NoteFresh(rule);
             // 간단히 보기: 오늘 새로 생긴 것은 원래 문장으로 펼치고 (펼치면 한 화면을 넘칠 때는 짧게, FitNotes), 나머지는 짧은 항목(cues)을 한 덩어리로
             bool brief = Brief(rule);
-            var pts = brief && rule.cues != null && rule.cues.Length > 0 ? rule.cues : rule.points;
+            var lines = LinesOf(rule);
+            var pts = lines.text[brief ? 1 : 0];
+            var ptFresh = lines.fresh[brief ? 1 : 0];
+            var mark = new Color(1f, 0.85f, 0.2f, 0.5f);
             float tx = names ? x + 10 + NameW : x + 10, tw = x + w - tx - 8, top = y;
             y += brief ? 3 : 4;
             float titleH = Ui.Height(rule.title, nameSt, NameW - 10);
@@ -352,8 +398,9 @@ public partial class GameController
                 if (draw) Ui.Label(new Rect(tx, y, tw, ph), para, ptSt, Ui.Ink);
                 y += ph + 3;
             }
-            else foreach (var pt in pts)
+            else for (int pi = 0; pi < pts.Length; pi++)
             {
+                string pt = pts[pi];
                 // 순찰 기준: "<b>항목</b>  평소 모습" 을 점검표로
                 int cut = names ? -1 : pt.IndexOf("  ");
                 if (cut > 0)
@@ -363,6 +410,8 @@ public partial class GameController
                     float rh = Mathf.Max(kh, vh);
                     if (draw)
                     {
+                        if (ptFresh[pi])   // 오늘 새로 생긴 줄: 항목에 형광펜
+                            Ui.Box(new Rect(tx + 22, y + 1, Mathf.Min(Ui.Width(k, ptSt), kw - 30) + 8, kh - 1), mark, 2f);
                         Ui.Outline(new Rect(tx, y + 4, 15, 15), Ui.A(Ui.Ink, 0.6f), 1.5f, 2f);
                         Ui.Label(new Rect(tx + 26, y, kw - 30, kh), k, ptSt, Ui.Ink);
                         Ui.Label(new Rect(tx + kw, y, tw - kw - 6, vh), v, ptSt, Ui.InkSoft);
@@ -374,6 +423,8 @@ public partial class GameController
                 float ph = Ui.Height(pt, ptSt, tw - 16);
                 if (draw)
                 {
+                    string lead = ptFresh[pi] ? BoldLead(pt) : null;
+                    if (lead != null) Ui.Box(new Rect(tx + 12, y + 1, Mathf.Min(Ui.Width(lead, nameSt), tw - 16) + 8, ptSt.lineHeight - 1), mark, 2f);
                     Ui.Box(new Rect(tx, y + 8, 6, 6), color, 1f);
                     Ui.Label(new Rect(tx + 16, y, tw - 16, ph), pt, ptSt, Ui.Ink);
                 }
@@ -384,7 +435,7 @@ public partial class GameController
             if (draw && names)
             {
                 if (fresh)   // 형광펜
-                    Ui.Box(new Rect(x + 6, top + 4, Mathf.Min(Ui.Width(rule.title, nameSt), NameW - 10) + 8, titleH), new Color(1f, 0.85f, 0.2f, 0.5f), 2f);
+                    Ui.Box(new Rect(x + 6, top + 4, Mathf.Min(Ui.Width(rule.title, nameSt), NameW - 10) + 8, titleH), mark, 2f);
                 Ui.Label(new Rect(x + 10, top + 4, NameW - 10, titleH), rule.title, nameSt, Ui.Ink);
                 if (fresh)
                 {

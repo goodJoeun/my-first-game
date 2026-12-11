@@ -414,8 +414,17 @@ public class RuleData
     public string kind;       // 수칙 노트의 쪽: rule(살아남는 수칙: 판별·전화·마지막 밤) / duty(하는 일: 순찰·잡무·물류·교대) (PLAN_STEAM 5-2)
     public string[] points;   // 짧은 항목들 (<b> 로 핵심 낱말을 굵게)
     public string[] cues;     // 간단히 보기(수칙 노트 기본)의 더 짧은 항목들. 없으면 points. 판단에 필요한 조건은 빼지 않는다
+    public int[] pointDays;   // points 의 줄마다 노트에 나오기 시작하는 날 (없거나 0 이면 수칙의 day). 그 줄이 가리키는 일이 처음 생기는 날보다 늦으면 안 된다 (DataCheck, PLAN_RELEASE 3-3)
+    public int[] cueDays;     // cues 의 줄마다 같은 것
     public string text;       // 원문 (요약의 바탕, 화면에는 나오지 않는다)
     public bool hidden;
+
+    // 줄 i 가 노트에 나오기 시작하는 날
+    public int LineDay(bool cue, int i)
+    {
+        var d = cue ? cueDays : pointDays;
+        return d != null && i < d.Length && d[i] > day ? d[i] : day;
+    }
 }
 
 [Serializable]

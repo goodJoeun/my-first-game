@@ -155,6 +155,7 @@ public static class DataCheck
             fresh += (d > 1 ? " · " : "") + (rn + dn);
         }
         Debug.Log("DATACHECK notes 수칙/업무 " + seen + "  새로 열림 " + fresh);
+        bad += CheckRuleLines(repo);
         var src = repo.PlannerSource();
         var variants = new Dictionary<string, List<EventData>>();
         foreach (var e in repo.Events.Values)
@@ -1375,6 +1376,104 @@ public static class DataCheck
         x.Sort(System.StringComparer.Ordinal);
         y.Sort(System.StringComparer.Ordinal);
         return string.Join(",", x.ToArray()) == string.Join(",", y.ToArray());
+    }
+
+    // 수칙 줄마다 나오는 날 (RuleData.pointDays·cueDays, PLAN_RELEASE 3-3): 줄이 가리키는 일이 처음 생길 수 있는 날에는 그 줄이 노트에 있어야 한다.
+    // 날마다 노트에 새로 보이는 글자 수(띄어쓰기·태그 빼고, 새 수칙은 제목과 문장, 전부터 있던 수칙의 새 줄은 짧은 항목)도 남긴다
+    static int CheckRuleLines(DataRepository repo)
+    {
+        int bad = 0;
+        var byId = new Dictionary<string, RuleData>();
+        foreach (var rule in repo.Rules)
+        {
+            byId[rule.id] = rule;
+            if (rule.hidden) continue;
+            for (int c = 0; c < 2; c++)
+            {
+                var src = c == 1 ? rule.cues : rule.points; var days = c == 1 ? rule.cueDays : rule.pointDays;
+                string name = rule.id + (c == 1 ? " cueDays" : " pointDays");
+                if (days == null || days.Length == 0) continue;
+                if (src == null || days.Length != src.Length) { bad += Fail(name + ": 줄 수(" + (src == null ? 0 : src.Length) + ")와 날 수(" + days.Length + ")가 다름"); continue; }
+                bool first = false;
+                foreach (int d in days)
+                {
+                    if (d != 0 && (d < rule.day || d > 7)) bad += Fail(name + ": 날 " + d + " 이 수칙의 날(" + rule.day + ")~7 밖");
+                    if (d == 0 || d == rule.day) first = true;
+                }
+                if (!first) bad += Fail(name + ": 수칙이 열리는 " + rule.day + "일차에 보이는 줄이 하나도 없음");
+            }
+            if ((rule.pointDays != null && rule.pointDays.Length > 0) != (rule.cueDays != null && rule.cueDays.Length > 0) && rule.cues != null && rule.cues.Length > 0)
+                bad += Fail(rule.id + ": pointDays 와 cueDays 는 같이 있어야 함 (간단히 보기와 자세히 보기가 같은 날 같은 것을 보여야 한다)");
+        }
+
+        // 가리키는 일 → (수칙, 그 줄에 든 낱말). 그 일이 처음 생기는 날: 이상현상의 day, 잡무 변형의 from_day, RunRules 의 날
+        var need = new List<KeyValuePair<string, int>>();   // "R10|낱말|무엇" → 날
+        System.Action<string, string, string, int> add = (rule, word, what, day) => need.Add(new KeyValuePair<string, int>(rule + "|" + word + "|" + what, day));
+        var word = new Dictionary<string, string>
+        {
+            { "light_off", "R10|형광등" }, { "fridge_open", "R10|냉장고" }, { "counter_object", "R10|계산대" }, { "standing_figure", "R10|사람" },
+            { "products_reversed", "R10|상품" }, { "wet_footprints", "R10|바닥" }, { "phone_off_hook", "R10|수화기" }, { "clock_backward", "R10|벽시계" },
+            { "cctv_figure", "R10|CCTV" }, { "handprints", "R10|유리" }, { "empty_shelf", "R10|빈 칸" }, { "ceiling_stain", "R10|천장" },
+            { "storage_door_open", "R10|창고 문" }, { "unseen_steps", "R10|바닥" },
+            { "out_figure", "R11|사람" }, { "out_payphone_ring", "R11|공중전화" }, { "out_red_streetlight", "R11|가로등" }, { "out_manhole_open", "R11|맨홀" },
+            { "out_road_footprints", "R11|발자국" }, { "out_shutter_open", "R11|셔터" }, { "out_lying_figure", "R11|쓰레기 더미" }, { "out_window_face", "R11|창문" },
+            { "out_eyes", "R11|빛나는 것" }, { "out_vend_cans", "R11|자판기" },
+            { "mop_prints", "R12|젖은 발자국" }, { "waste_back", "R12|다시 진열" }, { "recycle_shoes", "R12|신발" }, { "freezer_hands", "R12|손자국" },
+            { "parcel_moved", "R12|상자" }, { "storage_figure", "R13|구석" }, { "walkin_watcher", "R13|칸 너머" },
+            { "waste/date", "R12|어젯밤" }, { "walkin/chime", "R13|차임" },
+        };
+        foreach (var a in repo.Anomalies.Values)
+        {
+            string w;
+            if (word.TryGetValue(a.kind, out w)) add(w.Split('|')[0], w.Split('|')[1], a.id + " " + a.kind, a.day);
+            else bad += Fail(a.id + ": 이상현상 '" + a.kind + "' 을 가리키는 점검표 줄이 정해져 있지 않음 (DataCheck.CheckRuleLines 의 표)");
+        }
+        foreach (var c in repo.Chores.Values)
+            if (c.odds != null) foreach (var o in c.odds)
+            {
+                string w;
+                if (!word.TryGetValue(!string.IsNullOrEmpty(o.kind) ? o.kind : c.id + "/" + o.id, out w)) continue;   // 점검표에 줄이 없는 변형도 있다 (등 뒤에서 닫힌 창고 문, 유리의 전단)
+                add(w.Split('|')[0], w.Split('|')[1], c.id + "/" + o.id, Mathf.Max(o.from_day, c.from_day));
+            }
+        add("R10", "아무", "이상 없는 순찰", RunRules.EmptyFromDay);
+        add("R10", "기록만", "기록만 남는 신고", RunRules.BlindReportFromDay);
+        add("R10", "호출벨", "순찰 중 호출벨", RunRules.BellFromDay);
+        add("R10", "발소리", "등 뒤 발소리", RunRules.StalkerFromDay);
+        add("R11", "다가오는", "달려오는 사람", RunRules.RunnerFromDay);
+        foreach (var n in need)
+        {
+            var k = n.Key.Split('|');
+            RuleData rule;
+            if (!byId.TryGetValue(k[0], out rule)) { bad += Fail(k[0] + ": 수칙이 없음 (" + k[2] + ")"); continue; }
+            for (int c = 0; c < 2; c++)
+            {
+                var src = c == 1 ? rule.cues : rule.points;
+                if (src == null || src.Length == 0) continue;
+                int at = 99;
+                for (int i = 0; i < src.Length; i++) if (src[i].Contains(k[1])) at = Mathf.Min(at, rule.LineDay(c == 1, i));
+                if (at == 99) bad += Fail(k[0] + (c == 1 ? " cues" : " points") + ": '" + k[1] + "' 이 든 줄이 없음 (" + k[2] + ")");
+                else if (at > n.Value) bad += Fail(k[0] + (c == 1 ? " cues" : " points") + ": '" + k[1] + "' 줄이 " + at + "일차에 나오는데 " + k[2] + " 은 " + n.Value + "일차부터 생김");
+            }
+        }
+
+        string load = "";
+        var tag = new System.Text.RegularExpressions.Regex("<[^>]+>|\\s");
+        for (int d = 1; d <= 7; d++)
+        {
+            int chars = 0, lines = 0;
+            foreach (var rule in repo.Rules)
+            {
+                if (rule.hidden || rule.day > d) continue;
+                bool whole = rule.day == d, cue = !whole && rule.cues != null && rule.cues.Length > 0;
+                var src = cue ? rule.cues : rule.points;
+                if (whole) chars += tag.Replace(rule.title ?? "", "").Length;
+                for (int i = 0; src != null && i < src.Length; i++)
+                    if (rule.LineDay(cue, i) == d) { chars += tag.Replace(src[i], "").Length; lines++; }
+            }
+            load += (d > 1 ? " · " : "") + chars + "자/" + lines + "줄";
+        }
+        Debug.Log("DATACHECK note load 날마다 새로 읽는 글 " + load);
+        return bad;
     }
 
     static int Fail(string msg)
