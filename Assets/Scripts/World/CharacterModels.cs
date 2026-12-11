@@ -38,23 +38,33 @@ public static class CharacterModels
         var tex = Resources.Load<Texture2D>(Dir + face + "_tex");
         if (data == null || tex == null) return null;
 
-        var r = new BinaryReader(new MemoryStream(data.bytes));
-        if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "CHR1") { Debug.LogWarning("손님 모델 형식이 다름: " + face); return null; }
-        int nv = r.ReadInt32(), nt = r.ReadInt32(), nb = r.ReadInt32(), ns = r.ReadInt32();
+        // 12-12 (사용자: "다음 손님이 올 때 화면이 잠깐 멈춘다"): 처음 보는 얼굴을 만드는 데 50~130ms 걸렸다. 정점 배열을 값 하나씩
+        // ReadSingle 로 읽던 것(18~40ms)을 한꺼번에 복사하고, 정점마다 뼈 이름(Transform.name, 매번 새 문자열)을 묻던 것을 한 번만 묻는다.
+        // 오늘 나올 얼굴은 하루를 시작할 때 미리 만들어 둔다 (StoreWorld.PreloadModels).
+        var bytes = data.bytes;
+        if (bytes.Length < 20 || Encoding.ASCII.GetString(bytes, 0, 4) != "CHR1") { Debug.LogWarning("손님 모델 형식이 다름: " + face); return null; }
+        int nv = System.BitConverter.ToInt32(bytes, 4), nt = System.BitConverter.ToInt32(bytes, 8), nb = System.BitConverter.ToInt32(bytes, 12), ns = System.BitConverter.ToInt32(bytes, 16);
+        int off = 20;
+        var fl = new float[nv * 4];
         var pos = new Vector3[nv]; var nrm = new Vector3[nv]; var uv = new Vector2[nv];
-        for (int i = 0; i < nv; i++) pos[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
-        for (int i = 0; i < nv; i++) nrm[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
-        for (int i = 0; i < nv; i++) uv[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
-        var bi = r.ReadBytes(nv * 4);
+        System.Buffer.BlockCopy(bytes, off, fl, 0, nv * 12); off += nv * 12;
+        for (int i = 0; i < nv; i++) pos[i] = new Vector3(fl[i * 3], fl[i * 3 + 1], fl[i * 3 + 2]);
+        System.Buffer.BlockCopy(bytes, off, fl, 0, nv * 12); off += nv * 12;
+        for (int i = 0; i < nv; i++) nrm[i] = new Vector3(fl[i * 3], fl[i * 3 + 1], fl[i * 3 + 2]);
+        System.Buffer.BlockCopy(bytes, off, fl, 0, nv * 8); off += nv * 8;
+        for (int i = 0; i < nv; i++) uv[i] = new Vector2(fl[i * 2], fl[i * 2 + 1]);
+        int bi = off; off += nv * 4;
+        System.Buffer.BlockCopy(bytes, off, fl, 0, nv * 16); off += nv * 16;
         var weights = new BoneWeight[nv];
         for (int i = 0; i < nv; i++)
             weights[i] = new BoneWeight
             {
-                boneIndex0 = bi[i * 4], boneIndex1 = bi[i * 4 + 1], boneIndex2 = bi[i * 4 + 2], boneIndex3 = bi[i * 4 + 3],
-                weight0 = r.ReadSingle(), weight1 = r.ReadSingle(), weight2 = r.ReadSingle(), weight3 = r.ReadSingle(),
+                boneIndex0 = bytes[bi + i * 4], boneIndex1 = bytes[bi + i * 4 + 1], boneIndex2 = bytes[bi + i * 4 + 2], boneIndex3 = bytes[bi + i * 4 + 3],
+                weight0 = fl[i * 4], weight1 = fl[i * 4 + 1], weight2 = fl[i * 4 + 2], weight3 = fl[i * 4 + 3],
             };
         var tris = new int[nt * 3];
-        for (int i = 0; i < tris.Length; i++) tris[i] = r.ReadInt32();
+        System.Buffer.BlockCopy(bytes, off, tris, 0, nt * 12); off += nt * 12;
+        var r = new BinaryReader(new MemoryStream(bytes, off, bytes.Length - off));
 
         var root = new GameObject("Model_" + face);
         root.SetActive(false);
@@ -92,9 +102,10 @@ public static class CharacterModels
         // 가슴·배의 앞면 (물건을 안거나 들 때 손이 옷에 파묻히지 않게)
         float front = 0.1f, frontHigh = 0.1f, top = 0f;
         foreach (var p in pos) top = Mathf.Max(top, p.y);
+        var boneName = System.Array.ConvertAll(bones, t => t.name);
         for (int i = 0; i < nv; i++)
         {
-            string n = bones[weights[i].boneIndex0].name;
+            string n = boneName[weights[i].boneIndex0];
             if ((n == "Spine" || n == "Chest") && pos[i].y > 0.56f * top && pos[i].y < 0.72f * top && Mathf.Abs(pos[i].x) < 0.16f) front = Mathf.Max(front, pos[i].z);
             // 가슴 위쪽 (키 큰 과자 봉지의 윗부분이 닿는 곳): 두꺼운 옷·가슴은 배보다 앞으로 나온다
             if (n == "Chest" && pos[i].y >= 0.72f * top && pos[i].y < 0.82f * top && Mathf.Abs(pos[i].x) < 0.15f) frontHigh = Mathf.Max(frontHigh, pos[i].z);
@@ -140,10 +151,11 @@ public static class CharacterModels
             int up = System.Array.FindIndex(bones, t => t.name == "UpperArm_R"), hand = System.Array.FindIndex(bones, t => t.name == "Hand_R");
             if (up >= 0 && hand >= 0)
             {
+                var boneName2 = System.Array.ConvertAll(bones, t => t.name);   // 손가락 마디를 더한 뒤
                 float len = Vector3.Distance(at[up], at[hand]), lowY = at[up].y - len * 1.25f, highY = at[up].y - len * 0.55f, wide = 0f;
                 for (int i = 0; i < nv; i++)
                 {
-                    string n = bones[weights[i].boneIndex0].name;
+                    string n = boneName2[weights[i].boneIndex0];
                     if (n.Contains("Arm") || n.StartsWith("Hand") || n.StartsWith("Fingers") || n.StartsWith("Tips") || pos[i].y < lowY || pos[i].y > highY) continue;
                     float depth = at[up].y - pos[i].y;
                     wide = Mathf.Max(wide, Mathf.Atan2(Mathf.Abs(pos[i].x) + 0.030f - at[up].x, depth) * Mathf.Rad2Deg);

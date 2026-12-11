@@ -390,6 +390,17 @@ public partial class StoreWorld : MonoBehaviour
 
     // ------------------------------------------------------------ 실제 사람 모델
 
+    // 하루를 시작할 때 오늘 올 사람들의 모델을 미리 만들어 둔다 (12-12, 사용자: "다음 손님이 올 때 화면이 잠깐 멈춘다").
+    // 처음 보는 얼굴은 들어오는 순간 만드느라 그 프레임이 늘어졌다. 출근 단추를 누른 뒤 한 번에 (얼굴 하나 20ms 안팎).
+    public void PreloadModels(IEnumerable<EventData> list)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        int n = 0;
+        foreach (var e in list)
+            if (e != null && ModelFor(e) != null) n++;
+        Debug.Log("모델 미리 만듦: " + n + "명, " + sw.ElapsedMilliseconds + "ms");
+    }
+
     GameObject ModelFor(EventData e)
     {
         return CharacterPrefab(e.id, e.npc) ?? CharacterModels.Template(e.appearance != null ? e.appearance.face : null, customerMaterial);

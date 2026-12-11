@@ -113,6 +113,7 @@ public partial class GameController : MonoBehaviour
     IdCard card;            // 지금 손님이 보여 줄 신분증 (없으면 null)
     Texture2D cardPhoto;
     bool cardPhotoPending;  // 손님 모델로 신분증 사진을 찍어야 함 (카메라를 돌리므로 OnGUI 가 아니라 Update 에서)
+    System.Threading.Tasks.Task<Color[]> cardPhotoTask;   // 실사 사진으로 만드는 중 (작업 스레드, IdPhoto.PortraitJob)
     bool cardOpen;
     readonly List<string> log = new List<string>();
     string reaction;
@@ -207,6 +208,7 @@ public partial class GameController : MonoBehaviour
             PoliceDayWorld();   // 6·7일차: 출입문 옆 실종 전단 (GameController.Police.cs)
         }
         PrepareAftermath();
+        if (world != null) world.PreloadModels(TodayVisitors());   // 처음 보는 얼굴을 들어오는 순간 만들면 화면이 멈춘다
         phase = Phase.Briefing;
         TryStartCommute();   // 1·4·7일차는 출근길부터 (GameController.Commute.cs)
         if (phase == Phase.Briefing) SeniorStart();   // 1~3일차 하은의 인수인계. 출근길이 있는 날은 출근길이 끝날 때 (GameController.Senior.cs)
@@ -263,6 +265,23 @@ public partial class GameController : MonoBehaviour
             BeginEvent(ev, slot.time);
             return;
         }
+    }
+
+    // 오늘 올 수 있는 사람들 (회차 배치·고정·골라 쓰는 후보·물류·경찰·어제 돌려보낸 것)
+    IEnumerable<EventData> TodayVisitors()
+    {
+        if (day == null || day.slots == null) yield break;
+        for (int i = 0; i < day.slots.Length; i++)
+        {
+            var s = day.slots[i];
+            string seq = SequenceAt(i);
+            if (seq != null) yield return repo.Get(seq);
+            if (!string.IsNullOrEmpty(s.@fixed)) yield return repo.Get(s.@fixed);
+            if (s.choice != null) foreach (var id in s.choice) yield return repo.Get(id);
+        }
+        if (deliveryToday != null) yield return deliveryToday;
+        if (policeToday != null) yield return policeToday;
+        foreach (var r in returnsToday) yield return r;
     }
 
     string SequenceAt(int index)
@@ -350,6 +369,7 @@ public partial class GameController : MonoBehaviour
         billsOpen = false;
         if (cardPhoto != null) Destroy(cardPhoto);
         cardPhoto = null;
+        cardPhotoTask = null;   // 앞 손님 것이 아직 돌고 있으면 결과를 버린다
         cardPhotoPending = card != null;
         log.Clear();
         dialogLines = -1;
@@ -745,13 +765,30 @@ public partial class GameController : MonoBehaviour
         if (cardPhotoPending)
         {
             cardPhotoPending = false;
-            // 실사 신분증 사진이 먼저 (3D 손님도 이 사진으로 만들었다). 없으면 손님 모델을 찍는다.
-            var shot = IdPhoto.FromPortrait(current, card, IdCards.Glasses(current)) ?? (world != null ? world.TakeIdPhoto(current, card) : null);
-            if (shot != null)
+            // 실사 신분증 사진이 먼저 (3D 손님도 이 사진으로 만들었다). 픽셀 계산은 작업 스레드에서 (IdPhoto.PortraitJob). 없으면 손님 모델을 찍는다.
+            var job = IdPhoto.PreparePortrait(current, card, IdCards.Glasses(current));
+            if (job != null)
+                cardPhotoTask = System.Threading.Tasks.Task.Run(() => { job.Run(); IdCardArt.PrintPixels(job.Pixels, IdPhoto.PhotoW, IdPhoto.PhotoH); return job.Pixels; });
+            else
+            {
+                var shot = world != null ? world.TakeIdPhoto(current, card) : null;
+                if (shot != null)
+                {
+                    if (cardPhoto != null) Destroy(cardPhoto);
+                    cardPhoto = IdCardArt.Print(shot);   // 카드에 인쇄된 사진처럼 (UI/IdCardArt.cs)
+                }
+            }
+        }
+        if (cardPhotoTask != null && cardPhotoTask.IsCompleted)
+        {
+            var task = cardPhotoTask;
+            cardPhotoTask = null;
+            if (task.Status == System.Threading.Tasks.TaskStatus.RanToCompletion)
             {
                 if (cardPhoto != null) Destroy(cardPhoto);
-                cardPhoto = IdCardArt.Print(shot);   // 카드에 인쇄된 사진처럼 (UI/IdCardArt.cs)
+                cardPhoto = IdPhoto.ToTexture(task.Result);
             }
+            else Debug.LogWarning("신분증 사진 만들기 실패: " + task.Exception);
         }
 
         // 손님이 계산대 앞에 도착한 뒤부터 대사와 타이머를 시작한다.

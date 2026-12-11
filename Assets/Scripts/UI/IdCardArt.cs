@@ -77,8 +77,16 @@ public static class IdCardArt
     public static Texture2D Print(Texture2D t)
     {
         if (t == null || !t.isReadable) return t;
-        int w = t.width, h = t.height;
         var px = t.GetPixels();
+        PrintPixels(px, t.width, t.height);
+        t.SetPixels(px);
+        t.Apply();
+        return t;
+    }
+
+    // Print 의 픽셀 계산 (Unity API 를 쓰지 않아 작업 스레드에서도 된다: GameController 의 신분증 사진)
+    public static void PrintPixels(Color[] px, int w, int h)
+    {
         float s = 448f / Mathf.Max(1, w);   // 잔무늬를 카드와 비슷한 굵기로
         var tint = new Color(0.97f, 0.985f, 1.02f);
         for (int y = 0; y < h; y++)
@@ -101,9 +109,6 @@ public static class IdCardArt
                 if (x == 0 || y == 0 || x == w - 1 || y == h - 1) c = Color.Lerp(c, new Color(0.85f, 0.89f, 0.94f), 0.5f);
                 px[i] = c;
             }
-        t.SetPixels(px);
-        t.Apply();
-        return t;
     }
 
     // 홀로그램: 고리(rings)와 꽃잎(petals)을 따로 만들어 다른 빛깔로 겹친다

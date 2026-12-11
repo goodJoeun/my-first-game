@@ -78,11 +78,67 @@ public static class IdPhoto
     const int PW = 336, PH = 420;   // 카드에서 1080p 로 봐도 또렷하게
 
     // glasses: 사진에 이미 안경을 쓰고 있다 (덧그리지 않는다)
-    [System.Serializable] class FaceSpot { public string id; public float[] right_eye; public float[] left_eye; public bool glasses; }
+    [System.Serializable] internal class FaceSpot { public string id; public float[] right_eye; public float[] left_eye; public bool glasses; }
     [System.Serializable] class FaceSpotList { public FaceSpot[] faces; }
     static Dictionary<string, FaceSpot> spots;
 
     public static Texture2D FromPortrait(EventData e, IdCard card, bool glasses)
+    {
+        var job = PreparePortrait(e, card, glasses);
+        if (job == null) return null;
+        job.Run();
+        return ToTexture(job.Pixels);
+    }
+
+    // 12-12 (사용자: "손님 계산해 주고 다음 손님이 올 때 화면이 잠깐 멈춘다"): 손님이 들어온 다음 프레임에 이 사진을 만드느라
+    // 0.14~0.19초 멈췄다 (14만 픽셀을 GetPixelBilinear 로 줄이고 인쇄 무늬를 입힌다). 이제 주 스레드에서는 원본 픽셀만 꺼내고(PreparePortrait),
+    // 줄이기·점·안경·바램은 작업 스레드에서(Run), 텍스처 만들기만 다시 주 스레드에서(ToTexture) 한다. Run 은 Unity API 를 쓰지 않는다.
+    public sealed class PortraitJob
+    {
+        internal Color32[] src;
+        internal int sw, sh;
+        internal FaceSpot spot;
+        internal IdCard card;
+        internal bool glasses;
+        public Color[] Pixels { get; private set; }
+
+        public void Run()
+        {
+            var px = new Color[PW * PH];   // 아래가 0 인 텍스처 좌표
+            for (int y = 0; y < PH; y++)
+                for (int x = 0; x < PW; x++)
+                    px[y * PW + x] = Bilinear(src, sw, sh, (x + 0.5f) / PW, (y + 0.5f) / PH);
+            var s = spot;
+            if (s != null)
+            {
+                // 사진 좌표(왼쪽 위 0)를 픽셀(아래 0)로. 사진의 오른쪽에 손님의 왼쪽 눈이 있다.
+                var L = new Vector2(s.left_eye[0] * PW, (1 - s.left_eye[1]) * PH);
+                var R = new Vector2(s.right_eye[0] * PW, (1 - s.right_eye[1]) * PH);
+                float d = Vector2.Distance(L, R);
+                var down = new Vector2(0, -1);
+                if (card.marks != null)
+                    foreach (var m in card.marks) DrawMark(px, m, L, R, d, down);
+                if (glasses && !s.glasses) DrawGlasses(px, L, R, d);
+            }
+            if (card.old_photo) Fade(px);
+            Pixels = px;
+        }
+    }
+
+    // GetPixelBilinear 와 같게 (가장자리는 늘인다)
+    static Color Bilinear(Color32[] src, int w, int h, float u, float v)
+    {
+        float fx = u * w - 0.5f, fy = v * h - 0.5f;
+        int x0 = (int)System.Math.Floor(fx), y0 = (int)System.Math.Floor(fy);
+        float tx = fx - x0, ty = fy - y0;
+        int x1 = Mathf.Clamp(x0 + 1, 0, w - 1), y1 = Mathf.Clamp(y0 + 1, 0, h - 1);
+        x0 = Mathf.Clamp(x0, 0, w - 1); y0 = Mathf.Clamp(y0, 0, h - 1);
+        Color a = src[y0 * w + x0], b = src[y0 * w + x1], c = src[y1 * w + x0], dd = src[y1 * w + x1];
+        return Color.Lerp(Color.Lerp(a, b, tx), Color.Lerp(c, dd, tx), ty);
+    }
+
+    // 주 스레드에서: 사진 원본을 읽어 둔다. 사진이 없으면 null.
+    public static PortraitJob PreparePortrait(EventData e, IdCard card, bool glasses)
     {
         if (e == null || e.appearance == null || string.IsNullOrEmpty(e.appearance.face) || card == null) return null;
         string face = e.appearance.face;
@@ -95,26 +151,15 @@ public static class IdPhoto
         }
         if (src == null) { used = face; src = Resources.Load<Texture2D>("Faces/" + face); }
         if (src == null || !src.isReadable) return null;
-
-        var px = new Color[PW * PH];   // 아래가 0 인 텍스처 좌표
-        for (int y = 0; y < PH; y++)
-            for (int x = 0; x < PW; x++)
-                px[y * PW + x] = src.GetPixelBilinear((x + 0.5f) / PW, (y + 0.5f) / PH);
-
         FaceSpot s;
-        if (Spots().TryGetValue(used, out s) || Spots().TryGetValue(face, out s))
-        {
-            // 사진 좌표(왼쪽 위 0)를 픽셀(아래 0)로. 사진의 오른쪽에 손님의 왼쪽 눈이 있다.
-            var L = new Vector2(s.left_eye[0] * PW, (1 - s.left_eye[1]) * PH);
-            var R = new Vector2(s.right_eye[0] * PW, (1 - s.right_eye[1]) * PH);
-            float d = Vector2.Distance(L, R);
-            var down = new Vector2(0, -1);
-            if (card.marks != null)
-                foreach (var m in card.marks) DrawMark(px, m, L, R, d, down);
-            if (glasses && !s.glasses) DrawGlasses(px, L, R, d);
-        }
-        if (card.old_photo) Fade(px);
+        if (!Spots().TryGetValue(used, out s)) Spots().TryGetValue(face, out s);
+        return new PortraitJob { src = src.GetPixels32(), sw = src.width, sh = src.height, spot = s, card = card, glasses = glasses };
+    }
 
+    public const int PhotoW = PW, PhotoH = PH;
+
+    public static Texture2D ToTexture(Color[] px)
+    {
         var tex = new Texture2D(PW, PH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
         tex.SetPixels(px);
         tex.Apply();

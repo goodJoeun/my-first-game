@@ -922,7 +922,7 @@ public partial class GameController
     void DrawIdCard()
     {
         string sex = current.appearance != null ? current.appearance.sex : null;
-        if (cardPhoto == null) cardPhoto = IdCardArt.Print(IdPhoto.Draw(card, IdCards.Glasses(current), sex));
+        if (cardPhoto == null && cardPhotoTask == null) cardPhoto = IdCardArt.Print(IdPhoto.Draw(card, IdCards.Glasses(current), sex));   // 실사 사진을 만드는 중이면 기다린다
         bool student = Lang.Ko(card.type) == "학생증";
         var r = new Rect(40, 82, 474, 299);   // 신분증 비율 (85.6 × 54mm). 아래에 스티커가 대화창 이름표에 닿지 않게
         float k = r.width / 500f;               // 안쪽 배치는 너비 500 기준으로 적고 줄인다
