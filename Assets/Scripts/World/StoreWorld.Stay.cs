@@ -22,6 +22,9 @@ public partial class StoreWorld
     }
 
     readonly List<Stayer> stayers = new List<Stayer>();
+    // 다음 괴물 손님 앞에 남은 사람 손님 수 (GameController 가 Resolve 바로 앞에 정한다). 머무는 손님은 그 전에 떠난다:
+    // 12-12 (사용자: "괴물 손님이 온 경우, 다른 정상 손님이 들어와 있는데 공포스러운 장면이 나온다").
+    public int HumansBeforeMonster = 99;
     const float StayMaxSec = 170f;    // 다음 손님이 늦어도 이만큼 지나면 간다
 
     // 봇·검사용
@@ -49,12 +52,13 @@ public partial class StoreWorld
         string kind = StayKind(e);
         if (kind == null || customer == null || !takes) return false;
         if (kind == "parasol" && FindParasol() == null) return false;
+        if (HumansBeforeMonster <= 0) return false;   // 바로 다음이 괴물 손님이면 머물지 않고 나간다
         if (prints != null) StopCoroutine(prints);   // 머무는 손님의 발자국은 다음 손님 발자국 단서와 섞이지 않게 찍지 않는다
         var s = new Stayer
         {
             body = customer,
             kind = kind,
-            left = kind == "ramen" ? RunRules.StayRamenCustomers : RunRules.StayParasolCustomers,
+            left = Mathf.Min(kind == "ramen" ? RunRules.StayRamenCustomers : RunRules.StayParasolCustomers, HumansBeforeMonster),
             since = Time.time,
         };
         customer = null;

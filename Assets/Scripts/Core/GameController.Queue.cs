@@ -6,6 +6,8 @@ using UnityEngine;
 // 사람 손님은 끝내 물건을 바닥에 두고 나간다. 나간 손님은 그날 다시 오지 않는다 (판단 없이 지나간다).
 // 단골은 끝까지 기다린다 (단골 이야기가 끊기지 않게). 괴물도 나가지 않는다: 끝까지 서서 이쪽을 본다.
 // 어느 손님 뒤에 줄이 생길지는 회차·날마다 정해져 있다 (그 날을 다시 해도 같다).
+// 12-12 (사용자: "괴물 손님이 온 경우, 다른 정상 손님이 들어와 있는데 공포스러운 장면이 나온다. 처리할 때까지 다른 손님이 오지 않게"):
+// 괴물 손님 앞뒤로는 줄을 세우지 않는다. 머무는 손님(컵라면·파라솔)도 괴물 손님이 오기 전에 떠난다 (HumansBeforeMonster).
 public partial class GameController
 {
     public const int QueueFromDay = 2;
@@ -35,7 +37,7 @@ public partial class GameController
         if (state.day < QueueFromDay || day.slots == null) return;
         var cand = new List<int>();
         for (int i = 0; i + 1 < day.slots.Length; i++)
-            if (QueueCandidate(i) != null && QueueCandidate(i + 1) != null && !(deliveryToday != null && i + 1 == deliveryAt) && !(policeToday != null && i + 1 == policeAt)) cand.Add(i);   // 입고·경찰이 끼어드는 자리는 빼고
+            if (QueueCandidate(i) != null && QueueCandidate(i + 1) != null && !RunRules.IsMonster(QueueCandidate(i)) && !RunRules.IsMonster(QueueCandidate(i + 1)) && !(deliveryToday != null && i + 1 == deliveryAt) && !(policeToday != null && i + 1 == policeAt)) cand.Add(i);   // 입고·경찰이 끼어드는 자리는 빼고
         var rng = new System.Random(state.rackSeed * 131 + state.day * 7919);
         int want = 1 + rng.Next(2);
         while (want-- > 0 && cand.Count > 0)
@@ -75,6 +77,21 @@ public partial class GameController
         queueCoughed = queueHurried = false;
     }
 
+    // 지금 손님 다음으로, 괴물 손님이 오기 전에 사람 손님이 몇 명 더 오나 (머무는 손님이 그만큼만 머문다). 3명이 넘으면 3.
+    int HumansBeforeMonster()
+    {
+        int n = 0;
+        for (int i = slotIndex + 1; day != null && day.slots != null && i < day.slots.Length && n < 3; i++)
+        {
+            if (returnsToday.Count > 0 && i >= returnAt) return n;   // 그 슬롯 앞에 어제 돌려보낸 것이 문밖에 온다
+            string seq = SequenceAt(i);
+            var e = seq != null ? repo.Get(seq) : null;
+            if (RunRules.IsMonster(e)) return n;
+            if (RunRules.IsCustomer(e)) n++;
+        }
+        return n;
+    }
+
     // Update 에서 (손님 응대·부탁 중)
     void UpdateQueue()
     {
@@ -84,7 +101,7 @@ public partial class GameController
             queueSpawnAt = 0f;
             var next = QueueCandidate(slotIndex + 1);
             bool returnFirst = (returnsToday.Count > 0 && slotIndex + 1 >= returnAt) || DeliveryBefore(slotIndex + 1) || PoliceBefore(slotIndex + 1);   // 문밖의 것·물류 기사·경찰이 먼저 끼어든다
-            if (next != null && !returnFirst && !usedIds.Contains(next.id))
+            if (next != null && !returnFirst && !usedIds.Contains(next.id) && !RunRules.IsMonster(next) && !RunRules.IsMonster(current))
             {
                 world.QueueNext(next);
                 queuedId = next.id;

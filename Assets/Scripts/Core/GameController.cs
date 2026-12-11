@@ -402,6 +402,7 @@ public partial class GameController : MonoBehaviour
             world.BagWanted = choice == "sell" && wantsBag;   // 물건이 많으면 봉투에 담아 들고 간다
             if (followed) world.FollowLeaving();   // Resolve 가 손님 자리를 비우기 전에
             if (choice == "alarm") { world.AlarmRevealFirst = !state.Has(AlarmRevealSeen); world.AlarmRevealDay = state.day; }
+            world.HumansBeforeMonster = HumansBeforeMonster();   // 머무는 손님(컵라면·파라솔)은 괴물 손님이 오기 전에 떠난다 (GameController.Queue.cs)
             world.Resolve(current, choice);
             if (world.AlarmRevealOn) state.Add(AlarmRevealSeen);   // 비상벨에 괴물이 정체를 드러냈다: 회차의 첫 번째만 늘 가장 센 것 (StoreWorld.AlarmReveal.cs)
             if (choice == "alarm" && world.AlarmRevealLine != null) reaction = world.AlarmRevealLine;   // 아무 일 없는 척하는 셋은 on_alarm 글과 맞지 않는다 (12-11)
