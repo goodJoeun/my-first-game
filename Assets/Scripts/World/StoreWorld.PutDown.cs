@@ -136,7 +136,7 @@ public partial class StoreWorld
                 if (Gone(c)) yield break;
                 w.Uncradle(top);
                 if (cg == null) continue;
-                w.Grip(left, item, cg.h, cg.r, Quaternion.identity);
+                GripGoods(w, left, cg);
                 if (w.Cradled == 0) w.SetPose(w.cradleLeft, ProceduralWalk.Pose.Free, 0.25f);
             }
             else break;
@@ -401,7 +401,7 @@ public partial class StoreWorld
                 if (c == null || g.t == null) break;
                 Track(c.transform, g);
                 WearLook(c.transform, g);
-                w.Grip(hand, g.t, g.h, g.r, Quaternion.identity);
+                GripGoods(w, hand, g);
                 if (total >= HugFrom && !(taken == total - 1 && w.CradleFull(g.size)))   // 팔이 다 찼으면 마지막 것은 손에
                 {
                     // 여럿: 하나씩 집어 다른 팔에 안는다

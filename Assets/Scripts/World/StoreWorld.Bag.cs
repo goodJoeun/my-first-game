@@ -115,7 +115,7 @@ public partial class StoreWorld
             if (c == null || g.t == null || bag.t == null) break;
             Track(c.transform, g);
             WearLook(c.transform, g);
-            w.Grip(main, g.t, g.h, g.r, Quaternion.identity);
+            GripGoods(w, main, g);
             var mouth = bag.t.TransformPoint(new Vector3(0f, -BagLoop, 0f));
             w.lookAt = mouth;
             yield return Reach(w, main, mouth + up * (g.h * 0.5f + 0.05f), 0.32f / habit.tempo, 0.07f);   // 입구 위로

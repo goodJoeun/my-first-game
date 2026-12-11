@@ -18,6 +18,11 @@ public partial class StoreWorld
         public Vector3 size = new Vector3(0.07f, 0.1f, 0.07f);
         public float h { get { return size.y; } }
         public float r { get { return Mathf.Min(size.x, size.z) * 0.5f; } }
+        // 쥘 때 몸에 대한 방향: 얇은 쪽이 손바닥이 보는 쪽(몸 옆)에 오게 세운다. r 이 그 쪽의 반 폭이라 손바닥에 맞닿는다.
+        // 그대로 두면 넓은 쪽이 손바닥을 가로질러 손이 상자·봉지·신문 한가운데를 뚫는다
+        public Quaternion Turn { get { return size.z < size.x ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity; } }
+        // 납작한 것(신문·파스·장갑·간식 봉지): 말아 쥐면 손가락이 면을 뚫으니 손가락을 거의 펴서 면에 댄다
+        public bool Flat { get { float a = Mathf.Min(size.x, size.z); return a < 0.035f && Mathf.Max(size.x, size.z) > a * 2.5f; } }
         public Spot spot;
         public bool scanned;              // 포스기로 바코드를 찍었다 (StoreWorld.Pos.cs)
         public bool extra;                // 행사(1+1·2+1)로 하나 더 가져온 것
@@ -531,7 +536,7 @@ public partial class StoreWorld
         if (Gone(c)) { DestroyUnit(u); yield break; }
         g.t.gameObject.SetActive(true);
         Track(t, g);
-        w.Grip(hand, g.t, g.h, topGrip ? g.h * 0.35f : g.r, Quaternion.identity);
+        GripGoods(w, hand, g, topGrip);
         if (u.goods.Count > 1)
         {
             u.goods[1].t.gameObject.SetActive(true);
@@ -596,6 +601,26 @@ public partial class StoreWorld
 
     static void DestroyUnit(Unit u) { foreach (var g in u.goods) if (g.t != null) Destroy(g.t.gameObject); }
 
+    // 물건 하나를 손에 쥔다 (12-12 사용자: "신문을 든 손님의 손이 신문을 뚫는다. 몸을 뚫는 경우를 모두 확인"). top: 위에서 집는다 (낮은 것)
+    //   얇은 쪽을 손바닥에 댄다 (Goods.Turn).
+    //   납작한 것·손가락이 끝까지 못 감싸는 긴 상자와 봉지(빵·소시지·과자·휴지): 손가락을 거의 펴서 옆면에 댄다. 굽힌 손가락 끝이
+    //   손바닥보다 1cm 쯤 안쪽으로 들어오므로 그만큼 띄운다 (예전에는 말아 쥐어 손가락이 봉지 속으로 들어갔다)
+    //   둥근 것(캔·병·우유갑): 겉을 따라 감싼다 (WrapCurl). 위에서 집은 것은 윗면이 손바닥에 닿게 (예전에는 높이의 35% 자리를 쥐어
+    //   윗부분이 손바닥 속에 묻혔다), 손가락은 윗면에 얹는다
+    // FlatCurl 이 음수인 까닭: 손 모델의 손가락이 기준 자세에서 이미 굽어 있어 0° 로는 손끝이 신문·봉지 속으로 들어갔다
+    const float FlatCurl = -24f, FlatGap = 0.009f, TopCurl = 12f, WrapReach = 0.045f;
+    static void GripGoods(ProceduralWalk w, bool left, Goods g, bool top = false)
+    {
+        float k = w.height / 1.7f, along = Mathf.Max(g.size.x, g.size.z) * 0.5f;   // 손가락이 감싸야 할 반 폭
+        if (top) w.Grip(left, g.t, g.h, g.h * 0.5f + 0.003f * k, Quaternion.identity, TopCurl);
+        else if (g.Flat || along > WrapReach * k) w.Grip(left, g.t, g.h, g.r + FlatGap * k, g.Turn, FlatCurl);
+        else w.Grip(left, g.t, g.h, g.r + 0.003f * k, g.Turn, WrapCurl(g.r));
+    }
+
+    // 둥근 것을 감싸는 손가락 굽힘. 손가락은 뿌리 마디·끝 마디 둘로 굽는데, 뿌리가 굵기만큼 다 굽으면 손가락이 물건 속으로
+    // 파고든다 (계산대에서 병·우유갑 앞면에 손가락이 묻혀 보였다). 겉을 따라가도록 덜 굽힌다
+    static float WrapCurl(float r) { return 0.65f * Mathf.Lerp(70f, 22f, Mathf.InverseLerp(0.010f, 0.075f, r)); }
+
     // 이만큼 이상 사면 모두 한 팔에 안는다. 하나·둘은 그냥 집어 손에 들고 온다 (둘이면 한 손에 하나씩)
     public const int HugFrom = 3;
 
@@ -657,7 +682,7 @@ public partial class StoreWorld
             else
             {
                 bool hand = HandFor(taken, list.Count, habit);
-                w.Grip(hand, g.t, g.h, g.r, Quaternion.identity);
+                GripGoods(w, hand, g);
                 w.SetPose(hand, ProceduralWalk.Pose.Front);
             }
             taken++;

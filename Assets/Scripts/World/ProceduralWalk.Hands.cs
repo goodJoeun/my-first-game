@@ -84,6 +84,9 @@ public partial class ProceduralWalk
     float cradleDepth = 0.11f, cradleWidth = 0.08f;   // 안은 더미의 두께(아래팔 굵기 포함)·길이 (모델 공간, 키 1.7m 기준)
     const float ForearmR = 0.036f;                     // 아래팔(소매 포함)의 반지름
     const float CradleSpan = 0.25f;                    // 아래팔과 손바닥을 따라 나란히 안을 수 있는 길이
+    // 안은 손의 손가락 굽힘. 맨 끝 물건을 손이 받치는데, 예전(46°)에는 손가락이 그 물건 속으로 파고들었다 (12-12)
+    const float CradleCurl = 22f;
+    const float CradleTip = 0.018f;                    // 더미 끝이 손목에서 손 쪽으로 이만큼 (키 비율). 예전 0.028 은 손바닥 한가운데라 손이 맨 끝 것에 묻혔다
     float reachLean, reachTwist, lookYaw, lookPitch, blinkAt = -1f, glanceAt, glanceYaw;
     MaterialPropertyBlock block;
     static readonly int BlinkId = Shader.PropertyToID("_Blink");
@@ -109,7 +112,7 @@ public partial class ProceduralWalk
         if (h == null) return;
         h.pose = pose;
         h.settle = settle;
-        if (h.item == null && h.hang == null) h.curlWant = h.clench > 0f ? h.clench : pose == Pose.Reach ? 8f : pose == Pose.Cradle ? 46f : 16f;
+        if (h.item == null && h.hang == null) h.curlWant = h.clench > 0f ? h.clench : pose == Pose.Reach ? 8f : pose == Pose.Cradle ? CradleCurl : 16f;
     }
 
     // 빈손으로 무언가(봉투 손잡이)를 쥔다. 0 이면 놓는다.
@@ -202,7 +205,9 @@ public partial class ProceduralWalk
     public Transform CradledAt(int i) { return cradled[i].t; }
 
     // 물건을 쥔다. h: 높이, r: 손바닥에서 가운데까지. 물건의 방향은 몸에 대해 turn 만큼 돌아 선다.
-    public void Grip(bool left, Transform item, float h, float r, Quaternion turn)
+    // curl: 손가락을 굽히는 정도를 정해 줄 때 (납작한 것은 거의 편다). 음수면 굵기로 정한다
+    // curl: 손가락 굽힘 (주지 않으면 굵기에 맞춰). 손 모델의 손가락은 기준 자세에서 이미 반쯤 굽어 있어 음수면 편다
+    public void Grip(bool left, Transform item, float h, float r, Quaternion turn, float curl = float.NaN)
     {
         var s = Hand(left);
         if (s == null) return;
@@ -211,7 +216,7 @@ public partial class ProceduralWalk
         s.itemR = r;
         s.turn = turn;
         // 가는 것은 깊이, 굵은 것은 얕게 감싼다
-        s.curlWant = Mathf.Lerp(70f, 22f, Mathf.InverseLerp(0.010f, 0.075f, r));
+        s.curlWant = !float.IsNaN(curl) ? curl : Mathf.Lerp(70f, 22f, Mathf.InverseLerp(0.010f, 0.075f, r));
     }
 
     public Transform Release(bool left)
@@ -421,7 +426,7 @@ public partial class ProceduralWalk
         if (f.sqrMagnitude < 1e-6f) return;
         f.Normalize();
         var up = transform.up;
-        var tip = wrist + f * (0.028f * height);                 // 손바닥 가운데쯤: 맨 끝 것은 손이 감싼다
+        var tip = wrist + f * (CradleTip * height);              // 손바닥 뿌리쯤: 맨 끝 것은 손이 받친다
         var n = Vector3.Cross(up, f);                            // 아래팔에서 몸 쪽 (수평)
         if (Vector3.Dot(n, -transform.forward) < 0f) n = -n;
         if (n.sqrMagnitude < 1e-4f) n = -transform.forward;
