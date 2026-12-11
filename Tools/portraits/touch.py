@@ -61,6 +61,83 @@ def side_face(D, fid, back=.82, lips=.006, under=.012, nape=.022):
     d = smooth(M.F, Q - P, 3, np.full(len(P), .5)); mv = np.linalg.norm(d, axis=1); print(fid, "side face: max %.1f mm" % (mv.max() * 1000)); M.save(P + d)
 
 
+def chin_fwd(D, fid, y0=-.094, amp=.016, sy=.011, sx=.026):
+    """턱끝을 앞으로 내민다 (reshape.py jaw 다음): 입술에서 목까지 한 비탈로 이어져 턱이 안 보이는 손님 (f_26).
+    눈 아래 y0 둘레 턱끝 덩어리(앞쪽 절반)를 통째로 앞으로 옮겨 턱 밑 면이 생기게 한다"""
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; sp = M.c.spots; k = P[:, 1].max() / 1.74
+    ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; x = (P[:, 0] - ey[0]) / k; y = (P[:, 1] - ey[1]) / k; z = (P[:, 2] - ey[2]) / k
+    head = M.weight(lambda n: n in ("Head", "Neck"))
+    w = np.exp(-((y - y0) / sy) ** 4 * .5 - ((y - y0) / (sy * 1.6)) ** 2) * np.exp(-(x / sx) ** 4) * sm(z, -.07, -.04) * (M.hair < .3) * sm(head, .2, .6)
+    d = np.zeros_like(P); d[:, 2] = amp * k * w; d = smooth(M.F, d, 4, np.full(len(P), .5))
+    print(fid, "chin forward: max %.1f mm, %d verts > 3mm" % (d[:, 2].max() * 1000, (d[:, 2] > .003).sum())); M.save(P + d, M.lock_points())
+
+
+def slim_face(D, fid, keep=.030, k=.80, neck=.5):
+    """볼·턱 옆을 가운데로 당긴다 (f_16): 눈·코·입이 작고 얼굴 옆이 넓어 납작하게 눌려 보이는 손님.
+    눈 아래부터 턱까지 가운데에서 keep 보다 먼 곳만 그 바깥 폭을 k 배로 (이목구비는 그대로), 목은 neck 만큼만. 머리 가닥도 같이"""
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; sp = M.c.spots; kk = P[:, 1].max() / 1.74
+    ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2
+
+    def move(Q):
+        x = (Q[:, 0] - ey[0]) / kk; y = (Q[:, 1] - ey[1]) / kk; z = (Q[:, 2] - ey[2]) / kk
+        wy = sm(-y, .005, .055) * (1 - (1 - neck) * sm(-y, .105, .135)) * (1 - sm(-y, .17, .20))
+        w = wy * sm(z, -.085, -.050)
+        ax = np.abs(x); nx = np.where(ax > keep, keep + (ax - keep) * k, ax) * np.sign(x)
+        R = Q.copy(); R[:, 0] += (nx - x) * w * kk; return R
+    Q = move(P); d = smooth(M.F, Q - P, 2, np.full(len(P), .5)); lk = M.lock_points()
+    print(fid, "slim face: max %.1f mm" % (np.abs(d[:, 0]).max() * 1000)); M.save(P + d, move(lk) if lk is not None else None)
+
+
+def long_face(D, fid, y0=-.030, y1=-.085, add=.008, low=.19):
+    """아래 얼굴을 늘인다 (slim_face 다음, f_16): 눈·코·입이 작고 턱이 높아 얼굴이 위아래로 눌려 보이는 손님.
+    코 밑(y0)에서 턱끝(y1)까지를 add 만큼 아래로 늘이고, 턱 밑·목 앞은 그만큼 내렸다가 옷깃(눈 아래 low)에서 0 으로. 앞쪽 절반만"""
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; sp = M.c.spots; kk = P[:, 1].max() / 1.74
+    ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2
+    y = (P[:, 1] - ey[1]) / kk; z = (P[:, 2] - ey[2]) / kk
+    t = np.clip((y0 - y) / (y0 - y1), 0, 1); t = t * t * (3 - 2 * t)
+    t *= 1 - sm(-y, -y1 + .03, low)
+    head = M.weight(lambda n: n in ("Head", "Neck")); arm = M.weight(lambda n: "Arm" in n or "Shoulder" in n)
+    w = t * sm(z, -.09, -.055) * (1 - sm(arm, .1, .4))
+    d = np.zeros_like(P); d[:, 1] = -add * kk * w; d = smooth(M.F, d, 2, np.full(len(P), .5))
+    print(fid, "long face: max %.1f mm" % (-d[:, 1].min() * 1000)); M.save(P + d, M.lock_points())
+
+
+def side_tone(D, fid, ear=.82, back=.92, grain=.014, cav=.35, seed=7):
+    """옆얼굴이 가면처럼 밋밋한 손님 (police, sideskin 다음·maps 앞, 색만): 귀가 얼굴보다 밝고 귓바퀴 안이 안 보인다.
+    귀는 ear 배로 어둡게 하고 오목한 곳(귓바퀴 안·귀 뒤)에 그늘을, 뺨 옆은 뒤로 갈수록 back 배로, 둘 다 잔 결(grain)을 넣는다"""
+    import npr
+    from scipy.ndimage import gaussian_filter, distance_transform_edt
+    M = Model(f"{D}/{fid}.bytes"); c = M.c; sp = c.spots; kk = M.P[:, 1].max() / 1.74
+    path = f"{D}/{fid}_tex.jpg"; tex = np.asarray(Image.open(path).convert("RGB")).astype(np.float32) / 255; H, W = tex.shape[:2]
+    msk = np.asarray(Image.open(f"{D}/{fid}_msk.jpg").convert("RGB").resize((W, H), Image.BILINEAR))[..., 0] / 255.
+    N = npr.normals(M.P, M.F); N = N if (N * c.N[M.first]).sum(1).mean() > 0 else -N
+    nb = np.zeros_like(M.P); cnt = np.zeros(len(M.P))
+    for i, j in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2)): np.add.at(nb, M.F[:, i], M.P[M.F[:, j]]); np.add.at(cnt, M.F[:, i], 1)
+    cv = ((nb / np.maximum(cnt, 1)[:, None] - M.P) * N).sum(1) / kk; cv = np.clip(cv / (np.percentile(np.abs(cv), 95) + 1e-6), -1, 1)
+    o = npr.raster(np.stack([c.UV[:, 0] * W, (1 - c.UV[:, 1]) * H], 1), np.zeros(len(c.P)), c.F, np.hstack([c.P, M.hair[M.inv][:, None], cv[M.inv][:, None]]), W, H); ok = ~np.isnan(o[..., 0]); q = o[ok]
+    ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; p = (q[:, :3] - ey) / kk; x = np.abs(p[:, 0]); y = p[:, 1]; z = p[:, 2]
+    skin = sm(msk[ok], .5, .7) * (1 - sm(q[:, 3], .2, .4))
+    w_ear = sm(x, .052, .064) * sm(-z, .066, .078) * sm(y, -.058, -.045) * (1 - sm(y, .03, .042)) * skin
+    w_side = sm(x, .040, .058) * sm(-z, .02, .045) * sm(y, -.095, -.075) * (1 - sm(y, .02, .04)) * skin * (1 - w_ear)
+    depth = np.clip((-z - .02) / .06, 0, 1)
+    rng = np.random.default_rng(seed); g = np.zeros((H, W), np.float32)
+    nz = gaussian_filter(rng.standard_normal((H, W)).astype(np.float32), .8) + .5 * gaussian_filter(rng.standard_normal((H, W)).astype(np.float32), 2.5)
+    nz = (nz / nz[ok].std())[ok]
+    f_ear = ear * (1 - cav * np.clip(q[:, 4], 0, 1)) * (1 + grain * 1.3 * nz)
+    f_side = (1 - (1 - back) * depth) * (1 + grain * nz)
+    fac = 1 + (f_ear - 1) * w_ear + (f_side - 1) * w_side
+    # 정면 사진의 밝은 빛이 옆으로 늘어난 얼룩: 둘레 살빛보다 밝은 만큼 누른다 (눈 앞면 뒤쪽, 가운데에서 3.5cm 밖)
+    L = np.zeros((H, W), np.float32); L[ok] = tex[ok] @ LUM; sw = np.zeros((H, W), np.float32); sw[ok] = skin
+    near = gaussian_filter(L * sw, 4) / (gaussian_filter(sw, 4) + 1e-4); wide = gaussian_filter(L * sw, 40) / (gaussian_filter(sw, 40) + 1e-4)
+    w_hi = sm(x, .036, .048) * sm(-z, .010, .030) * sm(y, -.10, -.085) * (1 - sm(y, .015, .03)) * skin * (1 - w_ear)
+    over = np.clip(near[ok] - wide[ok] - .015, 0, None); fac *= 1 - np.minimum(.18, w_hi * over * .9 / (near[ok] + .05))
+    col = tex[ok] * fac[:, None]; res = tex.copy(); res[ok] = col
+    wt = np.zeros((H, W), np.float32); wt[ok] = np.maximum(w_ear, w_side)
+    dd, (iy, ix) = distance_transform_edt(~ok, return_indices=True); pad = (~ok) & (dd < 6) & (wt[iy, ix] > .03); res[pad] = res[iy[pad], ix[pad]]
+    Image.fromarray((np.clip(res, 0, 1) * 255 + .5).astype(np.uint8)).save(path, quality=95, subsampling=0)
+    print(fid, "side tone: ear %d px, side %d px" % ((w_ear > .5).sum(), (w_side > .5).sum()))
+
+
 def neck_lump(D, fid, gain=.9, keep=1.5, low=-8., hi=45., top=62.):
     """한쪽 목 옆만 혹처럼 부푼 것을 누른다 (12-11 f_20: 왼쪽 목이 귀 아래부터 턱 밑까지 부풀어 정면 실루엣이 반대쪽보다 16mm 넓었다).
     목 축 둘레 원통 지도(각도·높이마다 가장 바깥 면까지 반지름)에서 반대쪽을 거울에 비춘 면보다 더 나온 만큼(keep mm 는 남긴다)을
@@ -189,6 +266,10 @@ if __name__ == "__main__":
         for i in [i for i in only if i != "earsmall"] or ["f_25", "f_29", "f_37", "f_40", "f_41", "f_42"]: ears_small(D, i)
     if "chest" in only:                                # python touch.py <폴더> chest [id ...]  (한 번만. 어두운 점퍼의 윗가슴 물결)
         for i in [i for i in only if i != "chest"] or ["f_18", "f_22", "f_29", "f_32", "f_35", "f_42"]: chest_smooth(D, i)
+    if "chin" in only: chin_fwd(D, "f_26")              # reshape.py jaw 다음에 한 번: python touch.py <폴더> chin
+    if "slim" in only: slim_face(D, "f_16"); long_face(D, "f_16")   # 한 번만: python touch.py <폴더> slim
+    if "tone" in only: side_tone(D, "police")          # sideskin 다음에 한 번 (색만): python touch.py <폴더> tone
+    if "mouth" in only: chin_fwd(D, "police", y0=-.072, amp=.010, sy=.016, sx=.030)   # 코만 나오고 입이 꺼진 옆모습 (한 번만)
     if "side" in only: side_face(D, "f_22")            # relief.py 를 돌린 뒤에: python touch.py <폴더> side
     if "lump" in only:                                 # python touch.py <폴더> lump [id ...]  (한 번만. 한쪽만 부푼 목 옆)
         for i in [i for i in only if i != "lump"] or ["f_20"]: neck_lump(D, i)
