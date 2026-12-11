@@ -285,3 +285,28 @@
 - **아침 엔딩의 햇빛** (`StoreWorld.Endings.cs` `MorningLook`, 받는 사람·해고를 뺀 여섯): 글이 '아침'인데 바깥 엔딩 셋(영업 정지·단골·평범한 알바)은 가로등이 켜진 밤거리, 안 엔딩 셋(점령·행복·점장)은 유리만 푸르스름했다. 엔딩 동안 하늘(카메라 배경)과 안개(12~80m)를 옅은 아침 하늘빛으로, 주변광을 0.12 → 0.4 로 올리고, 가로등 빛과 등 면을 끄고, 유리를 옅고 맑게, 낮은 해(방향광, 고도 15°, 따뜻한 색)가 매장 앞에서 안쪽으로 비치게 했다. 엔딩이 끝나면(넘기기·처음으로) 모두 되돌린다(붉은 가로등 이상현상의 색도 그대로 돌아온다).
   - **처음 판(빌드 59)에서 본 것**: 고도 12° 의 해가 길 건너편 건물(높이 9m, 13m 떨어짐)에 가려 거리·인도·매장 앞이 모두 그늘이었고, 매장 안에 햇살이 들지 않았다. 바닥·벽은 밤에 구운 빛(라이트맵)을 써서 주변광을 올려도 밝아지지 않는다. → 엔딩 동안 유리와 길 건너편 것은 그림자를 드리우지 않게 하고 해를 15°·세기 1.45 로(빌드 60). 영업 정지는 불 꺼진 매장 바닥에 햇살과 진열대 그림자, 단골은 해가 든 인도와 파라솔 그림자, 평범한 알바는 밝은 거리와 하늘, 행복은 창으로 든 햇살이 바닥에 길게 진다. 점령·점장은 카메라가 매장 안쪽(계산대)을 봐서 햇살은 보이지 않고 주변이 밝아진 정도다. 엔딩 글은 장면 위 어두운 막에 나와 밝아져도 잘 읽힌다.
   - 확인: 봇 `-botmode ending` 한국어(빌드 60)·영어(빌드 59, 조명만 다르다), 예외 0·번역 빠짐 0, 처음으로 돌아가면 카메라·시야·엔딩 소품이 되돌아온다(`END title ... camBack=0.000 maskBack=True endingProps=False`). 평범한 알바 휴대폰의 '급여가 입금되었습니다'는 급여 빼기(다른 세션) 몫으로 남겨 둔다.
+
+## 진행 (12-11, 남은 것 가운데 Claude 몫: 3-3·3-6 의 화면·6-1 후보)
+
+- **3-3 2일차 수칙 덜기**: 수칙을 통째로 미루지 않고 **줄마다 나오는 날**을 달았다(`RuleData.pointDays`·`cueDays`, `Data/rules/R10~R13.json`). 순찰 점검표·잡무 수칙의 줄은 그 줄이 가리키는 일이 처음 생길 수 있는 날(이상현상의 `day`, 잡무 변형의 `from_day`, 호출벨 3일차·기록만 남는 신고 4일차·등 뒤 발소리 5일차·달려오는 사람 4일차)에 한 줄씩 늘어난다. 표는 `RULES.md`의 '줄마다 나오는 날'.
+  - 날마다 새로 읽는 글(띄어쓰기·태그 빼고, `DATACHECK note load`): 26 · **569 → 312** · 399 → 368 · 247 → 325 · 33 → 118 · 72 · 21자. 2일차 순찰 점검표는 14줄 → 6줄, 가장 무거운 날이 2일차(569)에서 3일차(368)로 바뀌고 봉우리가 35% 낮아졌다.
+  - 전부터 있던 수칙에 오늘 새로 생긴 줄은 항목에 형광펜, 그 쪽 탭에 빨간 점. 판정·엔딩·이상현상 배치는 그대로다(노트에 보이는 줄만 바뀐다).
+  - 계획에 있던 '메신저 답하기를 3일차로'는 하지 않았다: 문자 답하기는 3-2 뒤로 1일차에 배우고(`PACING.md` 1일차 줄), 2일차에 새로 생기는 것은 순찰 끝 보고 한 번뿐이다.
+  - `DataCheck.CheckRuleLines`: 이상현상 24개·잡무 변형 9개·위협 다섯이 처음 생기는 날에 그것을 가리키는 줄이 이미 노트에 있는지 본다. 표에 없는 이상현상 kind 는 실패로 잡는다.
+  - 확인: DataCheck problems=0, LangCheck missing=0(게임 쪽), 봇 `-botmode notes -notedays 2,3,4,5 -notefull 1` 한국어·영어와 기본 날(1·2·4·6·7) 예외 0, 간단히 보기는 모든 쪽이 넘기지 않고 한 화면(`D:\sdgen\shots\rel_notes_ko`·`rel_notes_en`·`rel_notes_all`).
+- **3-6 가운데 화면**: 배드 엔딩 화면에 '오늘 위험도 N → 10'과 그날 오른 일을 차례로 보여 준다(`AddRisk(n, why)`·`riskLog`, `DrawBadEnding`). 틀린 판단은 시각·손님·고른 것, 순찰에서 놓친 것은 이름, 그 밖에 호출벨·차임에 늦음, 붙잡힘, 따른 문자, 들어준 부탁, 먹은 삼각김밥. 여섯 줄을 넘으면 뒤의 여섯만. 한국어·영어 글 각 열. 봇 `-botmode badend -badlines 4|9`(한국어)·`6 -lang en` 예외 0.
+  - **다시 할 때의 위험도는 바꾸지 않았다**(그날 아침 값 그대로): 결정 7 은 사람 테스트 결과를 보고 사용자가 정한다. 낮추기로 하면 `RetryDay`에서 `state.risk`를 한 줄로 누르면 된다.
+- **1-5 는 끝나 있었다**: 남은 큰 소리 넷은 12-10 2차 녹음본(BigSoundBank CC0)에 들어갔다(`Sounds/CREDITS.md`).
+- **6-1 음악 후보** (내려받지 않았다. 사용자가 링크에서 듣고 고른다): 밤의 배경 소리는 `Data/events/D?_00_briefing.json`의 `direction.bgm` 여섯 가지이고, `Resources/Sounds/bgm_<이름>.ogg|wav` 를 넣으면 합성 드론 대신 그 파일이 돈다(`StoreWorld.Music.cs` `MoodClip`, 코드는 안 고쳐도 된다). 아래는 모두 페이지에 CC0 로 적힌 것(12-11 확인)이고, **분위기 짝은 페이지 설명만 보고 한 어림**이다(들어 보지 않았다).
+
+  | 밤 (bgm) | 지금 합성음 | 후보 |
+  | --- | --- | --- |
+  | 1일차 `empty_store` | 낮은 A 드론, 공기 | [Insistent](https://opengameart.org/content/insistent-background-loop) (yd, ogg 1.8MB, '어둡고 조용') · [Low Rumble](https://freesound.org/people/lennartgreen/sounds/638914/) (lennartgreen, 1:00, 낮은 울림) · [Dungeon Ambience](https://opengameart.org/content/dungeon-ambience) (yd, ogg 1.2MB) |
+  | 2일차 `missing_news` | 반음이 겹친 맥놀이 | [The World Fell Silent](https://opengameart.org/content/the-world-fell-silent) (Tsorthan Grove, 되풀이판 flac 20MB) · [Drone Loop](https://freesound.org/people/kkenny101/sounds/860432/) (kkenny101, 0:37, 천천히 바뀌는 결) · [Background space track](https://opengameart.org/content/background-space-track) (yd) |
+  | 3일차 `uneasy` | 트라이톤, 느린 흔들림 | [Ambient Horror Track 01](https://opengameart.org/content/ambient-horror-track-01) (CleytonKauffman, 0:48 이음매 없음) · [mysterious synth drone loop](https://freesound.org/people/burning-mir/sounds/223447/) (burning-mir, 0:48) · [Astrophobia](https://opengameart.org/content/astrophobia) (Tsorthan Grove, 되풀이판) |
+  | 4·5일차 `tense` | 더 낮은 드론, 심장 같은 박동 | [Horror Pulsating Drone Loop](https://freesound.org/people/gerainsan/sounds/457046/) (gerainsan, 0:13 이음매 없음, 숨 쉬듯 뛰는 드론) · [Paranoid Truth](https://opengameart.org/content/paranoid-truth) (Tsorthan Grove) · [Ambience Pack 1](https://opengameart.org/content/ambience-pack-1-sci-fi-horror) 의 'Infestation in the Control Room' (Joth, 1:00 되풀이) |
+  | 6일차 `blackout` | 깊은 울림, 끊기는 전기 소리 | [Sci-fi Ambient Drone](https://freesound.org/people/LookIMadeAThing/sounds/534018/) (LookIMadeAThing, 2:45, 거칠고 전기 같은 드론) · [Horror Drone Ambience](https://freesound.org/people/shelbyshark/sounds/512510/) (shelbyshark, 4:58, 깊은 울림) · Ambience Pack 1 의 'The Depths of Hell' |
+  | 7일차 `last_night` | — | [Horror Atmosphere](https://opengameart.org/content/horror-atmosphere) (SubspaceAudio, 5:23 이음매 없음, 가락 없음) · [Dark Cavern Ambient](https://opengameart.org/content/dark-cavern-ambient) 002 (Paul Wortmann, 되풀이) · Ambience Pack 1 의 "Final Captain's Log" |
+
+  - 고를 때 볼 것: 가락이 있는 곡은 피한다(냉장고 소리·발소리·차임이 단서라 그 소리를 가리면 안 된다). 13초처럼 짧은 것은 되풀이가 귀에 띄는지. Freesound 는 받으려면 로그인이 필요하다(사용자 계정). 고른 것을 알려 주면 받아서 길이·크기를 맞추고 `CREDITS.md`에 출처를 적는다.
+- **남은 것 (사용자 몫)**: 1-3 Steamworks 가입·App ID(받으면 `RunRules`에 넣고 도전 과제 11개·Auto-Cloud 경로를 맞춘다), 1-4 영어 원어민 검수, 2-2 직접 플레이·2-3 지인 테스트(→ 2-4 로 3단계 다시 조정, 6-2 인물, 결정 7), 4-5 다른 PC(내장 그래픽·한국어 팩 없는 Windows·Steam Deck·Alt+Tab), 결정 4(Next Fest)·5(가격)·6(테스터), 6-1 음악 고르기. 7단계(컨트롤러·다른 언어)는 정식판 뒤.

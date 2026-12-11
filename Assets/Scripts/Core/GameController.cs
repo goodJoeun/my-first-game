@@ -10,7 +10,17 @@ public partial class GameController : MonoBehaviour
 
     const int RiskLimit = 10;
 
-    void AddRisk(int n) { state.risk = Mathf.Clamp(state.risk + n, 0, RiskLimit); }
+    // why: 오른 까닭 한 줄 (이미 옮긴 글). 배드 엔딩 화면이 그날 오른 것을 차례로 보여 준다 (PLAN_RELEASE 3-6)
+    void AddRisk(int n, string why = null)
+    {
+        int before = state.risk;
+        state.risk = Mathf.Clamp(state.risk + n, 0, RiskLimit);
+        if (state.risk > before && !string.IsNullOrEmpty(why)) riskLog.Add(new RiskLine { up = state.risk - before, why = why });
+    }
+
+    struct RiskLine { public int up; public string why; }
+    readonly List<RiskLine> riskLog = new List<RiskLine>();   // 오늘 위험도가 오른 일들
+    int riskAtStart;                                          // 오늘 아침의 위험도
 
     // 위험도가 한도에 닿았으면 정전 → 배드 엔딩 (true)
     bool TryBadEnding()
@@ -159,6 +169,7 @@ public partial class GameController : MonoBehaviour
         state.followups.RemoveAll(f => FollowupDay(f) < state.day);
         startSnapshot = JsonUtility.ToJson(state);
         SaveFile.Save(state);
+        riskLog.Clear(); riskAtStart = state.risk;
         records.Clear();
         patrolActive.Clear();
         patrolFound.Clear();
@@ -361,7 +372,7 @@ public partial class GameController : MonoBehaviour
         rackOpen = false;
         billsOpen = false;
 
-        AddRisk(o.risk);
+        AddRisk(o.risk, currentTime + " " + current.label + " — " + Label(current, choice));
         // 여러 날에 나올 수 있는 이벤트는 플래그에 {day} 를 써서 그 날의 플래그로 남긴다.
         if (o.flags != null) foreach (var f in o.flags) state.Add(f.Replace("{day}", state.day.ToString()));
         AddFollowup(current, choice);
@@ -566,7 +577,8 @@ public partial class GameController : MonoBehaviour
         patrolDone = true;
         MessengerOn(patrolOutside ? "outside_end" : "patrol_end");
         // 놓친 이상현상은 위험도로 돌아온다 (엔딩 조건은 바꾸지 않는다). 이번 순찰에서 놓친 것만 센다.
-        AddRisk((patrolMissed.Count - missedBefore) * RunRules.MissedAnomalyRisk);
+        for (int i = missedBefore; i < patrolMissed.Count; i++)
+            AddRisk(RunRules.MissedAnomalyRisk, Lang.F("순찰에서 놓침: {0}", patrolMissed[i].label));
         RememberMissed(missedBefore);                       // 놓친 것은 내일 더 가까이 다시 나온다 (GameController.PatrolJudge.cs)
         JudgeEmpty(patrolMissed.Count > missedBefore);      // 이상 없는 순찰을 '이상 없음'으로 마쳤는지
         if (TryBadEnding()) return;

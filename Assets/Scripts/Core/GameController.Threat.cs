@@ -173,7 +173,7 @@ public partial class GameController
             {
                 bellLate = true;
                 dayBellRisk += RunRules.BellRisk;
-                AddRisk(RunRules.BellRisk);
+                AddRisk(RunRules.BellRisk, Lang.T("계산대 호출벨을 듣고도 늦게 돌아왔다"));
                 patrolMessage = Lang.T("벨 소리가 뚝 그쳤다. 계산대를 너무 오래 비웠다.");
             }
         }
@@ -196,7 +196,7 @@ public partial class GameController
     void BeginCaught(string kind, int risk)
     {
         patrolActive.Remove(kind);
-        AddRisk(risk);
+        AddRisk(risk, kind == RunRules.StalkerKind ? Lang.T("등 뒤에서 다가온 것에 붙잡혔다") : Lang.T("바깥에서 달려든 것에 붙잡혔다"));
         caughtBy = kind;
         caughtAt = GameTime.Now;
         caughtOutside = patrolOutside;

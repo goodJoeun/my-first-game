@@ -10603,6 +10603,46 @@
   {
    "ko": "(손 하나 까딱하지 않았는데 호출벨이 울렸다. 불이 깜빡이자 없다.)",
    "en": "(It never moved a finger, but the counter bell rang. The lights flickered, and it was gone.)"
+  },
+  {
+   "ko": "순찰에서 놓침: {0}",
+   "en": "Missed on patrol: {0}"
+  },
+  {
+   "ko": "워크인에서 차임을 듣고도 늦게 돌아왔다",
+   "en": "Heard the chime in the walk-in cooler but got back late"
+  },
+  {
+   "ko": "유통기한이 10년 전인 삼각김밥을 먹었다",
+   "en": "Ate a triangle kimbap that expired ten years ago"
+  },
+  {
+   "ko": "문자에 답함: {0}",
+   "en": "Replied to a text: {0}"
+  },
+  {
+   "ko": "{0} {1} — 사람이 아닌 것의 부탁을 들어주었다",
+   "en": "{0} {1} — did a favor for something that was not a person"
+  },
+  {
+   "ko": "계산대 호출벨을 듣고도 늦게 돌아왔다",
+   "en": "Heard the service bell but got back late"
+  },
+  {
+   "ko": "등 뒤에서 다가온 것에 붙잡혔다",
+   "en": "Caught by the thing creeping up behind me"
+  },
+  {
+   "ko": "바깥에서 달려든 것에 붙잡혔다",
+   "en": "Caught by something that charged at me outside"
+  },
+  {
+   "ko": "오늘 위험도  {0} → {1}",
+   "en": "Risk tonight  {0} → {1}"
+  },
+  {
+   "ko": "… 앞의 {0}가지",
+   "en": "… and {0} before that"
   }
  ]
 }

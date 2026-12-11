@@ -345,6 +345,15 @@ public partial class GameController
         if (Ui.Button(new Rect(W / 2 - 160, hasNext ? y + 66 : y, 320, 48), Lang.T("처음으로"), Ui.Look.Secondary)) phase = Phase.Title;
     }
 
+    // 한 줄에 안 들어가면 뒤를 잘라 … 을 붙인다
+    static string FitLine(string s, GUIStyle st, float w)
+    {
+        if (Ui.Width(s, st) <= w) return s;
+        int n = s.Length;
+        while (n > 1 && Ui.Width(s.Substring(0, n).TrimEnd() + "…", st) > w) n--;
+        return s.Substring(0, n).TrimEnd() + "…";
+    }
+
     const float BadSceneSeconds = 3.6f;   // 정전 뒤 매장에서 벌어지는 일을 먼저 보여 준다 (StoreWorld.BadEndScene)
 
     void DrawBadEnding(float W, float H)
@@ -353,17 +362,40 @@ public partial class GameController
         Backdrop(W, H, new Color(0.35f, 0.02f, 0.02f, 0.55f + 0.3f * Ui.Pulse(1.3f)));
         float t = GameTime.Now;
         var ts = Ui.St(60, true, TextAnchor.MiddleCenter, true, false);
-        var tr = new Rect(0, 150, W, 80);
+        // 오늘 위험도가 오른 일들 (PLAN_RELEASE 3-6): 다시 할 때 무엇을 조심할지 알게. 많으면 뒤의 여섯만
+        const int RiskRows = 6;
+        int rows = Mathf.Min(riskLog.Count, RiskRows), skip = riskLog.Count - rows;
+        float listH = rows > 0 ? 34f + rows * 25f + (skip > 0 ? 22f : 0f) : 0f;
+        float top = rows > 0 ? 150f - Mathf.Min(70f, listH * 0.4f) : 150f;
+        var tr = new Rect(0, top, W, 80);
         if (!GameSettings.ReduceFlash && Mathf.PerlinNoise(t * 2.1f, 0.2f) > 0.7f)   // 가끔 화면이 어긋난다 (번쩍임 줄이기면 없다)
         {
             Ui.Label(new Rect(tr.x - 4, tr.y, tr.width, tr.height), Lang.T("배드 엔딩"), ts, new Color(0.2f, 0.9f, 1f, 0.35f));
             Ui.Label(new Rect(tr.x + 4, tr.y + 1, tr.width, tr.height), Lang.T("배드 엔딩"), ts, new Color(1f, 0.1f, 0.1f, 0.5f));
         }
         Ui.LabelShadow(tr, Lang.T("배드 엔딩"), ts, Ui.Danger);
-        Ui.Label(new Rect(W / 2 - 380, 256, 760, 120), Lang.T("위험도가 한계에 닿았다. 형광등이 모두 꺼지고, 카운터 앞에 서 있는 것이 누구인지 이제야 알 것 같다."),
+        Ui.Label(new Rect(W / 2 - 380, top + 106, 760, 120), Lang.T("위험도가 한계에 닿았다. 형광등이 모두 꺼지고, 카운터 앞에 서 있는 것이 누구인지 이제야 알 것 같다."),
             Ui.St(19, false, TextAnchor.UpperCenter), Ui.Text);
-        if (Ui.Button(new Rect(W / 2 - 160, 400, 320, 54), Lang.T("이 날 다시 시작"), Ui.Look.Primary)) { RetryDay(); return; }
-        if (Ui.Button(new Rect(W / 2 - 160, 466, 320, 48), Lang.T("처음으로"), Ui.Look.Secondary)) phase = Phase.Title;
+        float y = top + 250;
+        if (rows > 0)
+        {
+            y = top + 184;
+            var box = new Rect(W / 2 - 330, y, 660, listH + 14);
+            Ui.Box(box, new Color(0f, 0f, 0f, 0.42f), 6f);
+            Ui.Label(new Rect(box.x + 20, y + 9, 620, 24), Lang.F("오늘 위험도  {0} → {1}", riskAtStart, state.risk), Ui.St(16, true, TextAnchor.MiddleLeft, false, false), Ui.Danger);
+            y += 38;
+            if (skip > 0) { Ui.Label(new Rect(box.x + 20, y, 620, 20), Lang.F("… 앞의 {0}가지", skip), Ui.St(14, false, TextAnchor.MiddleLeft, false, false), Ui.A(Ui.Text, 0.6f)); y += 22; }
+            var rowSt = Ui.St(15, false, TextAnchor.MiddleLeft, false, false);
+            for (int i = skip; i < riskLog.Count; i++)
+            {
+                Ui.Label(new Rect(box.x + 20, y, 44, 22), "+" + riskLog[i].up, Ui.St(15, true, TextAnchor.MiddleLeft, false, false), Ui.Danger);
+                Ui.Label(new Rect(box.x + 64, y, 580, 22), FitLine(Strip(riskLog[i].why), rowSt, 580f), rowSt, Ui.Text);
+                y += 25;
+            }
+            y = box.yMax + 22;
+        }
+        if (Ui.Button(new Rect(W / 2 - 160, y, 320, 54), Lang.T("이 날 다시 시작"), Ui.Look.Primary)) { RetryDay(); return; }
+        if (Ui.Button(new Rect(W / 2 - 160, y + 66, 320, 48), Lang.T("처음으로"), Ui.Look.Secondary)) phase = Phase.Title;
     }
 
     void DrawEnding(float W, float H)

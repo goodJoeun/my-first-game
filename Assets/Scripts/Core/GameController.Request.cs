@@ -125,7 +125,7 @@ public partial class GameController
         if (RunRules.IsMonster(current))
         {
             // 돌아보면 계산대 안쪽, 바로 옆에 서 있다
-            AddRisk(RequestMonsterRisk);
+            AddRisk(RequestMonsterRisk, Lang.F("{0} {1} — 사람이 아닌 것의 부탁을 들어주었다", currentTime, current.label));
             dayRequestMonster++;
             if (world != null && world.PeekInsideCounter(PeekSec))
             {

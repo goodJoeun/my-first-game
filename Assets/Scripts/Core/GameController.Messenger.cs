@@ -173,7 +173,7 @@ public partial class GameController
         float now = Time.time;
         chat.Add(new ChatLine { mine = true, text = r.text, time = currentTime, unread = true, readAt = msgDay.reads ? now + ReadSec : 0f });
         phoneToBottom = true;
-        if (r.risk != 0) AddRisk(r.risk);
+        if (r.risk != 0) AddRisk(r.risk, Lang.F("문자에 답함: {0}", r.text));
         if (!string.IsNullOrEmpty(r.flag)) state.Add(r.flag.Replace("{day}", state.day.ToString()));
         string answer = !string.IsNullOrEmpty(r.answer) ? r.answer : m.answer;
         if (!string.IsNullOrEmpty(answer)) msgDue.Add(new Due { at = now + AnswerSec, text = answer });
