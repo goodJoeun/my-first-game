@@ -414,21 +414,39 @@ public partial class GameController
 
     // ------------------------------------------------------------ 화면 (UI/GameController.Screens.cs 의 DrawEvent 가 부른다)
 
-    // 계산대 위 사진: 실종 전단의 사진 부분 (포스기 자리)
+    // 계산대 위 병원 출입증 (포스기 자리).
+    // 12-12 (사용자: "경찰이 제시하는 병원 출입증 사진이 너무 작아. 비율 맞춰줘"): 예전에는 실종 전단 한 장을 통째로 줄여 그려
+    // 얼굴이 손톱만 했고, 그림은 가상 좌표 그대로(Ui.P 없이) 그려 틀과 어긋났다. 이제 세로 사원증(54×86mm, 0.63) 비율의 출입증에
+    // 윤 간호사의 증명사진(Faces/f_05, 4:5)이 폭의 70% 로 크게 들어간다.
     Texture2D policePhotoTex;
     void DrawPolicePhoto()
     {
         posRect = new Rect();
         if (!policePhoto || phoneOpen) return;
-        if (policePhotoTex == null) policePhotoTex = Resources.Load<Texture2D>(Lang.Res("Posters/" + (YoonPosterName() ?? "missing_yoon_4")));
-        const float x = 40f, y = 86f;
-        float h = Mathf.Min(300f, DialogY - 26f - y), w = h * 0.707f;
+        if (policePhotoTex == null) policePhotoTex = Resources.Load<Texture2D>("Faces/f_05");
+        const float x = 44f, y = 78f;
+        float h = Mathf.Min(400f, DialogY - 18f - y), w = h * 0.63f;
         var r = new Rect(x, y, w, h);
         float show = Ui.Appear(GameTime.Now - arrivedAt, 0.4f);
-        Ui.Shadow(r, 14f, new Color(0f, 0f, 0f, 0.5f), 5f);
-        Ui.Box(r, Ui.Paper, 3f);
-        if (policePhotoTex != null) GUI.DrawTexture(new Rect(r.x + 6, r.y + 6, r.width - 12, r.height - 12), policePhotoTex, ScaleMode.ScaleToFit);
-        else Ui.Label(new Rect(r.x + 12, r.y + 12, r.width - 24, 30), Lang.T("윤서연 (여, 29세)"), Ui.St(17, true), new Color(0.1f, 0.1f, 0.1f, show));
+        var teal = new Color(0.10f, 0.42f, 0.47f, show);
+        var ink = new Color(0.10f, 0.11f, 0.12f, show);
+        Ui.Rotated(r.center, -2.5f, () =>
+        {
+            Ui.Shadow(r, 14f, new Color(0f, 0f, 0f, 0.5f * show), 6f);
+            Ui.Box(r, new Color(0.96f, 0.96f, 0.94f, show), 9f);
+            Ui.Box(new Rect(r.center.x - 20f, r.y + 9f, 40f, 8f), new Color(0.22f, 0.24f, 0.27f, show), 4f);   // 목걸이 끈 구멍
+            var band = new Rect(r.x, r.y + 26f, w, h * 0.10f);
+            Ui.Box(band, teal);
+            Ui.Label(band, Lang.T("새벽시장 종합병원"), Ui.St(Mathf.RoundToInt(h * 0.042f), true, TextAnchor.MiddleCenter, false, false), new Color(1f, 1f, 1f, show));
+            float pw = w * 0.70f, ph = pw * 1.25f;
+            var pr = new Rect(r.center.x - pw / 2f, band.yMax + h * 0.035f, pw, ph);
+            Ui.Box(new Rect(pr.x - 2f, pr.y - 2f, pr.width + 4f, pr.height + 4f), new Color(0.75f, 0.77f, 0.78f, show));
+            if (policePhotoTex != null) Ui.Image(pr, policePhotoTex, new Color(1f, 1f, 1f, show));
+            float ty = pr.yMax + h * 0.03f;
+            Ui.Label(new Rect(r.x, ty, w, h * 0.07f), Lang.T("윤서연"), Ui.St(Mathf.RoundToInt(h * 0.06f), true, TextAnchor.MiddleCenter, false, false), ink);
+            Ui.Label(new Rect(r.x, ty + h * 0.07f, w, h * 0.05f), Lang.T("응급실 · 간호사"), Ui.St(Mathf.RoundToInt(h * 0.036f), false, TextAnchor.MiddleCenter, false, false), Ui.A(ink, 0.7f * show));
+            Ui.Box(new Rect(r.x, r.yMax - h * 0.045f, w, h * 0.045f), teal, new Vector4(0f, 0f, 9f, 9f));
+        });
     }
 
     // 대답 단추: 판단 자리에 세로로. 눌렀으면 true
