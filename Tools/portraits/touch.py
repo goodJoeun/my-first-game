@@ -61,6 +61,34 @@ def side_face(D, fid, back=.82, lips=.006, under=.012, nape=.022):
     d = smooth(M.F, Q - P, 3, np.full(len(P), .5)); mv = np.linalg.norm(d, axis=1); print(fid, "side face: max %.1f mm" % (mv.max() * 1000)); M.save(P + d)
 
 
+def neck_lump(D, fid, gain=.9, keep=1.5, low=-8., hi=45., top=62.):
+    """한쪽 목 옆만 혹처럼 부푼 것을 누른다 (12-11 f_20: 왼쪽 목이 귀 아래부터 턱 밑까지 부풀어 정면 실루엣이 반대쪽보다 16mm 넓었다).
+    목 축 둘레 원통 지도(각도·높이마다 가장 바깥 면까지 반지름)에서 반대쪽을 거울에 비춘 면보다 더 나온 만큼(keep mm 는 남긴다)을
+    그 자리 정점에서 목 축 쪽으로 당긴다. 턱 밑 기준 low ~ hi mm 는 다, top(귀 높이)으로 갈수록 덜. 더 많이 나온 쪽만 고친다. 한 번만"""
+    import neck, npr
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    M = Model(f"{D}/{fid}.bytes"); m = neck.measure(M, D, fid); P = M.P; x0, cz, chin = m["x0"], m["cz"], m["chin"]; k = P[:, 1].max() / 1.74
+    G, Y0, Y1 = 2., 100., -60.                                                 # 원통 지도: 1도·1mm 에 2칸, 턱 밑 기준 높이(mm)
+    polar = lambda Q: (np.degrees(np.arctan2(Q[:, 0] - x0, -(Q[:, 2] - cz))), np.hypot(Q[:, 0] - x0, Q[:, 2] - cz))   # 0 = 뒤, ±90 = 옆, ±180 = 앞
+    th, r = polar(P); F = M.F[np.ptp(th[M.F], axis=1) < 90]                    # 앞 가운데 이음매를 건너는 삼각형은 뺀다
+    R = npr.raster(np.stack([(th + 180) * G, (Y0 - (P[:, 1] - chin) / k * 1000) * G], 1), -r, F, r[:, None], int(360 * G), int((Y0 - Y1) * G))[..., 0] / k * 1000
+    dy = (np.arange(R.shape[0]) * -1 / G + Y0)[:, None]; band = sm(dy, low, low + 8) * (1 - sm(dy, hi, top))
+    E = np.nan_to_num(R - R[:, ::-1]) * band                                   # 거울 쪽보다 더 나온 만큼 (mm)
+    half = np.arange(R.shape[1]) / G - 180 < 0; ex = [E[:, ~half].clip(0).sum(), E[:, half].clip(0).sum()]; side = -1 if ex[1] > ex[0] else 1
+    E = gaussian_filter(np.clip(E - keep, 0, None), 3 * G) * (half if side < 0 else ~half)[None]
+    def move(Q):
+        t, rr = polar(Q); d = map_coordinates(E, [(Y0 - (Q[:, 1] - chin) / k * 1000) * G, (t + 180) * G], order=1, mode="constant") * gain / 1000 * k
+        u = np.stack([Q[:, 0] - x0, np.zeros(len(Q)), Q[:, 2] - cz], 1) / np.maximum(rr, 1e-6)[:, None]; return Q - u * d[:, None]
+    arm = M.weight(lambda n: "Arm" in n or "Hand" in n); Q = move(P); Q = P + (Q - P) * (1 - sm(arm, .2, .5))[:, None]
+    Q = P + smooth(M.F, Q - P, 3, np.full(len(P), .5)); mv = np.linalg.norm(Q - P, axis=1) / k * 1000
+    print(fid, "neck lump on %s side (excess %.0f vs %.0f): max %.1f mm, %d verts > 2 mm" % ("-x" if side < 0 else "+x", max(ex), min(ex), mv.max(), (mv > 2).sum()))
+    lk = M.lock_points(); M.save(Q, move(lk) if lk is not None else None)
+    from relief import spot
+    for nm, p in M.c.spots.items():                                            # 얼굴에 붙는 점도 같이 (목 옆에는 거의 없다)
+        p = np.array(p); i = np.argsort(np.linalg.norm(P - p, axis=1))[:4]; q = p + (Q[i] - P[i]).mean(0)
+        if np.linalg.norm(q - p) > 1e-5: spot(M.path, nm, q)
+
+
 def ears_in(D, fid, keep=.55):
     """귀를 머리 쪽으로 붙인다: 머리카락이 없어 귀가 그대로 드러나는 짧게 깎은 머리 (relief.py 가 내민 것을 줄인다)"""
     M = Model(f"{D}/{fid}.bytes"); P = M.P; sp = M.c.spots; k = P[:, 1].max() / 1.74
@@ -145,7 +173,7 @@ def chest_smooth(D, fid, lo=1.17, hi=1.47, keep=.15):
 if __name__ == "__main__":
     D = sys.argv[1]
     only = sys.argv[2:]
-    one = not {"earsfit", "chest", "earsclamp", "earsmall"} & set(only)                        # earsfit 뒤의 id 는 귀만 손본다 (아래 셋은 한 번만 돌려야 한다)
+    one = not {"earsfit", "chest", "earsclamp", "earsmall", "lump"} & set(only)                        # earsfit 뒤의 id 는 귀만 손본다 (아래 셋은 한 번만 돌려야 한다)
     if one and (not only or "f_30" in only): gray_hair(D, "f_30")
     if one and (not only or "f_12" in only): flat_back(D, "f_12")
     if one and (not only or "f_20" in only): slim_neck(D, "f_20")
@@ -162,3 +190,5 @@ if __name__ == "__main__":
     if "chest" in only:                                # python touch.py <폴더> chest [id ...]  (한 번만. 어두운 점퍼의 윗가슴 물결)
         for i in [i for i in only if i != "chest"] or ["f_18", "f_22", "f_29", "f_32", "f_35", "f_42"]: chest_smooth(D, i)
     if "side" in only: side_face(D, "f_22")            # relief.py 를 돌린 뒤에: python touch.py <폴더> side
+    if "lump" in only:                                 # python touch.py <폴더> lump [id ...]  (한 번만. 한쪽만 부푼 목 옆)
+        for i in [i for i in only if i != "lump"] or ["f_20"]: neck_lump(D, i)
