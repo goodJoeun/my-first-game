@@ -117,7 +117,17 @@ public static class StoreLighting
                     cache[key] = mesh;
                 }
                 mf.sharedMesh = mesh;
+                // 크기를 메시에 구웠으니 배율은 1. 자식(문짝에 붙인 손잡이·표지판 등)은 세계 자리·크기를 그대로 둔다:
+                // 그냥 1로 두면 자식의 지역 값이 옛 배율(0.06×2.1×1) 기준이라 문 앞으로 0.8m 튀어나오고 납작하게 구워졌다 (12-11).
+                var kids = new List<Transform>(); var kidPos = new List<Vector3>(); var kidRot = new List<Quaternion>(); var kidScale = new List<Vector3>();
+                foreach (Transform c in mf.transform) { kids.Add(c); kidPos.Add(c.position); kidRot.Add(c.rotation); kidScale.Add(c.lossyScale); }
                 mf.transform.localScale = Vector3.one;
+                for (int k = 0; k < kids.Count; k++)
+                {
+                    kids[k].SetPositionAndRotation(kidPos[k], kidRot[k]);
+                    var ps = mf.transform.lossyScale;   // 문짝 위 배율 (보통 1)
+                    kids[k].localScale = new Vector3(kidScale[k].x / ps.x, kidScale[k].y / ps.y, kidScale[k].z / ps.z);
+                }
                 beveled++;
                 tris += mesh.triangles.Length / 3;
             }
