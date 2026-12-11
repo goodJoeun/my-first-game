@@ -141,5 +141,6 @@ A3 의 '나왔다 들어갔다 다시 나오는' 바깥선이 그 휨을 더 키
   - 렌즈 안이 렌즈 빛으로 뿌옇게 밝아 지운 테 자리에 밝은 테 자국이 남아 `lens_tone` 을 가는 테에도(LENS_TONE). 머리카락 덮개 위 다리는 살결을 그리지 않고 둘레 색으로만. 머리 윤곽 밖 배경 회색이 메운 색에 섞여 관자놀이에 흰 얼룩이 나서 그 자리도 메울 곳에 넣는다. RealVisXL 시드 11(7 은 경첩에 검은·파란 점).
   - 옆 그림은 다리 끝(머리카락 속) 대신 경첩에서, 눈 쪽 10mm 까지, 세기 .7, 문구에서 "black hair" 를 뺐다(넣으면 다리 자리를 검은 띠로 다시 그린다). 앞에서 비스듬히 보인 관자놀이는 텍스처 칸 사이가 비어 테가 줄로 남아 `write_back` 이 칠한 칸 사이 빈 칸을 메운다.
   - 게임: `CharacterModels.GlassesErased` 에 manager, `lidtex.GLASSES` 비움, lids.json manager rgb. 점장은 사건 자료(D7_F2_manager_fake, 1일차 출근길)에 안경이 없어 `IdCards.Glasses` 가 얼굴 사진이 안경을 썼으면(`IdPhoto.PaintedGlasses`) 참이 되게 했다(그려진 테가 있던 때와 같다).
-  - 남은 것: 손님 왼쪽 관자놀이에 눈꼬리~머리선 어두운 띠가 조금 남는다(옆머리가 덮개 밖이라 다리와 붙어 있다). 3D 다리가 그 위를 지나 그림자처럼 보인다. 3D 테는 둥근 테라 사진의 네모 테와 모양이 다르다.
-  - 확인: 봇 `-botmode body -botev D7_F2_manager_fake [-botheads 0,40,90,-40,-90]`, `D:/sdgen/shots/mgr_glasses_heads`·`mgr_glasses_full` (전은 `heads1211_skull` 의 manager).
+  - 손님 왼쪽 관자놀이 띠(사용자 "왼쪽 관자놀이 어두운 띠도 지워줘"): 다리가 덮개 밖 검은 옆머리에 붙어 있어 옆 그림을 다시 그려도 SD 가 둘레를 따라 어둡게 그렸다. 옆 그림 둘에서 눈꼬리 9mm 뒤·눈 위 22mm~아래 2mm 안의 어두운 곳 가운데 세로 7mm 안 되게 얇은 것(옆머리는 두꺼워 남는다)을 띠로 잡아 바로 아래 살결을 위로 거울처럼 비춰 메운다(`temple_band`). 같은 자리 옆머리 속에 갇힌 밝은 점(양쪽 17mm² 쯤, 경첩 금속 빛)은 둘레 머리색으로 메운다.
+  - 남은 것: 3D 테는 둥근 테라 사진의 네모 테와 모양이 다르다.
+  - 확인: 봇 `-botmode body -botev D7_F2_manager_fake [-botheads 0,40,90,-40,-90]`, `D:/sdgen/shots/mgr_glasses_heads`·`mgr_glasses_full` (전은 `heads1211_skull` 의 manager), 관자놀이 띠 뒤 `mgr_band2_heads`·`mgr_band2_full`.

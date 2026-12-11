@@ -6,7 +6,7 @@
 #   얇은 금속테(f_20): 렌즈 둘레를 각도마다 따라가 찾는다. 두꺼운 검은 뿔테(f_34): 테가 둘레보다 훨씬 어두운 한 덩어리라
 #   어두운 곳을 그대로 쓰고, 렌즈를 통해 찍혀 밝기가 다른 렌즈 안은 바깥에 이어지게 맞춘다 (lens_tone). 다리는 검은 머리에 묻혀 옆 그림은 건너뛴다.
 #   위만 검은 반테(점장): 아래는 가는 금속테라 가는 테 길로 찾고, 렌즈 안 밝기를 맞추고(LENS_TONE), 머리카락 덮개 위 다리는 살결 없이
-#   둘레 색으로만 메우고, 옆 그림은 경첩에서 시작한다(HINGE_SIDE). 시드는 SEED. 앞에서 비스듬히 보인 관자놀이는 텍스처 칸 사이를 메운다.
+#   둘레 색으로만 메우고, 옆 그림은 경첩에서 시작하고 그래도 남는 관자놀이 띠는 아래 살결을 비춰, 옆머리 속 경첩 빛 점은 머리색으로 메운다(HINGE_SIDE). 시드는 SEED. 앞에서 비스듬히 보인 관자놀이는 텍스처 칸 사이를 메운다.
 import os, sys
 import numpy as np, cv2
 from PIL import Image
@@ -319,6 +319,37 @@ def side_arm(S, m, im, start, back=0.):
     return mask & m, path
 
 
+def temple_band(im, o, m, eye, sc, W, H):
+    """옆 그림에서 관자놀이에 남은 다리 띠 (HINGE_SIDE): 눈꼬리 9mm 뒤, 눈 위 22mm~아래 2mm 안의 어두운 곳(머리카락 덮개 밖) 가운데
+    세로로 7mm 안 되게 얇은 것(옆머리는 두꺼워 남긴다), 가로 8mm 넘게 이어진 덩어리만. 띠 바로 아래 살결을 위로 거울처럼 비춰 메운다
+    (점장: 다리가 덮개 밖 검은 옆머리에 붙어 있어 SD 는 둘레가 어두워 다시 어둡게 그렸다).
+    같은 자리 어두운 머리 속에 갇힌 밝은 점(1~30mm², 경첩 금속 빛)은 둘레 머리색으로 메운다"""
+    lum = im @ np.array([.3, .59, .11], np.float32); hair = np.nan_to_num(o[..., 5])
+    ex = W / 2 - (eye[2] - sc[2]) * 1000 * PXM; ey = H / 2 - (eye[1] - sc[1]) * 1000 * PXM; yy, xx = np.mgrid[0:H, 0:W]
+    dark = ((lum < .25) & (hair < .3) & m).astype(np.uint8)
+    tall = cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((int(7 * PXM), 1), np.uint8)) > 0
+    band = dark.astype(bool) & ~tall & (xx > ex + 9 * PXM) & (yy > ey - 22 * PXM) & (yy < ey + 2 * PXM)
+    band = cv2.dilate(band.astype(np.uint8), ell(.5)) > 0
+    n, lab, st, _ = cv2.connectedComponentsWithStats(band.astype(np.uint8), 8)
+    band = np.isin(lab, [i for i in range(1, n) if st[i, cv2.CC_STAT_WIDTH] > 8 * PXM])
+    res = im.copy()
+    for x in np.nonzero(band.any(0))[0]:
+        ys = np.nonzero(band[:, x])[0]; yb = ys.max() + int(.8 * PXM)
+        for y in ys:
+            yr = min(2 * yb - y, H - 1)
+            if m[yr, x] and not band[yr, x]: res[y, x] = im[yr, x]
+    from scipy.ndimage import binary_fill_holes, label
+    dk = (lum < .25) & m; lab, n = label(binary_fill_holes(dk | ~m) & ~dk & m); area = np.bincount(lab.ravel()) / PXM ** 2
+    zone = (xx > ex + 9 * PXM) & (yy > ey - 22 * PXM) & (yy < ey + 2 * PXM); inz = np.bincount(lab[zone].ravel(), minlength=n + 1)
+    hole = np.isin(lab, [i for i in range(1, n + 1) if 1 < area[i] < 30 and inz[i]])
+    if hole.any():
+        hole = cv2.dilate(hole.astype(np.uint8), ell(.5)) > 0
+        res[hole] = cv2.inpaint((np.clip(res, 0, 1) * 255).astype(np.uint8), hole.astype(np.uint8) * 255, 5, cv2.INPAINT_TELEA)[hole].astype(np.float32) / 255
+    band = band | hole
+    k = cv2.GaussianBlur(band.astype(np.float32), (0, 0), .4 * PXM)[..., None]
+    return band, im * (1 - k) + res * k
+
+
 def main(D, fid, prev):
     c = Chr(f"{D}/{fid}.bytes"); c.hair = hair_cover(f"{D}/{fid}.bytes", len(c.P)); sp = c.spots; eyes = [np.array(sp["eye_left"]), np.array(sp["eye_right"])]; ey = (eyes[0] + eyes[1]) / 2
     path = f"{D}/{fid}_tex.jpg"; tex = np.asarray(Image.open(path).convert("RGB")).astype(np.float32) / 255
@@ -349,6 +380,13 @@ def main(D, fid, prev):
         res2, ch2 = paint(im2, mk2, prompt=pside, strength=.7 if fid in HINGE_SIDE else .55, m=m2 if fid in HINGE_SIDE else None)
         out = write_back(c, out, o2, m2, res2, ch2)
         rows.append(np.vstack([v2, (res2 * 255).astype(np.uint8)]))
+    for cam in ((1, -1) if fid in HINGE_SIDE and not thick else ()):    # 옆 그림을 다시 그려도 남는 관자놀이 띠·경첩 빛 점
+        sc = (cen[0], cen[1], cen[2] - .06); im2, o2, m2, _ = view(c, out, sc, W, H, cam)
+        eye = eyes[0] if np.sign(eyes[0][0] - ey[0]) == cam else eyes[1]; bd, res2 = temple_band(im2, o2, m2, eye, sc, W, H)
+        if not bd.any(): continue
+        v2 = (im2 * 255).astype(np.uint8).copy(); v2[bd] = (v2[bd] * .4 + np.array([255, 0, 0]) * .6).astype(np.uint8)
+        if prev == "mask": rows.append(v2); continue
+        out = write_back(c, out, o2, m2, res2, bd); rows.append(np.vstack([v2, (np.clip(res2, 0, 1) * 255).astype(np.uint8)]))
     if prev == "mask":
         Image.fromarray(np.vstack(rows)).resize((W // 2, H * len(rows) // 2)).save(f"unglass_prev/{fid}_mask.jpg", quality=90); return
     if prev:
