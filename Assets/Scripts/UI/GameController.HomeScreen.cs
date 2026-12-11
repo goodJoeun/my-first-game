@@ -29,9 +29,10 @@ public partial class GameController
             {
                 float since = t - HomeLineAt(i);
                 if (since < 0f) break;
-                float h = Ui.Height(d.lines[i], ls, lw);
-                Ui.Label(new Rect(lx, ly, lw, h + 4), Ui.Typed(d.lines[i], since), ls, Ui.A(Ui.Text, 0.92f));   // 그림자 글은 아직 안 나온 글자까지 그린다
-                ly += h + 20f;
+                const float gap = 10f;   // 한 줄 안의 줄 사이 (12-12 사용자: "날짜가 바뀔 때 나의 일기도 줄 간격이 좁다")
+                float h = Ui.ParaHeight(d.lines[i], ls, lw, gap);
+                Ui.Para(new Rect(lx, ly, lw, h + 4), d.lines[i], ls, Ui.A(Ui.Text, 0.92f), gap, Ui.TypedCount(d.lines[i], since));
+                ly += h + 24f;
             }
 
         // 오른쪽: 휴대폰

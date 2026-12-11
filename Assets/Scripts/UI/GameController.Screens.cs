@@ -490,8 +490,9 @@ public partial class GameController
     float Memo(Rect r, string text)
     {
         var st = Ui.St(18, false, TextAnchor.UpperLeft, true);
-        float th = Ui.Height(text, st, r.width - 48);
-        r.height = th + 74;
+        const float gap = 9f;   // 줄 사이 (12-12 사용자: "점장 메모 줄 간격이 너무 좁다")
+        float th = Ui.ParaHeight(text, st, r.width - 48, gap);
+        r.height = th + 78;
         Ui.Shadow(r, 14f, new Color(0f, 0f, 0f, 0.55f), 7f);
         Ui.Box(r, new Color(0.97f, 0.88f, 0.52f));
         Ui.Grain(r, new Color(0.55f, 0.42f, 0.10f, 0.18f));
@@ -499,7 +500,7 @@ public partial class GameController
         Ui.Tape(new Rect(r.center.x - 55, r.y - 13, 110, 26), -3f);
         Ui.Label(new Rect(r.x + 24, r.y + 22, 300, 20), Lang.T("점장 메모"), Ui.St(14, true, TextAnchor.UpperLeft, false, false), Ui.A(Ui.Ink, 0.65f));
         Ui.HLine(r.x + 24, r.y + 46, r.width - 48, Ui.A(Ui.Ink, 0.22f));
-        Ui.Label(new Rect(r.x + 24, r.y + 56, r.width - 48, th), text, st, Ui.Ink);
+        Ui.Para(new Rect(r.x + 24, r.y + 58, r.width - 48, th), text, st, Ui.Ink, gap);
         return r.yMax;
     }
 

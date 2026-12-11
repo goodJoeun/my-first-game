@@ -663,6 +663,80 @@ public static class Ui
         return string.IsNullOrEmpty(text) || text.IndexOf('<') >= 0 || since * TypeSpeed >= text.Length;
     }
 
+    // 타자로 지금까지 나온 글자 수 (Para 의 visible). 태그가 있는 글은 한꺼번에 (Typed 와 같다)
+    public static int TypedCount(string text, float since)
+    {
+        if (string.IsNullOrEmpty(text) || text.IndexOf('<') >= 0) return -1;
+        return Mathf.Clamp(Mathf.FloorToInt(since * TypeSpeed), 0, text.Length);
+    }
+
+    // ------------------------------------------------------------ 줄 간격을 둔 글
+
+    // 12-12 (사용자: "점장 메모의 LINE-HEIGHT 가 너무 좁다. 날짜가 바뀔 때 나의 일기도"): IMGUI 는 줄 간격을 바꿀 수 없어서
+    // 줄을 먼저 나누고(한국어는 Wrap, 다른 말은 띄어쓰기마다 채우기) 한 줄씩 그린다. gap = 줄 사이에 더 두는 가상 픽셀.
+    // visible >= 0 이면 앞에서 그만큼만 보이고 나머지는 투명하게 (타자 치듯, 줄 나눔은 처음부터 끝까지 같다).
+    // 태그가 줄을 넘어 이어지면 깨지므로 태그 있는 글에는 쓰지 않는다.
+    static readonly Dictionary<string, List<string>> paraCache = new Dictionary<string, List<string>>();
+    static readonly Dictionary<GUIStyle, float> lineH = new Dictionary<GUIStyle, float>();
+
+    public static float LineHeight(GUIStyle st)
+    {
+        float h;
+        var p = Px(st);
+        if (!lineH.TryGetValue(p, out h)) { h = p.CalcHeight(new GUIContent("\uAC00Ag"), 100000f); lineH[p] = h; }
+        return h / S;
+    }
+
+    static List<string> ParaLines(string text, GUIStyle st, float width)
+    {
+        string key = text + "\u0001" + Mathf.RoundToInt(width * S) + "\u0001" + Px(st).fontSize + (Lang.Korean ? "k" : "e") + (st.font != null ? st.font.name : "");
+        List<string> lines;
+        if (paraCache.TryGetValue(key, out lines)) return lines;
+        if (paraCache.Count > 2000) paraCache.Clear();
+        lines = new List<string>();
+        if (Lang.Korean) lines.AddRange(Wrap(text, st, width).Split('\n'));
+        else
+            foreach (var para in text.Split('\n'))
+            {
+                string line = "";
+                foreach (var word in para.Split(' '))
+                {
+                    string next = line.Length == 0 ? word : line + " " + word;
+                    if (line.Length > 0 && Width(next, st) > width) { lines.Add(line); line = word; }
+                    else line = next;
+                }
+                lines.Add(line);
+            }
+        paraCache[key] = lines;
+        return lines;
+    }
+
+    public static float ParaHeight(string text, GUIStyle st, float width, float gap)
+    {
+        if (string.IsNullOrEmpty(text)) return 0f;
+        int n = ParaLines(text, st, width).Count;
+        return n * LineHeight(st) + (n - 1) * gap;
+    }
+
+    public static void Para(Rect r, string text, GUIStyle st, Color c, float gap, int visible = -1)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        float lh = LineHeight(st), y = r.y;
+        int shown = 0;
+        foreach (var ln in ParaLines(text, st, r.width))
+        {
+            string s = ln;
+            if (visible >= 0)
+            {
+                int n = Mathf.Clamp(visible - shown, 0, ln.Length);
+                if (n < ln.Length) s = ln.Substring(0, n) + "<color=#00000000>" + ln.Substring(n) + "</color>";
+                shown += ln.Length + 1;   // 줄을 나눈 띄어쓰기·줄바꿈 한 글자
+            }
+            Label(new Rect(r.x, y, r.width, lh), s, st, c);
+            y += lh + gap;
+        }
+    }
+
     // ------------------------------------------------------------ 도형
 
     static Color Tint(Color c)
