@@ -62,10 +62,11 @@ class Model:
         if s.lock is None: return None
         o, n = s.lock; return np.frombuffer(bytes(s.raw[o:o + n * 12]), "<f4").reshape(-1, 3).astype(float)
 
-    def save(s, Q, lockQ=None):
+    def save(s, Q, lockQ=None, pure=None):
         N0 = npr.normals(s.P, s.F); N1 = npr.normals(Q, s.F)
         if (N0 * s.c.N[s.first]).sum(1).mean() < 0: N0, N1 = -N0, -N1
         Nn = s.c.N + (N1 - N0)[s.inv]; Nn /= np.linalg.norm(Nn, axis=1, keepdims=True) + 1e-9   # 원래 노멀에 바뀐 만큼만 더한다
+        if pure is not None: g = pure[s.inv][:, None]; Nn = Nn * (1 - g) + N1[s.inv] * g; Nn /= np.linalg.norm(Nn, axis=1, keepdims=True) + 1e-9   # 새로 빚은 곳은 새 모양의 노멀 그대로
         moved = np.linalg.norm(Q - s.P, axis=1)[s.inv] > 1e-6
         Nn = np.where(moved[:, None], Nn, s.c.N)
         s.raw[20:20 + s.nv * 12] = Q[s.inv].astype("<f4").tobytes()

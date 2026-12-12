@@ -278,6 +278,84 @@ def under_jaw(D, fid, amt=.020, zc=-.085):
     print(fid, "under jaw: max %.1f mm, %d verts > 5mm" % (mv.max(), (mv > 5).sum())); M.save(P + d, M.lock_points())
 
 
+def subdivide(D, fid, box=(.044, -.122, -.030, -.045), times=2):
+    """입·코밑·턱 둘레의 면을 잘게 나눈다 (모양은 그대로, 정점만 는다). 사진에서 만든 얼굴은 입 둘레 정점이 40개뿐(간격 1cm)이라
+    입술과 턱끝을 따로 빚을 수가 없다. box: |x| 최대, y 아래·위, z 최소 (눈 가운데 기준 m, 키 1.74). 이웃한 큰 면은 맞물리게 나눈다"""
+    import struct
+    path = f"{D}/{fid}.bytes"; added = 0
+    for _ in range(times):
+        M = Model(path); c = M.c; raw = bytes(M.raw); nv, nt = len(c.P), len(c.F); k = c.P[:, 1].max() / 1.74; sp = c.spots
+        ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; Q = (c.P - ey) / k; g = M.inv
+        m = Q[c.F].mean(1); pick = (np.abs(m[:, 0]) < box[0]) & (m[:, 1] > box[1]) & (m[:, 1] < box[2]) & (m[:, 2] > box[3])
+        L = [np.linalg.norm(Q[c.F[:, a]] - Q[c.F[:, b]], axis=1) for a, b in ((0, 1), (1, 2), (2, 0))]; pick &= np.max(L, 0) > .0035
+        cut = set()
+        for t in c.F[pick]:
+            for a, b in ((0, 1), (1, 2), (2, 0)): cut.add((min(g[t[a]], g[t[b]]), max(g[t[a]], g[t[b]])))
+        mid, new, F = {}, [], []
+        def half(a, b):
+            q = (min(a, b), max(a, b))
+            if q not in mid: mid[q] = nv + len(new); new.append(q)
+            return mid[q]
+        for t in c.F:
+            s = [(min(g[t[a]], g[t[b]]), max(g[t[a]], g[t[b]])) in cut for a, b in ((0, 1), (1, 2), (2, 0))]; n = sum(s); A, B, C = int(t[0]), int(t[1]), int(t[2])
+            if n == 0: F.append((A, B, C)); continue
+            if n == 3: x, y, z = half(A, B), half(B, C), half(C, A); F += [(A, x, z), (x, B, y), (z, y, C), (x, y, z)]; continue
+            while not (s[0] and (n == 1 or s[1])): s = s[1:] + s[:1]; A, B, C = B, C, A      # 첫 변(과 둘째 변)이 나뉘게 돌린다
+            x = half(A, B)
+            if n == 1: F += [(A, x, C), (x, B, C)]
+            else: y = half(B, C); F += [(x, B, y), (A, x, y), (A, y, C)]
+        new = np.array(new); a, b = new[:, 0], new[:, 1]
+        N = c.N[a] + c.N[b]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+        W = (c.W[a] + c.W[b]) / 2; bi = np.argsort(-W, 1)[:, :4]; bw = np.take_along_axis(W, bi, 1); bw /= bw.sum(1, keepdims=True)
+        o = 20 + nv * 52 + nt * 12; tail = raw[o:]; h = tail.find(b"HAIR"); out = tail
+        if h >= 0:                                                                    # 머리카락 덮개는 정점마다 한 바이트
+            hb = np.frombuffer(tail[h + 16:h + 16 + nv], np.uint8).astype(int); out = tail[:h + 16 + nv] + ((hb[a] + hb[b]) // 2).astype(np.uint8).tobytes() + tail[h + 16 + nv:]
+        F = np.array(F, "<i4")
+        with open(path, "wb") as f:
+            f.write(raw[:4] + struct.pack("<ii", nv + len(new), len(F)) + raw[12:20])
+            for v, w in ((c.P, (c.P[a] + c.P[b]) / 2), (c.N, N), (c.UV, (c.UV[a] + c.UV[b]) / 2)): f.write(np.vstack([v, w]).astype("<f4").tobytes())
+            f.write(np.vstack([c.bi, bi]).astype(np.uint8).tobytes()); f.write(np.vstack([c.bw, bw]).astype("<f4").tobytes()); f.write(F.tobytes()); f.write(out)
+        added += len(new)
+    print(fid, "subdivide: +%d verts" % added)
+
+
+# 옆얼굴 가운데 선 (눈 아래 mm, 눈보다 앞으로 mm). 코밑이 들어가고 윗입술·아랫입술·입술 밑 홈·턱끝이 저마다 있는 사람 얼굴
+PROFILE = {"police": [(-44, 41), (-48, 34), (-52, 26), (-56, 24), (-60, 25), (-64, 26.5), (-68, 25), (-71, 21.5), (-75, 23.5), (-79, 21.5), (-83, 17.5), (-87, 16.5), (-91, 18),
+                      (-95, 20), (-99, 20), (-103, 17.5), (-107, 10), (-111, 0), (-115, -10), (-119, -19), (-124, -27), (-130, -32)]}
+
+
+def profile_fit(D, fid):
+    """얼굴 가운데 옆선을 PROFILE 에 맞춘다 (12-12 police: 윗입술이 코끝 가까이까지 나오고 턱끝은 1.5cm 물러나 부리처럼 보였다).
+    subdivide 다음, maps.py 앞에 한 번. 가운데에서 잰 차이를 옆으로 갈수록 줄여 얹는다"""
+    import npr
+    M = Model(f"{D}/{fid}.bytes"); sp = M.c.spots; k = M.P[:, 1].max() / 1.74; ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; P0 = M.P.copy()
+    GXm = np.arange(-30, 31); GYm = np.arange(-160, 1); head = M.weight(lambda n: n in ("Head", "Neck"))
+    ty, tz = np.array(PROFILE[fid])[::-1].T
+    P = M.P.copy()
+    def rel(): return (P - ey) / k * 1000
+    q = rel(); ax = np.abs(q[:, 0]); top = np.interp(ax, [10, 18], [52, 42])        # 콧방울 옆은 조금 위에서부터
+    soft = sm(-q[:, 1], top, top + 8) * (1 - sm(-q[:, 1], 108, 120)) * (1 - sm(ax, np.interp(-q[:, 1], [80, 100], [36, 24]), np.interp(-q[:, 1], [80, 100], [50, 40]))) * sm(q[:, 2], -40, -15) * (M.hair < .3)
+    # 큰 면의 모서리를 편다: 앞에서 본 깊이 그림(1mm 칸)을 흐려 그 깊이로. 옆으로는 밀지 않는다 (밀면 입술 그림이 일그러진다)
+    from scipy.ndimage import gaussian_filter
+    gx = np.arange(-60, 61); gy = np.arange(-140, -29); u = smooth(M.F, npr.normals(P, M.F), 2); soft = soft * sm(u[:, 2] * np.sign((u * M.c.N[M.first]).sum(1)), .15, .45)
+    def relax(P, w, s):
+        q = (P - ey) / k * 1000; Z = npr.raster(np.stack([q[:, 0] - gx[0], gy[-1] - q[:, 1]], 1), q[:, 2], M.F, q[:, 2:3], len(gx), len(gy))[..., 0][::-1]
+        X, Y = np.meshgrid(gx, gy); ok = ~np.isnan(Z) & (Z > -45) & (-Y > np.interp(np.abs(X), [9, 17], [50, 40])); B = gaussian_filter(np.where(ok, Z, 0), s) / np.maximum(gaussian_filter(ok.astype(float), s), .02)
+        i = np.clip(q[:, 1] - gy[0], 0, len(gy) - 1.001); j = np.clip(q[:, 0] - gx[0], 0, len(gx) - 1.001); i0, j0 = i.astype(int), j.astype(int); fi, fj = i - i0, j - j0
+        zb = B[i0, j0] * (1 - fi) * (1 - fj) + B[i0 + 1, j0] * fi * (1 - fj) + B[i0, j0 + 1] * (1 - fi) * fj + B[i0 + 1, j0 + 1] * fi * fj
+        P = P.copy(); P[:, 2] += (zb - q[:, 2]) * (1 - sm(np.abs(zb - q[:, 2]), 5, 10)) * smooth(M.F, w, 2) * k / 1000; return P
+    P = relax(P, soft, 3.2)
+    for it in range(4):
+        q = rel(); XY = np.stack([q[:, 0] - GXm[0], GYm[-1] - q[:, 1]], 1); Z = npr.raster(XY, q[:, 2], M.F, q[:, 2:3], len(GXm), len(GYm))[..., 0][::-1]
+        now = np.nanmedian(Z[:, 27:34], 1); want = np.interp(GYm, ty, tz); d = np.where((GYm <= ty.max()) & (GYm >= ty.min()), want - now, 0.); d = np.where(np.isnan(d), 0, d)
+        fade = sm(GYm.astype(float), -130, -118) * (1 - sm(GYm.astype(float), -48, -42)); d = np.convolve(d * fade, np.array([1, 2, 3, 2, 1]) / 9, "same")
+        dy = np.interp(q[:, 1], GYm, d); ax = np.abs(q[:, 0]); wide = np.interp(-q[:, 1], [44, 54, 70, 84, 98, 120], [12, 25, 27, 25, 23, 26])
+        w = np.exp(-(ax / wide) ** 2 * .8 - (ax / (wide * 1.35)) ** 4) * sm(q[:, 2], -45, -25) * (M.hair < .3) * sm(head, .2, .6)
+        P[:, 2] += smooth(M.F, dy * w, 1, np.full(len(P), .5)) * k / 1000
+    for _ in range(3): P = relax(P, soft * np.clip(sm(ax, 17, 27) + sm(-q[:, 1], 101, 107), 0, 1), 2.6)      # 입술 밖으로 퍼지는 잔주름
+    print(fid, "profile: max %.1f mm" % (np.linalg.norm(P - P0, axis=1).max() * 1000)); M.save(P, M.lock_points(), np.clip(soft * 2, 0, 1))
+
+
 def chest_smooth(D, fid, lo=1.17, hi=1.47, keep=.15):
     """윗가슴을 가로지르는 M 자 물결 능선 (PLAN_REVIEW C4): 색이 아니라 메시의 굴곡이다. 앞가슴(깃 아래 ~ 명치)의 깊이(z)를
     x·y 의 4차 곡면으로 맞추고 그 곡면 쪽으로 당긴다: 가슴의 큰 둥글기는 남고 2~5 cm 물결만 사라진다 (keep 만큼은 남긴다).
@@ -318,6 +396,7 @@ if __name__ == "__main__":
     if "mouth" in only: chin_fwd(D, "police", y0=-.072, amp=.010, sy=.016, sx=.030)   # 코만 나오고 입이 꺼진 옆모습 (한 번만)
     if "sideburn" in only: sideburn(D, "manager")       # 12-12 hairshape.py 다음, maps 앞 (한 번만): python touch.py <폴더> sideburn
     if "underjaw" in only: under_jaw(D, "manager")      # 12-12 한 번만, 다음에 maps.py: python touch.py <폴더> underjaw
+    if "profile" in only: subdivide(D, "police"); profile_fit(D, "police")   # 12-12 한 번만, 다음에 maps.py police, mouthtex.py police: python touch.py <폴더> profile
     if "side" in only: side_face(D, "f_22")            # relief.py 를 돌린 뒤에: python touch.py <폴더> side
     if "lump" in only:                                 # python touch.py <폴더> lump [id ...]  (한 번만. 한쪽만 부푼 목 옆)
         for i in [i for i in only if i != "lump"] or ["f_20"]: neck_lump(D, i)
