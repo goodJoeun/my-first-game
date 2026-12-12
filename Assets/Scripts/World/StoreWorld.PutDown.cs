@@ -36,7 +36,7 @@ public partial class StoreWorld
         {
             var g = Find(t, w.BothItem);
             if (g == null) yield break;
-            var slot = itemsAnchor.TransformPoint(CounterSlot(0, total, mirror));
+            var slot = LaySpot(g, 0, total, mirror, how);
             float half = g.size.x * 0.5f + 0.012f, fall = 0.22f / habit.tempo;
             var rest = slot + Vector3.up * g.h * 0.5f;
             var edge = rest + new Vector3(0, 0, how == Down.Slide ? 0.10f : 0f);
@@ -46,7 +46,7 @@ public partial class StoreWorld
             for (float s = 0f; how == Down.Slide && s < 0.22f; s += Time.deltaTime) { if (Gone(c)) yield break; w.ReachBoth(Vector3.Lerp(edge, rest, s / 0.22f), half, 0.04f); yield return null; }
             if (Gone(c)) yield break;
             w.ReleaseBoth();
-            Settle(t, g, n++, how, false);
+            Settle(t, g, n++, how);
             Knock(slot, how == Down.Drop ? 0.8f : 0.45f);
             yield return new WaitForSeconds(0.10f);
             if (Gone(c)) yield break;
@@ -59,7 +59,7 @@ public partial class StoreWorld
             Goods a = Find(t, w.ItemIn(false)), b = Find(t, w.ItemIn(true));
             if (a != null && b != null)
             {
-                Vector3 sa = itemsAnchor.TransformPoint(CounterSlot(0, 2, false)), sb = itemsAnchor.TransformPoint(CounterSlot(1, 2, false));
+                Vector3 sa = LaySpot(a, 0, 2, false, how), sb = LaySpot(b, 1, 2, false, how);
                 w.lookAt = (sa + sb) / 2;
                 yield return Pair(c, w, sa + Vector3.up * (a.h * 0.5f + 0.07f), sb + Vector3.up * (b.h * 0.5f + 0.07f), 0.34f / habit.tempo, 0.10f);
                 if (Gone(c)) yield break;
@@ -93,7 +93,7 @@ public partial class StoreWorld
             {
                 var item = w.Uncradle(w.Cradled - 1);
                 var g = Find(t, item);
-                if (g != null) { Settle(t, g, n, how == Down.Together ? Down.Plain : Down.Drop, true, total, mirror); Knock(item.position, 0.35f); n++; }
+                if (g != null) { Settle(t, g, n, how == Down.Together ? Down.Plain : Down.Drop, total, mirror); Knock(item.position, 0.35f); n++; }
                 yield return new WaitForSeconds(0.07f);
             }
             if (Gone(c)) yield break;
@@ -165,6 +165,9 @@ public partial class StoreWorld
             var g = onCounter[onCounter.Count - 1];
             yield return Reach(w, habit.left, g.t.position + new Vector3(0, g.h * 0.4f, 0.02f), 0.2f, 0.06f);
             Vector3 p0 = g.t != null ? g.t.localPosition : Vector3.zero, p1 = p0 + new Vector3(0, 0, -0.045f);
+            var pushed = new Rect(g.place.x, g.place.y - 0.045f, g.place.width, g.place.height);
+            if (g.id == "umbrella" || !SpotFree(pushed, g.h, g)) p1 = p0;   // 뒤에 다른 물건이 있으면 짚기만 한다
+            else g.place = pushed;
             for (float s = 0f; s < 0.18f && g.t != null && !Gone(c); s += Time.deltaTime)
             {
                 g.t.localPosition = Vector3.Lerp(p0, p1, s / 0.18f);
@@ -192,7 +195,7 @@ public partial class StoreWorld
         lastPlaced = 0;
         var g = Find(c.transform, w.ItemIn(left));
         if (g == null) yield break;
-        var slot = itemsAnchor.TransformPoint(CounterSlot(n, total, habit.left));
+        var slot = LaySpot(g, n, total, habit.left, how);
         var rest = slot + Vector3.up * g.h * 0.5f;
         float tempo = habit.tempo * (1f + 0.08f * Mathf.Max(0, total - 1));      // 많으면 서두른다
         w.lookAt = slot;
@@ -253,9 +256,9 @@ public partial class StoreWorld
         int placed = 0;
         var extra = w.ReleaseExtra(left);
         var g = Find(who, w.Release(left));
-        if (g != null) { Settle(who, g, n + placed, how, false); placed++; }
+        if (g != null) { Settle(who, g, n + placed, how); placed++; }
         var e = Find(who, extra);
-        if (e != null) { Settle(who, e, n + placed, how, true, Mathf.Max(total, n + placed + 1), HabitFor(who).left); placed++; }
+        if (e != null) { Settle(who, e, n + placed, how, Mathf.Max(total, n + placed + 1), HabitFor(who).left); placed++; }
         return placed;
     }
 
@@ -279,32 +282,32 @@ public partial class StoreWorld
         return item != null && carrying.TryGetValue(who, out l) ? l.Find(x => x.t == item) : null;
     }
 
-    // 손을 떠난 물건을 계산대 위에 앉힌다. toSlot 이면 제자리로 옮기며, 아니면 놓은 그 자리에.
-    void Settle(Transform who, Goods g, int n, Down how, bool toSlot, int total = 1, bool mirror = false)
+    // 손을 떠난 물건을 계산대 위 빈자리에 앉힌다 (자리는 StoreWorld.CounterSpace.cs).
+    void Settle(Transform who, Goods g, int n, Down how, int total = 1, bool mirror = false)
     {
         List<Goods> l;
         if (carrying.TryGetValue(who, out l)) l.Remove(g);
         g.t.SetParent(itemsAnchor, true);
-        float yaw = 180f + (n * 37 % 30 - 15) * (how == Down.Drop ? 2.2f : how == Down.Straighten ? 0.4f : 1f);
-        Vector3? slot = toSlot ? (Vector3?)CounterSlot(n, total, mirror) : null;
-        StartCoroutine(Seat(g.t, slot, Quaternion.Euler(0, yaw, 0), how == Down.Drop));
+        var slot = itemsAnchor.InverseTransformPoint(LaySpot(g, n, total, mirror, how));
+        StartCoroutine(Seat(g.t, slot, Quaternion.Euler(0, g.yaw, 0), how == Down.Drop));
         foreach (var r in g.t.GetComponentsInChildren<Renderer>())
         {
             r.gameObject.layer = 0;
             r.shadowCastingMode = ShadowCastingMode.On;
         }
+        LayFlat(g, true);   // 납작한 봉지·신문·우산은 눕는다 (StoreWorld.PlainGoods.cs)
         spawned.Add(g.t.gameObject);
         onCounter.Add(g);
     }
 
     // 내려앉는 모습: 살며시, 또는 떨어져 통 튀고 흔들리다 선다
-    IEnumerator Seat(Transform t, Vector3? slot, Quaternion turn, bool bounce)
+    IEnumerator Seat(Transform t, Vector3 p1, Quaternion turn, bool bounce)
     {
         Vector3 p0 = t.localPosition;
         Quaternion r0 = t.localRotation;
-        var p1 = slot ?? new Vector3(p0.x, 0.006f, p0.z);
         p1.y = 0.006f;
-        float dur = bounce ? 0.11f : slot.HasValue ? 0.16f : 0.10f, hop = slot.HasValue ? 0.03f : 0f;
+        bool far = new Vector2(p1.x - p0.x, p1.z - p0.z).magnitude > 0.05f;   // 손이 덜 닿은 만큼은 미끄러져 간다
+        float dur = bounce ? 0.11f : far ? 0.16f : 0.10f, hop = far ? 0.03f : 0f;
         for (float s = 0f; s < dur; s += Time.deltaTime)
         {
             if (t == null) yield break;
@@ -349,8 +352,8 @@ public partial class StoreWorld
         {
             var g = new Goods { id = "cigarette", name = Lang.T("담배"), key = null };
             Spawn(g, itemsAnchor, null);
-            g.t.localPosition = new Vector3(0.20f + i * 0.066f, 0.006f, -0.02f);
-            g.t.localRotation = Quaternion.Euler(0, 180f + i * 7f, 0);
+            g.t.position = LayNear(g, new Vector3(-0.10f + i * 0.066f, 0f, 0.18f), 180f + i * 4f);
+            g.t.localRotation = Quaternion.Euler(0, g.yaw, 0);
             spawned.Add(g.t.gameObject);
             onCounter.Add(g);
         }
@@ -377,9 +380,10 @@ public partial class StoreWorld
             yield break;
         }
         int total = goods.Count, taken = 0;
-        if (total == 1 && goods[0].size.x > 0.17f)
+        if (total == 1 && goods[0].Standing.x > 0.17f)
         {
             var g = goods[0];
+            LayFlat(g, false, 0.25f);
             var mid = g.t.position + Vector3.up * g.h * 0.5f;
             w.lookAt = mid;
             for (float s = 0f; s < 0.36f && c != null; s += Time.deltaTime) { w.ReachBoth(mid, g.size.x * 0.5f + 0.012f, 0.10f); yield return null; }

@@ -1216,8 +1216,9 @@ public partial class StoreWorld : MonoBehaviour
             {
                 var g = new Goods { id = it.id, name = it.name, key = GoodsKey(it.id, it.name) };
                 Spawn(g, itemsAnchor, null);
-                g.t.localPosition = new Vector3((n % 4) * 0.16f, 0.006f, (n / 4) * 0.16f);
-                g.t.localRotation = Quaternion.Euler(0, 180f + (n * 37 % 40 - 20), 0);   // 점원 쪽을 본다
+                g.t.position = LaySpot(g, n, items.Length, false, Down.Plain);
+                g.t.localRotation = Quaternion.Euler(0, g.yaw, 0);   // 점원 쪽을 본다
+                LayFlat(g, true, 0f);
                 spawned.Add(g.t.gameObject);
                 onCounter.Add(g);
             }
@@ -1255,7 +1256,7 @@ public partial class StoreWorld : MonoBehaviour
             case "isotonic": k = "pt_bar"; break;
             case "seeds": k = "sn_pea"; break;
             case "bread": k = "br_red"; break;
-            case "wine": k = "bt_soj"; break;
+            case "wine": k = "bt_soj"; break;   // 놓인 곳만 소주 옆. 모양은 따로 (OwnShape)
         }
         return k;
     }
@@ -1266,6 +1267,7 @@ public partial class StoreWorld : MonoBehaviour
         spawned.Clear();
         onCounter.Clear();
         scannedCount = 0;
+        laid.Clear();
     }
 
     // ------------------------------------------------------------ 조명 / 소리

@@ -26,6 +26,11 @@ public partial class StoreWorld
         public Spot spot;
         public bool scanned;              // 포스기로 바코드를 찍었다 (StoreWorld.Pos.cs)
         public bool extra;                // 행사(1+1·2+1)로 하나 더 가져온 것
+        public bool lying;                // 계산대에 눕혀 놓았다 (StoreWorld.PlainGoods.cs). size 는 눕힌 크기, upright 는 세운 크기
+        public Vector3 upright;
+        public Rect place;                // 계산대에서 차지한 자리 (세계 x·z, StoreWorld.CounterSpace.cs)
+        public float yaw;                 // 그 자리에서의 방향
+        public Vector3 Standing { get { return lying ? upright : size; } }
         public bool fetched;              // 손님 부탁으로 창고에서 꺼내 온 것 (값을 받는다)
     }
 
@@ -212,7 +217,7 @@ public partial class StoreWorld
 
     static void Measure(Goods g)
     {
-        var prefab = g.key != null ? Resources.Load<GameObject>("Goods/" + g.key) : null;
+        var prefab = g.key != null && !OwnShape(g.id) ? Resources.Load<GameObject>("Goods/" + g.key) : null;
         if (prefab != null) { g.size = prefab.GetComponent<MeshFilter>().sharedMesh.bounds.size; return; }
         Color c;
         PlainBox(g.id, out g.size, out c);
@@ -235,7 +240,7 @@ public partial class StoreWorld
     // 물건의 실물을 만든다 (집는 순간, 또는 계산대에 바로 놓을 때)
     void Spawn(Goods g, Transform parent, Transform owner)
     {
-        var prefab = g.key != null ? Resources.Load<GameObject>("Goods/" + g.key) : null;
+        var prefab = g.key != null && !OwnShape(g.id) ? Resources.Load<GameObject>("Goods/" + g.key) : null;
         if (prefab != null)
         {
             g.t = Instantiate(prefab, parent, false).transform;
@@ -247,9 +252,14 @@ public partial class StoreWorld
             PlainBox(g.id, out g.size, out color);
             g.t = new GameObject("Item_" + g.id).transform;
             g.t.SetParent(parent, false);
-            SoftBox(g.t, g.size, color);
-            if (g.id == "parcel") ParcelDress(g.t, g.size);   // 테이프와 송장 (StoreWorld.Props.cs)
-            if (g.id == "newspaper") NewsDress(g.t, g.size);  // 1면 (제호·머리기사)
+            if (!PlainDress(g.t, g.id, g.size))   // 소금·고무장갑·진통제 … (StoreWorld.PlainGoods.cs)
+            {
+                var body = new GameObject("Body").transform;   // 눕혀 놓을 때 이 조각만 돌린다 (LayFlat)
+                body.SetParent(g.t, false);
+                SoftBox(body, g.size, color);
+                if (g.id == "parcel") ParcelDress(body, g.size);   // 테이프와 송장 (StoreWorld.Props.cs)
+                if (g.id == "newspaper") NewsDress(body, g.size);  // 1면 (제호·머리기사)
+            }
         }
         // 들고 있는 동안은 손님과 똑같이: 그림자 없는 손님의 물건만 그림자를 드리우거나 CCTV 에 물건만 떠다니지 않게
         if (owner != null) WearLook(owner, g);
@@ -266,7 +276,7 @@ public partial class StoreWorld
         }
     }
 
-    // 포장 그림이 없는 물건: 크기와 색만
+    // 진열대 상품이 아닌 물건의 크기 (포장 그림은 StoreWorld.PlainGoods.cs). 색은 그림을 못 읽었을 때의 민무늬 상자
     static void PlainBox(string id, out Vector3 size, out Color color)
     {
         switch (id)
@@ -281,6 +291,7 @@ public partial class StoreWorld
             case "candle": size = new Vector3(0.05f, 0.16f, 0.05f); color = new Color(0.93f, 0.90f, 0.82f); return;
             case "umbrella": size = new Vector3(0.045f, 0.55f, 0.045f); color = new Color(0.80f, 0.86f, 0.90f); return;
             case "newspaper": size = new Vector3(0.20f, 0.27f, 0.012f); color = new Color(0.78f, 0.77f, 0.74f); return;
+            case "wine": size = new Vector3(0.074f, 0.30f, 0.074f); color = new Color(0.12f, 0.06f, 0.08f); return;
             case "gloves": size = new Vector3(0.14f, 0.22f, 0.025f); color = new Color(0.85f, 0.35f, 0.45f); return;
             case "salt": size = new Vector3(0.12f, 0.17f, 0.05f); color = new Color(0.86f, 0.88f, 0.92f); return;
             case "banana": size = new Vector3(0.16f, 0.06f, 0.06f); color = new Color(0.90f, 0.78f, 0.25f); return;
@@ -609,8 +620,9 @@ public partial class StoreWorld
     //   윗부분이 손바닥 속에 묻혔다), 손가락은 윗면에 얹는다
     // FlatCurl 이 음수인 까닭: 손 모델의 손가락이 기준 자세에서 이미 굽어 있어 0° 로는 손끝이 신문·봉지 속으로 들어갔다
     const float FlatCurl = -24f, FlatGap = 0.009f, TopCurl = 12f, WrapReach = 0.045f;
-    static void GripGoods(ProceduralWalk w, bool left, Goods g, bool top = false)
+    void GripGoods(ProceduralWalk w, bool left, Goods g, bool top = false)
     {
+        LayFlat(g, false, 0.12f);   // 눕혀 둔 것은 들면서 세운다
         float k = w.height / 1.7f, along = Mathf.Max(g.size.x, g.size.z) * 0.5f;   // 손가락이 감싸야 할 반 폭
         if (top) w.Grip(left, g.t, g.h, g.h * 0.5f + 0.003f * k, Quaternion.identity, TopCurl);
         else if (g.Flat || along > WrapReach * k) w.Grip(left, g.t, g.h, g.r + FlatGap * k, g.Turn, FlatCurl);

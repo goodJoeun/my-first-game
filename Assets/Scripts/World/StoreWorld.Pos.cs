@@ -158,10 +158,10 @@ public partial class StoreWorld
         var t = g.t;
         if (scanBeep == null) scanBeep = Sound("beep") ?? Tone("scan_beep", new[] { 2350f }, 0.075f, true);
         Vector3 from = t.position, over = ScannerAt + Vector3.up * g.h * 0.5f;
-        // 찍은 물건은 손님 쪽으로 밀어 둔다: 카드 단말기(x 0.235, z 0.405) 오른쪽, 스캐너 전선(z 0.12~0.20)과 모금함(x 0.84) 사이.
+        // 찍은 물건은 손님 쪽으로 밀어 둔다 (빈자리는 StoreWorld.CounterSpace.cs).
         // 12-12 (사용자: "계산하고 나서는 물건이 손님 쪽에 가깝게. 지금은 너무 알바 쪽에 가깝다"): 예전에는 z -0.10·-0.22 로 점원 앞에 쌓였다
-        var slot = new Vector3(0.36f + (k % 4) * 0.11f, itemsAnchor.position.y + 0.006f, 0.42f - (k / 4 % 2) * 0.13f);
-        Quaternion r0 = t.rotation, r1 = Quaternion.Euler(0, 90f + (k * 29 % 24 - 12), 0);
+        var slot = ScanSpot(g, k);
+        Quaternion r0 = t.rotation, r1 = Quaternion.Euler(0, g.yaw, 0);
         for (float s = 0f, dur = 0.22f; s < dur; s += Time.deltaTime)
         {
             if (t == null) yield break;
@@ -181,7 +181,7 @@ public partial class StoreWorld
         {
             if (t == null) yield break;
             float f = Mathf.SmoothStep(0, 1, s / dur);
-            t.position = Vector3.Lerp(from, slot + Vector3.up * g.h * 0.0f, f) + Vector3.up * Mathf.Sin(f * Mathf.PI) * 0.03f;
+            t.position = Vector3.Lerp(from, slot, f) + Vector3.up * Mathf.Sin(f * Mathf.PI) * 0.09f;
             yield return null;
         }
         if (t != null) t.position = slot;
@@ -196,8 +196,9 @@ public partial class StoreWorld
         Spawn(g, itemsAnchor, null);
         int n = 0;
         foreach (var o in onCounter) if (o.t != null && !o.scanned) n++;
-        g.t.localPosition = new Vector3(0.10f + (n % 4) * 0.13f, 0.006f, 0.30f);
-        g.t.localRotation = Quaternion.Euler(0, 180f + n * 11f, 0);
+        g.t.position = LayNear(g, new Vector3(-0.20f + (n % 4) * 0.12f, 0f, 0.48f), 180f + n * 5f % 15f);
+        g.t.localRotation = Quaternion.Euler(0, g.yaw, 0);
+        LayFlat(g, true, 0f);
         foreach (var r in g.t.GetComponentsInChildren<Renderer>()) r.gameObject.layer = 0;
         spawned.Add(g.t.gameObject);
         onCounter.Add(g);
