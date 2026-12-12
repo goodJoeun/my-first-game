@@ -204,10 +204,11 @@ public partial class StoreWorld
         BeginCatchScene(fig, true);
     }
 
-    // 계산대 호출벨: times 번 '띵'
+    // 계산대 호출벨: times 번 '띵'. 벨은 계산대 손님 쪽 왼편에 있다 (Editor/StoreDevices.DeskBell 과 같은 자리)
+    public static readonly Vector3 DeskBellAt = new Vector3(-0.46f, 0.96f, 0.42f);
     public void CounterBell(int times)
     {
-        var at = new Vector3(0.35f, 1.02f, 0.15f);
+        var at = DeskBellAt + Vector3.up * 0.05f;
         for (int i = 0; i < times; i++)
         {
             var go = new GameObject("DeskBell");

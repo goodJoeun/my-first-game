@@ -18,6 +18,7 @@ public static class StoreLighting
         "Phone", "Tube_", "Shelf_Price", "Monitor_Screen", "Glass_", "Fridge_Front",
         "Lamp", "Road_Paint", "Window_Frame",
         "WalkIn_Strip", "WalkIn_Thermo", "WalkIn_Temp", "Tube_WalkIn",
+        "Counter_Bell",
     };
 
     // 장면을 저장한 뒤 부른다: 정적 표시, 프로브 배치, 굽기.

@@ -143,6 +143,7 @@ public static class StoreDevices
 
         Scanner(counter, top);
         CardReader(counter, top);
+        DeskBell(counter, top);
 
         // 고무 매트: 귀퉁이가 조금 들렸다
         Put(counter, "Counter_Mat", Slab1(0.42f, 0.24f, 0f, 0.0034f, 0.014f, 0.0014f, (x, z) => 0.0032f + 0.0055f * Mathf.Pow(Mathf.Clamp01((x * 4.2f + z * 5f) - 0.95f), 1.5f) + 0.0030f * Mathf.Pow(Mathf.Clamp01((-x * 4.2f - z * 5f) - 1.05f), 1.5f)), rubber, new Vector3(-0.06f, top + 0.0006f, 0.28f), Quaternion.Euler(0, 1.6f, 0));
@@ -192,6 +193,29 @@ public static class StoreDevices
         Put(body, "Counter_ScannerWindow", Slab1(0.052f, 0.026f, 0, 0.0014f, 0.006f, 0.0006f), SceneBuilder.Mat("Device_RedGlass", new Color(0.16f, 0.015f, 0.012f), 0.85f, new Color(0.28f, 0.01f, 0.008f)), new Vector3(0, 0.1062f, -0.0594f), Quaternion.Euler(-98f, 0, 0));
         Put(body, "Counter_ScannerTrigger", Slab1(0.016f, 0.026f, -0.006f, 0.006f, 0.006f, 0.003f), SceneBuilder.Mat("Device_KeyBlue", new Color(0.12f, 0.19f, 0.33f), 0.38f), new Vector3(0, 0.074f, -0.0215f), Quaternion.Euler(-82f, 0, 0));
         Put(counter, "Counter_ScannerCable", Cable(new[] { new Vector3(0.545f, 1.075f, 0.115f), new Vector3(0.56f, 1.02f, 0.165f), new Vector3(0.585f, 0.972f, 0.185f), new Vector3(0.64f, 0.9635f, 0.16f), new Vector3(0.69f, 0.9635f, 0.20f), new Vector3(0.76f, 0.9635f, 0.17f), new Vector3(0.80f, 0.975f, 0.12f) }, 0.0026f, 70), black, Vector3.zero);
+    }
+
+    // 호출벨 (12-12 사용자: "호출벨이 계산대에 없다"): 순찰 중 울리는 그 벨. 계산대 손님 쪽 왼편, 매트 왼쪽.
+    // 소리도 여기서 난다 (StoreWorld.DeskBellAt). 검은 받침 위 크롬 반구, 꼭대기에 누르는 꼭지.
+    public static readonly Vector3 DeskBellAt = new Vector3(-0.46f, 0.96f, 0.42f);
+    static void DeskBell(Transform counter, float top)
+    {
+        var root = new GameObject("Counter_Bell").transform;
+        root.SetParent(counter, false);
+        root.position = new Vector3(DeskBellAt.x, top, DeskBellAt.z);
+        root.rotation = Quaternion.Euler(0, 17f, 0);
+        var chrome = SceneBuilder.Mat("Device_Chrome", new Color(0.80f, 0.81f, 0.83f), 0.9f);
+        var g = new Geo();
+        Lathe(g, Prof(0f, 0f, 0.044f, 0f, 0.047f, 0.003f, 0.047f, 0.014f, 0.045f, 0.018f, 0.030f, 0.019f, 0f, 0.019f), 28);
+        Put(root, "Counter_BellBase", g, black, Vector3.zero);
+        var d = new List<float> { 0f, 0.019f, 0.043f, 0.019f };   // 아래 테두리에서 반구를 따라 꼭대기까지
+        for (int i = 0; i <= 8; i++) { float a = i / 8f * Mathf.PI * 0.5f; d.Add(Mathf.Cos(a) * 0.041f); d.Add(0.019f + Mathf.Sin(a) * 0.031f); }
+        g = new Geo();
+        Lathe(g, Prof(d.ToArray()), 28);
+        Put(root, "Counter_BellDome", g, chrome, Vector3.zero);
+        g = new Geo();
+        Lathe(g, Prof(0f, 0.049f, 0.0045f, 0.049f, 0.0045f, 0.058f, 0.0085f, 0.059f, 0.0095f, 0.063f, 0.0085f, 0.067f, 0.005f, 0.069f, 0f, 0.0695f), 14);
+        Put(root, "Counter_BellKnob", g, chrome, Vector3.zero);
     }
 
     static void CardReader(Transform counter, float top)

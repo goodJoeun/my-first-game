@@ -285,6 +285,7 @@ public partial class StoreWorld
             if (n.StartsWith("Atm")) return Lang.T("현금인출기");
             if (n.StartsWith("Umbrella_")) return Lang.T("우산꽂이");
             if (n.StartsWith("Shelf") || n.StartsWith("Product")) return Lang.T("진열대");
+            if (n.StartsWith("Counter_Bell")) return Lang.T("호출벨");
             if (n.StartsWith("Counter") || n == "Register") return Lang.T("계산대");
             if (n == "Phone") return Lang.T("전화기");
             if (n.StartsWith("Monitor")) return Lang.T("CCTV 모니터");
