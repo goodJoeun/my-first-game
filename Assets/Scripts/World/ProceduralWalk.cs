@@ -145,7 +145,7 @@ public partial class ProceduralWalk : MonoBehaviour
         // 몸통: 골반과 반대로 돌고, 빠를수록 앞으로 기운다. 어깨의 높이도 조금 바뀐다.
         breathPhase += dt * Mathf.Lerp(1.5f, 6.2f, Mathf.InverseLerp(1f, 3.2f, breath));
         float inhale = Mathf.Sin(breathPhase) * breath;
-        float lean = stoop + a * Mathf.Lerp(Mathf.Lerp(0.5f, 3f, Mathf.InverseLerp(1f, 2.2f, v)), 10f, r) + (breath - 1f) * 1.6f * idle + reachLean + squat * 24f;
+        float lean = stoop + a * Mathf.Lerp(Mathf.Lerp(0.5f, 3f, Mathf.InverseLerp(1f, 2.2f, v)), 10f, r) + (breath - 1f) * 1.6f * idle + reachLean + lookLean + squat * 24f;
         float turn = (9.5f + 5f * r) * lead * a * Mathf.Lerp(0.6f, 1f, armScale);
         Rot(spine, lean * 0.5f - hipTilt * 0.5f, -hipYaw * 0.6f - turn * 0.25f + reachTwist * 0.5f, hipRoll * 0.7f - sway * 0.5f * idle);
         Rot(chest, lean * 0.5f - inhale * 0.45f, -hipYaw * 0.4f - turn * 0.45f + reachTwist * 0.5f, hipRoll * 0.6f - sway * 0.35f * idle);
@@ -160,8 +160,10 @@ public partial class ProceduralWalk : MonoBehaviour
         float back = turn * 0.70f, nod = twice * Mathf.Lerp(0.5f, 1.4f, r) * a;
         bool looking = lookAt.HasValue || lookTarget != null;
         float wander = idle * (looking ? 0.08f : 1f), level = looking ? 0.5f : 0.45f;
-        Rot(neck, -lean * level + inhale * 0.18f + lookPitch * 0.4f, back * 0.5f + Mathf.Sin(t * 0.23f) * 4f * wander + lookYaw * 0.4f - reachTwist * 0.5f, -hipRoll * 0.5f + headRoll * 0.4f);
-        Rot(head, -lean * level + nod + Mathf.Sin(t * 0.31f) * 1.2f * idle + lookPitch * 0.6f, back * 0.5f + Mathf.Sin(t * 0.17f + 1f) * 3.5f * wander + lookYaw * 0.6f - reachTwist * 0.5f, -hipRoll * 0.3f + Mathf.Sin(t * 0.13f) * 1.2f * idle + headRoll * 0.6f);
+        // 숙일 때는 목이 더 많이 굽는다 (목 밑동에서 굽어야 머리가 앞으로 나가고, 머리만 꺾으면 턱이 목에 파묻힌다)
+        float neckShare = lookPitch > 0f ? 0.55f : 0.4f;
+        Rot(neck, -lean * level + inhale * 0.18f + lookPitch * neckShare, back * 0.5f + Mathf.Sin(t * 0.23f) * 4f * wander + lookYaw * 0.4f - reachTwist * 0.5f, -hipRoll * 0.5f + headRoll * 0.4f);
+        Rot(head, -lean * level + nod + Mathf.Sin(t * 0.31f) * 1.2f * idle + lookPitch * (1f - neckShare), back * 0.5f + Mathf.Sin(t * 0.17f + 1f) * 3.5f * wander + lookYaw * 0.6f - reachTwist * 0.5f, -hipRoll * 0.3f + Mathf.Sin(t * 0.13f) * 1.2f * idle + headRoll * 0.6f);
         Hands(dt);
         Blink(time);
 

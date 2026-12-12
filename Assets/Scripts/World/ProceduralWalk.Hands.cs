@@ -87,7 +87,13 @@ public partial class ProceduralWalk
     // 안은 손의 손가락 굽힘. 맨 끝 물건을 손이 받치는데, 예전(46°)에는 손가락이 그 물건 속으로 파고들었다 (12-12)
     const float CradleCurl = 22f;
     const float CradleTip = 0.018f;                    // 더미 끝이 손목에서 손 쪽으로 이만큼 (키 비율). 예전 0.028 은 손바닥 한가운데라 손이 맨 끝 것에 묻혔다
-    float reachLean, reachTwist, lookYaw, lookPitch, blinkAt = -1f, glanceAt, glanceYaw;
+    float reachLean, reachTwist, lookYaw, lookPitch, lookLean, lidDown, blinkAt = -1f, glanceAt, glanceYaw;
+    // 내려다볼 때 (12-12 사용자: "숙인 얼굴이 어색하다"): 계산대를 볼 때 고개가 늘 38° 까지 꺾여 얼굴이 납작하게 눌려 보였다 (몸을 3~8° 만 숙여도).
+    // 사람은 고개를 20° 남짓만 숙이고 나머지는 눈을 내리깔고(위 눈꺼풀이 반쯤 내려온다) 윗몸을 조금 더 숙인다.
+    const float LookDownHead = 20f;     // 고개가 이만큼까지는 그대로 숙인다
+    const float LookDownSoft = 0.22f;   // 그 너머는 이 비율만 고개로
+    const float LookDownLean = 0.35f;   // 그 너머의 이 비율은 윗몸으로 (도)
+    const float LookDownLid = 0.38f;    // 많이 내려다볼 때 위 눈꺼풀이 내려오는 정도 (_Blink)
     MaterialPropertyBlock block;
     static readonly int BlinkId = Shader.PropertyToID("_Blink");
 
@@ -728,9 +734,15 @@ public partial class ProceduralWalk
             }
             yaw += glanceYaw;
         }
+        // 내려다볼 때: 고개는 LookDownHead 남짓까지만, 나머지는 윗몸과 눈꺼풀로
+        float over = Mathf.Max(0f, pitch - LookDownHead);
+        float lean = over * LookDownLean, lid = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6f, 34f, pitch)) * LookDownLid;
+        pitch -= over * (1f - LookDownSoft);
         float f = 1f - Mathf.Exp(-dt * 5f);
         lookYaw = Mathf.Lerp(lookYaw, yaw, f);
         lookPitch = Mathf.Lerp(lookPitch, pitch, f);
+        lookLean = Mathf.Lerp(lookLean, lean, 1f - Mathf.Exp(-dt * 3f));
+        lidDown = Mathf.Lerp(lidDown, lid, f);
     }
 
     void Blink(float time)
@@ -744,6 +756,7 @@ public partial class ProceduralWalk
             if (t >= 1f) blinkAt = time + (UnityEngine.Random.value < 0.15f ? 0.12f : UnityEngine.Random.Range(2.0f, 5.5f));
             else b = t < 0.4f ? t / 0.4f : 1f - (t - 0.4f) / 0.6f;
         }
+        b = Mathf.Max(b, lidDown);   // 내리깐 눈
         if (block == null) block = new MaterialPropertyBlock();
         skin.GetPropertyBlock(block);
         block.SetFloat(BlinkId, b);
