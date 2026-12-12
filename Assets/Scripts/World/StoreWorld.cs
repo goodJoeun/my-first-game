@@ -777,6 +777,7 @@ public partial class StoreWorld : MonoBehaviour
     // 나이 많은 사람과 슬리퍼는 느리고 젊은 사람은 조금 빠르다. 사람과 괴물(위장 단골 포함)이 같은 규칙이라 판별 단서가 아니다.
     static float PaceOf(EventData e)
     {
+        if (RunRules.IsPolice(e)) return 2.05f;   // 바쁜 걸음: 여느 손님의 빠른 축. 나이 감점 없이 (12-12 사용자: "경찰 걸음속도 좀 더 빠르게")
         var rng = new System.Random(((string.IsNullOrEmpty(e.npc) ? e.id : e.npc) + "/pace").GetHashCode());
         double roll = rng.NextDouble();
         float k = (float)rng.NextDouble();
@@ -798,6 +799,7 @@ public partial class StoreWorld : MonoBehaviour
 
     static float RunChance(EventData e)
     {
+        if (RunRules.IsPolice(e)) return 0f;
         var ap = e.appearance;
         if (ap == null || ap.age >= 55 || ap.prop == "umbrella_cane" || ap.steps == "heels" || ap.steps == "slippers") return 0f;
         switch (e.npc)
