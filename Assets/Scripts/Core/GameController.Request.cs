@@ -9,7 +9,8 @@ public partial class GameController
 {
     public const int RequestMonsterRisk = 1;    // 괴물의 부탁을 들어줌
     public const string RequestRule = "R06B";
-    const float MicrowaveSec = 10f;             // 전자레인지 30초 (화면에는 30초로 센다)
+    // 전자레인지 30초 (화면에는 30초로 센다). 12-12 (사용자: "전자레인지 돌리는 시간이 너무 길다"): 10초 → 4초
+    const float MicrowaveSec = 4f;
     const float DrawerSec = 3.2f;               // 계산대 밑 서랍 뒤지기
     const float PeekSec = 1.8f;                 // 계산대 안쪽에 선 괴물을 보는 시간
     const float MicrowaveYaw = 70f, MicrowavePitch = 8f, DrawerPitch = 52f;   // 피치는 + 가 아래
