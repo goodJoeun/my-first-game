@@ -335,38 +335,70 @@ public partial class StoreWorld
 
     // ------------------------------------------------------------ 조용한 셋 (12-11)
 
-    // 꿈쩍하지 않고 본다 → 입이 귀 밑까지 찢어지듯 웃는다 → 웃은 채 돌아서서 평소 걸음으로 나간다.
+    // 꿈쩍하지 않고 본다 → 입꼬리만 살짝 올라간다(평범한 미소) → 멈칫 → 천천히, 그러다 빨라지며 입이 귀밑까지 찢어지듯 벌어지고
+    // 고개가 갸웃 기운다 → 소리 없이 어깨를 들썩이며 웃는다 → 웃은 채 돌아서 평소 걸음으로 나간다 (고개는 끝까지 나를 돌아본다).
     // 불도 소리도 그대로다. 숨만 멈추고 눈을 깜빡이지 않는다 (AlarmReveal 이 깜빡임을 껐다).
+    // 12-12 (사용자: "웃는 모션이 너무 부자연스럽다. 확실하게 개선해 줘"): 예전에는 입 자리에 검은 초승달을 붙여 스티커처럼 보였고
+    // 몸은 굳은 채 입만 늘어났다. 이제 웃음은 얼굴 자체에 그린다 (NightCharacter.shader _Grin, Tools/portraits/mouthtex.py):
+    // 진짜 입술이 늘어나고 입꼬리·볼이 올라가며 턱이 내려가 이와 입속이 보인다. 턱은 모양 키로 조금 내려 옆에서 봐도 길어진다.
     IEnumerator RevealGrin(RevealRig r, Camera cam, CounterCamera cc)
     {
         var eye = cam.transform.position;
-        float still = Random.Range(2.6f, 3.4f);
+        float still = Random.Range(2.2f, 2.8f);
         for (float t = 0f; t < still && r.fig != null; t += Time.deltaTime)
         {
             RevealPose(r, eye, 0f, 0f, null, Time.deltaTime, false);
             yield return null;
         }
         if (r.fig == null) yield break;
-        var grin = MakeGrin(r);
-        const float open = 1.7f;
-        for (float t = 0f; t < open && r.fig != null; t += Time.deltaTime)
+        var face = GrinFace(r);
+        var sticker = face == null ? MakeGrin(r) : null;   // 입 둘레 그림이 없는 얼굴만 예전 초승달
+        System.Action<float> grin = g => { if (face != null) face.Set(g); else SetGrin(sticker, r.scale, g); };
+        float tilt = Random.value < 0.5f ? 1f : -1f;   // 어느 쪽 어깨로 고개를 꺾을지
+        // 입꼬리만 (0.8초): 평범한 미소처럼
+        for (float t = 0f; t < 0.8f && r.fig != null; t += Time.deltaTime)
         {
-            float k = Mathf.SmoothStep(0f, 1f, t / open);
-            SetGrin(grin, r.scale, k);
-            RevealPose(r, eye, 6f * k, 0f, null, Time.deltaTime, false);
+            float k = Mathf.SmoothStep(0f, 1f, t / 0.8f);
+            grin(0.2f * k);
+            RevealPose(r, eye, tilt * 2.5f * k, 0f, null, Time.deltaTime, false);
             yield return null;
         }
         if (r.fig == null) yield break;
-        SetGrin(grin, r.scale, 1f);
-        yield return RevealHold(r, eye, 6f, 0f, null, 0f, 1.3f);
+        yield return RevealHold(r, eye, tilt * 2.5f, 0f, null, 0f, 0.6f);
+        // 천천히, 그러다 빨라지며 (2.1초): 입이 찢어지고 고개가 옆으로 기울며 조금 숙인다 (눈은 치켜뜬 채 나를 본다)
+        const float open = 2.1f;
+        for (float t = 0f; t < open && r.fig != null; t += Time.deltaTime)
+        {
+            float k = t / open, e = k * k * (2.2f - 1.2f * k), s = Mathf.SmoothStep(0f, 1f, k);
+            grin(Mathf.Lerp(0.2f, 1f, e));
+            RevealPose(r, eye - Vector3.up * 0.35f * s, tilt * Mathf.Lerp(2.5f, 13f, s), 1.2f * s, null, Time.deltaTime, false);
+            yield return null;
+        }
         if (r.fig == null) yield break;
-        // 웃은 채 돌아서서 걸어 나간다 (뛰지 않는다). 문을 나서면 끝: 글이 나오고 다음 손님을 받을 수 있다
+        grin(1f);
+        // 소리 없이 웃는다 (1.4초): 숨이 끊어져 새어 나오며 어깨가 대여섯 번 들썩인다
+        ScareSound(r.head.position, GiggleClip(), 0.55f, 0.6f, 6f).pitch = Random.Range(0.94f, 1.04f);
+        float[] at = { 0.02f, 0.25f, 0.47f, 0.73f, 0.99f }, amp = { 1f, 0.92f, 0.8f, 0.62f, 0.45f };
+        for (float t = 0f; t < 1.4f && r.fig != null; t += Time.deltaTime)
+        {
+            float h = 0f;
+            for (int i = 0; i < at.Length; i++) { float d = (t - at[i]) / 0.055f; h += amp[i] * Mathf.Exp(-d * d); }
+            RevealPose(r, eye - Vector3.up * (0.35f - 0.12f * h), tilt * (13f + 1.6f * h), 1.2f + 1.3f * h, null, Time.deltaTime, false);
+            yield return null;
+        }
+        if (r.fig == null) yield break;
+        yield return RevealHold(r, eye - Vector3.up * 0.35f, tilt * 13f, 1.2f, null, 0f, 0.9f);
+        if (r.fig == null) yield break;
+        // 웃은 채 돌아서서 걸어 나간다 (뛰지 않는다). 고개는 기운 채 끝까지 나를 돌아본다. 문을 나서면 끝: 글이 나오고 다음 손님을 받을 수 있다
+        var walk = r.walk;
         var c = DetachRevealWalker(r);
+        if (walk != null) { walk.lookAt = eye; walk.headRoll = tilt * 9f; }
         if (cc != null) cc.LookAt(0f, 0f);
         yield return FaceSlow(c.transform, doorOutside.position);
         if (c == null) yield break;
         StartCoroutine(WalkOut(c, Mathf.Clamp(Pace(c.transform) * 0.85f, 0.9f, 1.3f)));
         for (float g = Time.time + 14f; c != null && c.transform.position.z < StoreLayout.FrontZ + 0.3f && Time.time < g;) yield return null;
+        if (walk != null) { walk.lookAt = null; walk.headRoll = 0f; }
     }
 
     // 놀라지도 않고 고개를 한 번 끄덕이고 나간다. 문을 나서면 CCTV 속 계산대 앞에 그 사람이 그대로 서서 CCTV 카메라를 올려다본다.
@@ -504,6 +536,57 @@ public partial class StoreWorld
             a[i].GetPropertyBlock(mb);
             b[i].SetPropertyBlock(mb);
         }
+    }
+
+    // ---- 얼굴의 웃음 (NightCharacter.shader _Grin). 손님마다 몸 메시를 하나 복사해 턱을 내리는 모양 키를 단다 (손님과 함께 지운다)
+    class GrinFaceRig
+    {
+        public SkinnedMeshRenderer skin;
+        public int shape = -1;
+        readonly MaterialPropertyBlock mb = new MaterialPropertyBlock();
+        public void Set(float g)
+        {
+            if (skin == null) return;
+            skin.GetPropertyBlock(mb);
+            mb.SetFloat(GrinId, g);
+            skin.SetPropertyBlock(mb);
+            if (shape >= 0) skin.SetBlendShapeWeight(shape, Mathf.Clamp01(g) * 100f);
+        }
+    }
+    static readonly int GrinId = Shader.PropertyToID("_Grin");
+
+    GrinFaceRig GrinFace(RevealRig r)
+    {
+        SkinnedMeshRenderer body = null;
+        if (r.skins != null) foreach (var sk in r.skins) if (sk != null && sk.name == "Body") body = sk;
+        var mat = body != null ? body.sharedMaterial : null;
+        if (mat == null || !mat.HasProperty("_MouthMap") || mat.GetTexture("_MouthMap") == null) return null;
+        var rig = new GrinFaceRig { skin = body };
+        var src = body.sharedMesh;
+        if (src != null && src.isReadable && src.blendShapeCount == 0)
+        {
+            // 턱: 아랫입술 밑에서 턱 끝까지 5.5mm 내리고 조금 뒤로 (목·귀 뒤는 그대로)
+            Vector4 m = mat.GetVector("_Mouth");
+            float k = Mathf.Max(0.3f, m.w);
+            var mesh = Instantiate(src);
+            mesh.name = src.name + "_grin";
+            var v = mesh.vertices;
+            var d = new Vector3[v.Length];
+            for (int i = 0; i < v.Length; i++)
+            {
+                float x = Mathf.Abs(v[i].x - m.x) / k, y = (v[i].y - m.y) / k, z = (v[i].z - m.z) / k;
+                if (y > -0.004f || y < -0.15f || x > 0.09f || z < -0.09f) continue;
+                float w = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.006f, -0.03f, y)) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.085f, 0.05f, x))
+                        * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.085f, -0.055f, z)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.10f, -0.14f, y)));
+                d[i] = new Vector3(0f, -0.0055f, -0.0015f) * (k * w);
+            }
+            mesh.AddBlendShapeFrame("grin_jaw", 100f, d, null, null);
+            body.sharedMesh = mesh;
+            var owned = r.fig.GetComponent<OwnedAssets>() ?? r.fig.gameObject.AddComponent<OwnedAssets>();
+            owned.Add(mesh);
+            rig.shape = 0;
+        }
+        return rig;
     }
 
     // ---- 찢어진 웃음: 입 자리에 붙이는 초승달 (안은 검붉고 윗니가 보인다). 머리뼈에 붙어 같이 움직인다

@@ -395,6 +395,37 @@ public static class SynthClips
         return d;
     });
 
+    // 소리 없이 웃는 숨 (비상벨 grin, 12-12): 다문 이 사이로 숨이 다섯 번 끊어져 새어 나온다 (흐, 흐, 흐…). 점점 약해진다.
+    // 숨(대역 잡음)에 콧소리처럼 낮게 울리는 성대 울림을 조금 섞는다. 웃음소리가 크게 나면 우스꽝스러워 낮고 짧게.
+    internal static AudioClip GiggleClip() => Synth("giggle", () =>
+    {
+        const int rate = 44100;
+        var d = new float[(int)(rate * 1.35f)];
+        var rng = new System.Random(71);
+        float[] at = { 0.02f, 0.25f, 0.47f, 0.73f, 0.99f }, amp = { 1f, 0.9f, 0.78f, 0.6f, 0.42f };
+        float lp1 = 0f, lp2 = 0f, hp = 0f, prev = 0f, ph = 0f;
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = i / (float)rate;
+            float env = 0f, f0 = 0f;
+            for (int k = 0; k < at.Length; k++)
+            {
+                float u = t - at[k];
+                if (u < 0f || u > 0.2f) continue;
+                float e = Mathf.Clamp01(u / 0.012f) * Mathf.Exp(-u / 0.055f) * amp[k];
+                if (e > env) { env = e; f0 = Mathf.Lerp(205f, 170f, u / 0.2f) * (1f - 0.04f * k); }
+            }
+            float w = (float)rng.NextDouble() * 2f - 1f;
+            lp1 = lp1 * 0.72f + w * 0.28f;          // 숨: 높은 쪽을 깎고
+            hp = lp1 - prev; prev = lp1;            // 낮은 쪽도 깎아 '흐' 소리 대역만
+            lp2 = lp2 * 0.6f + hp * 0.4f;
+            ph += 2f * Mathf.PI * f0 / rate;
+            float voice = (Mathf.Sin(ph) + 0.45f * Mathf.Sin(2f * ph) + 0.2f * Mathf.Sin(3f * ph)) * 0.16f;   // 코로 새는 낮은 울림
+            d[i] = (lp2 * 2.6f + voice) * env;
+        }
+        return d;
+    });
+
     // 지나가는 승용차 (되풀이): 낮은 엔진 울림 + 젖은 도로의 타이어 소리
     internal static AudioClip CarHumClip() => Synth("car_hum", () =>
     {

@@ -27,6 +27,10 @@ Shader "Night/Character"
         [NoScaleOffset] _OverMap("Overlay (RGB, A strength)", 2D) = "black" {}
         _Over("Overlay on", Range(0, 1)) = 0
         _Wet("Wet", Range(0, 1)) = 0
+        _Grin("Grin", Range(0, 1)) = 0
+        [NoScaleOffset] _MouthMap("Mouth (front view)", 2D) = "black" {}
+        [HideInInspector] _Mouth("Mouth (rest pose) and k", Vector) = (0, 0, 0, 1)
+        [HideInInspector] _MouthRect("Mouth map rect (k)", Vector) = (0.085, 0.06, 0.09, 0)
     }
     SubShader
     {
@@ -61,6 +65,9 @@ Shader "Night/Character"
             TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
             TEXTURE2D(_OverMap); SAMPLER(sampler_OverMap);
             TEXTURE2D(_LidMap); SAMPLER(sampler_LidMap);
+            TEXTURE2D(_MouthMap); SAMPLER(sampler_MouthMap);
+            float4 _Mouth, _MouthRect;
+            float _Grin;
             float4 _BaseColor, _EyeL, _EyeR;
             float _HasLid;
             // 감은 눈 그림의 칸과 타원 (미터, Tools/portraits/lidtex.py 의 HW·HH, AV·BV, AC·BC 와 같아야 한다)
@@ -100,6 +107,61 @@ Shader "Night/Character"
                 return o;
             }
 
+            // ---- 웃음 (12-12, 비상벨에 정체를 드러내는 손님 grin: StoreWorld.AlarmReveal.cs, 입 둘레 그림 Tools/portraits/mouthtex.py)
+            // 입꼬리를 귀 쪽으로 당겨 올리고, 아랫입술과 턱을 내린다. 텍스처 지도가 조각나 있어 UV 를 밀 수 없으므로
+            // 처음 자세의 자리(rest)로 입 둘레 정면 그림(_MouthMap)을 거꾸로 따라가 읽는다. 벌어진 틈에는 입속과 이를 그린다.
+            // 모든 길이는 k 단위(키 1.7m 기준 미터), 자리는 입 가운데(입술 사이 선) 기준.
+            #define GRIN_W 0.024    // 다문 입의 반 너비
+            #define GRIN_XE 0.074   // 입꼬리를 당겨도 움직이지 않는 볼 끝
+            struct GrinP { float S, L, G, U; };
+            GrinP GrinParams(float g)
+            {
+                GrinP p;
+                p.S = 1.05 * g;                              // 입 너비가 늘어나는 몫 (다 웃으면 두 배 남짓)
+                p.L = 0.018 * pow(max(g, 0), 1.3);                   // 입꼬리가 올라가는 높이
+                p.G = 0.011 * smoothstep(0.22, 1.0, g);      // 턱이 내려가며 벌어지는 높이 (처음엔 다문 채 웃는다)
+                p.U = 0.0035 * smoothstep(0.3, 1.0, g);      // 윗입술이 들려 이가 보인다
+                return p;
+            }
+            float GrinA(float y) { return y >= 0 ? exp(-y * y / (0.011 * 0.011)) : exp(-y * y / (0.020 * 0.020)); }   // 가로로 당기는 몫 (입술 줄에서 멀어지면 준다)
+            float GrinIX(float qx, float S, float a)   // 당겨진 x → 원래 x
+            {
+                float ax = abs(qx), e = GRIN_W * (1 + S * a), sx = ax;
+                if (ax <= e) sx = ax / (1 + S * a);
+                else if (ax < GRIN_XE) sx = GRIN_W + (ax - e) * (GRIN_XE - GRIN_W) / max(GRIN_XE - e, 1e-4);
+                return qx < 0 ? -sx : sx;
+            }
+            float GrinC(float ax) { return ax <= GRIN_W ? (ax / GRIN_W) * (ax / GRIN_W) : pow(saturate(1 - (ax - GRIN_W) / (GRIN_XE - GRIN_W)), 1.5); }
+            float GrinOpen(float ax) { return pow(saturate(1 - (ax / GRIN_W) * (ax / GRIN_W)), 0.6); }
+            float GrinDy(float2 s, GrinP p, bool upper)   // 원래 자리 s 가 위아래로 옮겨 가는 만큼
+            {
+                float ax = abs(s.x);
+                float ly = s.y >= 0 ? exp(-s.y * s.y / (0.028 * 0.028)) : exp(-s.y * s.y / (0.022 * 0.022));
+                float dy = p.L * GrinC(ax) * ly;   // 입꼬리와 볼이 올라간다
+                if (upper) dy += p.U * saturate(1 - (ax / GRIN_W) * (ax / GRIN_W)) * exp(-s.y * s.y / (0.012 * 0.012));
+                else
+                {
+                    float t = smoothstep(0, -0.02, s.y);                // 아랫입술(입 모양) → 턱(넓게)
+                    float wide = smoothstep(GRIN_XE, 0.03, ax);
+                    float fall = 1 - smoothstep(-0.035, -0.085, s.y);   // 턱 끝 아래(목)는 그대로
+                    dy -= p.G * lerp(GrinOpen(ax), wide, t) * fall;
+                }
+                return dy;
+            }
+            float2 GrinInv(float2 q, GrinP p, bool upper)   // 보이는 자리 q 로 옮겨 온 원래 자리
+            {
+                float2 s = float2(q.x, upper ? max(q.y, 0) : min(q.y, 0));
+                [unroll] for (int it = 0; it < 5; it++)
+                {
+                    s.x = GrinIX(q.x, p.S, GrinA(s.y));
+                    s.y = q.y - GrinDy(s, p, upper);
+                }
+                // 입술 사이의 어두운 줄은 벌어진 틈 속으로 들어간다 (입술 가장자리에 검은 테가 남지 않게)
+                float cr = 0.0016 * smoothstep(0, 0.004, p.G + p.U) * exp(-s.y * s.y / (0.004 * 0.004)) * saturate(1 - (s.x / GRIN_W) * (s.x / GRIN_W));
+                s.y += upper ? cr : -cr;
+                return s;
+            }
+
             // 피부: 빛이 번진 몫에서 원래 난반사 몫을 뺀 것. 옷: 가장자리 보풀.
             half3 Extra(Light light, half3 albedo, half3 n, half3 ns, half3 v, half skin, half cloth, half ao)
             {
@@ -122,6 +184,57 @@ Shader "Night/Character"
                 // 덧칠: 밑의 밝기를 따라 물든다 (흰 셔츠의 얼룩은 밝고, 어두운 바지의 피는 검붉다)
                 half4 over = SAMPLE_TEXTURE2D(_OverMap, sampler_OverMap, i.uv);
                 base.rgb = lerp(base.rgb, over.rgb * (0.35 + 0.9 * Luminance(base.rgb)), over.a * _Over);
+
+                // 웃음: 입술·볼·턱을 옮긴 그림, 벌어진 틈의 입속과 이
+                half grinW = 0, mouthIn = 0, teethK = 0;
+                half3 mouthCol = 0;
+                UNITY_BRANCH
+                if (_Grin > 0.001)
+                {
+                    float3 r3 = (i.rest - _Mouth.xyz) / _Mouth.w;
+                    float2 q = r3.xy;
+                    half zw = smoothstep(-0.045, -0.028, r3.z);   // 얼굴 앞면만 (턱 밑의 목·귀 뒤는 아니다)
+                    if (zw > 0 && abs(q.x) < _MouthRect.x && q.y < _MouthRect.y && q.y > -_MouthRect.z)
+                    {
+                        GrinP p = GrinParams(_Grin);
+                        // 입술 사이 선(원래 y 0)이 옮겨 간 두 줄: 윗입술 아래끝 yU, 아랫입술 위끝 yL
+                        float sx0 = GrinIX(q.x, p.S, 1), a0 = abs(sx0);
+                        float yU = p.L * GrinC(a0) + p.U * saturate(1 - (a0 / GRIN_W) * (a0 / GRIN_W));
+                        float yL = p.L * GrinC(a0) - p.G * GrinOpen(a0);
+                        float gap = yU - yL;
+                        mouthIn = smoothstep(0, 0.0006, min(yU - q.y, q.y - yL)) * zw * step(1e-5, gap);
+                        // 입술·볼: 거꾸로 따라가 원래 자리의 그림을 읽는다
+                        float2 sg = GrinInv(q, p, q.y > (yU + yL) * 0.5);
+                        float2 muv = float2((sg.x + _MouthRect.x) / (2 * _MouthRect.x), (sg.y + _MouthRect.z) / (_MouthRect.y + _MouthRect.z));
+                        half3 warped = SAMPLE_TEXTURE2D(_MouthMap, sampler_MouthMap, muv).rgb * _BaseColor.rgb;
+                        grinW = saturate(length(q - sg) / 0.0012) * zw;
+                        base.rgb = lerp(base.rgb, warped, grinW);
+                        if (mouthIn > 0)
+                        {
+                            float u = saturate(a0 / GRIN_W);                     // 0 가운데 ~ 1 입꼬리
+                            // 윗니: 윗입술 바로 밑에서 내려온다. 가운데 앞니가 크고 옆으로 갈수록 좁고 어둡다 (잇몸 활)
+                            float ax = abs(q.x);
+                            float tau = 0.030 * asin(min(ax / 0.030, 0.999)) / 0.0088;   // 잇몸 활을 따라 잰 자리 (이 하나 8.8mm)
+                            float ft = frac(tau);
+                            float th = min(0.0056, gap * 0.62) * (1 - u * u * u) * (0.86 + 0.14 * sin(3.14159 * ft));
+                            float tl = min(0.0030, gap * 0.28) * (1 - u * u);
+                            half seam = 1 - smoothstep(0.015, 0.07, min(ft, 1 - ft));   // 이 사이 (가운데 앞니 사이가 x 0)
+                            half upperT = smoothstep(-0.0003, 0.0003, q.y - (yU - th));
+                            half lowerT = smoothstep(-0.0003, 0.0003, (yL + tl) - q.y);
+                            half side = lerp(1, 0.18, smoothstep(0.25, 0.95, u));      // 입꼬리 쪽은 그늘
+                            half under = lerp(0.62, 1, saturate((yU - q.y) / max(th, 1e-4)));   // 윗입술 그늘 바로 밑은 조금 어둡다
+                            half3 tooth = half3(0.88, 0.85, 0.76) * side * (1 - 0.38 * seam);
+                            half3 toothUp = tooth * lerp(1, 0.8, saturate((yU - q.y) / max(th, 1e-4))) * under;
+                            half3 toothLo = tooth * 0.55;
+                            // 입속: 검붉고, 아래 가운데에 혀가 어렴풋하다
+                            half tongue = saturate(1 - u * 1.4) * saturate(1 - abs((q.y - yL) / max(gap, 1e-4) - 0.28) * 3.5);
+                            half3 cave = lerp(half3(0.045, 0.012, 0.014), half3(0.16, 0.045, 0.045), tongue * 0.8);
+                            mouthCol = lerp(cave, toothUp, upperT);
+                            mouthCol = lerp(mouthCol, toothLo, lowerT * (1 - upperT));
+                            teethK = max(upperT, lowerT * 0.6) * side;
+                        }
+                    }
+                }
 
                 // 눈 깜빡임: 위 눈꺼풀이 내려오며 감은 눈 그림(_LidMap: 둘레 살을 이어 칠하고 속눈썹 선을 그린 것)이 드러난다.
                 // 예전에는 텍스처 지도(B)가 덮는 타원을 한 가지 살색으로 칠해 감은 눈이 스티커처럼 보였다. 이제 자리는 눈에서 잰
@@ -152,13 +265,19 @@ Shader "Night/Character"
                 // 얼굴이 종이처럼 희게 뜨지 않게: 조금 어둡게, 핏기는 조금 더 (목과 밝기도 가까워진다)
                 half3 flesh = max(0, lerp(Luminance(albedo).xxx, albedo, 1.14)) * half3(0.80, 0.775, 0.765);
                 albedo = lerp(albedo, flesh, skin * _HasMaps);
+                // 입속과 이는 살결 효과를 받지 않는다 (붉게 번지지 않고, 그늘이 깊다)
+                albedo = lerp(albedo, mouthCol, mouthIn);
+                skin *= 1 - mouthIn;
+                cloth *= 1 - mouthIn;
+                hair *= 1 - mouthIn;
+                ao = lerp(ao, lerp(0.22, 0.85, teethK), mouthIn);
 
                 // 젖음: 머리카락과 위를 보는 옷(어깨)이 물을 먹어 어둡고, 살과 머리에 물기가 번들거린다
                 half wetCloth = cloth * saturate(normalize(i.normalWS).y * 1.7 - 0.15) * _Wet;
                 albedo *= 1 - 0.45 * hair * _Wet - 0.38 * wetCloth;
 
                 half3 nts = SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.uv).rgb * 2 - 1;
-                nts.xy *= _Bump * _HasMaps * (1 + 0.5 * cloth) * (1 - 0.8 * lid);
+                nts.xy *= _Bump * _HasMaps * (1 + 0.5 * cloth) * (1 - 0.8 * lid) * (1 - 0.85 * max(grinW, mouthIn));   // 옮긴 그림 밑의 요철은 원래 자리 것이라 지운다
                 nts.z = max(nts.z, 0.2);
                 float3 bitangent = i.tangentWS.w * cross(i.normalWS, i.tangentWS.xyz);
                 half3 n = normalize(i.tangentWS.xyz * nts.x + bitangent * nts.y + i.normalWS * nts.z);
@@ -170,6 +289,7 @@ Shader "Night/Character"
                 s.metallic = 0;
                 s.smoothness = lerp(0.12, cloth * 0.15 + hair * 0.14 + skin * 0.40, _HasMaps) * _Gloss;
                 s.smoothness = saturate(s.smoothness + _Wet * (hair * 0.55 + skin * 0.28) + wetCloth * 0.35);
+                s.smoothness = lerp(s.smoothness, lerp(0.3, 0.55, teethK), mouthIn);   // 젖은 이
                 s.normalTS = nts;
                 s.occlusion = ao;
                 s.alpha = 1;

@@ -242,6 +242,29 @@ public static class CharacterModels
     [System.Serializable] class Lids { public Lid[] lids; }
     static Dictionary<string, float[]> lidEyes;
 
+    // 입 자리 (mouths.json, Tools/portraits/mouthtex.py): 입 가운데(입술 사이 선, 처음 자세 미터)와 k(키/1.7), 그림 칸
+    [System.Serializable] class MouthRow { public string id; public float[] mouth; public float k; }
+    [System.Serializable] class Mouths { public float[] rect; public MouthRow[] mouths; }
+    static Dictionary<string, Vector4> mouths;
+    static Vector4 mouthRect;
+
+    static bool MouthOf(string face, out Vector4 at)
+    {
+        if (mouths == null)
+        {
+            mouths = new Dictionary<string, Vector4>();
+            var json = Resources.Load<TextAsset>(Dir + "mouths");
+            var data = json != null ? JsonUtility.FromJson<Mouths>(json.text) : null;
+            if (data != null && data.mouths != null && data.rect != null && data.rect.Length == 3)
+            {
+                mouthRect = new Vector4(data.rect[0], data.rect[1], data.rect[2], 0f);
+                foreach (var m in data.mouths)
+                    if (m.mouth != null && m.mouth.Length == 3 && m.k > 0.1f) mouths[m.id] = new Vector4(m.mouth[0], m.mouth[1], m.mouth[2], m.k);
+            }
+        }
+        return mouths.TryGetValue(face, out at);
+    }
+
     // 눈 자리 고침 (lids.json 의 eyes: 왼쪽 x·y, 오른쪽 x·y 미터). 눈 자리가 사진의 눈과 어긋난 얼굴만 0 이 아니다 (lidtex.py 의 FIX)
     static Dictionary<string, float[]> LidEyes()
     {
@@ -280,6 +303,15 @@ public static class CharacterModels
         // 감은 눈 그림 (lidtex.py). 없으면 눈을 깜빡이지 않는다
         var lid = Resources.Load<Texture2D>(Dir + face + "_lid");
         if (lid != null) { mat.SetTexture("_LidMap", lid); mat.SetFloat("_HasLid", 1f); }
+        // 입 둘레 정면 그림 (mouthtex.py): 비상벨에 정체를 드러내며 웃는 손님 (StoreWorld.AlarmReveal.cs RevealGrin)
+        Vector4 mouth;
+        var mouthMap = Resources.Load<Texture2D>(Dir + face + "_mouth");
+        if (mouthMap != null && MouthOf(face, out mouth) && mat.HasProperty("_MouthMap"))
+        {
+            mat.SetTexture("_MouthMap", mouthMap);
+            mat.SetVector("_Mouth", mouth);
+            mat.SetVector("_MouthRect", mouthRect);
+        }
         return mat;
     }
 
