@@ -419,6 +419,7 @@ public partial class GameController : MonoBehaviour
         if (world != null)
         {
             world.posClockOffset = 0;   // 포스기 시계가 제자리로
+            packSkip = false;
             world.BagWanted = choice == "sell" && wantsBag;   // 물건이 많으면 봉투에 담아 들고 간다
             if (followed) world.FollowLeaving();   // Resolve 가 손님 자리를 비우기 전에
             if (choice == "alarm") { world.AlarmRevealFirst = !state.Has(AlarmRevealSeen); world.AlarmRevealDay = state.day; }

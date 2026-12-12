@@ -187,6 +187,7 @@ public partial class GameController
                 if (k == KeyCode.C && world != null && !phoneOpen) { Ui.Click(); e.Use(); ToggleCctvView(); break; }   // 손님을 보낸 뒤에도 CCTV 를 본다 (계산대 연출)
                 if (!enter) break;
                 e.Use();
+                if (PackingShown) { packSkip = true; break; }
                 if (!Ui.TypedDone(reaction, GameTime.Now - reactionAt)) reactionAt = -999f;
                 else { Ui.Click(); AfterReaction(); }
                 break;
@@ -1204,6 +1205,14 @@ public partial class GameController
         phoneRect = new Rect();
         if (phoneOpen) DrawPhone();
         if (world != null && world.AlarmRevealOn) { reactionAt = GameTime.Now; return; }   // 비상벨에 괴물이 정체를 드러내는 동안 대화창을 내리고, 글은 끝난 뒤 한 글자씩 (StoreWorld.AlarmReveal.cs)
+        if (PackingShown)   // 내가 봉투에 담는 동안에는 계산대가 보이게 대화창을 내린다. 손님의 말은 봉투를 받을 때 (StoreWorld.Bag.cs)
+        {
+            reactionAt = GameTime.Now;
+            Ui.Hint(40, HintY, Lang.T("Enter · 클릭"), Lang.T("건너뛰기"));
+            var e = Event.current;
+            if (e.type == EventType.MouseDown && e.button == 0) { e.Use(); packSkip = true; }
+            return;
+        }
         if (counterPieceStage == 1)   // 계산대 연출 중: 대화창을 내린다 (GameController.CounterPiece.cs)
         {
             if ((counterPiece == "cctv_behind" || counterPiece == "cctv_aisle" || counterPiece == "door_steps" && counterPieceLevel >= 2) && world.CctvScreenCenter(out _)) Ui.Hint(40, HintY, "C", Lang.T("CCTV 보기"));

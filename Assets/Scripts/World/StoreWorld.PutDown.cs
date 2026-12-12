@@ -374,7 +374,7 @@ public partial class StoreWorld
         var habit = HabitFor(c.transform);
         if (bagged && FitsBag(goods))
         {
-            yield return BagUp(c, w, goods, habit);   // 봉투를 펴서 담아 든다 (StoreWorld.Bag.cs)
+            yield return ClerkPack(c, w, goods, habit);   // 내가 봉투에 담아 건넨다 (StoreWorld.Bag.cs)
             foreach (var g in goods) if (g.t != null && (c == null || g.t.parent != c.transform)) Destroy(g.t.gameObject);
             if (w != null) w.lookAt = null;
             yield break;

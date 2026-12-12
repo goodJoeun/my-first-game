@@ -21,6 +21,8 @@ public partial class GameController
     readonly List<PosLine> posLines = new List<PosLine>();
     readonly Dictionary<string, int> posScannedUnits = new Dictionary<string, int>();   // 품목(id/이름)마다 찍은 개수
     bool wantsBag;               // 봉투에 담아 준다 (물건 BagAutoUnits 개 이상)
+    bool packSkip;               // 봉투에 담는 모습을 기다리지 않고 대화창을 올렸다 (Enter·클릭)
+    bool PackingShown { get { return world != null && world.Packing && !packSkip; } }
     bool posClue;                // 포스기 단서가 이미 나왔다 (0원·두 번 찍힘은 첫 물건에서 한 번)
     int posFallbackScanned;      // 3D 매장이 없을 때 찍은 수
     bool posGuide;               // 이 손님 동안 포스기 쓰는 법을 띄운다 (1일차 첫 손님, 한 번만)

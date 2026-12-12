@@ -162,6 +162,9 @@ public partial class StoreWorld : MonoBehaviour
         ClearQueue();
         ClearCustomer();
         ClearLeavers();
+        ClearPacking();        // 담다 만 봉투 (StoreWorld.Bag.cs)
+        packingNow = false;
+        CounterHandsReset();
         foreach (var o in dayObjects) Destroy(o);
         dayObjects.Clear();
         ClearFootprints();
@@ -265,7 +268,7 @@ public partial class StoreWorld : MonoBehaviour
         if (choice == "sell" && beep != null) audioSource.PlayOneShot(beep, 0.35f);   // 바코드
         if (customer == null) { ClearItems(); return; }
         bool takes = choice == "sell" && onCounter.Count > 0;   // 산 물건을 챙겨 나간다. 거절하면 계산대에 두고 간다 (다음 손님 때 치운다).
-        if (takes && bag) bagFor.Add(customer.transform);
+        if (takes && bag) { bagFor.Add(customer.transform); packSince = Time.time; }
         var body = customer.GetComponentInChildren<ProceduralWalk>();
         if (body != null) { body.lookAt = null; body.lookTarget = null; }
 

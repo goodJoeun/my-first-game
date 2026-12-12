@@ -152,7 +152,7 @@ public partial class GameController
     {
         if (phase != Phase.Reaction || patrolLeadOn) { reactionSince = -1f; return; }   // 순찰 알림은 손님을 보낸 뒤가 아니다
         if (reactionSince < 0f) { reactionSince = Time.time; reactionCount++; }
-        if (world != null && world.AlarmRevealOn) { reactionSince = Time.time; return; }   // 비상벨에 정체를 드러내는 괴물이 끝난 뒤부터 센다
+        if (world != null && (world.AlarmRevealOn || world.Packing)) { reactionSince = Time.time; return; }   // 비상벨에 정체를 드러내는 괴물이 끝난 뒤부터 센다
         if (!counterScareToday || counterScareDone || world == null || reactionCount < counterScareSlot || CounterPieceOn) return;
         float t = Time.time - reactionSince;
         if (t < 1.3f || t > 5f) return;

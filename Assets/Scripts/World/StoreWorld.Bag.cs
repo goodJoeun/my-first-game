@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using static SynthClips;
 
-// 봉투: 봉투를 산 손님은 계산대에서 봉투를 펴고, 물건을 하나씩 담고, 손잡이를 모아 쥐어 옆에 늘어뜨리고 나간다.
+// 봉투: 내가(점원) 계산대 가운데 빈자리에 봉투를 펴고, 찍은 물건을 하나씩 담고, 손잡이를 모아 들어 손님에게 건넨다.
+// 손님은 손잡이를 받아 옆에 늘어뜨리고 나간다. 12-12 까지는 손님이 혼자 담았고 봉투가 벨·카드 단말기·남은 물건과 겹쳤다
+// (사용자: "봉투에 내가 담아주는 거로 하자. 봉투도 다른 물체랑 안 겹치게"). 내 손은 StoreWorld.CounterHands.cs.
 // 봉투 메시는 손잡이 꼭대기가 원점이고, 담긴 정도·입구가 벌어진 정도·손잡이를 모은 정도에 따라 그때그때 다시 만든다.
 public partial class StoreWorld
 {
@@ -29,7 +31,7 @@ public partial class StoreWorld
     static bool FitsBag(List<Goods> goods)
     {
         if (goods.Count == 0) return false;
-        foreach (var g in goods) if (Mathf.Max(g.size.x, g.size.z) > 0.22f || g.h > 0.36f) return false;
+        foreach (var g in goods) { var z = g.Standing; if (Mathf.Max(z.x, z.z) > 0.22f || z.y > 0.31f) return false; }
         return true;
     }
 
@@ -37,121 +39,215 @@ public partial class StoreWorld
     // 계산대에서는 손잡이 고리에 손을 넣어 꼭대기보다 조금 아래를 잡고, 들고 갈 때는 두 손잡이의 꼭대기를 모아 쥔다.
     static Vector3 BagGrip(Bag b, float side) { return new Vector3(side * Mathf.Lerp(BagW * 0.40f, 0.012f, b.gather), Mathf.Lerp(-0.05f, 0f, b.gather), 0f); }
 
-    // 계산대의 물건을 봉투에 담아 든다 (TakeBack 에서)
-    IEnumerator BagUp(GameObject c, ProceduralWalk w, List<Goods> goods, Habit habit)
+    // 담는 동안 계산대 위에 있는 것들 (봉투·아직 안 담은 물건). 다음 손님이 와도 지우지 않지만 날이 바뀌면 지운다 (ResetDay)
+    readonly List<GameObject> packing = new List<GameObject>();
+
+    // 담아서 건네는 중: 그동안 대화창을 내리고 손님의 인사는 봉투를 받을 때 나온다 (GameController.Screens.cs 의 DrawReaction)
+    bool packingNow;
+    float packSince = -99f;
+    public bool Packing { get { return (packingNow || bagFor.Count > 0) && Time.time - packSince < 9f; } }
+
+    // 손님이 먼저 사라졌거나(순찰·다음 날) 봉투가 지워졌으면 그만둔다
+    bool PackStopped(GameObject c, Bag bag)
     {
-        bool main = habit.left, hold = !main;            // 잘 쓰는 손으로 담고, 다른 손으로 봉투를 잡는다
-        float side = hold ? -1f : 1f;
-        float k = w.height / 1.7f;
+        if (bag.t != null && c != null && !patrolInput) return false;
+        packingNow = false;
+        CounterHandsOff();
+        ClearPacking();
+        return true;
+    }
+
+    void ClearPacking()
+    {
+        foreach (var o in packing) if (o != null) Destroy(o);
+        packing.Clear();
+    }
+
+    // 봉투를 펼 자리 (계산대 바닥의 가운데): 내 앞 가운데, 벨(왼쪽)과 카드 단말기·동전 받침(오른쪽) 사이.
+    // 위에 놓인 것(손님 물건·담배·소품까지)과 겹치지 않는 첫 자리를 고른다
+    static readonly float[] BagXs = { -0.12f, -0.16f, -0.08f, -0.20f, -0.04f, 0.01f }, BagZs = { 0.04f, 0f, 0.08f, -0.05f, 0.12f, -0.10f };
+
+    Vector3 BagSpot(List<Goods> goods, float floorY, float tall)
+    {
+        var block = new List<Bounds>(CounterFixed());
+        foreach (var g in goods) foreach (var r in g.t.GetComponentsInChildren<Renderer>()) block.Add(r.bounds);
+        foreach (var kv in props) if (kv.Value.down && kv.Value.t != null) foreach (var r in kv.Value.t.GetComponentsInChildren<Renderer>()) block.Add(r.bounds);
+        foreach (float z in BagZs)
+            foreach (float x in BagXs)
+            {
+                var b = new Bounds(new Vector3(x, floorY + 0.006f + (BagLoop + tall * BagH) * 0.5f, z), new Vector3(BagW + 0.02f, BagLoop + tall * BagH, 0.18f));
+                bool free = true;
+                foreach (var o in block) if (b.Intersects(o)) { free = false; break; }
+                if (free) return new Vector3(x, floorY, z);
+            }
+        return new Vector3(BagXs[0], floorY, BagZs[0]);
+    }
+
+    // 계산한 물건을 내가 봉투에 담아 손님에게 건넨다 (TakeBack 에서). 모두 3~4초
+    IEnumerator ClerkPack(GameObject c, ProceduralWalk w, List<Goods> goods, Habit habit)
+    {
+        bool hold = !habit.left;                         // 손님이 봉투를 받을 손 (잘 쓰지 않는 손)
+        float side = hold ? -1f : 1f, k = w.height / 1.7f;
         var up = Vector3.up;
         var right = Vector3.ProjectOnPlane(c.transform.right, up).normalized;
         var ahead = Vector3.ProjectOnPlane(c.transform.forward, up).normalized;   // 손님이 보는 쪽 (계산대 안쪽)
+        float floorY = itemsAnchor.position.y + 0.006f, tallest = 0f;
+        foreach (var g in goods) { packing.Add(g.t.gameObject); tallest = Mathf.Max(tallest, g.Standing.y); }
+        float tall = Mathf.Clamp((tallest + 0.03f) / BagH, BagSlump, 1f);                       // 병처럼 긴 것이 있으면 봉투를 그만큼 세운다
+        var stand = BagSpot(goods, floorY, tall) + up * (BagLoop + BagH * tall);
+        var flat = Quaternion.identity;                                                         // 너비가 좌우로, 입구가 위로
 
-        // 물건들 옆, 봉투를 잡을 손 쪽, 계산대 앞 모서리 가까이에 세운다
-        float lo = float.MaxValue, hi = float.MinValue, near = float.MaxValue, floorY = float.MaxValue;
-        foreach (var g in goods)
-        {
-            float d = Vector3.Dot(g.t.position, right);
-            lo = Mathf.Min(lo, d - g.size.x * 0.5f);
-            hi = Mathf.Max(hi, d + g.size.x * 0.5f);
-            near = Mathf.Min(near, Vector3.Dot(g.t.position, ahead));
-            floorY = Mathf.Min(floorY, g.t.position.y);
-        }
-        float across = (side > 0f ? hi : lo) + side * (BagW * 0.5f + 0.04f);
-        // 계산대에 반 걸음 다가서며(봉투를 잡은 팔이 쭉 뻗지 않게) 옆으로도 옮겨 서서, 봉투가 몸 가운데에서 잡는 손 쪽으로 조금만 비켜 있게 한다.
-        // 봉투가 어깨 밖에 있으면 담는 손이 가슴 앞을 멀리 가로질러 아래팔이 가슴을 뚫고 지나갔다
-        float me = Vector3.Dot(c.transform.position, right);
-        float shift = Mathf.Clamp(across - side * (0.11f * k) - me, -0.32f, 0.32f);
-        yield return Shuffle(c.transform, c.transform.position + ahead * (0.14f * k) + right * shift, 0.55f);
-        if (c == null) yield break;
-        me = Vector3.Dot(c.transform.position, right);
-        across = me + Mathf.Clamp(across - me, -0.34f * k, 0.34f * k);
-        float depth = itemsAnchor != null ? Vector3.Dot(itemsAnchor.TransformPoint(new Vector3(0f, 0f, 0.195f))   /* 모서리에서 조금 안쪽: 너무 몸 앞이면 잡은 팔꿈치가 뒤로 빠진다 (12-11) */, ahead) : near - 0.10f;
-        var spot = right * across + ahead * depth;
-        spot.y = floorY;
-        var flat = Quaternion.LookRotation(Vector3.Cross(right, up), up);   // 너비가 손님의 좌우로, 입구가 위로
-        var stand = spot + up * (BagLoop + BagH * BagSlump);
-
+        packingNow = true;
         var bag = MakeBag();
-        bag.tall = BagSlump;
-        bag.t.SetPositionAndRotation(stand, flat);
-        var tracked = new Goods { id = "bag", name = Lang.T("봉투"), t = bag.t, size = new Vector3(BagW, BagH + BagLoop, 0.12f) };
-        Track(c.transform, tracked);
-        WearLook(c.transform, tracked);
-        PlayAt(Rustle(1), stand - up * BagH, 0.25f);
+        bag.tall = tall;
+        packing.Add(bag.t.gameObject);
+        CounterHandsOn(stand.x * 0.6f);                                                         // 내 두 손 (순찰 중이거나 모델이 없으면 물건만 움직인다)
+        ProceduralWalk me;
+        if (w != null) w.lookAt = stand;
+        var under = new Vector3(stand.x, floorY + 0.02f, -0.50f);                               // 계산대 밑에서 꺼낸다
+        var crest = new Vector3(stand.x, Mathf.Max(stand.y, floorY + 0.28f) + 0.16f, -0.32f);
+        bag.t.SetPositionAndRotation(under, flat);
+        PlayAt(Rustle(1), stand - up * BagH * tall, 0.3f);
 
-        // 1. 봉투를 잡을 손이 가까운 손잡이를 쥔다
-        w.lookAt = stand - up * BagLoop;
-        var grip0 = bag.t.TransformPoint(BagGrip(bag, side));
-        yield return Reach(w, hold, grip0, 0.42f / habit.tempo, 0.07f);
-        if (c == null || bag.t == null) yield break;
-        w.Clench(hold, 58f);
-
-        // 2. 들었다 놓으며 흔들어 입구를 벌린다
-        PlayAt(Rustle(0), stand - up * BagLoop, 0.5f);
-        bag.openWant = 1f;
-        for (float s = 0f; s < 0.55f; s += Time.deltaTime)
+        // 1. 두 손으로 손잡이를 쥐고 꺼내 빈자리에 세운다. 그동안 손님은 반 걸음 다가선다
+        StartCoroutine(Shuffle(c.transform, c.transform.position + ahead * (0.14f * k), 0.55f));
+        for (float s = 0f; s < 0.40f; s += Time.deltaTime)
         {
-            if (c == null || bag.t == null) yield break;
-            float u = s / 0.55f;
-            float lift = Mathf.Sin(Mathf.PI * Mathf.Min(1f, u * 1.35f)) * 0.07f;
-            float shake = Mathf.Sin(u * Mathf.PI * 2f * 3f) * 0.013f * (1f - u);
-            w.Reach(hold, grip0 + up * lift + right * shake, 0.045f);
-            bag.t.SetPositionAndRotation(stand + up * lift + right * shake * 0.6f, flat * Quaternion.Euler(0f, 0f, -shake * 480f));
+            if (PackStopped(c, bag)) yield break;
+            float u = Mathf.SmoothStep(0f, 1f, s / 0.40f);
+            bag.t.position = under * ((1f - u) * (1f - u)) + crest * (2f * u * (1f - u)) + stand * (u * u);
+            if ((me = MyHands) != null) foreach (bool l in new[] { false, true }) { me.Reach(l, bag.t.TransformPoint(BagGrip(bag, l ? -1f : 1f)), 0.03f); me.Clench(l, 55f); }
             yield return null;
         }
-        if (c == null || bag.t == null) yield break;
-        bag.t.SetPositionAndRotation(stand, flat);
-        w.Reach(hold, grip0, 0.08f);
+        if (PackStopped(c, bag)) yield break;
+        bag.t.position = stand;
 
-        // 3. 잘 쓰는 손으로 하나씩 집어 입구 위로 가져가 넣는다
-        int put = 0;
+        // 2. 양옆으로 탁 벌려 입구를 연다
+        PlayAt(Rustle(0), stand - up * BagLoop, 0.5f);
+        bag.openWant = 1f;
+        for (float s = 0f; s < 0.22f; s += Time.deltaTime)
+        {
+            if (PackStopped(c, bag)) yield break;
+            float u = s / 0.22f, lift = Mathf.Sin(Mathf.PI * u) * 0.03f;
+            bag.t.position = stand + up * lift;
+            if ((me = MyHands) != null) foreach (bool l in new[] { false, true }) me.Reach(l, bag.t.TransformPoint(BagGrip(bag, l ? -1f : 1f)) + Vector3.right * ((l ? -1f : 1f) * 0.02f * u), 0.04f);
+            yield return null;
+        }
+        if (PackStopped(c, bag)) yield break;
+        bag.t.position = stand;
+
+        // 3. 왼손은 손잡이를 잡고 있고, 오른손으로 하나씩 받아 입구로 넣는다. 속에서는 나란히, 자리가 없으면 그 위에
+        var mouth = stand - up * BagLoop;
+        var inside = new List<Transform>();
+        float used = 0f, layer = 0f, layerTop = 0f;
+        goods.Sort((p, q) => (q.Standing.x * q.Standing.y * q.Standing.z).CompareTo(p.Standing.x * p.Standing.y * p.Standing.z));   // 큰 것부터 밑에
+        float quick = 1f / (1f + 0.12f * Mathf.Max(0, goods.Count - 3));
         foreach (var g in goods)
         {
-            if (c == null || bag.t == null) break;
+            if (PackStopped(c, bag)) yield break;
             if (g.t == null) continue;
-            w.lookAt = g.t.position;
-            yield return Reach(w, main, g.t.position + up * (g.h * 0.5f), (put == 0 ? 0.40f : 0.28f) / habit.tempo, 0.07f);
-            if (c == null || g.t == null || bag.t == null) break;
-            Track(c.transform, g);
-            WearLook(c.transform, g);
-            GripGoods(w, main, g);
-            var mouth = bag.t.TransformPoint(new Vector3(0f, -BagLoop, 0f));
-            w.lookAt = mouth;
-            yield return Reach(w, main, mouth + up * (g.h * 0.5f + 0.05f), 0.32f / habit.tempo, 0.07f);   // 입구 위로
-            if (c == null || bag.t == null) break;
-            yield return Reach(w, main, mouth + up * (g.h * 0.5f - 0.07f), 0.22f / habit.tempo, 0.05f);   // 입구 안으로
-            if (c == null || bag.t == null) break;
-            var it = w.Release(main);
-            List<Goods> l;
-            if (carrying.TryGetValue(c.transform, out l)) l.Remove(g);
-            if (it != null) StartCoroutine(SinkInto(it, Mathf.Min(g.h + 0.02f, BagH * BagSlump - 0.02f)));
-            bag.fillWant = Mathf.Clamp01(bag.fillWant + Mathf.Max(0.14f, g.size.x * g.size.y * g.size.z / 0.0055f));
-            PlayAt(Rustle(1 + put % 2), mouth, 0.4f);
-            w.Reach(main, mouth + up * (g.h * 0.5f + 0.02f), 0.10f);   // 손을 빼낸다
-            put++;
+            LayFlat(g, false, 0.12f);
+            var z = g.Standing;
+            float grab = z.x * 0.5f - 0.008f;                                                   // 오른손이 물건의 오른쪽 옆을 잡는다
+            if (used > 0f && used + z.x * InBag > BagW * 0.80f) { layer = layerTop; used = 0f; }
+            float ix = stand.x - BagW * 0.40f + used + z.x * InBag * 0.5f;
+            if (used <= 0f && z.x * InBag > BagW * 0.55f) ix = stand.x;                          // 넓은 것은 가운데
+            used += z.x * InBag + 0.004f;
+            layerTop = Mathf.Max(layerTop, layer + z.y * InBag);
+            Vector3 from = g.t.position, meet = mouth + new Vector3(0.16f + z.x * 0.25f, 0.10f, -0.02f);
+            float room = Mathf.Max(0f, BagW * 0.35f - z.x * 0.5f);                                // 두 손잡이 사이로만 (손잡이와 왼손에 안 닿게). 속에서 제자리로 벌어진다
+            var over = new Vector3(Mathf.Clamp(ix, stand.x - room, stand.x + room), mouth.y + 0.035f, mouth.z);
+            var turn0 = g.t.rotation;
+            var face = Quaternion.Euler(0f, 180f, 0f);                                          // 앞면이 나를 본다
+            foreach (var r in g.t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            for (int leg = 0; leg < 2; leg++)
+            {
+                // 첫 다리: 손님 쪽에서 내 손으로. 둘째: 입구 위로
+                Vector3 a = leg == 0 ? from : meet, e = leg == 0 ? meet : over;
+                float dur = (leg == 0 ? 0.20f : 0.15f) * quick, hop = leg == 0 ? 0.05f : 0.03f;
+                for (float s = 0f; s < dur; s += Time.deltaTime)
+                {
+                    if (bag.t == null || g.t == null || c == null) break;
+                    float u = Mathf.SmoothStep(0f, 1f, s / dur);
+                    g.t.position = Vector3.Lerp(a, e, u) + up * Mathf.Sin(u * Mathf.PI) * hop;
+                    if (leg == 0) g.t.rotation = Quaternion.Slerp(turn0, face, u);
+                    if ((me = MyHands) != null)
+                    {
+                        var palm = (leg == 0 ? Vector3.Lerp(meet, g.t.position, u * u) : g.t.position) + new Vector3(grab, z.y * 0.55f, 0f);
+                        me.Reach(false, palm, 0.035f);
+                        me.Clench(false, 26f);
+                    }
+                    yield return null;
+                }
+            }
+            if (bag.t == null || g.t == null) continue;
+            bag.fillWant = Mathf.Clamp01(Mathf.Max(0.30f, bag.fillWant) + Mathf.Max(0.10f, z.x * z.y * z.z / 0.0055f));
+            PlayAt(Rustle(1 + inside.Count % 2), mouth, 0.4f);
+            // 넣는다: 손은 입구까지만 따라가고 물건은 바닥(또는 먼저 넣은 것 위)으로 내려앉는다
+            var down = new Vector3(ix, floorY + 0.006f + layer, stand.z);
+            Vector3 at0 = g.t.position;
+            var item = g.t;
+            StartCoroutine(DropIn(item, at0, down, 0.15f * quick, down.y + z.y * InBag > mouth.y - 0.005f));
+            for (float s = 0f; s < 0.09f * quick; s += Time.deltaTime)
+            {
+                if ((me = MyHands) != null) { me.Reach(false, at0 + new Vector3(grab, z.y * 0.55f - 0.06f * s / 0.09f, 0f), 0.04f); me.Clench(false, 8f); }
+                yield return null;
+            }
+            inside.Add(item);
         }
-        if (c == null || bag.t == null) yield break;
-        w.SetPose(main, ProceduralWalk.Pose.Free, 0.25f);
-        w.lookAt = null;
+        if (PackStopped(c, bag)) yield break;
 
-        // 4. 손잡이를 모아 쥐고 들어 올려 몸 쪽으로 당긴다. 그다음은 늘어뜨려 흔들리게 둔다.
-        bag.openWant = 0.12f;
+        // 4. 손잡이를 모아 쥐고 들어 손님 쪽으로 내민다. 벨과 단말기 사이로 지나가니 밑은 계산대에서 조금만 띄우고,
+        //    계산대를 벗어날 때까지는 왼손이 받쳐 몸통이 덜 펴져 있다 (다 편 높이로 건네면 손님이 팔을 어깨까지 들었다)
+        bag.openWant = 0.05f;
         bag.gatherWant = 1f;
+        PlayAt(Rustle(3), stand, 0.45f);
+        float held = Mathf.Max(tall, 0.72f), high = floorY + 0.035f + BagLoop + BagH * held;
+        var give = new Vector3(stand.x, high, 0.25f);
+        CounterHandsStep(0.17f);
+        bool closed = false;
+        for (float s = 0f; s < 0.62f; s += Time.deltaTime)
+        {
+            if (PackStopped(c, bag)) yield break;
+            float lift = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.42f, s)), push = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.30f, 0.62f, s));
+            bag.tall = Mathf.Lerp(tall, held, lift);
+            bag.t.position = new Vector3(stand.x, Mathf.Lerp(stand.y, high, lift), Mathf.Lerp(stand.z, give.z, push));
+            if (!closed && s > 0.14f) { closed = true; foreach (var it in inside) if (it != null) Destroy(it.gameObject); }   // 입구가 닫혀 속이 안 보인다
+            if ((me = MyHands) != null)
+            {
+                me.Reach(false, bag.t.TransformPoint(BagGrip(bag, 1f)), 0.035f); me.Clench(false, 60f);
+                if (lift < 0.3f) me.Reach(true, bag.t.TransformPoint(BagGrip(bag, -1f)), 0.035f);
+                else me.Reach(true, bag.t.position - up * (BagLoop + BagH * bag.tall * 0.75f) + new Vector3(-BagW * 0.46f, 0f, -0.04f), 0.06f);   // 왼손은 옆을 받친다
+            }
+            if (c != null && w != null && s > 0.22f) { w.lookAt = bag.t.position; w.Reach(hold, give + right * (side * 0.012f), 0.09f); }
+            yield return null;
+        }
+        if (w == null || PackStopped(c, bag)) yield break;
+        packingNow = false;
+
+        // 5. 손님이 손잡이를 받아 든다: 먼저 계산대 위로 높이 지나와 몸 옆으로 내린다. 그다음은 늘어뜨려 흔들리게 둔다
+        var tracked = new Goods { id = "bag", name = Lang.T("봉투"), t = bag.t, size = new Vector3(BagW, BagH + BagLoop, 0.12f) };
+        packing.Remove(bag.t.gameObject);
+        Track(c.transform, tracked);
+        WearLook(c.transform, tracked);
+        w.Clench(hold, 58f);
+        PlayAt(Rustle(2), give, 0.35f);
+        CounterHandsOff();
         var gripStart = bag.t.TransformPoint(BagGrip(bag, side));
         var carry = Quaternion.LookRotation(Vector3.Cross(ahead, up), up);   // 너비가 몸의 앞뒤로 (넓은 면이 다리를 본다)
-        var to = c.transform.position + right * (side * 0.20f * k) + ahead * (0.14f * k);
-        to.y = floorY + BagLoop + BagH + 0.05f;
-        PlayAt(Rustle(3), gripStart, 0.45f);
-        for (float s = 0f; s < 0.5f; s += Time.deltaTime)
+        var to = c.transform.position + right * (side * 0.22f * k) + ahead * (0.02f * k);
+        to.y = high - 0.02f;
+        // 봉투가 계산대 손님 쪽 모서리(z 0.54)를 다 지날 때까지는 내리지 않는다
+        for (float s = 0f; s < 0.5f || (s < 0.75f && Flat(w.Palm(hold), to) > 0.06f); s += Time.deltaTime)
         {
             if (c == null || bag.t == null) yield break;
             float u = Mathf.SmoothStep(0f, 1f, s / 0.5f);
-            var at = Vector3.Lerp(gripStart, to, u) + up * (Mathf.Sin(Mathf.PI * u) * 0.04f);
-            bag.tall = Mathf.Lerp(BagSlump, 1f, u);   // 들어 올리는 만큼 몸통이 펴진다 (밑은 계산대에 닿은 채)
+            bag.tall = Mathf.Lerp(held, 1f, Mathf.InverseLerp(0.75f, 1f, u));   // 계산대를 벗어난 뒤에 무게로 펴진다
+            var at = Vector3.Lerp(gripStart, to, u) + up * (Mathf.Sin(Mathf.PI * u) * 0.05f - 0.24f * k * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.72f, 1f, u)));   // 모서리를 지나면 몸 옆으로 내린다
             w.Reach(hold, at, 0.06f);
-            var rot = Quaternion.Slerp(flat, carry, u);
+            var rot = Quaternion.Slerp(flat, carry, Mathf.InverseLerp(0.25f, 1f, u));
             var pivot = Vector3.Lerp(at, w.Palm(hold), u);
+            pivot.y = Mathf.Max(pivot.y, at.y - 0.02f);                       // 팔이 덜 닿아도 봉투 밑이 계산대 위 물건에 닿지 않게
             bag.t.SetPositionAndRotation(pivot - rot * BagGrip(bag, side), rot);
             yield return null;
         }
@@ -159,6 +255,29 @@ public partial class StoreWorld
         bag.tall = 1f;
         w.Hang(hold, bag.t, BagLoop + BagH * 0.62f, 0.165f * k + Mathf.Lerp(0.02f, 0.07f, bag.fillWant));
         w.SetPose(hold, ProceduralWalk.Pose.Free, 0.3f);
+        w.lookAt = null;
+        // 다가섰던 만큼 물러나고, 봉투를 든 쪽으로 먼저 돌아선다: 반대로 돌면 봉투가 계산대 앞면을 쓸고 지나간다
+        yield return Shuffle(c.transform, c.transform.position - ahead * (0.14f * k), 0.35f);
+        if (c == null) yield break;
+        yield return FaceSlow(c.transform, c.transform.position + right * side + ahead * 0.15f);
+    }
+
+    const float InBag = 0.82f;   // 봉투 속에서는 조금 줄여 둔다 (비닐 밖으로 비어져 나오지 않게)
+
+    // 입구에서 바닥(또는 먼저 넣은 것 위)으로 떨어진다. 입구 위로 튀어나올 것은 바닥에 닿으면 치운다
+    IEnumerator DropIn(Transform it, Vector3 from, Vector3 to, float dur, bool hide)
+    {
+        for (float s = 0f; s < dur && it != null; s += Time.deltaTime)
+        {
+            float u = s / dur;
+            it.position = Vector3.Lerp(from, to, u * u);
+            it.localScale = Vector3.one * Mathf.Lerp(1f, InBag, u);
+            yield return null;
+        }
+        if (it == null) yield break;
+        it.position = to;
+        it.localScale = Vector3.one * InBag;
+        if (hide) Destroy(it.gameObject);
     }
 
     // 보는 쪽은 그대로 두고 잔걸음으로 옮겨 선다 (계산대 앞에서 반 걸음 옆·앞으로)
@@ -176,19 +295,6 @@ public partial class StoreWorld
         if (t == null) yield break;
         t.position = to;
         SetSpeed(t, 0f);
-    }
-
-    // 봉투에 넣은 물건은 바닥으로 내려가며 사라진다 (봉투가 가린다)
-    IEnumerator SinkInto(Transform it, float depth)
-    {
-        var from = it.position;
-        for (float s = 0f; s < 0.14f && it != null; s += Time.deltaTime)
-        {
-            float u = s / 0.14f;
-            it.position = from + Vector3.down * (depth * u * u);
-            yield return null;
-        }
-        if (it != null) Destroy(it.gameObject);
     }
 
     Bag MakeBag()
