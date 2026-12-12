@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -28,10 +29,12 @@ public static class StoreExtras
             t.RotateAround(c, Vector3.up, x < 0 ? 2.5f : -1.5f);   // 조금 틀어져 매달려 있다
         }
 
-        // --- 현금인출기: 계산대 오른쪽 뒤, 뒷벽 앞 (소화기와 조리대 사이)
+        // --- 현금인출기: 출입문 오른쪽 안 구석, 냉장고 줄이 끝난 오른쪽 벽에 등을 대고 매장 안(취식대·출입문 쪽)을 본다.
+        // 12-12 (사용자: "ATM 기가 너무 계산대 안쪽에 있다"): 예전에는 계산대 뒤 뒷벽 앞(x 3.0, z -1.7)이라 점원 자리 안이었다.
+        // 앞이 +z 인 채로 지은 뒤 그 자리에서 -90° 돌린다 (앞이 -x).
         var a = new GameObject("Atm").transform;
         a.SetParent(store, false);
-        var at = new Vector3(3.0f, 0, StoreLayout.BackZ + 0.30f);
+        var at = new Vector3(StoreLayout.HalfWidth - 0.05f - 0.27f, 0, StoreLayout.FrontZ - 0.62f);
         var body = SceneBuilder.Mat("Atm_Body", new Color(0.78f, 0.79f, 0.80f), 0.45f);
         SceneBuilder.Box(a, "Atm_Body", at + new Vector3(0, 0.72f, 0), new Vector3(0.56f, 1.44f, 0.50f), body);
         SceneBuilder.Box(a, "Atm_Hood", at + new Vector3(0, 1.52f, 0.02f), new Vector3(0.60f, 0.16f, 0.54f), dark);
@@ -45,6 +48,7 @@ public static class StoreExtras
         SceneBuilder.Box(a, "Atm_Slot", at + new Vector3(0, 0.66f, 0.255f), new Vector3(0.34f, 0.03f, 0.012f), SceneBuilder.Mat("Fixture_Black", new Color(0.045f, 0.048f, 0.055f), 0.6f));
         Pic(a, "Atm_Sign", "Poster_S_Atm", at + new Vector3(0, 1.52f, 0.292f), Quaternion.Euler(0, 180f, 0), 0.44f, 0.13f, 0.35f, new Vector2(1f, 0.56f), new Vector2(0f, 0.42f));
         Pic(a, "Atm_ScreenFace", "Screen_Atm", at + new Vector3(0, 1.10f, 0.2685f), Quaternion.Euler(0, 180f, 0), 0.30f, 0.22f, 0.6f);   // 화면 글씨 (PLAN_REVIEW O2)
+        a.RotateAround(at, Vector3.up, -90f);
 
         // --- 창고 문 표지와 비상구 유도등에 글씨 (Tools/story/review_art.py)
         var sd = StoreLayout.StorageDoor;
@@ -152,13 +156,109 @@ public static class StoreExtras
         SceneBuilder.Box(root, "ShopSign_Body", new Vector3(s1.x, 3.05f, s1.z - 0.10f), new Vector3(3.3f, 0.66f, 0.2f), frame);
         Pic(root, "ShopSign_Face", "ShopSign_Snack", new Vector3(s1.x, 3.05f, s1.z - 0.205f), Quaternion.identity, 3.2f, 0.6f, 0f, Vector2.one, Vector2.zero);
 
-        // 자판기: 건너편 건물 앞 (불 든 앞면이 어두운 길 건너에서 혼자 빛난다)
+        Vend(root, frame);
+    }
+
+    // 자판기: 건너편 건물 앞 (불 든 앞면이 어두운 길 건너에서 혼자 빛난다). 앞면은 -z (매장 쪽).
+    // 12-12 (사용자: "자판기 이미지가 너무 평면적이다. 실제 자판기처럼 음료들이 입체적으로 안에 있게"): 예전에는 앞면 전체가 그림 한 장이었다.
+    // 이제 진열창이 14cm 들어가 있고, 불 켜진 뒤판 앞 선반 네 칸에 병·캔 일곱 개씩이 서 있고, 앞에 유리가 있다.
+    // 선반 앞 띠에 가격표와 빨간 버튼. 아래 판(문구·동전 넣는 곳·꺼내는 곳)만 그림 (Vend_Panel.png).
+    // 불이 나갔다 들어오는 연출은 이름이 Vend_ 이고 _EMISSION 인 것을 모두 끈다 (StoreWorld.Vend.cs VendLight).
+    static void Vend(Transform root, Material frame)
+    {
         var v = new GameObject("Vend").transform;
         v.SetParent(root, false);
         var vp = OutsideLayout.Vend;
-        SceneBuilder.Box(v, "Vend_Body", vp + new Vector3(0, 0.92f, 0), new Vector3(1.0f, 1.84f, 0.72f), SceneBuilder.Mat("Vend_Body", new Color(0.55f, 0.1f, 0.09f), 0.45f));
-        Pic(v, "Vend_Face", "Vend_Front", vp + new Vector3(0, 1.0f, -0.365f), Quaternion.identity, 0.92f, 1.56f, 0.9f, Vector2.one, Vector2.zero);
+        var red = SceneBuilder.Mat("Vend_Body", new Color(0.55f, 0.1f, 0.09f), 0.45f);
+        const float fz = -0.29f, fd = 0.14f, x0 = -0.44f, x1 = 0.44f, y0 = 0.80f, y1 = 1.74f;   // 앞틀 깊이·진열창 구멍
+        SceneBuilder.Box(v, "Vend_Body", vp + new Vector3(0, 0.92f, 0.07f), new Vector3(1.0f, 1.84f, 0.58f), red);
+        SceneBuilder.Box(v, "Vend_Body", vp + new Vector3(0, y0 / 2f, fz), new Vector3(1.0f, y0, fd), red);
+        SceneBuilder.Box(v, "Vend_Body", vp + new Vector3(0, (y1 + 1.84f) / 2f, fz), new Vector3(1.0f, 1.84f - y1, fd), red);
+        foreach (float sx in new[] { -1f, 1f })
+            SceneBuilder.Box(v, "Vend_Body", vp + new Vector3(sx * (0.5f + x1) / 2f, (y0 + y1) / 2f, fz), new Vector3(0.5f - x1, y1 - y0, fd), red);
         SceneBuilder.Box(v, "Vend_Foot", vp + new Vector3(0, 0.04f, 0), new Vector3(0.96f, 0.08f, 0.68f), frame);
+
+        // 불 켜진 뒤판 (이름 Vend_Face: 조준·연출이 찾는다)
+        var back = SceneBuilder.Mat("Vend_Light", new Color(0.86f, 0.90f, 0.92f), 0.3f, new Color(0.62f, 0.68f, 0.72f));
+        var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        q.name = "Vend_Face";
+        Object.DestroyImmediate(q.GetComponent<Collider>());
+        q.transform.SetParent(v, false);
+        q.transform.SetPositionAndRotation(vp + new Vector3(0, (y0 + y1) / 2f, fz + fd / 2f - 0.004f), Quaternion.identity);
+        q.transform.localScale = new Vector3(x1 - x0, y1 - y0, 1f);
+        q.GetComponent<Renderer>().sharedMaterial = back;
+        q.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        // 진열창 위 형광등 띠
+        SceneBuilder.Box(v, "Vend_Tube", vp + new Vector3(0, y1 - 0.02f, fz - 0.03f), new Vector3(x1 - x0 - 0.04f, 0.018f, 0.03f), SceneBuilder.Mat("Vend_Tube", Color.white, 0.3f, new Color(1.6f, 1.65f, 1.7f))).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+        // 선반 네 칸, 한 칸에 일곱 개 (옛 그림의 배치 그대로)
+        var grey = SceneBuilder.Mat("Vend_Shelf", new Color(0.70f, 0.72f, 0.74f), 0.4f);
+        var tag = SceneBuilder.Mat("Vend_Tag", new Color(0.92f, 0.93f, 0.90f), 0.2f, new Color(0.30f, 0.31f, 0.30f));
+        var btn = SceneBuilder.Mat("Vend_Button", new Color(0.85f, 0.15f, 0.12f), 0.5f, new Color(0.65f, 0.08f, 0.05f));
+        var cols = new Dictionary<char, Color> {
+            { 'g', new Color(0.15f, 0.55f, 0.33f) }, { 'p', new Color(0.46f, 0.24f, 0.56f) }, { 'b', new Color(0.11f, 0.36f, 0.68f) },
+            { 'c', new Color(0.34f, 0.19f, 0.12f) }, { 'r', new Color(0.80f, 0.16f, 0.16f) }, { 'o', new Color(0.91f, 0.47f, 0.15f) },
+            { 'y', new Color(0.94f, 0.71f, 0.16f) }, { 'w', new Color(0.90f, 0.91f, 0.91f) } };
+        string[] rows = { "gpbpcro", "ycrcgco", "ogwcccg", "cycrwcw" };   // 위에서부터
+        string[] kinds = { "BBBBCCB", "CBCCBCB", "BCBBCCB", "CBCBBCB" };  // B 병, C 캔
+        var mats = new Dictionary<string, Material>();
+        System.Func<string, Color, float, Material> M = (n, c, e) =>
+        {
+            Material m;
+            if (!mats.TryGetValue(n, out m)) mats[n] = m = SceneBuilder.Mat(n, c, 0.55f, c * e);
+            return m;
+        };
+        var cap = M("Vend_Cap", new Color(0.93f, 0.93f, 0.92f), 0.35f);
+        var canTop = M("Vend_CanTop", new Color(0.72f, 0.73f, 0.75f), 0.30f);
+        float pitch = (y1 - y0) / 4f;
+        for (int row = 0; row < 4; row++)
+        {
+            float sy = y1 - (row + 1) * pitch;   // 선반 윗면
+            SceneBuilder.Box(v, "Vend_Shelf", vp + new Vector3(0, sy - 0.006f, fz + 0.005f), new Vector3(x1 - x0, 0.012f, fd - 0.01f), grey);
+            SceneBuilder.Box(v, "Vend_Tag", vp + new Vector3(0, sy - 0.026f, fz - fd / 2f + 0.012f), new Vector3(x1 - x0, 0.030f, 0.006f), tag);
+            for (int k = 0; k < 7; k++)
+            {
+                float x = x0 + 0.063f + k * 0.1257f;
+                var at = vp + new Vector3(x, sy, fz + 0.012f);
+                var c = cols[rows[row][k]];
+                string key = rows[row][k].ToString();
+                SceneBuilder.Box(v, "Vend_Button", vp + new Vector3(x, sy - 0.026f, fz - fd / 2f + 0.007f), new Vector3(0.026f, 0.014f, 0.008f), btn);
+                var g = new Geo();
+                var band = new Geo();
+                if (kinds[row][k] == 'C')
+                {
+                    // 캔 (지름 6.6cm, 높이 12.2cm): 몸통 색, 가운데 밝은 띠, 은색 뚜껑
+                    Lathe(g, Prof(0f, 0f, 0.029f, 0f, 0.033f, 0.008f, 0.033f, 0.112f, 0.029f, 0.121f, 0f, 0.121f), 18);
+                    Lathe(band, Prof(0.0335f, 0.046f, 0.0335f, 0.074f), 18);
+                    var top = new Geo();
+                    Lathe(top, Prof(0.0285f, 0.1215f, 0.0285f, 0.1235f, 0f, 0.1225f), 14);
+                    Make(v, "Vend_Drink", top, canTop, at, Quaternion.identity);
+                }
+                else
+                {
+                    // 페트병 (지름 6.6cm, 높이 18cm): 몸통, 상표 띠, 흰 뚜껑
+                    Lathe(g, Prof(0f, 0f, 0.030f, 0f, 0.033f, 0.010f, 0.033f, 0.110f, 0.028f, 0.140f, 0.016f, 0.158f, 0.0135f, 0.163f, 0f, 0.163f), 18);
+                    Lathe(band, Prof(0.0335f, 0.050f, 0.0335f, 0.092f), 18);
+                    var lid = new Geo();
+                    Lathe(lid, Prof(0f, 0.161f, 0.0145f, 0.161f, 0.0145f, 0.180f, 0f, 0.180f), 12);
+                    Make(v, "Vend_Drink", lid, cap, at, Quaternion.identity);
+                }
+                Make(v, "Vend_Drink", g, M("Vend_Drink_" + key, c, 0.32f), at, Quaternion.Euler(0, k * 37f, 0));
+                Make(v, "Vend_Drink", band, M("Vend_Label_" + key, Color.Lerp(c, Color.white, 0.45f), 0.38f), at, Quaternion.Euler(0, k * 37f, 0));
+            }
+        }
+        // 앞 유리 (거리의 불빛이 비친다)
+        var glass = SceneBuilder.GlassMat("Glass_Vend", new Color(0.55f, 0.62f, 0.66f, 0.10f));
+        var gq = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        gq.name = "Vend_Glass";
+        Object.DestroyImmediate(gq.GetComponent<Collider>());
+        gq.transform.SetParent(v, false);
+        gq.transform.SetPositionAndRotation(vp + new Vector3(0, (y0 + y1) / 2f, fz - fd / 2f + 0.002f), Quaternion.identity);
+        gq.transform.localScale = new Vector3(x1 - x0, y1 - y0, 1f);
+        gq.GetComponent<Renderer>().sharedMaterial = glass;
+        gq.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        // 아래 판: 문구·동전 넣는 곳·꺼내는 곳 (옛 앞면 그림의 아랫부분)
+        Pic(v, "Vend_Panel", "Vend_Panel", vp + new Vector3(0, 0.215f + 0.537f / 2f, fz - fd / 2f - 0.003f), Quaternion.identity, 0.92f, 0.537f, 0.9f);
     }
 
     // 그림 한 장 (Assets/Art/Textures/Outside). glow > 0 이면 속에서 비친다. 그림의 일부만 쓸 때 scale·offset.

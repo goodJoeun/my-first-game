@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using static SynthClips;
 
@@ -136,15 +137,36 @@ public partial class StoreWorld
     // 자판기 앞면 불이 꺼졌다 켜진다 (한 번)
     IEnumerator VendBlink(Renderer face, float off)
     {
-        if (face != null) face.enabled = false;
+        VendLight(false);
         ScareSound(VendFront + Vector3.up * 1.2f, TubeTinkClip(), 0.4f, 1.5f, 20f);
         yield return new WaitForSeconds(off);
-        if (face != null) face.enabled = true;
+        VendLight(true);
     }
 
     void EndVend()
     {
-        if (vendFace != null) vendFace.enabled = true;
+        VendLight(true);
+    }
+
+    // 자판기 불: 스스로 빛나는 것(뒤판·형광등 띠·음료·가격표·버튼·아래 판)의 빛만 끈다. 음료와 선반은 어둠 속에 그대로 있다.
+    // 12-12 에 앞면이 그림 한 장에서 입체 진열창으로 바뀌어 (Editor/StoreExtras.Vend) 그림 하나를 끄던 것을 바꿨다.
+    List<Renderer> vendLit;
+    MaterialPropertyBlock vendDark;
+    void VendLight(bool on)
+    {
+        if (vendLit == null)
+        {
+            vendLit = new List<Renderer>();
+            var face = VendFaceRenderer();
+            var root = face != null ? face.transform.parent : null;
+            if (root != null)
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                    if (r.sharedMaterial != null && r.sharedMaterial.IsKeywordEnabled("_EMISSION")) vendLit.Add(r);
+            vendDark = new MaterialPropertyBlock();
+            vendDark.SetColor("_EmissionColor", Color.black);
+        }
+        foreach (var r in vendLit)
+            if (r != null) r.SetPropertyBlock(on ? null : vendDark);
     }
 
     // ------------------------------------------------------------ out_vend_cans (이상현상 A24)
