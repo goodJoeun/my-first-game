@@ -71,6 +71,14 @@ public static class OutsideLayout
     public static readonly Vector3 CommuteStart = new Vector3(13.4f, 1.62f, 21.75f);  // 버스에서 막 내린 자리 (눈높이)
     public const float CommuteYaw = 245f;                                             // 길 건너 편의점 간판 쪽
     public static readonly Vector3 DoorFront = new Vector3(0, 0, 10.75f);              // 여기 닿으면 문을 연다
+    // 정류장 벽의 실종 전단 (12-12): 버스에서 내린 자리 바로 뒤 건너편 건물 벽. 출근길이 이 앞에서 시작한다 (전단을 먼저 본다).
+    // (x, y): 벽면(z FarFacade) 위의 가운데. 앞에서부터 붙는다. 3번부터는 4일차의 새 전단(겹쳐 붙는다)
+    public static readonly Vector2[] BoardSpots =
+    {
+        new Vector2(12.93f, 1.56f), new Vector2(13.33f, 1.60f), new Vector2(13.73f, 1.55f),
+        new Vector2(13.12f, 1.47f), new Vector2(13.56f, 1.43f), new Vector2(12.62f, 1.12f), new Vector2(14.05f, 1.15f),
+    };
+    public static readonly Vector3 BoardLook = new Vector3(13.33f, 1.5f, FarFacade);   // 전단을 볼 때 눈이 가는 곳
     public static readonly Vector3 ManagerWait = new Vector3(-1.05f, 0, 10.9f);        // 1일차 점장이 기다리는 자리 (문 왼쪽)
     public const float BusLaneZ = 18.6f;                                               // 버스가 서 있다 떠나는 차로
 

@@ -12,7 +12,7 @@ public partial class GameController
 
     CommuteDay commuteToday;
     int commuteLine, commuteSeenDay;
-    float commuteLineAt, commuteArriveAt = -1f, commuteStartAt;
+    float commuteLineAt, commuteArriveAt = -1f, commuteStartAt, commuteWalkFrom;
     bool commuteGave;
 
     // StartDay 끝에서 부른다. 오늘이 출근길 날이면 Phase.Commute 로 시작한다.
@@ -26,7 +26,7 @@ public partial class GameController
         commuteLine = 0;
         commuteGave = false;
         commuteArriveAt = -1f;
-        commuteStartAt = commuteLineAt = GameTime.Now;
+        commuteStartAt = commuteLineAt = commuteWalkFrom = GameTime.Now;
         world.BeginCommute(commuteToday, ManagerLook(), StrangerLook(), SeniorLook());
         phase = Phase.Commute;
     }

@@ -10653,6 +10653,22 @@
    "en": "Emergency Room · Nurse"
   },
   {
+   "ko": "첫 출근. 길 건너편에 편의점 불빛이 보인다.",
+   "en": "First shift. Across the street, the store's lights are glowing."
+  },
+  {
+   "ko": "정류장 벽에 실종 전단이 붙어 있다. 둘은 바로 이 정류장에서 사라졌다.",
+   "en": "Missing-person flyers on the bus stop wall. Two of them vanished at this very stop."
+  },
+  {
+   "ko": "길에 아무도 없다. 편의점 불빛만 하얗다.",
+   "en": "No one on the street. Only the store's lights, white and bright."
+  },
+  {
+   "ko": "전단이 늘었다. 새로 붙은 둘은 저 편의점 앞에서 사라졌다.",
+   "en": "More flyers now. The two new ones vanished right outside that store."
+  },
+  {
    "ko": "호출벨",
    "en": "Call bell"
   }

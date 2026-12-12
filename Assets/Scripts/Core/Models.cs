@@ -141,6 +141,9 @@ public class CommuteDay
     public int day;
     public string time;         // 화면 위에 보이는 시각 (23:48)
     public string caption;      // 걷기 시작할 때 한 줄 (속말)
+    public string intro;        // 내리자마자 정류장 벽의 실종 전단을 보며 하는 한 줄 (12-12, 없으면 곧바로 걷는다)
+    public int board;           // 정류장 벽 전단 수 (OutsideLayout.BoardSpots 앞에서부터)
+    public float introSec;      // 전단 앞에 서 있는 시간 (초, 0 이면 5.5)
     public string arrive;       // 문 앞에 닿았을 때 한 줄 (없으면 바로 들어간다)
     public int posters;         // 실종 전단 수 (OutsideLayout.PosterSpots 앞에서부터)
     public bool posterSenior;   // 첫 전단이 전 타임 알바(하은)의 것

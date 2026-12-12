@@ -40,6 +40,7 @@ public partial class StoreWorld
     static readonly Dictionary<string, Material> posterMats = new Dictionary<string, Material>();
 
     public CommuteStage Commute { get { return commuteStage; } }
+    public float CommuteIntroSec { get; private set; }   // 정류장 전단 앞에 서 있는 시간 (0 이면 없다). GameController 가 그동안 intro 를 보여 준다
     public bool NotebookTaken { get { return notebookTaken; } }   // 1일차: 노트가 내 손에 왔다
     public bool CommuteAuto;   // 봇: 정해진 길을 저절로 걷는다
     public bool CommuteFollowerSeen { get { return commuteFollower != null && FollowerInView(); } }
@@ -100,12 +101,131 @@ public partial class StoreWorld
         if (d.senior) PlaceSeniorBehindCounter(seniorLook);   // StoreWorld.Senior.cs
         commuteStage = CommuteStage.Walk;
         patrolInput = true;
+        CommuteIntroSec = 0f;
+        if (d.board > 0 && !string.IsNullOrEmpty(d.intro))
+        {
+            CommuteIntroSec = d.introSec > 0f ? d.introSec : 5.5f;
+            CommuteIntroOn = true;
+            PlaceBoard(d);
+            commuteRoutines.Add(StartCoroutine(CommuteIntro(d, CommuteIntroSec)));
+        }
     }
+
+    // ------------------------------------------------------------ 정류장 벽의 실종 전단 (12-12)
+    // 사용자: "게임 처음에 실종 전단을 먼저 보면서 이 마을에 이상한 게 있다는 분위기를 먼저 조성하고, 4일차에 '실종 전단이 늘었다' 하며 더 무겁게".
+    // 버스에서 내리면 바로 뒤 벽의 전단을 보고 서 있다 (걷지 못한다, 버스가 등 뒤로 떠난다). 1일차는 셋(둘은 이 정류장에서 사라졌다),
+    // 4일차는 일곱: 새로 붙은 둘(편의점 앞에서 사라진 사람)이 위에 겹쳐 하얗고, 정류장 불이 가끔 떨린다. 시선이 전단 쪽으로 조금 다가간다.
+    // 그다음 고개가 길 건너 편의점 쪽으로 돌아가고 걷기 시작한다.
+
+    static readonly string[] BoardNames = { "missing_0", "missing_1", "missing_2", "missing_3", "missing_4", "missing_2", "missing_0" };
+
+    void PlaceBoard(CommuteDay d)
+    {
+        int n = Mathf.Min(d.board, OutsideLayout.BoardSpots.Length);
+        var rng = new System.Random(d.day * 977 + 5);
+        var nrm = Vector3.back;   // 벽이 길 쪽을 본다
+        var mb = new MaterialPropertyBlock();
+        for (int i = 0; i < n; i++)
+        {
+            var mat = PosterMaterial(BoardNames[i]);
+            if (mat == null) continue;
+            var s = OutsideLayout.BoardSpots[i];
+            var q = FlatQuad("Commute_Board", transform, mat);
+            q.transform.SetPositionAndRotation(new Vector3(s.x, s.y, OutsideLayout.FarFacade) + nrm * (0.004f + 0.0016f * i),
+                Quaternion.LookRotation(-nrm) * Quaternion.Euler(0, 0, (float)(rng.NextDouble() * 2 - 1) * 5f));
+            q.transform.localScale = new Vector3(0.297f, 0.42f, 1f);
+            // 오래 붙어 있던 것은 누렇게 바래고, 4일차의 새 전단(3·4번)은 하얗다
+            bool fresh = d.day >= 4 && (i == 3 || i == 4);
+            var r = q.GetComponent<Renderer>();
+            r.GetPropertyBlock(mb);
+            var c = fresh ? new Color(0.97f, 0.97f, 0.95f) : new Color(0.80f, 0.77f, 0.68f) * (1f - 0.04f * (i % 3));
+            mb.SetColor("_BaseColor", c);
+            r.SetPropertyBlock(mb);
+            commuteObjects.Add(q);
+        }
+        // 떼어 낸 전단의 찢긴 자국 (예전에도 있었다): 흰 종이 조각
+        var scrap = PosterMaterial("flyer_back");
+        if (scrap != null)
+            for (int i = 0; i < 3; i++)
+            {
+                var q = FlatQuad("Commute_BoardScrap", transform, scrap);
+                q.transform.SetPositionAndRotation(new Vector3(12.55f + i * 0.72f + (float)rng.NextDouble() * 0.1f, 1.86f - (i % 2) * 0.62f, OutsideLayout.FarFacade) + nrm * 0.003f,
+                    Quaternion.LookRotation(-nrm) * Quaternion.Euler(0, 0, (float)(rng.NextDouble() * 2 - 1) * 25f));
+                q.transform.localScale = new Vector3(0.07f + 0.05f * (float)rng.NextDouble(), 0.05f + 0.04f * (float)rng.NextDouble(), 1f);
+                commuteObjects.Add(q);
+            }
+        // 정류장 표지판의 흐린 불빛이 벽을 비춘다 (없으면 전단이 어둠에 묻힌다)
+        var lgo = new GameObject("Commute_BoardLight");
+        lgo.transform.SetParent(transform, false);
+        lgo.transform.position = new Vector3(13.5f, 2.55f, OutsideLayout.FarFacade - 0.9f);
+        var l = lgo.AddComponent<Light>();
+        l.type = LightType.Point;
+        l.range = 3.2f;
+        l.color = new Color(0.86f, 0.9f, 1f);
+        l.intensity = d.day >= 4 ? 0.9f : 1.15f;
+        l.shadows = LightShadows.None;
+        boardLight = l;
+        commuteObjects.Add(lgo);
+    }
+
+    Light boardLight;
+
+    IEnumerator CommuteIntro(CommuteDay d, float sec)
+    {
+        var cam = Camera.main;
+        if (cam == null) yield break;
+        var start = cam.transform.position;
+        // 처음부터 전단을 보고 서 있다
+        var to = OutsideLayout.BoardLook - start;
+        patrolYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+        patrolPitch = -Mathf.Asin(Mathf.Clamp(to.normalized.y, -1f, 1f)) * Mathf.Rad2Deg;
+        commuteLookYaw = patrolYaw;
+        commuteLookPitch = patrolPitch;
+        commuteLookLock = true;
+        patrolInput = false;
+        bool heavy = d.day >= 4;
+        float baseI = boardLight != null ? boardLight.intensity : 0f, flickAt = 0f;
+        for (float t = 0f; t < sec; t += Time.deltaTime)
+        {
+            if (cam == null || walker == null) yield break;
+            // 시선이 전단 쪽으로 천천히 다가간다 (4일차는 조금 더)
+            float k = Mathf.SmoothStep(0f, 1f, t / sec);
+            var want = start + (OutsideLayout.BoardLook - start).normalized * k * (heavy ? 0.32f : 0.18f);
+            var step = want - cam.transform.position; step.y = 0f;
+            if (walker.enabled) walker.Move(step);
+            // 전단 하나하나로 눈이 옮겨 간다 (아주 조금)
+            var look = OutsideLayout.BoardLook + new Vector3(Mathf.Sin(t * 0.55f) * 0.32f, Mathf.Sin(t * 0.37f + 1f) * 0.06f, 0f);
+            var dir = look - cam.transform.position;
+            commuteLookYaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            commuteLookPitch = -Mathf.Asin(Mathf.Clamp(dir.normalized.y, -1f, 1f)) * Mathf.Rad2Deg;
+            // 4일차: 정류장 불이 가끔 떨린다
+            if (heavy && boardLight != null && Time.time > flickAt)
+            {
+                bool dip = Random.value < 0.3f;
+                boardLight.intensity = dip ? baseI * Random.Range(0.15f, 0.5f) : baseI * Random.Range(0.9f, 1.05f);
+                flickAt = Time.time + (dip ? Random.Range(0.05f, 0.12f) : Random.Range(0.4f, 1.6f));
+            }
+            yield return null;
+        }
+        if (boardLight != null) boardLight.intensity = baseI;
+        // 고개가 길 건너 편의점 쪽으로 돌아간다. 돌아가면 걷는다
+        commuteLookYaw = OutsideLayout.CommuteYaw;
+        commuteLookPitch = -3f;
+        while (Mathf.Abs(Mathf.DeltaAngle(patrolYaw, commuteLookYaw)) > 2f || Mathf.Abs(patrolPitch - commuteLookPitch) > 1f) yield return null;
+        yield return new WaitForSeconds(0.3f);
+        commuteLookLock = false;
+        if (commuteStage == CommuteStage.Walk) patrolInput = true;
+        CommuteIntroOn = false;
+    }
+
+    public bool CommuteIntroOn { get; private set; }   // 전단 앞에 서 있다 (고개가 편의점 쪽으로 다 돌 때까지)
 
     public void EndCommute()
     {
         if (commuteStage == CommuteStage.Off) return;
         commuteStage = CommuteStage.Off;
+        CommuteIntroOn = false;
+        boardLight = null;
         patrolInput = false;
         commuteLookLock = false;
         foreach (var r in commuteRoutines) if (r != null) StopCoroutine(r);

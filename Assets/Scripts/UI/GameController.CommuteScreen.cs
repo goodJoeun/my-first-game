@@ -23,18 +23,32 @@ public partial class GameController
         if (line != null) CommuteSpeech(W, Lang.T("점장"), line, now - commuteLineAt, Lang.T("다음"));
         else if (stage == StoreWorld.CommuteStage.Arrived && !string.IsNullOrEmpty(commuteToday.arrive) && now >= commuteLineAt)
             CommuteSpeech(W, null, commuteToday.arrive, now - commuteLineAt, Lang.T("매장으로 들어가기"));
-        else if (stage == StoreWorld.CommuteStage.Walk && since < CommuteCaptionSec && !string.IsNullOrEmpty(commuteToday.caption))
+        else if (stage == StoreWorld.CommuteStage.Walk && world.CommuteIntroOn)
         {
-            float a = Mathf.Clamp01((CommuteCaptionSec - since) / 1.2f) * Mathf.Clamp01((since - 1.2f) / 0.5f);
+            // 정류장 벽의 실종 전단 앞 (12-12): 내리자마자 그 한 줄. 고개가 돌아가기 시작하면 흐려진다
+            float end = world.CommuteIntroSec;
+            float a = Mathf.Clamp01((end + 0.4f - since) / 0.8f) * Mathf.Clamp01((since - 1.0f) / 0.5f);
+            if (a > 0f && !string.IsNullOrEmpty(commuteToday.intro))
+            {
+                GUI.color = new Color(1f, 1f, 1f, a);
+                CommuteSpeech(W, null, commuteToday.intro, since - 1.0f, null);
+                GUI.color = Color.white;
+            }
+            commuteWalkFrom = now;
+        }
+        else if (stage == StoreWorld.CommuteStage.Walk && now - commuteWalkFrom + (commuteToday.board > 0 ? 0.9f : 0f) < CommuteCaptionSec && !string.IsNullOrEmpty(commuteToday.caption))
+        {
+            float w = now - commuteWalkFrom + (commuteToday.board > 0 ? 0.9f : 0f);   // 전단을 본 날은 고개가 다 돌자 곧바로
+            float a = Mathf.Clamp01((CommuteCaptionSec - w) / 1.2f) * Mathf.Clamp01((w - 1.2f) / 0.5f);
             if (a > 0f)
             {
                 GUI.color = new Color(1f, 1f, 1f, a);
-                CommuteSpeech(W, null, commuteToday.caption, since - 1.2f, null);
+                CommuteSpeech(W, null, commuteToday.caption, w - 1.2f, null);
                 GUI.color = Color.white;
             }
         }
 
-        if (stage == StoreWorld.CommuteStage.Walk)
+        if (stage == StoreWorld.CommuteStage.Walk && !world.CommuteIntroOn)
         {
             float hx = 40;
             hx = Ui.Hint(hx, HintY, new[] { "W", "A", "S", "D" }, Lang.T("걷기"));
