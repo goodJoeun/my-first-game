@@ -8,8 +8,11 @@ using static SynthClips;
 //                    RunnerFromDay 부터는 달려온다: RunnerHaltDist 앞에서 RunnerHaltSec 동안 고개를 꺾고 숨을 몰아쉬다가 덮친다.
 //                    덮치면 위험도 +OutsideCatchRisk, 정면에서 얼굴을 들이밀고(StoreWorld.Catch.cs) 순찰이 끝난다(놓친 것으로 세지 않는다). 그 전에 신고하면 사라진다.
 //                    길이 막혀 있으면(벽·차) 서서 노려보다가 길이 트이면 온다. 그 전 날에는 고개로 따라 보며 몇 걸음 다가오고 선다.
-//  out_window_face   불 꺼진 창 안쪽 깊이 사람이 서 있다(window_lurk). 가까이 가 창을 올려다보면 유리로 달려들어 얼굴과 두 손바닥을 붙인다(쾅, window_face).
-//                    붙은 채로 가끔 손바닥으로 유리를 친다. 멀리 가면 다시 방 안쪽으로 물러난다.
+//  out_window_face   12-12 (사용자: "창문의 실루엣이 너무 정적이다. 살짝 보이다가 가까이 가면 자연스럽게 불이 꺼지게"):
+//                    꺼져 있어야 할 창에 스탠드 불이 어둑하게 켜져 있고, 커튼 너머 사람 그림자(window_watcher)가 아주 조금씩 흔들린다.
+//                    가까이 와서 그 창을 보면 불이 탁 꺼진다 (한 번 깜빡였다가). 그 뒤로는 다른 어두운 창과 같다. 멀리 가 있으면 다시 켜진다.
+//                    6일차부터는 불이 꺼진 창 밑에 서서 계속 올려다보면 유리로 달려들어 얼굴과 두 손바닥을 붙인다(쾅, window_face).
+//                    붙은 채로 가끔 손바닥으로 유리를 친다. 멀리 가면 어둠 속으로 물러난다.
 //  out_shutter_open  반쯤 열린 셔터 밑에서 거꾸로 누운 얼굴이 내다본다. 다가가면 얼굴이 어둠으로 물러나고 셔터가 덜컹거리더니
 //                    손 하나가 바닥을 긁으며 뻗어 나온다. 더 다가가면 홱 들어간다. 멀어지면 얼굴이 다시 내다본다.
 //  out_eyes          어둠 속 눈. 손전등을 받으면 얼굴이 어렴풋이 보인다. 손전등으로 똑바로 비추면 감았다가
@@ -37,7 +40,7 @@ public partial class StoreWorld
     }
     readonly List<Fear> fears = new List<Fear>();
     string outsideCaught;     // 방금 덮친 이상현상 (GameController 가 TakeOutsideCatch 로 가져간다)
-    static Texture2D artWindow, artWindowLurk, artShutter, artHand, artEyes;
+    static Texture2D artWindow, artWindowLurk, artWindowLamp, artShutter, artHand, artEyes;
 
     // 그림 속 자리 (anomaly_art.py 의 PICKS 에 맞춘다)
     static readonly Vector2 WindowFaceAt = new Vector2(0.48f, 0.58f);    // window_face: 얼굴 가운데 (anomaly_art.py export_win 이 알려 준다)
@@ -49,6 +52,10 @@ public partial class StoreWorld
     // 창 크기 그대로 쓰고, 바탕색을 낮추고, 붙은 얼굴도 어렴풋이만 빛나게 한다.
     const float WindowFar = 4.0f, WindowNear = 1.45f, WindowLunge = 2.6f;
     const float WindowLurkGlow = 0.35f, WindowNearGlow = 0.55f;
+    const float WindowLampGlow = 0.2f;   // 커튼 너머 스탠드 불 (늘 켜진 창보다 훨씬 어둑하다)
+    const int WindowLungeFromDay = 6;      // 불 꺼진 창 밑에서 오래 올려다보면 유리로 달려드는 날부터 (5일차는 불만 꺼진다)
+    static readonly Color WindowLampTint = new Color(1f, 0.78f, 0.55f);
+    static readonly Color WindowOff = new Color(0.03f, 0.035f, 0.045f);   // 불 꺼진 방: 다른 어두운 창(Window_Dark)과 같은 색, 그림 없이
     static readonly Color WindowBase = new Color(0.3f, 0.3f, 0.3f);
     static readonly Color ShutterFaceTint = new Color(0.8f, 0.8f, 0.8f, 1f);
     const float HandLen = 0.42f;   // reach_hand 그림 세로 (팔뚝 + 손, 손이 조금 길다)
@@ -171,8 +178,29 @@ public partial class StoreWorld
         var tgt = Target(kind, a, root, c + nrm * 0.15f, new Vector3(1.8f, 1.6f, 0.6f), Lang.T("창문"));
         tgt.transform.rotation = Quaternion.LookRotation(nrm);
         var f = new Fear { kind = kind, root = q.transform, face = q.GetComponent<Renderer>(), mat = mat, home = center, normal = nrm };
-        WindowLurk(f);
+        WindowLamp(f, 1f, Random.value * 30f);
         fears.Add(f);
+    }
+
+    // 커튼 너머 스탠드 불과 사람 그림자 (k: 불의 밝기 0~1, t: 흔들림 시간). 그림이 없으면 예전 방 안쪽 모습
+    static void WindowLamp(Fear f, float k, float t)
+    {
+        var lamp = Art("window_watcher", ref artWindowLamp);
+        if (lamp == null) { WindowLurk(f); return; }
+        // 다 꺼지면 그림을 뺀다: 손전등을 비추면 어두운 커튼과 사람 그림자가 그대로 보였다 (12-12 봇). 다른 빈 창과 똑같이
+        var tex = k > 0.02f ? lamp : Texture2D.whiteTexture;
+        if (f.mat.GetTexture("_BaseMap") != tex) { f.mat.SetTexture("_BaseMap", tex); f.mat.SetTexture("_EmissionMap", tex); }
+        // 사람이 아주 조금씩 몸을 옮긴다 (그림을 좌우로 1% 남짓, 숨 쉬듯 크기도)
+        float sway = Mathf.Sin(t * 0.83f) * 0.009f + Mathf.Sin(t * 0.29f + 1.3f) * 0.007f;
+        float s = 1.03f + Mathf.Sin(t * 1.7f) * 0.004f;
+        f.mat.SetTextureScale("_BaseMap", new Vector2(s, s));
+        f.mat.SetTextureOffset("_BaseMap", new Vector2(0.5f - 0.5f * s + sway, 0.5f - 0.5f * s));
+        // 스탠드 불이 아주 조금 일렁인다
+        float flick = 1f + Mathf.Sin(t * 7.3f) * 0.025f + Mathf.Sin(t * 13.1f + 0.7f) * 0.015f;
+        f.mat.SetColor("_EmissionColor", WindowLampTint * (WindowLampGlow * k * flick));
+        var b = k > 0.02f ? Color.Lerp(WindowOff * 1.4f, WindowBase, k) : WindowOff;
+        f.mat.SetColor("_BaseColor", b);
+        f.mat.color = b;
     }
 
     // 방 안쪽 깊이 서 있는 모습: 어두운 방 그림을 창 크기 그대로 (그림이 없으면 예전처럼 얼굴 그림을 작게)
@@ -437,25 +465,52 @@ public partial class StoreWorld
         float front = Vector3.Dot(new Vector3(to.x, 0, to.z), f.normal);
         float d = new Vector2(to.x, to.z).magnitude;
         float dt = Time.deltaTime;
+        f.yaw += dt;   // 흔들림 시간
         switch (f.stage)
         {
-            case 0:   // 방 안쪽 깊이 서 있다. 가까이 와서 창을 보면
-                f.t = front > 2f && d <= 11f && OnScreen(cam, f.home, 0.12f, 0.08f, 0.3f) ? f.t + dt : 0f;
-                if (f.t > 0.4f)
+            case 0:   // 스탠드 불이 어둑하고, 커튼 너머 사람이 조금씩 흔들린다. 가까이 와서 이 창을 보면 (아주 가까우면 안 봐도)
+                WindowLamp(f, 1f, f.yaw);
+                f.t = front > 1.2f && ((d <= 8.5f && OnScreen(cam, f.home, 0.12f, 0.08f, 0.3f)) || d <= 4.5f) ? f.t + dt : 0f;
+                if (f.t > 0.35f) { f.stage = 1; f.t = 0f; }
+                return;
+            case 1:   // 불이 꺼진다: 한 번 깜빡였다가 탁 (0.55초)
+            {
+                f.t += dt;
+                float k = f.t < 0.08f ? 0.35f : f.t < 0.2f ? 1f : Mathf.Clamp01(1f - (f.t - 0.2f) / 0.35f);
+                k *= k;
+                WindowLamp(f, k, f.yaw);
+                if (f.t >= 0.55f) { WindowLamp(f, 0f, f.yaw); f.stage = 2; f.t = 0f; f.speed = 0f; }
+                return;
+            }
+            case 2:   // 꺼진 창. 멀리 가 있으면 다시 켜진다. 6일차부터는 바로 밑에서 계속 올려다보면 달려든다
+                f.speed = d > 14f ? f.speed + dt : 0f;
+                if (f.speed > 4f) { f.stage = 3; f.t = 0f; return; }
+                f.t = Day >= WindowLungeFromDay && front > 1.2f && d <= 6.5f && OnScreen(cam, f.home, 0.12f, 0.08f, 0.3f) ? f.t + dt : 0f;
+                if (f.t > 2.5f)
                 {
-                    f.stage = 1; f.t = 0f;
+                    f.stage = 4; f.t = 0f;
                     ScareSound(f.home, GlassSlamClip(), 1f, 3f, 45f);
                 }
                 return;
-            case 1:   // 유리로 달려든다
+            case 3:   // 누가 다시 켠다 (천천히 밝아진다)
+            {
+                f.t += dt;
+                float k = Mathf.SmoothStep(0f, 1f, f.t / 1.6f);
+                WindowLamp(f, k, f.yaw);
+                if (f.t >= 1.6f) { f.stage = 0; f.t = 0f; }
+                return;
+            }
+            case 4:   // 유리로 달려든다
             {
                 f.t += dt;
                 float k = Mathf.Clamp01(f.t / 0.15f);
+                f.mat.SetColor("_BaseColor", WindowBase);
+                f.mat.color = WindowBase;
                 WindowPress(f, Mathf.Lerp(WindowLunge, WindowNear, k * k), Mathf.Lerp(0.05f, WindowNearGlow, k));
-                if (k >= 1f) { f.stage = 2; f.t = 0f; f.wait = Time.time + Random.Range(2.2f, 3.4f); f.idle = 0f; }
+                if (k >= 1f) { f.stage = 5; f.t = 0f; f.wait = Time.time + Random.Range(2.2f, 3.4f); f.idle = 0f; }
                 return;
             }
-            case 2:   // 붙어 있다: 숨에 유리가 조금씩 밀린다. 가끔 손바닥으로 친다.
+            case 5:   // 붙어 있다: 숨에 유리가 조금씩 밀린다. 가끔 손바닥으로 친다.
             {
                 f.t += dt;
                 float s = WindowNear + 0.02f * Mathf.Sin(f.t * 2.3f);
@@ -469,15 +524,15 @@ public partial class StoreWorld
                 if (f.idle > 0f) { f.idle -= dt; s -= 0.05f; }
                 WindowPress(f, s, WindowNearGlow);
                 f.speed = d > 20f ? f.speed + dt : 0f;   // 멀리 간 시간
-                if (f.speed > 4f) { f.stage = 3; f.t = 0f; }
+                if (f.speed > 4f) { f.stage = 6; f.t = 0f; }
                 return;
             }
-            case 3:   // 다시 물러난다: 어둠 속으로 작아지며 사라지고, 다시 방 안쪽에 선다
+            case 6:   // 어둠 속으로 물러난다: 작아지며 사라지고, 불 꺼진 창이 된다
             {
                 f.t += dt;
                 float k = Mathf.Clamp01(f.t / 1.4f);
                 WindowPress(f, Mathf.Lerp(WindowNear, WindowLunge, Mathf.SmoothStep(0f, 1f, k)), Mathf.Lerp(WindowNearGlow, 0f, k));
-                if (k >= 1f) { WindowLurk(f); f.stage = 0; f.t = 0f; f.speed = 0f; }
+                if (k >= 1f) { WindowLamp(f, 0f, f.yaw); f.stage = 2; f.t = 0f; f.speed = 0f; }
                 return;
             }
         }

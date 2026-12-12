@@ -10671,6 +10671,14 @@
   {
    "ko": "호출벨",
    "en": "Call bell"
+  },
+  {
+   "ko": "불 켜진 창의 사람",
+   "en": "Figure in a lit window"
+  },
+  {
+   "ko": "비어 있어야 할 창에 불이 켜져 있고, 커튼 너머 누가 이쪽을 보고 있었습니다.",
+   "en": "A window that should have been empty was lit, and someone behind the curtain was watching this way."
   }
  ]
 }
