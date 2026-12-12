@@ -1,6 +1,7 @@
 # 밤의 배경 소리 여섯 (12-11, PLAN_RELEASE 6-1): 합성 드론 대신 CC0 음원을 쓴다.
 # 사용: D:/sdgen/.venv/Scripts/python.exe music_build_1211.py          → Assets/Resources/Sounds/bgm_<분위기>.ogg
 #       ... music_build_1211.py --dry                                   → 재기만 (게임 폴더는 그대로)
+#       ... music_build_1211.py tense                                   → 그 분위기만
 #
 # 원본: D:/sdgen/sounds/music1211/ (dl = OpenGameArt 원본, x = 압축을 푼 것, fs = Freesound 미리 듣기 hq.ogg). 모두 페이지에 CC0.
 # 고른 기준 (들어 보지 않고 스펙트로그램·크기 곡선으로): 꾸준한 드론·느린 화음만. 두드림·으르렁·딸깍·말소리처럼
@@ -8,7 +9,7 @@
 # 하는 일: 44.1kHz 스테레오, 30Hz 밑 빼기, 구간 자르기, (이음매 없는 원본이 아니면) 끝을 처음에 겹쳐 되풀이 이음,
 #   크기 맞추기: 평균 크기는 지금 합성 드론(-11dB)을 넘지 않고, A 가중 크기는 합성 드론(-32dB)보다 6dB 까지만 크게.
 #   합성 드론은 거의 40~165Hz 라 귀에는 작다. 가운데 음역이 많은 곡을 평균 크기로만 맞추면 훨씬 크게 들린다.
-#   저음뿐인 두 곡(tense·blackout)은 봉우리 때문에 평균 크기가 못 미쳐 tanh 로 부드럽게 눌러 올린다(sat):
+#   저음뿐인 곡(blackout)은 봉우리 때문에 평균 크기가 못 미쳐 tanh 로 부드럽게 눌러 올린다(sat):
 #   눌리면서 생기는 배음(100~300Hz)이 작은 스피커에서도 들리게 해 준다. 화음이 있는 곡은 누르지 않는다(찌그러진다).
 import io, os, sys
 import numpy as np
@@ -62,8 +63,10 @@ RECIPES = {
                      "OpenGameArt 'The World Fell Silent' (되풀이판), Tsorthan Grove: 앞 102초 (뒤쪽의 부딪는 소리는 뺐다)"),
     "uneasy":       ("dl/The_Surreal_Truth.mp3", 0, 54.5, 3,
                      "OpenGameArt 'Ambience Pack 1 -- Sci Fi Horror' 의 The Surreal Truth, Joth: 끝의 빈 4초를 빼고 이음"),
-    "tense":        ("fs/fs_457046.ogg", 0, None, 0.08, "sat",
-                     "Freesound #457046 Horror Pulsating Drone Loop, gerainsan (미리 듣기 hq.ogg)"),
+    # 12-12 사용자: "쿵 쿵 거리는 소리가 반복돼 너무 거슬린다". 예전 곡(Freesound #457046 Horror Pulsating Drone Loop)은 13초짜리로,
+    # 크기가 1초에 0.9번씩 출렁였다(변조 깊이 0.59, 다른 곡들은 0.1~0.2Hz 의 느린 숨뿐). 박동 없는 긴 곡으로 바꾸고 90Hz 밑의 둔한 울림도 뺀다.
+    "tense":        ("x/horror_music__horror_loop.mp3", 0, None, 4, "hp90",
+                     "OpenGameArt 'Horror Loop', TinyWorlds (mp3)"),
     "blackout":     ("fs/fs_512510.ogg", 30, 150, 5, "sat",
                      "Freesound #512510 Horror Drone Ambience, shelbyshark (미리 듣기 hq.ogg): 30~150초"),
     "last_night":   ("x/ambient_horror_track_01_0__ambient_horror_track01.wav", 0, None, 3,
@@ -79,7 +82,7 @@ def build(name):
     x = x[int(a * R): int(b * R) if b else len(x)]
     loud = np.where(np.abs(x).max(1) > 10 ** (-60 / 20))[0]   # 앞뒤의 빈 구간(-60dB 밑)은 뺀다
     x = x[loud[0]: loud[-1] + 1]
-    x = hp(x, 30)
+    x = hp(x, 90 if "hp90" in r else 30)
     if xf: x = loop_xfade(x, xf)
     for _ in range(4 if sat else 1):
         g = min(SYNTH_RMS - rms_db(x), SYNTH_A + A_ROOM - a_db(x))
@@ -94,7 +97,8 @@ def build(name):
 if __name__ == "__main__":
     dry = "--dry" in sys.argv
     print("%-13s %6s %6s %6s %5s %6s" % ("분위기", "초", "rms", "A", "peak", "MB"))
-    for name in RECIPES:
+    only = [a for a in sys.argv[1:] if a in RECIPES]
+    for name in only or RECIPES:
         x, note = build(name)
         path = (SRC + "out/" if dry else OUT) + "bgm_" + name + ".ogg"
         os.makedirs(os.path.dirname(path), exist_ok=True)

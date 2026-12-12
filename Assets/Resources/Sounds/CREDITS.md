@@ -77,7 +77,7 @@ Unity 가져오기 설정의 Normalize 는 끈다(`.meta` 의 `normalize: 0`). �
 | bgm_empty_store.ogg | 1일차 | OpenGameArt "The World Fell Silent" 묶음의 Outpost (되풀이판), Tsorthan Grove — opengameart.org/content/the-world-fell-silent | 전체 123초 |
 | bgm_missing_news.ogg | 2일차 | OpenGameArt "The World Fell Silent" (되풀이판), Tsorthan Grove — 같은 페이지 | 앞 102초(뒤쪽의 부딪는 소리는 뺐다), 끝 5초를 처음에 겹침 |
 | bgm_uneasy.ogg | 3일차 | OpenGameArt "Ambience Pack 1 -- Sci Fi Horror" 의 The Surreal Truth, Joth — opengameart.org/content/ambience-pack-1-sci-fi-horror | 끝의 빈 4초를 빼고 3초 겹침 |
-| bgm_tense.ogg | 4·5일차 | Freesound #457046 Horror Pulsating Drone Loop, gerainsan — freesound.org/people/gerainsan/sounds/457046 | 전체 13초, 부드럽게 눌러 배음을 더함 |
+| bgm_tense.ogg | 4·5일차 | OpenGameArt "Horror Loop", TinyWorlds — opengameart.org/content/horror-loop | 전체 183초, 90Hz 밑을 빼고 끝 4초를 처음에 겹침 (12-12 에 바꿈: 예전 Freesound #457046 은 1초마다 쿵쿵거려 거슬렸다) |
 | bgm_blackout.ogg | 6일차 | Freesound #512510 Horror Drone Ambience, shelbyshark — freesound.org/people/shelbyshark/sounds/512510 | 30~150초, 5초 겹침, 부드럽게 눌러 배음을 더함 |
 | bgm_last_night.ogg | 7일차 | OpenGameArt "Ambient Horror Track 01", CleytonKauffman — opengameart.org/content/ambient-horror-track-01 | 앞의 빈 구간을 빼고 3초 겹침 |
 

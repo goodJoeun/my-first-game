@@ -310,7 +310,7 @@
 
   - 고를 때 볼 것: 가락이 있는 곡은 피한다(냉장고 소리·발소리·차임이 단서라 그 소리를 가리면 안 된다). 13초처럼 짧은 것은 되풀이가 귀에 띄는지. Freesound 는 받으려면 로그인이 필요하다(사용자 계정). 고른 것을 알려 주면 받아서 길이·크기를 맞추고 `CREDITS.md`에 출처를 적는다.
 - **6-1 음악 넣음 (12-11 밤, 사용자: "추천하는 걸로 받아서 넣어주세요")**: 후보 20곡(OpenGameArt 원본 14, Freesound 미리 듣기 6)을 `D:\sdgen\sounds\music1211`에 받아 스펙트로그램·크기 곡선으로 골랐다(귀로 듣지 않았다). 기준은 꾸준한 드론·느린 화음이고, 두드림·으르렁·딸깍·규칙적인 똑딱임이 든 곡(Horror Atmosphere, Dark Cavern, Cage of the Cryptid, Background space track, Dungeon Ambience 등)은 단서·놀람과 헷갈릴 수 있어 뺐다.
-  - 1일차 Outpost · 2일차 The World Fell Silent(앞 102초) · 3일차 The Surreal Truth · 4·5일차 Horror Pulsating Drone Loop · 6일차 Horror Drone Ambience(30~150초) · 7일차 Ambient Horror Track 01. 출처·손질은 `Sounds/CREDITS.md`, 만드는 법은 `Tools/portraits/music_build_1211.py`.
+  - 1일차 Outpost · 2일차 The World Fell Silent(앞 102초) · 3일차 The Surreal Truth · 4·5일차 Horror Pulsating Drone Loop (12-12 에 Horror Loop(TinyWorlds)로 바꿈: 1초마다 쿵쿵거림) · 6일차 Horror Drone Ambience(30~150초) · 7일차 Ambient Horror Track 01. 출처·손질은 `Sounds/CREDITS.md`, 만드는 법은 `Tools/portraits/music_build_1211.py`.
   - 크기는 합성 드론 기준(평균 −11dB 를 넘지 않고, A 가중은 +6dB 까지)이고 `MoodVolume`은 그대로다. 파일 여섯은 ogg 6.1MB. `bgm_<분위기>.ogg`를 지우면 그 밤은 합성 드론으로 돌아간다.
   - **사용자가 들어 볼 것**: 고르기를 귀로 하지 않았으므로 밤마다 한 번씩 들어 보고, 마음에 안 드는 밤은 위 표의 다른 후보로 바꾸거나 파일을 지운다. 특히 4·5일차는 13초 되풀이라 단조로운지, 위험도 9 의 심장 소리와 헷갈리지 않는지.
 - **남은 것 (사용자 몫)**: 1-3 Steamworks 가입·App ID(받으면 `RunRules`에 넣고 도전 과제 11개·Auto-Cloud 경로를 맞춘다), 1-4 영어 원어민 검수, 2-2 직접 플레이·2-3 지인 테스트(→ 2-4 로 3단계 다시 조정, 6-2 인물, 결정 7), 4-5 다른 PC(내장 그래픽·한국어 팩 없는 Windows·Steam Deck·Alt+Tab), 결정 4(Next Fest)·5(가격)·6(테스터), 6-1 음악 들어 보기. 7단계(컨트롤러·다른 언어)는 정식판 뒤.

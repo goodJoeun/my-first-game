@@ -122,9 +122,8 @@ public partial class StoreWorld
                 Air(d, rng, 0.06f, 0.16f);
                 Swell(d, 1244.5f, 0.012f, 8f, 4.5f);
                 break;
-            case "tense":         // 긴장: 더 낮고, 심장 박동 같은 낮은 울림, 아주 옅은 높은 울음
+            case "tense":         // 긴장: 더 낮은 울림, 아주 옅은 높은 울음 (심장 박동 같은 쿵쿵거림은 12-12 에 뺐다: "너무 거슬린다")
                 Drone(d, 41.25f, new[] { 1f, 2f, 2.5f }, new[] { 0.5f, 0.14f, 0.06f }, 4);
-                Pulse(d, 1.2f, 46f, 0.32f);
                 Swell(d, 1760f, 0.010f, 12f, 6f);
                 Air(d, rng, 0.06f, 0.18f);
                 break;
@@ -199,17 +198,6 @@ public partial class StoreWorld
             float t = i / (float)MusicRate, u = (t % period) / len;
             if (u > 1f) continue;
             d[i] += Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Sin(Mathf.PI * u) * amp;
-        }
-    }
-
-    // 심장 박동 같은 낮은 두 번 울림 (period 초마다)
-    static void Pulse(float[] d, float period, float hz, float amp)
-    {
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)MusicRate, u = t % period;
-            float e = Mathf.Exp(-u * 18f) + 0.6f * (u > 0.28f ? Mathf.Exp(-(u - 0.28f) * 18f) : 0f);
-            d[i] += Mathf.Sin(2 * Mathf.PI * hz * u) * e * amp;
         }
     }
 
