@@ -11,7 +11,7 @@ using static SynthClips;
 public partial class StoreWorld
 {
     Texture2D cctvNoise;
-    Texture cctvFeed;            // 지직거리는 동안 바꿔 둔 원래 CCTV 화면 (EndScares 가 되돌린다)
+    int cctvNoiseFrame = -100;   // 모래 화면을 마지막으로 칠한 프레임 (GuardCctvFeed 가 본다)
     public bool BellGhostOn { get; private set; }   // 봇·로그용: CCTV 속 내 뒤에 누가 서 있다
 
     public bool BellTrace(string kind)
@@ -158,29 +158,49 @@ public partial class StoreWorld
     IEnumerator CctvStatic(float sec, AudioSource hiss)
     {
         if (cctvMonitor == null) yield break;
-        if (cctvNoise == null) cctvNoise = NoiseTexture();
-        var mat = cctvMonitor.material;
-        if (cctvFeed == null) cctvFeed = mat.mainTexture;
         if (hiss != null) hiss.volume = 0.75f;
         float end = Time.time + sec;
         while (Time.time < end)
         {
-            mat.mainTexture = Random.value < 0.8f ? (Texture)cctvNoise : cctvFeed;
-            mat.mainTextureOffset = new Vector2(Random.value, Random.value);
+            CctvNoiseNow(0.8f);
             yield return null;
         }
-        RestoreCctvFeed();
+        ShowCctvFeed();   // 세워 둔 사람(BellGhostOn)은 그대로: 여기서 꺼 버려 다른 CCTV 연출이 겹쳐 시작됐다 (12-12)
         if (hiss != null) hiss.volume = 0.3f;
+    }
+
+    // 이번 프레임의 모래 화면 (chance 만큼, 나머지는 원래 화면이 튄다). 지직거리는 동안 프레임마다 부른다
+    void CctvNoiseNow(float chance)
+    {
+        if (cctvMonitor == null) return;
+        if (cctvNoise == null) cctvNoise = NoiseTexture();
+        var mat = cctvMonitor.material;
+        mat.mainTexture = Random.value < chance || cctvCamera == null ? cctvNoise : (Texture)cctvCamera.targetTexture;
+        mat.mainTextureOffset = new Vector2(Random.value, Random.value);
+        cctvNoiseFrame = Time.frameCount;
+    }
+
+    // 원래 화면 = CCTV 카메라가 그리는 텍스처. 예전에는 지직거리기 직전 화면을 기억해 두었다가 되돌렸는데, 둘이 겹치면
+    // 먼저 끝난 쪽이 기억을 지우고 다음 지직거림이 모래 화면을 '원래 화면'으로 기억해 그대로 굳었다 (12-12 사용자: "CCTV 가 저 상태로 쭉 간다")
+    void ShowCctvFeed()
+    {
+        if (cctvMonitor == null || cctvCamera == null) return;
+        var mat = cctvMonitor.material;
+        mat.mainTexture = cctvCamera.targetTexture;
+        mat.mainTextureOffset = Vector2.zero;
+        cctvNoiseFrame = -100;
+    }
+
+    // Update 에서: 모래 화면을 칠하던 코루틴이 멈췄는데(하루 끝의 StopAllCoroutines 등) 화면이 남아 있으면 되돌린다
+    void GuardCctvFeed()
+    {
+        if (cctvNoiseFrame >= 0 && Time.frameCount - cctvNoiseFrame > 2) ShowCctvFeed();
     }
 
     void RestoreCctvFeed()
     {
         BellGhostOn = false;
-        if (cctvFeed == null || cctvMonitor == null) return;
-        var mat = cctvMonitor.material;
-        mat.mainTexture = cctvFeed;
-        mat.mainTextureOffset = Vector2.zero;
-        cctvFeed = null;
+        ShowCctvFeed();
     }
 
     static Texture2D NoiseTexture()

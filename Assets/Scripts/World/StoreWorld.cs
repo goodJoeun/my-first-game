@@ -1374,6 +1374,7 @@ public partial class StoreWorld : MonoBehaviour
         UpdateFridgeDoors();
         UpdateDelivery();   // 송장에 없는 상자가 두드린다 (StoreWorld.Delivery.cs)
         UpdateMusic();      // 밤의 배경 소리 (StoreWorld.Music.cs)
+        GuardCctvFeed();    // 남은 모래 화면 (StoreWorld.BellTrace.cs)
         if (dawnAt >= 0f && windowMat != null)
             windowMat.color = Color.Lerp(windowNight, WindowDawn, Mathf.SmoothStep(0f, 1f, (Time.time - dawnAt) / 2.5f));
         // CCTV 속 점원은 내가 보는 방향으로 몸을 돌린다 (공포 연출 cctv_me 동안은 아니다, StoreWorld.SetPieceMore.cs).

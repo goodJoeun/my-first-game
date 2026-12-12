@@ -80,16 +80,12 @@ public partial class StoreWorld
     {
         var mon = cctvMonitor.bounds.center;
         var hiss = ScareSound(mon, StaticClip(), 0.55f, 1.5f, 22f, true);
-        if (cctvNoise == null) cctvNoise = NoiseTexture();
-        var mat = cctvMonitor.material;
-        if (cctvFeed == null) cctvFeed = mat.mainTexture;
         // 안 보는 동안 계속 지직거린다. 앞에서 0.4초 보면 화면이 걷힌다
         float end = Time.time + 45f, seen = 0f;
         bool looked = false;
         while (Time.time < end)
         {
-            mat.mainTexture = Random.value < 0.85f ? (Texture)cctvNoise : cctvFeed;
-            mat.mainTextureOffset = new Vector2(Random.value, Random.value);
+            CctvNoiseNow(0.85f);
             seen = MonitorWatched() ? seen + Time.deltaTime : 0f;
             if (seen > 0.4f) { looked = true; break; }
             yield return null;

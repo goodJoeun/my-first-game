@@ -465,7 +465,6 @@ public partial class StoreWorld
         var mon = cctvMonitor.bounds.center;
         var hiss = ScareSound(mon, StaticClip(), 0.3f, 0.5f, 7f, true);
         yield return CctvStatic(0.25f, hiss);   // 한 번 지직: 모니터 쪽으로 눈이 가게
-        BellGhostOn = true;                     // CctvStatic 이 되돌려 놓은 것을 다시
         if (hiss != null) hiss.volume = 0.12f;
         float seen = 0f;
         for (float end = Time.time + 22f; Time.time < end && stay != null && cam != null && customer == null && !patrolling && !outsideMode;)
