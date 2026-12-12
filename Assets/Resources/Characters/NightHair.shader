@@ -15,6 +15,7 @@ Shader "Night/Hair"
         _Cull("Cull", Float) = 0
         _Smoothness("Smoothness", Float) = 0.2
         _Metallic("Metallic", Float) = 0
+        _Fade("Fade", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -25,6 +26,8 @@ Shader "Night/Hair"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         float4 _BaseColor, _HairColor;
         float _Length, _Wet;   // _Wet: 젖은 머리 (어둡고 윤기가 세다, StoreWorld.Dress)
+        float _Fade;           // 서서히 사라진다 (화면 점 무늬로 솎아 낸다, NightCharacter.shader 와 같다): 신고한 사람 형체 (StoreWorld.FigureFade.cs)
+        float FadeKeep(float2 px) { return frac(52.9829189 * frac(dot(px, float2(0.06711056, 0.00583715)))) - _Fade * 1.001; }
 
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 layer : TEXCOORD1; float3 rest : TEXCOORD2; };
         struct Varyings
@@ -48,8 +51,9 @@ Shader "Night/Hair"
         }
 
         // 잘라 낼지: 양수면 남는다. strand 는 결의 밝기.
-        float Keep(Varyings i, out float strand)
+        float KeepStrand(Varyings i, out float strand)
         {
+            strand = 0;
             if (i.layer.y > 0.5)
             {
                 float id = floor(i.uv.x), u = frac(i.uv.x), v = i.uv.y;
@@ -66,6 +70,11 @@ Shader "Night/Hair"
             float a = Noise(i.rest * float3(1150, 150, 1150)), b = Noise(i.rest * float3(430, 62, 430) + 7), c = Noise(i.rest * 60 + 3);
             strand = a * 0.6 + b * 0.4;
             return a * 0.62 + b * 0.38 - (0.26 + 0.48 * h) + (c - 0.5) * 0.18;
+        }
+        float Keep(Varyings i, out float strand)
+        {
+            float k = KeepStrand(i, strand);
+            return _Fade > 0.001 ? min(k, FadeKeep(i.positionCS.xy)) : k;
         }
 
         Varyings Vert(Attributes i)

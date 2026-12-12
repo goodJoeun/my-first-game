@@ -28,6 +28,7 @@ Shader "Night/Character"
         _Over("Overlay on", Range(0, 1)) = 0
         _Wet("Wet", Range(0, 1)) = 0
         _Grin("Grin", Range(0, 1)) = 0
+        _Fade("Fade", Range(0, 1)) = 0
         [NoScaleOffset] _MouthMap("Mouth (front view)", 2D) = "black" {}
         [HideInInspector] _Mouth("Mouth (rest pose) and k", Vector) = (0, 0, 0, 1)
         [HideInInspector] _MouthRect("Mouth map rect (k)", Vector) = (0.085, 0.06, 0.09, 0)
@@ -68,6 +69,7 @@ Shader "Night/Character"
             TEXTURE2D(_MouthMap); SAMPLER(sampler_MouthMap);
             float4 _Mouth, _MouthRect;
             float _Grin;
+            float _Fade;   // 서서히 사라진다: 화면 점 무늬(interleaved gradient noise)로 솎아 낸다. 신고한 사람 형체 (StoreWorld.FigureFade.cs)
             float4 _BaseColor, _EyeL, _EyeR;
             float _HasLid;
             // 감은 눈 그림의 칸과 타원 (미터, Tools/portraits/lidtex.py 의 HW·HH, AV·BV, AC·BC 와 같아야 한다)
@@ -178,6 +180,8 @@ Shader "Night/Character"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                UNITY_BRANCH
+                if (_Fade > 0.001) clip(frac(52.9829189 * frac(dot(i.positionCS.xy, float2(0.06711056, 0.00583715)))) - _Fade * 1.001);
                 half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 half4 m = lerp(half4(0, 1, 0, 0), SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv), _HasMaps);
                 half skin = saturate(m.r * 2 - 1), cloth = saturate(1 - m.r * 2), hair = 1 - skin - cloth, ao = lerp(1, m.g, 0.85);

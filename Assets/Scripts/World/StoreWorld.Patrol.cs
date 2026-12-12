@@ -176,6 +176,7 @@ public partial class StoreWorld
     public List<string> EndPatrol()
     {
         EndCatchScene();   // 붙잡혀 끝났으면 그 모습을 치운다 (StoreWorld.Catch.cs)
+        EndFadingFigures();   // 신고해 사라지던 사람 형체 (StoreWorld.FigureFade.cs)
         var missed = new List<string>(anomalies.Keys);
         foreach (var k in missed) Deactivate(k);
         EndChores();
@@ -215,7 +216,11 @@ public partial class StoreWorld
         if (aim.kind != null)
         {
             spot = aim.kind;
-            if (!keep || RunRules.VanishOnReport(aim.kind)) Deactivate(aim.kind);
+            if (!keep || RunRules.VanishOnReport(aim.kind))
+            {
+                if (FadesOnReport(aim.kind)) DeactivateFading(aim.kind);   // 사람 형체는 다가오다 서서히 사라진다 (StoreWorld.FigureFade.cs)
+                else Deactivate(aim.kind);
+            }
             return aim.kind;
         }
         if (!aim.solid) return null;
