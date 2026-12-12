@@ -48,6 +48,7 @@ public partial class StoreWorld
         TrayRestore();
         mop = binOverflow = cigGaps = trayMess = soupSpill = freezerFrost = null;
         smudges.Clear();
+        FpEnd();   // 일하던 내 손·쪼그린 자세 (StoreWorld.ChoreHands.cs)
     }
 
     // ChoreWork 에서: 하는 동안 도구가 움직인다
@@ -58,6 +59,7 @@ public partial class StoreWorld
         if (key == "clean.mop" && mop != null) choreTool = StartCoroutine(MopSweep(sec));
         if (key == "clean.micro") choreTool = StartCoroutine(MicrowaveOpen(sec));   // 문을 열고 속을 닦는다
         if (key == "clean.tray") choreTool = StartCoroutine(TrayPull(sec));         // 물받이를 빼서 비운다
+        FpChore(key, sec);   // 내 몸: 다가가 고개를 돌리고 손이 일한다 (StoreWorld.ChoreHands.cs)
     }
 
     // ChoreDone 에서: 결과
@@ -260,6 +262,9 @@ public partial class StoreWorld
             var head = center + right * (Mathf.Sin(t * 5.4f) * 0.48f + drift) + fwd * (Mathf.Sin(t * 2.7f) * 0.16f);
             var hand = ct.position + fwd * 0.38f + right * 0.10f - Vector3.up * 0.52f;   // 자루 끝은 내 손 (화면 아래)
             var along = (hand - head).normalized;
+            mopGripTop = hand - along * 0.03f;   // 내 두 손이 자루를 쥐는 곳 (StoreWorld.ChoreHands.cs)
+            mopGripLow = hand - along * 0.42f;
+            mopGripOn = true;
             mop.position = head;
             mop.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(fwd, along), along);
             // 걸레가 지나간 자국은 옅어진다 (작아지다 사라진다)
