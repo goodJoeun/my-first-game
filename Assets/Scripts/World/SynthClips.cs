@@ -835,17 +835,31 @@ public static class SynthClips
         return data;
     }, 22050, normalize: false);
 
-    // 공중전화 벨: 1초 울리고 2초 쉰다
+    // 공중전화 벨: 쇠 상자 속 기계식 벨. 망치가 쇠 종 둘을 1초에 20번 번갈아 때린다 (1.15초 울리고 2초 남짓 쉰다, 3.2초 고리).
+    // 12-12 사용자: "집 전화기 소리다" — 예전 것은 440+480Hz 전자식 벨이었다. 녹음본(Resources/Sounds/payphone_ring.wav,
+    // Tools/portraits/payphone_ring.py 로 만든 같은 소리)이 있으면 그것을 쓴다.
     internal static AudioClip PayphoneRingClip() => Synth("payphone_ring", () =>
     {
         const int rate = 22050;
-        var data = new float[rate * 3];
-        for (int i = 0; i < rate; i++)
+        var data = new float[(int)(rate * 3.2f)];
+        float[] modes = { 1f, 1.594f, 2.136f, 2.296f, 2.653f, 2.918f, 3.156f };
+        float[] amps = { 1f, 0.75f, 0.55f, 0.3f, 0.42f, 0.25f, 0.22f };
+        float[] decay = { 0.42f, 0.3f, 0.22f, 0.2f, 0.16f, 0.13f, 0.11f };
+        var rng = new System.Random(12);
+        int strikes = (int)(1.15f * 19.5f);
+        for (int k = 0; k < strikes; k++)
         {
-            float t = i / (float)rate;
-            float trill = Mathf.Sin(2f * Mathf.PI * 20f * t) > 0 ? 1f : 0.2f;
-            float env = Mathf.Min(1f, i / 300f) * Mathf.Min(1f, (rate - i) / 300f);
-            data[i] = (Mathf.Sin(2f * Mathf.PI * 440f * t) + Mathf.Sin(2f * Mathf.PI * 480f * t)) * 0.3f * trill * env;
+            float g = k % 2 == 0 ? 1180f : 1365f;
+            bool last = k >= strikes - 2;
+            float hit = (0.8f + 0.2f * (float)rng.NextDouble()) * Mathf.Min(1f, (k + 1) / 2.5f);
+            int start = (int)(k / 19.5f * rate), n = (int)(rate * (last ? 0.9f : 0.3f));
+            for (int i = 0; i < n && start + i < data.Length; i++)
+            {
+                float t = i / (float)rate, v = 0f;
+                for (int m = 0; m < modes.Length; m++) v += amps[m] * Mathf.Sin(2f * Mathf.PI * g * modes[m] * t + m * 1.7f + (k % 2) * 0.9f) * Mathf.Exp(-t / (decay[m] * (last ? 0.8f : 0.28f)));
+                v += ((float)rng.NextDouble() * 2f - 1f) * 0.9f * Mathf.Exp(-t / 0.0025f);   // 망치가 닿는 '틱'
+                data[start + i] += v * hit * 0.08f;
+            }
         }
         return data;
     }, 22050, normalize: false);

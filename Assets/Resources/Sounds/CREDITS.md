@@ -27,6 +27,8 @@
 
 chime(문 종) ring·payphone_ring(전화벨) alarm(비상벨) beep(바코드) fridge_hum·fridge_door(냉장고) neon_buzz(형광등) vent(환풍기) outside_ambience(밤거리)
 
+payphone_ring 은 12-12 에 다시 만들었다 (`Tools/portraits/payphone_ring.py`, 합성): 쇠 상자 속 기계식 벨 — 망치가 두 쇠 종을 1초에 20번 번갈아 때리는 소리. 예전 것은 전자식 집 전화 벨(440+480Hz 떨림)이었다.
+
 ## 공포 소리 녹음본 (PLAN_STEAM 3-4, 2026-12-07)
 
 합성음 대신 쓰는 녹음본이다. `StoreWorld.Recorded(이름)` 이 이 폴더에서 같은 이름을 찾고, 없으면 합성한다. 사용자가 `Tools/portraits/sound_pick.py` 의 비교 페이지에서 듣고 골랐다. `sound_pick.py` 가 40Hz 밑을 빼고, 앞뒤 조용한 곳을 자르고, 크기를 그 합성음(소리 나는 부분의 평균)에 맞췄다. 후보 목록은 `D:\sdgen\sounds\work\candidates.json`, 원본은 `D:\sdgen\sounds\cand`.
