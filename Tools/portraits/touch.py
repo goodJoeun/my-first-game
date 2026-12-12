@@ -232,6 +232,52 @@ def ears_small(D, fid, target=.078, press=.72, lo=.72, save=True):
     return M, Q
 
 
+def sideburn(D, fid, cover=.6, paint=.75, seed=3):
+    """관자놀이·구레나룻 (짧은 머리, 12-12 manager): 머리카락 덮개가 이마 모서리에서 귀 뒤로 비스듬히 잘려 있어 옆에서 보면
+    머리카락이 모자처럼 위에만 얹혀 있고 귀 앞이 넓은 맨살이었다. 짧게 깎은 남자 머리처럼 관자놀이를 덮고 귀 앞으로 구레나룻을
+    (귀 위쪽 3분의 1 높이까지) 내린다: 덮개(HAIR, 잔머리 층이 짧게 붙는 cover)를 넓히고 그 자리 텍스처를 옆머리 빛깔로 칠한다.
+    maps.py 앞 (재질 지도의 머리카락 칸이 바뀐다). 한 번만"""
+    import npr, struct
+    from scipy.ndimage import gaussian_filter, distance_transform_edt
+    M = Model(f"{D}/{fid}.bytes"); c = M.c; sp = c.spots; k = M.P[:, 1].max() / 1.74
+    ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; p = (M.P - ey) / k; ax = np.abs(p[:, 0]); y = p[:, 1]; z = p[:, 2]
+    head = M.weight(lambda n: n in ("Head", "Neck"))
+    zf = np.interp(y, [-.035, -.02, .0, .02, .04, .06, .08, .10], [-.081, -.080, -.073, -.054, -.041, -.031, -.022, -.013])   # 머리선 앞 (눈에서 뒤로)
+    ear = sm(ax, .064, .071) * sm(-z, .097, .103) * (1 - sm(-z, .135, .145)) * (1 - sm(y, .008, .017)) * sm(y, -.07, -.06)
+    want = cover * sm(zf - z, 0, .006) * sm(y, -.026, -.016) * sm(ax, .040, .050) * (1 - ear) * sm(head, .3, .7)
+    h = np.maximum(M.hair, want); add = h - M.hair
+    raw = bytearray(open(M.path, "rb").read()); nv, nt, nb_, ns = struct.unpack_from("<iiii", raw, 4); o = 20 + nv * 52 + nt * 12
+    for _ in range(nb_): o += 1 + raw[o] + 16
+    for _ in range(ns): o += 1 + raw[o] + 12
+    assert raw[o:o + 4] == b"HAIR"; raw[o + 16:o + 16 + nv] = np.clip(h[M.inv] * 255 + .5, 0, 255).astype(np.uint8).tobytes(); open(M.path, "wb").write(bytes(raw))
+    # 텍스처: 넓힌 곳을 옆머리 빛깔로 (짧은 머리라 가장자리는 살이 조금 비친다), 잔 결을 넣는다
+    path = f"{D}/{fid}_tex.jpg"; tex = np.asarray(Image.open(path).convert("RGB")).astype(np.float32) / 255; H, W = tex.shape[:2]
+    o2 = npr.raster(np.stack([c.UV[:, 0] * W, (1 - c.UV[:, 1]) * H], 1), np.zeros(len(c.P)), c.F, np.stack([add[M.inv], M.hair[M.inv], ax[M.inv]], 1), W, H); ok = ~np.isnan(o2[..., 0])
+    side = ok & (o2[..., 1] > .85) & (o2[..., 2] > .05); hc = np.median(tex[side], 0)
+    rng = np.random.default_rng(seed); nz = gaussian_filter(rng.standard_normal((H, W)).astype(np.float32), (2.2, .7)); nz /= nz[ok].std() + 1e-6
+    a = np.zeros((H, W), np.float32); a[ok] = np.clip(o2[ok][:, 0] / cover, 0, 1) ** 1.6 * paint
+    col = hc[None, None, :] * (1 + .16 * nz[..., None]); res = tex * (1 - a[..., None]) + col * a[..., None]
+    dd, (iy, ix) = distance_transform_edt(~ok, return_indices=True); pad = (~ok) & (dd < 6) & (a[iy, ix] > .03); res[pad] = res[iy[pad], ix[pad]]
+    Image.fromarray((np.clip(res, 0, 1) * 255 + .5).astype(np.uint8)).save(path, quality=95, subsampling=0)
+    print(fid, "sideburn: hair cover +%d verts (>.3), hair colour %s, painted %d px" % ((add > .3).sum(), np.round(hc * 255).astype(int), (a > .3).sum()))
+
+
+def under_jaw(D, fid, amt=.020, zc=-.085):
+    """턱 밑 (12-12 manager): 턱끝 바로 밑에서 목 앞이 곧장 내려가 (눈 아래 13cm 에서 목 앞이 눈보다 1.8cm 뒤, 다른 사람은 3~4.5cm)
+    옆에서 보면 턱과 목이 한 판으로 이어져 턱선이 안 보였다. 턱끝(눈 아래 11cm)은 두고 그 밑 목 앞쪽 절반을 목 가운데(zc) 쪽으로
+    눌러 턱 밑 면을 만든다 (가장 앞이 amt 만큼 뒤로). 옷깃(눈 아래 17cm 남짓)에서 0. 고친 뒤 maps.py 로 노멀·그늘을 다시"""
+    M = Model(f"{D}/{fid}.bytes"); P = M.P; sp = M.c.spots; k = P[:, 1].max() / 1.74
+    ey = (np.array(sp["eye_left"]) + np.array(sp["eye_right"])) / 2; x = (P[:, 0] - ey[0]) / k; y = (P[:, 1] - ey[1]) / k; z = (P[:, 2] - ey[2]) / k
+    headn = M.weight(lambda n: n in ("Head", "Neck")); arm = M.weight(lambda n: "Arm" in n or "Shoulder" in n)
+    wy = sm(-y, .108, .124) * (1 - sm(-y, .160, .180))
+    zs = np.arange(-.20, -.095, .005); zf = np.array([z[(np.abs(y - v) < .004) & (np.abs(x) < .03)].max() for v in zs])
+    zfront = np.interp(y, zs, zf); s = 1 - amt / np.maximum(zfront - zc, .02)              # 가장 앞이 amt 만큼 들어가게 줄이는 비율
+    w = wy * sm(z, zc, zc + .02) * sm(headn, .2, .6) * (1 - sm(arm, .1, .4)) * (M.hair < .3) * (1 - sm(np.abs(x), .07, .095))
+    Q = P.copy(); Q[:, 2] += ((zc + (z - zc) * s) - z) * w * k
+    d = smooth(M.F, Q - P, 4, np.full(len(P), .5)); mv = -d[:, 2] / k * 1000
+    print(fid, "under jaw: max %.1f mm, %d verts > 5mm" % (mv.max(), (mv > 5).sum())); M.save(P + d, M.lock_points())
+
+
 def chest_smooth(D, fid, lo=1.17, hi=1.47, keep=.15):
     """윗가슴을 가로지르는 M 자 물결 능선 (PLAN_REVIEW C4): 색이 아니라 메시의 굴곡이다. 앞가슴(깃 아래 ~ 명치)의 깊이(z)를
     x·y 의 4차 곡면으로 맞추고 그 곡면 쪽으로 당긴다: 가슴의 큰 둥글기는 남고 2~5 cm 물결만 사라진다 (keep 만큼은 남긴다).
@@ -270,6 +316,8 @@ if __name__ == "__main__":
     if "slim" in only: slim_face(D, "f_16"); long_face(D, "f_16")   # 한 번만: python touch.py <폴더> slim
     if "tone" in only: side_tone(D, "police")          # sideskin 다음에 한 번 (색만): python touch.py <폴더> tone
     if "mouth" in only: chin_fwd(D, "police", y0=-.072, amp=.010, sy=.016, sx=.030)   # 코만 나오고 입이 꺼진 옆모습 (한 번만)
+    if "sideburn" in only: sideburn(D, "manager")       # 12-12 hairshape.py 다음, maps 앞 (한 번만): python touch.py <폴더> sideburn
+    if "underjaw" in only: under_jaw(D, "manager")      # 12-12 한 번만, 다음에 maps.py: python touch.py <폴더> underjaw
     if "side" in only: side_face(D, "f_22")            # relief.py 를 돌린 뒤에: python touch.py <폴더> side
     if "lump" in only:                                 # python touch.py <폴더> lump [id ...]  (한 번만. 한쪽만 부푼 목 옆)
         for i in [i for i in only if i != "lump"] or ["f_20"]: neck_lump(D, i)
