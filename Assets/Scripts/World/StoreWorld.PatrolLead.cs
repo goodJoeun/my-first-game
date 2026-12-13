@@ -50,7 +50,7 @@ public partial class StoreWorld
         go.transform.localPosition = new Vector3(0, 0, -0.0004f);
         var tm = go.AddComponent<TextMesh>();
         tm.font = font;
-        go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+        go.GetComponent<MeshRenderer>().sharedMaterial = TextMaterial(font);
         tm.fontSize = 64;
         tm.characterSize = 0.0095f;
         tm.anchor = TextAnchor.MiddleCenter;

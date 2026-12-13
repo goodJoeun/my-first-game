@@ -531,7 +531,7 @@ public partial class StoreWorld
         tm.alignment = TextAlignment.Center;
         tm.color = new Color(0.03f, 0.03f, 0.05f);
         tm.text = text;
-        if (font.material != null) go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+        if (font.material != null) go.GetComponent<MeshRenderer>().sharedMaterial = TextMaterial(font);
         return go.transform;
     }
 }

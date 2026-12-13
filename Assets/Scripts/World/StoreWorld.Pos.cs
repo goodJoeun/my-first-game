@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using static SynthClips;
@@ -37,7 +38,7 @@ public partial class StoreWorld
         posTime = go.AddComponent<TextMesh>();
         var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         posTime.font = font;
-        go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+        go.GetComponent<MeshRenderer>().sharedMaterial = TextMaterial(font);
         posTime.fontSize = 64;
         posTime.characterSize = 0.0042f;
         posTime.anchor = TextAnchor.MiddleCenter;
@@ -45,6 +46,29 @@ public partial class StoreWorld
         posTime.color = new Color(0.98f, 0.82f, 0.32f);
         posTime.text = "00:00";
         SetupPosAlert(t, w, h, font);   // 순찰 점검 알림 띠 (StoreWorld.PatrolLead.cs)
+    }
+
+    // 앞에 사람이나 물건이 있으면 가려지는 글자 재질. 기본 글꼴 재질은 포스기 뒤에 선 손님 얼굴 위로 시계가 비쳤다
+    readonly Dictionary<Font, Material> textMaterials = new Dictionary<Font, Material>();
+
+    Material TextMaterial(Font font)
+    {
+        if (font == null || font.material == null) return null;
+        Material m;
+        if (textMaterials.TryGetValue(font, out m) && m != null) return m;
+        var shader = Resources.Load<Shader>("Shaders/WorldText");
+        if (shader == null) return font.material;
+        if (textMaterials.Count == 0) Font.textureRebuilt += TextTextureRebuilt;
+        m = new Material(shader) { name = "WorldText", mainTexture = font.material.mainTexture };
+        textMaterials[font] = m;
+        return m;
+    }
+
+    void TextTextureRebuilt(Font font)
+    {
+        Material m;
+        if (this == null) { Font.textureRebuilt -= TextTextureRebuilt; return; }
+        if (font != null && textMaterials.TryGetValue(font, out m) && m != null) m.mainTexture = font.material.mainTexture;
     }
 
     // 포스기 시계가 벽시계보다 앞선 분 (보통 0, clock_off 손님이 있는 동안만 다르다)
