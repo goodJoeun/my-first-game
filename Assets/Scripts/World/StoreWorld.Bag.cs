@@ -101,7 +101,10 @@ public partial class StoreWorld
         var bag = MakeBag();
         bag.tall = tall;
         packing.Add(bag.t.gameObject);
-        CounterHandsOn(stand.x * 0.6f);                                                         // 내 두 손 (순찰 중이거나 모델이 없으면 물건만 움직인다)
+        var bagSkin = bag.t.GetComponentInChildren<Renderer>();
+        int bagLayer = bagSkin.gameObject.layer;
+        bagSkin.gameObject.layer = HiddenFromCctvLayer;                                         // CCTV 속 내 손이 닿기 전에는 빈 공중에 떠 보인다
+        CounterHandsOn(stand.x * 0.6f, stand);                                                         // 내 두 손 (순찰 중이거나 모델이 없으면 물건만 움직인다)
         ProceduralWalk me;
         if (w != null) w.lookAt = stand;
         var under = new Vector3(stand.x, floorY + 0.02f, -0.50f);                               // 계산대 밑에서 꺼낸다
@@ -114,12 +117,14 @@ public partial class StoreWorld
         for (float s = 0f; s < 0.40f; s += Time.deltaTime)
         {
             if (PackStopped(c, bag)) yield break;
+            if (s > 0.2f) bagSkin.gameObject.layer = bagLayer;
             float u = Mathf.SmoothStep(0f, 1f, s / 0.40f);
             bag.t.position = under * ((1f - u) * (1f - u)) + crest * (2f * u * (1f - u)) + stand * (u * u);
             if ((me = MyHands) != null) foreach (bool l in new[] { false, true }) { me.Reach(l, bag.t.TransformPoint(BagGrip(bag, l ? -1f : 1f)), 0.03f); me.Clench(l, 55f); }
             yield return null;
         }
         if (PackStopped(c, bag)) yield break;
+        bagSkin.gameObject.layer = bagLayer;
         bag.t.position = stand;
 
         // 2. 양옆으로 탁 벌려 입구를 연다
@@ -204,7 +209,7 @@ public partial class StoreWorld
         PlayAt(Rustle(3), stand, 0.45f);
         float held = Mathf.Max(tall, 0.72f), high = floorY + 0.035f + BagLoop + BagH * held;
         var give = new Vector3(stand.x, high, 0.25f);
-        CounterHandsStep(0.17f);
+        CounterHandsStep(0.17f, c.transform.position + up * (1.52f * k));
         bool closed = false;
         for (float s = 0f; s < 0.62f; s += Time.deltaTime)
         {

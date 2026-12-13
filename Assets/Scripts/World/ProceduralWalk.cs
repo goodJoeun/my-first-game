@@ -86,6 +86,7 @@ public partial class ProceduralWalk : MonoBehaviour
     {
         if (!ready) Init();
         if (hips == null) return;
+        if (follow != null) FollowHands();
         float k = height / 1.7f, t = time + seed, v = Mathf.Max(speed, 0f);
         amount = Mathf.MoveTowards(amount, v > 0.05f ? 1f : 0f, dt * 4f);
         run = Mathf.MoveTowards(run, v > 2.3f ? 1f : 0f, dt * 3.5f);

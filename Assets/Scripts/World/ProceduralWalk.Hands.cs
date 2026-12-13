@@ -24,6 +24,8 @@ public partial class ProceduralWalk
     public float crouch;                      // 쪼그려 앉는 정도 (0~1)
     public bool cradleLeft = true;            // 물건을 안는 팔
     public float elbowOut = 0.45f;             // 팔꿈치가 바깥으로 벌어지는 버릇
+    public float elbowDrop = 1f;               // 팔꿈치가 처지는 정도 (계산대 위에서 일할 때는 윗판에 안 닿게 덜 처진다)
+    public ProceduralWalk follow;             // 두 손을 이 몸과 똑같이 움직인다 (CCTV 속 나 ← 화면 앞의 내 팔, StoreWorld.CounterHands.cs)
     public float handTempo = 1f;              // 손놀림의 빠르기 (사람마다 다르다)
     float crouchNow;
     Transform bothItem;                       // 두 손으로 든 물건
@@ -138,6 +140,18 @@ public partial class ProceduralWalk
         h.bar = null;
         h.reachAt = at;
         SetPose(left, Pose.Reach, settle / Mathf.Max(0.4f, handTempo));
+    }
+
+    // follow 의 두 손이 가는 곳으로 내 손도 간다. 팔꿈치와 허리 숙임은 내가 선 자리에 맞게 따로 풀린다
+    void FollowHands()
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            HandState h = Hand(i == 0), o = follow.Hand(i == 0);
+            if (h == null || o == null) continue;
+            h.pose = o.pose; h.reachAt = o.reachAt; h.settle = o.settle; h.top = o.top;
+            h.clench = o.clench; h.curlWant = o.curlWant;
+        }
     }
 
     // 움직이는 손잡이(수레)를 위에서 움켜쥐고 따라간다. 손잡이가 없어지면 저절로 놓는다.
@@ -563,7 +577,7 @@ public partial class ProceduralWalk
         if (d.sqrMagnitude < 1e-6f) return;
         var dir = d.normalized;
         float cosA = Mathf.Clamp((l.la * l.la + len * len - l.lb * l.lb) / (2f * l.la * len), -1f, 1f);
-        var hint = new Vector3(l.side * Mathf.Lerp(elbowOut, 1.1f, h.topNow), -1f, -0.45f);
+        var hint = new Vector3(l.side * Mathf.Lerp(elbowOut, 1.1f, h.topNow), -elbowDrop, -0.45f);
         hint = Vector3.Lerp(hint, new Vector3(l.side * 0.85f, -0.30f, 0.60f), h.cross * (1f - h.hug));   // 반대쪽으로 뻗을 때: 팔꿈치를 앞·바깥으로 (아래팔이 가슴 앞을 지난다)
         hint = Vector3.Lerp(hint, new Vector3(l.side * 0.81f, -0.57f, 0.10f), h.hug);   // 안을 때는 팔꿈치가 옆구리 바로 앞·바깥에 낮게: 위팔은 몸 옆에 내려와 있다
         var pole = (hint - dir * Vector3.Dot(hint, dir)).normalized;

@@ -1386,7 +1386,8 @@ public partial class StoreWorld : MonoBehaviour
             windowMat.color = Color.Lerp(windowNight, WindowDawn, Mathf.SmoothStep(0f, 1f, (Time.time - dawnAt) / 2.5f));
         // CCTV 속 점원은 내가 보는 방향으로 몸을 돌린다 (공포 연출 cctv_me 동안은 아니다, StoreWorld.SetPieceMore.cs).
         var main = Camera.main;
-        if (clerk != null && main != null && !clerkHeld) clerk.rotation = Quaternion.Euler(0, main.transform.eulerAngles.y, 0);
+        if (clerk != null && main != null && !clerkHeld)
+            clerk.rotation = Quaternion.Slerp(Quaternion.Euler(0, main.transform.eulerAngles.y, 0), Quaternion.identity, clerkWork);   // 봉투에 담는 동안은 계산대를 본다 (StoreWorld.CounterHands.cs)
         if (blackout) return;
         UpdateRiskAmbience();   // 위험도: 창밖에 선 사람, 냉장고 소리 (StoreWorld.Watchers.cs), 유리의 김 등 (StoreWorld.RiskSigns.cs)
 
