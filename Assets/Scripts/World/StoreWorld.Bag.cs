@@ -248,7 +248,10 @@ public partial class StoreWorld
             if (c == null || bag.t == null) yield break;
             float u = Mathf.SmoothStep(0f, 1f, s / 0.5f);
             bag.tall = Mathf.Lerp(held, 1f, Mathf.InverseLerp(0.75f, 1f, u));   // 계산대를 벗어난 뒤에 무게로 펴진다
-            var at = Vector3.Lerp(gripStart, to, u) + right * (side * 0.10f * Mathf.Sin(Mathf.PI * u)) + up * (Mathf.Sin(Mathf.PI * u) * 0.05f - 0.24f * k * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.72f, 1f, u)));   // 모서리를 지나면 몸 옆으로 내린다
+            // 곧장 당기면 봉투가 배와 팔을 쓸고 지나간다: 먼저 옆으로 비켜난 다음 몸 쪽으로 온다 (12-13)
+            var way = to - gripStart;
+            float away = Vector3.Dot(way, ahead), bend = Mathf.Lerp(u, 1f - Mathf.Cos(Mathf.PI * 0.5f * u), 0.7f) - u;
+            var at = Vector3.Lerp(gripStart, to, u) + ahead * (away * bend) + right * (side * 0.13f * Mathf.Sin(Mathf.PI * u)) + up * (Mathf.Sin(Mathf.PI * u) * 0.05f - 0.24f * k * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.72f, 1f, u)));   // 모서리를 지나면 몸 옆으로 내린다
             w.Reach(hold, at, 0.06f);
             var rot = Quaternion.Slerp(flat, carry, Mathf.InverseLerp(0.25f, 1f, u));
             var pivot = Vector3.Lerp(at, w.Palm(hold), u);

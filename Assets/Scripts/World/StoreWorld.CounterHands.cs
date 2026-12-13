@@ -83,7 +83,7 @@ public partial class StoreWorld
 
     // ------------------------------------------------------------ CCTV 속 나
 
-    const float ClerkWorkZ = -0.48f;     // 계산대 안쪽 끝(z -0.245)에 배와 무릎이 닿기 직전
+    const float ClerkWorkZ = -0.51f;     // 계산대 안쪽 끝(z -0.245)에 배와 무릎이 닿기 직전
     float clerkWork;                     // 계산대를 보고 선 정도 (0 이면 평소처럼 내가 보는 쪽으로 돈다, StoreWorld.cs Update)
     Vector3 clerkHome, clerkLook;
     Coroutine clerkRun;

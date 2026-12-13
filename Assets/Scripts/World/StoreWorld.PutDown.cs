@@ -11,12 +11,34 @@ public partial class StoreWorld
     AudioClip putDown;
     int lastPlaced;
 
-    // 계산대 위의 자리 (itemsAnchor 기준, itemsAnchor 는 x -0.3, z 0.2). 손님 앞, 먼저 놓는 손 쪽부터.
-    static Vector3 CounterSlot(int n, int total, bool mirror)
+    int slotRows = 1;    // 지금 손님의 물건이 차지할 줄 수
+    bool slotMirror;     // 왼쪽부터 놓나 (CounterSlot 의 mirror)
+
+    // 계산대 위의 자리 (itemsAnchor 기준, itemsAnchor 는 x -0.3, z 0.2). 손님 앞.
+    // 놓는 손의 반대쪽부터, 두 줄이면 점원 쪽 줄부터 채운다: 가까운 쪽부터 놓으면 다음 것을 놓는 팔이 먼저 놓은 봉지를 뚫고 지나갔다 (12-13 봇)
+    Vector3 CounterSlot(int n, int total, bool mirror)
     {
-        int cols = Mathf.Min(total, 4);
-        float x = (n % 4 - (cols - 1) * 0.5f) * 0.145f;
-        return new Vector3(0.225f + (mirror ? -x : x), 0.006f, 0.145f - (n / 4) * 0.15f);
+        int rows = Mathf.Max(slotRows, (total + 3) / 4), cols = Mathf.Max(1, Mathf.Min((total + rows - 1) / rows, 4));
+        float x = ((cols - 1) * 0.5f - n % cols) * 0.145f;
+        return new Vector3(0.225f + (mirror ? -x : x), 0.006f, 0.145f - Mathf.Max(0, rows - 1 - n / cols) * 0.15f);
+    }
+
+    // 손이 지나갈 길에 먼저 놓은 물건이 있으면 그 위로 넘어야 할 높이 (세계 좌표 y). 없으면 0
+    float OverGoods(Goods g, Vector3 from, Vector3 slot)
+    {
+        float top = 0f, r = g.size.x * 0.5f + 0.02f;
+        foreach (var o in onCounter)
+        {
+            if (o == g || o.t == null || o.place.width <= 0f || o.h < 0.025f) continue;   // 눕힌 것은 h 가 두께다 (치즈·신문은 낮아서 그냥 지나간다, 우산은 넘어간다)
+            for (int i = 0; i <= 10; i++)
+            {
+                float x = Mathf.Lerp(from.x, slot.x, i / 10f), z = Mathf.Lerp(from.z, slot.z, i / 10f);
+                if (x < o.place.xMin - r || x > o.place.xMax + r || z < o.place.yMin - 0.03f || z > o.place.yMax + 0.03f) continue;
+                top = Mathf.Max(top, slot.y + o.h + 0.03f);
+                break;
+            }
+        }
+        return top;
     }
 
     // 들고 온 물건을 제 버릇대로 계산대에 놓는다.
@@ -28,8 +50,12 @@ public partial class StoreWorld
         w.handTempo = habit.tempo;
         ClearItems();
         int total = list.Count, n = 0;
+        float broad = 0f;
+        foreach (var g in list) broad += FootOf(g, 180f).x + 0.01f;
+        slotRows = broad > 0.52f ? 2 : 1;   // 한 줄 폭은 CustomerSide (0.555)
         var how = habit.down;
-        bool mirror = habit.left;
+        // 한 손에 하나씩이면 저마다 제 손 쪽에 (반대쪽부터 놓으면 두 팔이 엇갈린다)
+        bool mirror = slotMirror = total == 2 && w.ItemIn(true) != null && w.ItemIn(false) != null ? !habit.left : habit.left;
 
         // 두 손으로 든 큰 물건
         if (w.BothItem != null)
@@ -59,7 +85,7 @@ public partial class StoreWorld
             Goods a = Find(t, w.ItemIn(false)), b = Find(t, w.ItemIn(true));
             if (a != null && b != null)
             {
-                Vector3 sa = LaySpot(a, 0, 2, false, how), sb = LaySpot(b, 1, 2, false, how);
+                Vector3 sa = LaySpot(a, 0, 2, true, how), sb = LaySpot(b, 1, 2, true, how);   // 오른손 것은 오른쪽(세계 -x), 왼손 것은 왼쪽
                 w.lookAt = (sa + sb) / 2;
                 yield return Pair(c, w, sa + Vector3.up * (a.h * 0.5f + 0.07f), sb + Vector3.up * (b.h * 0.5f + 0.07f), 0.34f / habit.tempo, 0.10f);
                 if (Gone(c)) yield break;
@@ -195,10 +221,17 @@ public partial class StoreWorld
         lastPlaced = 0;
         var g = Find(c.transform, w.ItemIn(left));
         if (g == null) yield break;
-        var slot = LaySpot(g, n, total, habit.left, how);
+        var slot = LaySpot(g, n, total, slotMirror, how);
         var rest = slot + Vector3.up * g.h * 0.5f;
         float tempo = habit.tempo * (1f + 0.08f * Mathf.Max(0, total - 1));      // 많으면 서두른다
         w.lookAt = slot;
+        float over = OverGoods(g, w.Palm(left), slot);
+        if (over > 0f)
+        {
+            // 먼저 놓은 것 위로 넘긴 다음 내려놓는다
+            yield return Reach(w, left, new Vector3(slot.x, over + g.h * 0.5f, slot.z + 0.04f), 0.34f / tempo, 0.08f);
+            if (Gone(c)) yield break;
+        }
         switch (how)
         {
             case Down.Drop:
@@ -243,7 +276,8 @@ public partial class StoreWorld
         if (Gone(c)) yield break;
         lastPlaced = LetGo(c.transform, w, left, n, how, total);
         Knock(slot, how == Down.Drop ? 0.75f : how == Down.Careful ? 0.2f : 0.42f);
-        yield return Reach(w, left, rest + new Vector3(0, 0.05f, 0.08f), 0.10f / tempo, 0.06f);   // 손을 뺀다
+        if (over > 0f) yield return Reach(w, left, new Vector3(slot.x, Mathf.Max(over, slot.y + g.h) + 0.05f, slot.z + 0.03f), 0.16f / tempo, 0.05f);   // 넘어온 길로 손을 뺀다
+        else yield return Reach(w, left, rest + new Vector3(0, 0.05f, 0.08f), 0.10f / tempo, 0.06f);   // 손을 뺀다
         if (Gone(c)) yield break;
         w.GripFrom(left, false);
         Rest(w, left);
@@ -258,7 +292,7 @@ public partial class StoreWorld
         var g = Find(who, w.Release(left));
         if (g != null) { Settle(who, g, n + placed, how); placed++; }
         var e = Find(who, extra);
-        if (e != null) { Settle(who, e, n + placed, how, Mathf.Max(total, n + placed + 1), HabitFor(who).left); placed++; }
+        if (e != null) { Settle(who, e, n + placed, how, Mathf.Max(total, n + placed + 1), slotMirror); placed++; }
         return placed;
     }
 
@@ -401,7 +435,8 @@ public partial class StoreWorld
                 if (c == null || g.t == null) break;
                 bool hand = PickHand(w, taken, total, habit);
                 w.lookAt = g.t.position;
-                yield return Reach(w, hand, g.t.position + Vector3.up * (g.h * 0.5f), (taken == 0 ? 0.40f : 0.24f) / habit.tempo, 0.07f);
+                // 닿으면 바로 쥔다. 시간은 넉넉히: 덜 뻗은 손에 쥐이면 물건이 계산대 모서리 속에 들어간 채 손으로 튀었다 (12-13 봇)
+                yield return Reach(w, hand, g.t.position + Vector3.up * (g.h * 0.5f), (taken == 0 ? 0.70f : 0.55f) / habit.tempo, 0.07f);
                 if (c == null || g.t == null) break;
                 Track(c.transform, g);
                 WearLook(c.transform, g);
@@ -419,8 +454,11 @@ public partial class StoreWorld
                 {
                     // 하나·둘(한 손에 하나씩), 또는 팔이 다 차서 남은 것: 그냥 손에 든다. 작은 것은 팔을 내려 걷고, 큰 것이나 소중히 드는 버릇이면 앞에.
                     // 팔이 다 차서 남은 것은 몸 옆에 내려 든다: 앞으로 들면 안은 팔과 X자로 엇갈렸다 (PLAN_POLISH 4-1)
+                    // 먼저 들어 올려 제 쪽으로 당긴다: 곧바로 팔을 내리면 물건이 계산대 모서리와 단말기를 쓸고 지나간다 (12-13 봇)
+                    yield return Reach(w, hand, g.t.position + Vector3.up * (g.h * 0.5f + 0.10f) - c.transform.forward * 0.16f, 0.22f / habit.tempo, 0.06f);
+                    if (c == null || w == null) break;
                     bool small = g.r < 0.05f && g.h < 0.24f;
-                    bool beside = w.Cradled > 0 && hand != w.cradleLeft;
+                    bool beside = w.Cradled > 0 && hand != w.cradleLeft || w.HangIn(hand) != null;   // 늘어뜨린 소품이 있는 손도 몸 옆에 (앞으로 들면 상자가 걷는 다리를 뚫는다)
                     w.SetPose(hand, beside || (small && habit.carry != 0 && total <= 2) ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.2f);
                 }
                 taken++;

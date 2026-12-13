@@ -552,13 +552,17 @@ public partial class StoreWorld
         {
             u.goods[1].t.gameObject.SetActive(true);
             Track(t, u.goods[1]);
-            w.GripExtra(hand, u.goods[1].t, Mathf.Max(0.04f, g.r * 1.9f));
+            // 둘이 서로 파고들지 않게 나란히 (둘째는 비스듬히 놓여 네모난 갑은 더 벌려야 한다, ProceduralWalk.Place)
+            bool boxy = g.key != null && (g.key.StartsWith("ct_") || g.key.StartsWith("bx_"));
+            w.GripExtra(hand, u.goods[1].t, Mathf.Max(0.04f, g.r * (boxy ? 2.7f : 2.2f)));
         }
         yield return new WaitForSeconds(0.09f / habit.tempo);                // 쥔다
         if (Gone(c)) yield break;
         w.crouch = 0f;
         if (deep) w.SetPose(!hand, w.ItemIn(!hand) != null ? ProceduralWalk.Pose.Front : ProceduralWalk.Pose.Free, 0.2f);
-        // 뒤로 빼낸다
+        // 뒤로 빼낸다: 먼저 곧장 앞으로 꺼내고, 칸을 벗어난 다음에 올린다 (바로 올리면 윗선반과 옆 상품을 뚫고 나왔다, 12-13)
+        yield return Reach(w, hand, mid - t.forward * (0.10f + g.r) + Vector3.up * 0.012f, 0.16f / habit.tempo, 0.06f);
+        if (Gone(c)) yield break;
         yield return Reach(w, hand, Vector3.Lerp(mid, t.position + Vector3.up * 1.12f, 0.34f) + Vector3.up * 0.04f, 0.20f / habit.tempo, 0.09f);
         if (Gone(c)) yield break;
 
@@ -597,7 +601,7 @@ public partial class StoreWorld
             // 하나·둘(둘이면 한 손에 하나씩), 또는 팔이 다 차서 남은 것: 그냥 손에 든다 (작은 것은 팔을 내리고, 큰 것이나 버릇이면 팔꿈치를 굽혀 앞에)
             w.GripFrom(hand, false);
             bool small = g.r < 0.05f && g.h < 0.24f;
-            bool beside = w.Cradled > 0 && hand != w.cradleLeft;   // 다른 팔에 안은 것이 있으면 몸 옆에 (X자로 엇갈리지 않게, PLAN_POLISH 4-1)
+            bool beside = w.Cradled > 0 && hand != w.cradleLeft || w.HangIn(hand) != null;   // 다른 팔에 안은 것이 있으면 몸 옆에 (X자로 엇갈리지 않게, PLAN_POLISH 4-1). 소품을 늘어뜨린 손도 (앞으로 들면 상자가 걷는 다리를 뚫는다, 12-13)
             w.SetPose(hand, beside || (habit.carry != 0 && small) ? ProceduralWalk.Pose.Free : ProceduralWalk.Pose.Front, 0.18f);
         }
     }
@@ -606,7 +610,7 @@ public partial class StoreWorld
     // 다른 팔에 안은 것이 있으면 든 것도 몸 옆에 내려 든다: 앞으로 들면 안은 팔과 X자로 엇갈렸다 (PLAN_POLISH 4-1)
     static void FreeHand(ProceduralWalk w, bool left, float settle)
     {
-        bool front = w.ItemIn(left) != null && !(w.Cradled > 0 && left != w.cradleLeft);
+        bool front = w.ItemIn(left) != null && w.HangIn(left) == null && !(w.Cradled > 0 && left != w.cradleLeft);
         w.SetPose(left, front ? ProceduralWalk.Pose.Front : ProceduralWalk.Pose.Free, settle);
     }
 
@@ -624,9 +628,11 @@ public partial class StoreWorld
     {
         LayFlat(g, false, 0.12f);   // 눕혀 둔 것은 들면서 세운다
         float k = w.height / 1.7f, along = Mathf.Max(g.size.x, g.size.z) * 0.5f;   // 손가락이 감싸야 할 반 폭
-        if (top) w.Grip(left, g.t, g.h, g.h * 0.5f + 0.003f * k, Quaternion.identity, TopCurl);
-        else if (g.Flat || along > WrapReach * k) w.Grip(left, g.t, g.h, g.r + FlatGap * k, g.Turn, FlatCurl);
-        else w.Grip(left, g.t, g.h, g.r + 0.003f * k, g.Turn, WrapCurl(g.r));
+        // 같은 손에 소품(숨구멍 상자·헬멧)을 늘어뜨리고 있으면 물건의 아래쪽을 쥔다: 가운데를 쥐면 병 밑동이 상자 속에 들어갔다 (12-13 봇)
+        float h = w.HangIn(left) != null ? Mathf.Min(g.h, 0.09f) : g.h;
+        if (top) w.Grip(left, g.t, h, g.h * 0.5f + 0.003f * k, Quaternion.identity, TopCurl);
+        else if (g.Flat || along > WrapReach * k) w.Grip(left, g.t, h, g.r + FlatGap * k, g.Turn, FlatCurl);
+        else w.Grip(left, g.t, h, g.r + 0.003f * k, g.Turn, WrapCurl(g.r));
     }
 
     // 둥근 것을 감싸는 손가락 굽힘. 손가락은 뿌리 마디·끝 마디 둘로 굽는데, 뿌리가 굵기만큼 다 굽으면 손가락이 물건 속으로
