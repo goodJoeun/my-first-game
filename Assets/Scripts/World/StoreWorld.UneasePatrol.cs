@@ -509,8 +509,8 @@ public partial class StoreWorld
 
     // ------------------------------------------------------------ 바깥: 파라솔 의자
 
-    // 의자가 보는 쪽: 모델의 앞은 -x 다 (StoreParasol 의 배치. FBX 축 보정은 x 축 둘레라 그대로 남는다)
-    static Vector3 ChairFront(Transform t) { return FlatDir(t.rotation * Vector3.left); }
+    // 의자가 보는 쪽: 축 보정(x 축 둘레 -90°)까지 들어 있는 회전이라 모델의 아래(-y)가 앞이 된다 (StoreParasol 의 배치)
+    static Vector3 ChairFront(Transform t) { return FlatDir(t.rotation * Vector3.down); }
 
     bool ChairTurn(int level)
     {

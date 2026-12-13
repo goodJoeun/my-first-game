@@ -44,9 +44,10 @@ public static class StoreParasol
         Make(set, "Parasol_Valance", band, rim, Vector3.zero, Quaternion.identity);
         c.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.TwoSided;
 
-        // 의자 둘: 하나는 매장을 보고(유리 반대편), 하나는 탁자 왼쪽에서 탁자를 본다
-        StoreProps.Place(props, "plastic_monobloc_chair_01", "ParasolChair", OutsideLayout.ParasolSeat + new Vector3(0, 0, 0.05f), -90f);
-        StoreProps.Place(props, "plastic_monobloc_chair_01", "ParasolChair", at + new Vector3(-0.68f, 0, 0.02f), 180f);
+        // 의자 둘: 하나는 매장을 보고(유리 반대편), 하나는 탁자 왼쪽에서 탁자를 본다. 모델의 앞은 yaw 0 에서 +z 다
+        // (12-13: 앞을 -x 로 알고 놓아 둘 다 옆으로 앉아 있었다. 앉은 사람이 팔걸이를 뚫었다)
+        StoreProps.Place(props, "plastic_monobloc_chair_01", "ParasolChair", OutsideLayout.ParasolSeat + new Vector3(0, 0, 0.13f), 180f);
+        StoreProps.Place(props, "plastic_monobloc_chair_01", "ParasolChair", at + new Vector3(-0.68f, 0, 0.02f), 90f);
 
         // 걸어서 지나갈 수 없게 (순찰 걷기). 조준 보조는 이 상자로 '파라솔 탁자'를 잡는다.
         var col = new GameObject("Parasol_Bounds");
