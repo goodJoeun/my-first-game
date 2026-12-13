@@ -193,6 +193,7 @@ public partial class GameController : MonoBehaviour
         PatrolJudgeStartDay(); // '이상 없음' 보고·다시 나오는 이상현상 (GameController.PatrolJudge.cs)
         ScaresStartDay();      // 가끔 놀라는 일 (GameController.Scares.cs)
         CounterPieceStartDay(); // 계산대 연출 (GameController.CounterPiece.cs)
+        UneaseStartDay();      // 불쾌한 일상 (GameController.Unease.cs)
         HandoverStartDay();    // 교대·인수인계 메모 (GameController.Handover.cs)
         briefing = repo.Get(day.briefing);
         settle = repo.Get(day.settle);
@@ -542,6 +543,7 @@ public partial class GameController : MonoBehaviour
         ThreatsBeginPatrol();  // 제한 시간·호출벨·등 뒤의 형체 (GameController.Threat.cs)
         ScaresBeginPatrol();   // 이번 순찰에 놀랄 때 (GameController.Scares.cs)
         SetPieceBeginPatrol(); // 이번 순찰의 공포 연출 (GameController.SetPiece.cs)
+        UneaseBeginPatrol();   // 이번 순찰의 불쾌한 일상 (GameController.Unease.cs)
         PatrolNoteClear();
         patrolEmpty = patrolActive.Count == 0;   // 잡무 이상 변형까지 넣은 뒤 (등 뒤의 형체는 이상 없는 순찰엔 오지 않는다)
         phase = Phase.Patrol;
@@ -754,6 +756,7 @@ public partial class GameController : MonoBehaviour
             UpdateThreats();   // 시간이 다 되면 여기서 순찰이 끝난다
             UpdateScares();    // 가끔 놀라는 일 (GameController.Scares.cs)
             UpdateSetPiece();  // 공포 연출 (GameController.SetPiece.cs)
+            UpdateUnease();    // 불쾌한 일상 (GameController.Unease.cs)
             UpdatePatrolNote();   // 이상한 일의 글은 끝난 뒤에 짧게 (GameController.PatrolNote.cs)
             return;
         }

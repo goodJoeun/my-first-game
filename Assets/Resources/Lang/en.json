@@ -10679,6 +10679,118 @@
   {
    "ko": "비어 있어야 할 창에 불이 켜져 있고, 커튼 너머 누가 이쪽을 보고 있었습니다.",
    "en": "A window that should have been empty was lit, and someone behind the curtain was watching this way."
+  },
+  {
+   "ko": "계산대 앞엔 아무도 없다.",
+   "en": "No one is at the counter."
+  },
+  {
+   "ko": "이번에도 아무도 없다. 누가 장난치나.",
+   "en": "No one again. Is someone messing with me?"
+  },
+  {
+   "ko": "호출벨이 또 울린다.",
+   "en": "The call bell is ringing again."
+  },
+  {
+   "ko": "내가 보는 순간 벨이 뚝 그쳤다. 계산대 앞엔 아무도 없다.",
+   "en": "The bell cut off the moment I looked. No one is at the counter."
+  },
+  {
+   "ko": "벨은 한참을 울리다 그쳤다. 기다리는 사람은 없었다.",
+   "en": "The bell rang on and on, then quit. No one was waiting."
+  },
+  {
+   "ko": "계산대에서 호출벨이 울렸다.",
+   "en": "The call bell rang at the counter."
+  },
+  {
+   "ko": "호출벨이 또 울렸다. 이번엔 두 번.",
+   "en": "The call bell again. Twice this time."
+  },
+  {
+   "ko": "…손님이 내 쪽을 가리키자 등 뒤 담배가 쏟아졌다. 돌아보니 전부 제자리다.",
+   "en": "…They pointed my way and the cigarettes behind me came pouring down. I turned around. Every pack is in place."
+  },
+  {
+   "ko": "…손님이 가리키자 매대의 물건이 쏟아졌다. 다시 보니 전부 제자리다.",
+   "en": "…They pointed, and the shelf emptied onto the floor. I looked again. Everything is back in place."
+  },
+  {
+   "ko": "…불이 문 쪽부터 꺼져 왔다. 내 앞에서 한 번 멈췄다가 지나갔다.",
+   "en": "…The lights went out from the door toward me. They paused in front of me, then passed."
+  },
+  {
+   "ko": "…불이 문 쪽부터 한 줄씩 꺼졌다가 다시 켜졌다. 두꺼비집은 멀쩡하다.",
+   "en": "…The lights went out row by row from the door, then came back. The breaker is fine."
+  },
+  {
+   "ko": "…손님은 내 옆 빈자리에 인사하고 나갔다. 나가는 발소리는 둘이었다.",
+   "en": "…They bowed to the empty spot beside me and left. Two sets of footsteps walked out."
+  },
+  {
+   "ko": "…손님은 내 옆 빈자리를 보며 끄덕이다 인사하고 나갔다. 여긴 나뿐이다.",
+   "en": "…They nodded along to the empty spot beside me, bowed, and left. I'm alone back here."
+  },
+  {
+   "ko": "방문 집계",
+   "en": "VISITOR COUNT"
+  },
+  {
+   "ko": "들어온 손님  {0}",
+   "en": "Entered  {0}"
+  },
+  {
+   "ko": "나간 손님  {0}",
+   "en": "Left  {0}"
+  },
+  {
+   "ko": "지금 매장 안  3",
+   "en": "In store now  3"
+  },
+  {
+   "ko": "…포스기가 혼자 집계표를 뽑았다. 지금 매장 안에 셋이라고 찍혀 있다.",
+   "en": "…The register printed a visitor count by itself. It says three people are in the store now."
+  },
+  {
+   "ko": "…포스기가 혼자 집계표를 뽑았다. 들어온 손님 {0}명, 나간 손님 {1}명.",
+   "en": "…The register printed a visitor count by itself. Entered: {0}. Left: {1}."
+  },
+  {
+   "ko": "등 뒤에 손님이 서 있다가 말없이 나갔다. 들어오는 차임은 없었다.",
+   "en": "A customer was standing right behind me, then left without a word. The door never chimed."
+  },
+  {
+   "ko": "등 뒤에 손님이 서 있었다. 불이 깜빡이자 없었다.",
+   "en": "A customer was standing right behind me. The light blinked and they were gone."
+  },
+  {
+   "ko": "냉장고 음료가 안쪽에서 한 줄씩 밀려 나왔다. 워크인엔 아무도 없다.",
+   "en": "The drinks slid forward row by row, pushed from behind. No one is in the walk-in."
+  },
+  {
+   "ko": "취식대 의자가 혼자 빠졌다가 들어갔다. 누가 앉았다 간 것처럼.",
+   "en": "A stool slid out and back in by itself. As if someone sat down, then left."
+  },
+  {
+   "ko": "매장 냉장고 문이 하나씩 열렸다가 하나씩 닫혔다. 안엔 아무도 없다.",
+   "en": "The cooler doors opened one by one, then closed one by one. No one is inside."
+  },
+  {
+   "ko": "파라솔 의자 둘이 볼 때마다 나를 향해 있다. 바람은 없다.",
+   "en": "Both patio chairs face me every time I look. There's no wind."
+  },
+  {
+   "ko": "파라솔 의자가 볼 때마다 나를 향해 있다. 바람은 없다.",
+   "en": "A patio chair faces me every time I look. There's no wind."
+  },
+  {
+   "ko": "쓰레기봉투가 숨 쉬듯 부풀었다 꺼졌다. 다가가자 숨을 참았다.",
+   "en": "A trash bag swelled and sank like it was breathing. When I got close, it held its breath."
+  },
+  {
+   "ko": "골목 쓰레기봉투가 숨 쉬듯 부풀었다 꺼졌다.",
+   "en": "A trash bag in the alley swelled and sank like it was breathing."
   }
  ]
 }

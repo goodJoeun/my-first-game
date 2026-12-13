@@ -168,6 +168,7 @@ public partial class StoreWorld
         EndSetPieceMore();   // CCTV 속 나·창고 문·불 꺼진 버스 (StoreWorld.SetPieceMore.cs)
         EndAlleyCam();       // 골목 방범 카메라 (StoreWorld.SetPieceOutside.cs)
         EndShadowMe();       // 등 뒤 그림자: 등의 그림자를 원래대로 (StoreWorld.ShadowMe.cs)
+        EndUnease();         // 불쾌한 일상: 감춘 상품·옮긴 의자·벨 (StoreWorld.Unease.cs)
         EndCounterPiece();   // 계산대 연출 (StoreWorld.CounterPiece.cs)
         EndVend();           // 자판기 불을 원래대로 (StoreWorld.Vend.cs)
         if (carBeam != null) { carBeam.intensity = CarBeamOff; carBeam.transform.position = new Vector3(0, -50f, 0); }

@@ -89,6 +89,8 @@ public partial class GameController
         return false;
     }
 
+    // 순찰 후반이거나, 장난 벨(GameController.Unease.cs)에 밀렸다가 그것이 막 끝났다
+    bool SetPieceLate { get { return patrolElapsed > PatrolLimit * 0.5f || prankStage == 6; } }
     // 다른 것이 울리거나 방금 놀란 참이 아니다
     bool SetPieceCalm { get { return !ScareBlocked && patrolElapsed - scareLastAt > 6f; } }
 
@@ -120,6 +122,7 @@ public partial class GameController
         var note = world.TakeSetPieceNote();
         if (note != null) PatrolNote(note);   // 끝나고 조용해지면 띄운다 (GameController.PatrolNote.cs)
         if (setPiece == "" || setPieceStage >= 3) return;
+        if (setPieceStage == 0 && UneaseHoldsSetPiece) return;   // 창고의 장난 호출벨·워크인의 등 뒤 손님이 먼저 (GameController.Unease.cs)
         string key = ChoreBusy ? choreRun.Key(choreStep) : null;
         float worked = ChoreBusy ? Time.time - choreFrom : 0f;
         switch (setPiece)
@@ -129,7 +132,7 @@ public partial class GameController
                 {
                     // 계산대에서 먼 곳에서 일하는 동안 (끝날 때까지 돌아볼 수 없다). 그런 일이 없으면 순찰 후반에 계산대가 안 보일 때
                     bool busyAway = ChoreBusy && worked > 0.4f && worked < choreSec - 0.6f && world.AwayFromCounter(4.5f);
-                    bool late = !ChoreBusy && patrolElapsed > PatrolLimit * 0.5f && world.AwayFromCounter(6f) && !world.CounterInSight(40f);
+                    bool late = !ChoreBusy && SetPieceLate && world.AwayFromCounter(6f) && !world.CounterInSight(40f);
                     if ((busyAway || late) && patrolElapsed > 12f && SetPieceCalm)
                     {
                         world.CounterBeeps();
@@ -245,7 +248,7 @@ public partial class GameController
                 {
                     // counter_me 와 같다: 계산대에서 먼 곳에서 일하는 동안, 그런 일이 없으면 순찰 후반에 계산대가 안 보일 때
                     bool busyAway = ChoreBusy && worked > 0.4f && worked < choreSec - 0.6f && world.AwayFromCounter(4.5f);
-                    bool late = !ChoreBusy && patrolElapsed > PatrolLimit * 0.5f && world.AwayFromCounter(6f) && !world.CounterInSight(40f);
+                    bool late = !ChoreBusy && SetPieceLate && world.AwayFromCounter(6f) && !world.CounterInSight(40f);
                     if ((busyAway || late) && patrolElapsed > 12f && SetPieceCalm && world.CctvMe(setPieceLevel))
                     {
                         SetPieceCue();

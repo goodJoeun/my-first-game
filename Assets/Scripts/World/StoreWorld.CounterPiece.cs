@@ -35,7 +35,10 @@ public partial class StoreWorld
                 if (cctvMonitor == null || BellGhostOn) return false;
                 run = CctvAisle(level);
                 break;
-            default: return false;
+            default:
+                run = UneaseCounter(kind, level);   // 불쾌한 일상 (StoreWorld.Unease.cs)
+                if (run == null) return false;
+                break;
         }
         CounterPieceRunning = true;
         CounterPieceAborted = false;

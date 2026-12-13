@@ -13,7 +13,7 @@ public partial class GameController
     float counterPieceSince;
     int counterScareReaction = -1;   // 계산대 놀람이 난 손님 차례 (같은 손님 뒤에 연출까지 겹치지 않게)
     string counterPieceForce;        // 봇·검사용: "kind:level" 을 넣으면 오늘 것 대신 이것을, 다음 손님 뒤에 곧바로 (리플렉션으로 넣는다)
-    const float CounterPieceMaxSec = 45f;
+    const float CounterPieceMaxSec = 80f;   // 손님이 들어왔다 나가는 것까지 (불쾌한 일상 point_fall 이 가장 길다, 45초 안팎)
 
     bool CounterPieceOn { get { return counterPieceStage == 1 || counterPieceStage == 2; } }
 
@@ -75,10 +75,12 @@ public partial class GameController
             counterPieceStage = 0;
             counterPieceAfter = -1;
         }
+        else UneaseCounterTurn();   // 하루에 둘이면 차례인 것을 싣는다 (GameController.Unease.cs)
         if (counterPieceStage != 0 || counterPiece == "" || world == null || slotIndex < counterPieceAfter || current == null) return false;
         if (RunRules.IsVisitor(current) || RunRules.IsSeniorFake(current) || current.id == ReturnEventId) return false;   // 경찰·물류·하은·돌아온 것: 그 장면이 먼저다
         if (reaction != null && reaction.EndsWith(YoonFollowedLine)) return false;   // 윤 간호사를 누가 따라간다
         if (counterScareReaction == reactionCount) return false;   // 방금 계산대 놀람이 났다
+        UneaseCounterPrepare();
         if (!world.CounterPiece(counterPiece, counterPieceLevel)) return false;
         counterPieceStage = 1;
         counterPieceSince = Time.time;

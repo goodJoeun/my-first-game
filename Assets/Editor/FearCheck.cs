@@ -25,6 +25,7 @@ public static class FearCheck
     static bool Before;   // 공포 연출을 빼고 센다 (넣기 전과 비교: -fearBefore)
     static bool OldPick;  // 공포 연출을 예전처럼 그날그날 고른다 (회차 배치 전과 비교: -fearOldPick, PLAN_STEAM 2-1)
     static bool OldScares; // 어제 나온 놀람도 그대로 고른다 (회차 기억 전과 비교: -fearOldScares, PLAN_STEAM 2-4)
+    static bool NoUnease; // 불쾌한 일상을 빼고 센다 (넣기 전과 비교: -fearNoUnease, 12-13)
     static bool NoCounterPiece; // 계산대 연출을 빼고 센다 (넣기 전과 비교: -fearNoCounterPiece, 12-10 REVIEW_FEAR_1210 1)
     static HashSet<string> scaresYesterday = new HashSet<string>();   // 게임의 GameState.scaresYesterday
 
@@ -35,6 +36,7 @@ public static class FearCheck
         OldPick = CmdArgs.Has("-fearOldPick");
         OldScares = CmdArgs.Has("-fearOldScares");
         NoCounterPiece = CmdArgs.Has("-fearNoCounterPiece");
+        NoUnease = CmdArgs.Has("-fearNoUnease");
         var repo = new DataRepository();
         repo.Load();
         var src = repo.PlannerSource();
@@ -74,6 +76,7 @@ public static class FearCheck
             var prevScare = new HashSet<string>();
             scaresYesterday = new HashSet<string>();
             var cpPlan = RunRules.CounterPiecePlan(seed);
+            var unease = Before || NoUnease ? null : UneaseRules.Plan(seed, plan, (dp, outdoor) => PatrolKinds(repo, dp, outdoor));
             var shown = new List<string>();   // 게임의 GameState.setPiecesShown: 연출 단계 (RunRules.SetPieceLevel, PLAN_STEAM 2-2)
             int spPairs = 0, scarePairs = 0;
             foreach (var p in plan)
@@ -169,6 +172,14 @@ public static class FearCheck
                 }
                 // ---- 계산대 연출 (12-10, RunRules.CounterPieces): 회차 씨앗으로 7일치를 정해 둔다. 게임에서는 줄 선 손님이 계속 있으면 빠질 수도 있다
                 if (!Before && !NoCounterPiece && cpPlan[day] != "") add("cpiece:" + cpPlan[day].Replace(':', '@'), "counter");
+                // ---- 불쾌한 일상 (12-13, UneaseRules): 순찰에서 하나 나오면 놀람 하나가 빠지고, 계산대에서 나오는 날은 계산대 놀람이 쉰다 (GameController.Unease.cs)
+                if (unease != null)
+                {
+                    var u = unease[day];
+                    if (u.counter != "") { today.RemoveAll(x => x.Key.StartsWith("counter:")); add("unease:" + u.counter.Replace(':', '@'), "counter"); }
+                    if (hasStore) foreach (var k in u.inside) { DropOneScare(today, "store"); add("unease:" + k.Replace(':', '@'), "store"); }
+                    if (hasOut && u.outside != "") { DropOneScare(today, "outside"); add("unease:" + u.outside.Replace(':', '@'), "outside"); }
+                }
                 if (p != null)
                 {
                     foreach (var id in p.customers)
@@ -304,6 +315,13 @@ public static class FearCheck
         if (kinds.Exists(k => !scaresYesterday.Contains(k))) kinds.RemoveAll(scaresYesterday.Contains);
     }
 
+    // 순찰 놀람(scare:) 하나를 뺀다 (GameController.UneaseDid 가 남은 놀람 때를 하나 지우는 것과 같다)
+    static void DropOneScare(List<KeyValuePair<string, string>> today, string where)
+    {
+        int i = today.FindLastIndex(x => x.Value == where && x.Key.StartsWith("scare:"));
+        if (i >= 0) today.RemoveAt(i);
+    }
+
     static string RawScare(string key) { int i = key.IndexOf(':'); return i < 0 ? key : key.Substring(i + 1); }
 
     static int Tier(string key, int day)
@@ -365,6 +383,23 @@ public static class FearCheck
             case "cpiece:glass_me@2": return 8;
             case "cpiece:cctv_aisle@1": return 6;                            // CCTV 속 통로, 안 볼 때마다 다가와 3m 2·1·2·0·1·0 (12-10)
             case "cpiece:cctv_aisle@2": return 7;                            // 계산대 바로 앞, 앞을 보면 한순간 진짜로 2·2·2·0·1·0                              // 문 유리 밖의 나 → 깜빡, 계산대 바로 앞 2·2·2·2·0·0
+            // 불쾌한 일상 (12-13): 형체도 큰 소리도 없이 그럴 리 없는 평범한 일. 대가는 없다
+            case "unease:point_fall@1": return 4;                            // 멀리 선 손님이 가리키자 떨어진다, 보고 나면 제자리 1·1·2·0·0·0
+            case "unease:point_fall@2": return 6;                            // 나를 가리킨다, 등 뒤 담배가 어깨 너머로 1·2·2·1·0·0
+            case "unease:lights_wave@1": return 2;                           // 불이 한 줄씩 나에게 0·1·1·0·0·0
+            case "unease:lights_wave@2": return 4;                           // 내 앞에서 멈췄다가 덮는다 0·2·2·0·0·0
+            case "unease:talk_beside@1": return 4;                           // 내 옆 빈자리에 인사 1·2·0·1·0·0
+            case "unease:talk_beside@2": return 5;                           // 나가는 발소리가 둘 1·2·1·1·0·0
+            case "unease:receipt_count@1": case "unease:receipt_count@2": return 3;   // 손에 든 집계표 1·2·0·0·0·0
+            case "unease:walkin_turn@1": case "unease:walkin_turn@2": return 8;       // 돌아서면 바로 앞 2·2·2·0·2·0
+            case "unease:bell_prank@1": return 5;                            // 세 번째는 미친 듯이, 보는 순간 그친다 1·0·2·1·1·0
+            case "unease:cooler_push@1": case "unease:cooler_push@2": return 2;       // 1·0·1·0·0·0
+            case "unease:stool_sit@1": case "unease:stool_sit@2": return 2;           // 1·0·1·0·0·0
+            case "unease:out_cooler_wave@1": return 2;                       // 유리 너머 1·0·1·0·0·0
+            case "unease:out_cooler_wave@2": return 3;                       // 나와 가까운 문 하나가 다시 1·1·1·0·0·0
+            case "unease:out_chair_turn@1": case "unease:out_chair_turn@2": return 3;   // 안 보는 사이 나를 향해 0·0·2·0·1·0
+            case "unease:out_trash_breath@1": return 2;                      // 0·1·1·0·0·0
+            case "unease:out_trash_breath@2": return 4;                      // 다가가면 숨을 참는다 1·1·2·0·0·0
             // 바깥 놀람
             case "scare:out_steps": return 5;                                // 1·1·2·0·1·0
             case "scare:out_can": return 4;                                  // 0·2·1·0·1·0
@@ -426,6 +461,12 @@ public static class FearCheck
         { "chore:breath", "잡무 중 · 바로 등 뒤 숨소리" },
         { "counter:ceiling", "계산대 놀람 · 위층 소리" }, { "counter:storage_knock", "계산대 놀람 · 창고 두드림" }, { "counter:can_fall", "계산대 놀람 · 캔 떨어짐" },
         { "counter:freezer", "계산대 놀람 · 냉동고" }, { "counter:music_dip", "계산대 놀람 · 배경 소리" }, { "counter:cctv_glimpse", "계산대 놀람 · CCTV 화면 속에만 잠깐 선 사람" },
+        { "unease:point_fall", "불쾌한 일상 · 손님이 가리키면 물건이 쏟아진다 (2 내 등 뒤 담배)" }, { "unease:lights_wave", "불쾌한 일상 · 출입문부터 차례로 꺼져 오는 불" },
+        { "unease:talk_beside", "불쾌한 일상 · 내 옆 빈자리에 인사하는 손님" }, { "unease:receipt_count", "불쾌한 일상 · 나간 손님이 하나 적은 집계표" },
+        { "unease:walkin_turn", "불쾌한 일상 · 워크인에서 돌아서면 바로 앞에 손님" }, { "unease:bell_prank", "불쾌한 일상 · 창고 일 중 장난 호출벨" },
+        { "unease:cooler_push", "불쾌한 일상 · 안쪽에서 밀려 나오는 음료" }, { "unease:stool_sit", "불쾌한 일상 · 혼자 빠졌다 들어가는 의자" },
+        { "unease:out_cooler_wave", "불쾌한 일상 · 유리 너머 차례로 여닫히는 냉장고 문" }, { "unease:out_chair_turn", "불쾌한 일상 · 볼 때마다 나를 향한 파라솔 의자" },
+        { "unease:out_trash_breath", "불쾌한 일상 · 숨 쉬는 쓰레기봉투" },
         { "cpiece:cctv_aisle", "계산대 연출 · CCTV 속 통로의 사람이 안 볼 때마다 다가온다" },
         { "cpiece:door_steps", "계산대 연출 · 아무도 없이 계산대 앞까지 오는 젖은 발자국" }, { "cpiece:cctv_behind", "계산대 연출 · CCTV 속 내 바로 뒤" }, { "cpiece:glass_me", "계산대 연출 · 유리 밖의 나" },
         { "set:counter_me", "연출 · 빈 계산대 바코드 소리 (2 깜빡일 때 계산대 안의 나, 3 다가온다)" }, { "set:ice_knock", "연출 · 냉동고 안에서 두드림" },

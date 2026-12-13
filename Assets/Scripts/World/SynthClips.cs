@@ -558,6 +558,24 @@ public static class SynthClips
         return d;
     });
 
+    // 영수증 프린터: 한 줄마다 찌익, 짧게 끊어진다 (감열 헤드의 높은 떨림 + 종이 미는 모터). 12-13
+    internal static AudioClip ReceiptPrintClip() => Synth("receipt_print", () =>
+    {
+        const int rate = 44100;
+        var d = new float[(int)(rate * 1.7f)];
+        var rng = new System.Random(57);
+        float lp = 0f;
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = i / (float)rate, u = t / 0.105f, f = u - Mathf.Floor(u);
+            float line = Mathf.Clamp01(f * 14f) * Mathf.Clamp01((0.78f - f) * 12f);
+            lp += ((float)rng.NextDouble() * 2f - 1f - lp) * 0.55f;
+            float saw = 2f * (t * 620f - Mathf.Floor(t * 620f)) - 1f, saw2 = 2f * (t * 1243f - Mathf.Floor(t * 1243f)) - 1f;
+            d[i] = (saw * 0.22f + saw2 * 0.16f + lp * 0.5f) * line * Mathf.Clamp01((1.7f - t) * 10f);
+        }
+        return d;
+    });
+
     // ------------------------------------------------------------ 매장·바깥·사람 소리
 
     // 모니터 스피커의 지직거림: 흰 소음에 탁탁 튀는 소리

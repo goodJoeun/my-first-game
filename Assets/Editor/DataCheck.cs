@@ -469,6 +469,7 @@ public static class DataCheck
             System.Func<DayPlan, bool, List<string>> kindsOf = (dp, outdoor) => RunRules.PatrolKinds(repo.Anomalies, dp, outdoor);
             RunRules.PlanSetPieces(seed, plan, kindsOf);   // 게임의 EnsurePlan 과 같다 (PLAN_STEAM 2-1)
             choreBad += CheckSetPieceOrder(plan, seed, kindsOf, choreBad);
+            choreBad += CheckUnease(repo, plan, seed, kindsOf, choreSeen, choreBad);   // 불쾌한 일상 (12-13)
             choreBad += CheckPlanThreats(repo, plan, choreSeen, seed, choreBad);
 
             foreach (var target in RunRules.EndingOrder)
@@ -530,6 +531,13 @@ public static class DataCheck
         Debug.Log("DATACHECK set pieces (patrols): " + sps);
         foreach (var k in RunRules.ScareKinds(RunRules.SetPieceStore, 7)) if (!choreSeen.ContainsKey("setpiece:" + k)) choreBad += Fail("공포 연출 " + k + " 가 어느 회차에도 안 나옴");
         foreach (var k in RunRules.ScareKinds(RunRules.SetPieceOutside, 7)) if (!choreSeen.ContainsKey("setpiece:" + k)) choreBad += Fail("공포 연출 " + k + " 가 어느 회차에도 안 나옴");
+        var ues = new System.Text.StringBuilder();
+        foreach (var kv in choreSeen) if (kv.Key.StartsWith("unease:")) ues.Append(kv.Key.Substring(7)).Append('=').Append((kv.Value / (float)seeds).ToString("0.00")).Append(' ');
+        Debug.Log("DATACHECK unease (per run): " + ues);
+        foreach (var t in new[] { UneaseRules.Counter, UneaseRules.InsideFree, UneaseRules.Outside })
+            foreach (var k in RunRules.ScareKinds(t, 7))
+                for (int lv = 1; lv <= 2; lv++)
+                    if (!choreSeen.ContainsKey("unease:" + k + ":" + lv)) choreBad += Fail("불쾌한 일상 " + k + " 단계 " + lv + " 가 어느 회차에도 안 나옴");
         for (int lv = 1; lv <= RunRules.SetPieceMaxLevel("out_glass_writing"); lv++)   // 윗줄만 있는 장부터 보는 앞에서 써지는 아랫줄 글자 수만큼
             for (int k = 0; k <= StoreWorld.GlassWritingLive(lv).Length; k++)
                 if (Resources.Load<Texture2D>(StoreWorld.GlassWritingArt(lv, k)) == null) choreBad += Fail("김 서린 유리 글씨 그림 " + StoreWorld.GlassWritingArt(lv, k) + " 이 없음");
@@ -627,6 +635,65 @@ public static class DataCheck
             for (int lv = 1; lv <= RunRules.CounterPieceMaxLevel; lv++)
                 if (!seen.ContainsKey(k + ":" + lv)) bad += Fail("계산대 연출 " + k + " 단계 " + lv + " 가 어느 회차에도 안 나옴");
         return bad;
+    }
+
+    // 불쾌한 일상 (UneaseRules, 12-13): 다시 정해도 같은지, 사용자가 꼽은 다섯(가리키면 떨어짐·등 뒤 손님·차례로 꺼지는 불·장난 호출벨·냉장고 문)이
+    // 회차마다 꼭 나오는지, 계산대 것은 쉬는 날 하루만 빼고 날마다 하나이고 이틀 연속 같지 않은지, 그 자리에 넣을 손님 칸이 있는지,
+    // 워크인·창고 것은 그 잡무가 있는 날인지, 바깥 것은 바깥 순찰이 있는 날이고 같은 자리를 쓰는 것과 겹치지 않는지
+    static readonly string[] UneaseEveryRun = { "point_fall", "lights_wave", "walkin_turn", "bell_prank", "out_cooler_wave" };
+    static int CheckUnease(DataRepository repo, List<DayPlan> plan, int seed, System.Func<DayPlan, bool, List<string>> kindsOf, Dictionary<string, int> seen, int already)
+    {
+        int bad = 0;
+        var days = UneaseRules.Plan(seed, plan, kindsOf);
+        var again = UneaseRules.Plan(seed, plan, kindsOf);
+        var run = new HashSet<string>();
+        int rests = 0;
+        string yesterday = "";
+        System.Action<string> fail = m => { if (already + bad < 8) bad += Fail("seed " + seed + ": 불쾌한 일상 " + m); };
+        for (int d = 1; d <= 7; d++)
+        {
+            var u = days[d];
+            if (u.counter != again[d].counter || u.outside != again[d].outside || string.Join(",", u.inside.ToArray()) != string.Join(",", again[d].inside.ToArray())) fail(d + "일차 배치가 다시 정할 때마다 다름");
+            var all = new List<string>(u.inside);
+            if (u.counter != "") all.Add(u.counter);
+            if (u.outside != "") all.Add(u.outside);
+            foreach (var e in all) { Inc(seen, "unease:" + e); run.Add(UneaseRules.Kind(e)); if (d >= UneaseRules.Level2FromDay && UneaseRules.Level(e) < 2 && UneaseRules.Kind(e) != "walkin_turn" && UneaseRules.Kind(e) != "bell_prank") fail(d + "일차 " + e + " 가 늦은 날인데 단계 1"); }
+            if (d < UneaseRules.FromDay) { if (all.Count > 0) fail(d + "일차에 " + all[0]); continue; }
+            var p = plan.Find(x => x.day == d);
+            string ck = UneaseRules.Kind(u.counter);
+            if (ck == "") rests++;
+            else
+            {
+                if (ck == yesterday) fail(d + "일차 계산대 " + ck + " 가 어제 것과 같음");
+                if (!UneaseCounterFits(repo, p, d)) fail(d + "일차에 " + ck + " 를 넣을 손님 칸이 없음");
+            }
+            yesterday = ck;
+            bool store = p != null && p.sequence.Contains(RunRules.PatrolToken), outside = p != null && p.sequence.Contains(RunRules.OutsideToken);
+            if (u.inside.Count > 0 && !store) fail(d + "일차에 매장 순찰이 없는데 " + u.inside[0]);
+            if (u.outside != "" && !outside) fail(d + "일차에 바깥 순찰이 없는데 " + u.outside);
+            if (u.Inside("walkin_turn") != null && !p.chores.Exists(c => RunRules.ChoreHead(c).Split(':')[0] == "walkin")) fail(d + "일차에 워크인 일이 없는데 walkin_turn");
+            if (u.Inside("bell_prank") != null && !p.chores.Exists(c => RunRules.ChoreHead(c).Split(':')[0] == "backroom")) fail(d + "일차에 창고 일이 없는데 bell_prank");
+            if (u.outside != "" && UneaseRules.Clash(UneaseRules.Kind(u.outside), p.setpiece_outside, kindsOf(p, true))) Inc(seen, "unease:clash " + UneaseRules.Kind(u.outside));   // 게임은 이때 뺀다
+            if (UneaseRules.Kind(u.outside) == "out_cooler_wave" && UneaseRules.Clash("out_cooler_wave", p.setpiece_outside, null)) fail(d + "일차 out_cooler_wave 가 " + p.setpiece_outside + " 와 같은 유리");
+        }
+        if (rests != 1) fail("계산대 쉬는 날이 " + rests + "일");
+        foreach (var k in UneaseEveryRun) if (!run.Contains(k)) fail(k + " 가 이 회차에 안 나옴");
+        return bad;
+    }
+
+    // 계산대 연출(GameController.CounterPieceAfterSlot)이 어느 칸에 있어도, 순찰·전화가 아닌 칸이 UneaseRules.CounterGap 만큼 떨어져 하나는 있어야 한다
+    static bool UneaseCounterFits(DataRepository repo, DayPlan p, int d)
+    {
+        DayData day;
+        if (p == null || !repo.Days.TryGetValue(d, out day)) return false;
+        var ok = new List<int>();
+        for (int i = 1; i < day.slots.Length; i++)
+        {
+            string token = i < p.sequence.Count ? p.sequence[i] : day.slots[i].pool;
+            if (token != RunRules.PatrolToken && token != RunRules.OutsideToken && day.slots[i].pool != "phone") ok.Add(i);
+        }
+        foreach (int a in ok) if (!ok.Exists(b => Mathf.Abs(a - b) >= UneaseRules.CounterGap)) return false;
+        return ok.Count > 0;
     }
 
     static int CheckSetPieceOrder(List<DayPlan> plan, int seed, System.Func<DayPlan, bool, List<string>> kindsOf, int already)
