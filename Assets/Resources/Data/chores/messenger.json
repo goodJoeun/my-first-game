@@ -1,5 +1,5 @@
 {
-  "_note": "점장 메신저 (PLAN_NEXT 4단계). 근무 중 휴대폰으로 점장 문자가 온다. at: start(근무 시작) / after:N(오늘 N번째 판단 뒤) / patrol·outside(순찰 시작) / patrol_end·outside_end(순찰 끝) / queue(대기 줄이 생김) / delivery(물류 입고)·police(5일차 경찰이 들어옴). text 가 비어 있으면 내가 먼저 보내는 문자(replies 가 보낼 말). reads: 그 날 점장이 내 문자를 읽는지 (4일차부터 읽지 않는다). risk 가 있는 답은 점장 번호로 온 이상한 문자를 따른 것 (수칙 R03).",
+  "_note": "점장 메신저 (PLAN_NEXT 4단계). 근무 중 휴대폰으로 점장 문자가 온다. at: start(근무 시작) / after:N(오늘 N번째 판단 뒤) / patrol·outside(순찰 시작) / patrol_end·outside_end(순찰 끝) / patrol_skip·outside_skip(둘러보지 않고 돌아옴) / neglect(손님을 그냥 두어 보냄) / alarm_human(사람에게 벨) / refuse3(하루 세 번째로 돌려보냄) / late(묻는 말에 답하지 않고 지나감, 하루 한 번)·late_report(순찰 보고를 안 보냄) / queue(대기 줄이 생김) / delivery(물류 입고)·police(5일차 경찰이 들어옴). text 가 비어 있으면 내가 먼저 보내는 문자(replies 가 보낼 말). reads: 그 날 점장이 내 문자를 읽는지 (4일차부터 읽지 않는다). risk 가 있는 답은 점장 번호로 온 이상한 문자를 따른 것 (수칙 R03). if_undone: 어제 남긴 잡무가 있을 때만. life: 답할 수 있는 동안(보낸 손님·마친 순찰 수, 기본 2. 1 이면 지금 앞 손님 얘기). when(답): reported·clean, 방금 순찰에서 신고했는지에 맞는 말만.",
   "days": [
     {
       "day": 1,
@@ -38,6 +38,42 @@
           "at": "after:5",
           "delay": 4,
           "text": "손님 없을 때도 폰 말고 문 쪽 봐요. 거의 다 왔어요. 해 뜨면 퇴근이에요."
+        },
+        {
+          "id": "d1_late",
+          "at": "late",
+          "delay": 1,
+          "text": "바빠요? 문자 오면 답부터 해요.",
+          "replies": [
+            {
+              "text": "죄송해요. 손님이 있었어요."
+            }
+          ],
+          "answer": "알겠어요. 계속 봐요."
+        },
+        {
+          "id": "d1_neglect",
+          "at": "neglect",
+          "delay": 5,
+          "text": "손님 왜 그냥 보내요? CCTV로 다 보여요.",
+          "replies": [
+            {
+              "text": "죄송합니다. 다음엔 바로 볼게요."
+            }
+          ],
+          "answer": "세워 두지 마요. 판단은 빨리."
+        },
+        {
+          "id": "d1_alarm",
+          "at": "alarm_human",
+          "delay": 6,
+          "text": "방금 그 사람, 놀라서 뛰어갔어요. 벨은 진짜일 때만 눌러요."
+        },
+        {
+          "id": "d1_refuse",
+          "at": "refuse3",
+          "delay": 5,
+          "text": "오늘 왜 다 돌려보내요? 그림자 없는 손님만요."
         }
       ]
     },
@@ -71,10 +107,12 @@
           "delay": 2,
           "replies": [
             {
-              "text": "순찰 끝났습니다. 이상 없습니다."
+              "text": "순찰 끝났습니다. 이상 없습니다.",
+              "when": "clean"
             },
             {
-              "text": "순찰 끝났습니다. 이상한 게 있어서 신고했어요."
+              "text": "순찰 끝났습니다. 이상한 게 있어서 신고했어요.",
+              "when": "reported"
             }
           ],
           "answer": "수고했어요. 계산대 비우지 마요."
@@ -84,6 +122,69 @@
           "at": "queue",
           "delay": 3,
           "text": "줄 섰네요. 손님 오래 세워 두지 마요. 그냥 가 버려요."
+        },
+        {
+          "id": "d2_late",
+          "at": "late",
+          "delay": 1,
+          "text": "문자 봤죠? 읽었으면 답을 해요.",
+          "replies": [
+            {
+              "text": "죄송해요. 손님이 있었어요."
+            }
+          ],
+          "answer": "네. 손님 먼저 보고, 그다음은 문자예요."
+        },
+        {
+          "id": "d2_late_report",
+          "at": "late_report",
+          "delay": 1,
+          "text": "순찰 보고가 없네요. 끝나면 꼭 문자해요.",
+          "replies": [
+            {
+              "text": "죄송합니다. 지금 막 끝났어요."
+            }
+          ],
+          "answer": "다음엔 바로 해요."
+        },
+        {
+          "id": "d2_skip",
+          "at": "patrol_skip",
+          "delay": 2,
+          "text": "벌써요? CCTV엔 계산대 앞에서만 왔다 갔다 하던데요.",
+          "replies": [
+            {
+              "text": "죄송합니다. 다음엔 끝까지 돌게요."
+            },
+            {
+              "text": "여기서도 다 보여서요."
+            }
+          ],
+          "answer": "안 보이는 데를 봐야죠. 꼭."
+        },
+        {
+          "id": "d2_neglect",
+          "at": "neglect",
+          "delay": 5,
+          "text": "손님이 그냥 나가던데요. 계산대에 있는 거 맞죠?",
+          "replies": [
+            {
+              "text": "네… 있었어요."
+            }
+          ],
+          "answer": "그럼 앞을 봐야죠."
+        },
+        {
+          "id": "d2_alarm",
+          "at": "alarm_human",
+          "delay": 6,
+          "text": "벨 눌렀죠? 사람이었어요. 함부로 누르지 마요."
+        },
+        {
+          "id": "d2_refuse",
+          "at": "refuse3",
+          "delay": 5,
+          "text": "다 돌려보내면 어떡해요. 수칙에 걸리는 사람만요."
         }
       ]
     },
@@ -136,7 +237,8 @@
               "text": "…저 혼자예요."
             }
           ],
-          "answer": "…아니에요. 화면이 튀었나 봐요."
+          "answer": "…아니에요. 화면이 튀었나 봐요.",
+          "life": 1
         },
         {
           "id": "d3_figure",
@@ -151,10 +253,12 @@
           "delay": 2,
           "replies": [
             {
-              "text": "순찰 끝났습니다. 이상 없습니다."
+              "text": "순찰 끝났습니다. 이상 없습니다.",
+              "when": "clean"
             },
             {
-              "text": "순찰 끝났습니다. 이상한 게 있어서 신고했어요."
+              "text": "순찰 끝났습니다. 이상한 게 있어서 신고했어요.",
+              "when": "reported"
             }
           ],
           "answer": "수고했어요."
@@ -169,6 +273,79 @@
               "text": "무슨 일 있으세요?"
             }
           ]
+        },
+        {
+          "id": "d3_undone",
+          "at": "start",
+          "delay": 22,
+          "if_undone": true,
+          "text": "어제 일 남겨 뒀던데요. 오늘은 다 해요."
+        },
+        {
+          "id": "d3_late",
+          "at": "late",
+          "delay": 1,
+          "text": "답이 늦네요. 무슨 일 있는 건 아니죠?",
+          "replies": [
+            {
+              "text": "죄송해요. 손님이 있었어요."
+            }
+          ],
+          "answer": "다행이네요. 이상하면 바로 말해요."
+        },
+        {
+          "id": "d3_late_report",
+          "at": "late_report",
+          "delay": 1,
+          "text": "순찰 보고는요? 안 오면 걱정돼요.",
+          "replies": [
+            {
+              "text": "죄송합니다. 지금 막 끝났어요."
+            }
+          ],
+          "answer": "알았어요. 다행이에요."
+        },
+        {
+          "id": "d3_skip",
+          "at": "patrol_skip",
+          "delay": 2,
+          "text": "안 돌았죠? 안 본 데는 그대로 있어요.",
+          "replies": [
+            {
+              "text": "…뭐가요?"
+            }
+          ],
+          "answer": "그러니까 보고 오라는 거예요."
+        },
+        {
+          "id": "d3_skip_out",
+          "at": "outside_skip",
+          "delay": 2,
+          "text": "문 앞에서 그냥 들어왔네요. 골목은요?",
+          "replies": [
+            {
+              "text": "아무것도 없었어요."
+            }
+          ],
+          "answer": "없는 게 아니라 안 본 거예요."
+        },
+        {
+          "id": "d3_neglect",
+          "at": "neglect",
+          "delay": 5,
+          "text": "한참 서 있다 가던데요. 사람이든 아니든, 세워 두지 마요."
+        },
+        {
+          "id": "d3_alarm",
+          "at": "alarm_human",
+          "delay": 6,
+          "text": "방금 그분 사람이었어요. 본사에서 전화 왔어요."
+        },
+        {
+          "id": "d3_refuse",
+          "at": "refuse3",
+          "delay": 5,
+          "text": "무서우면 수칙을 봐요. 다 돌려보내지 말고."
         }
       ]
     },
@@ -192,10 +369,12 @@
           "delay": 2,
           "replies": [
             {
-              "text": "순찰 끝났습니다. 이상 없습니다."
+              "text": "순찰 끝났습니다. 이상 없습니다.",
+              "when": "clean"
             },
             {
-              "text": "순찰 끝났습니다. 이상한 게 있었어요."
+              "text": "순찰 끝났습니다. 이상한 게 있었어요.",
+              "when": "reported"
             }
           ]
         },
@@ -252,13 +431,63 @@
               "text": "…점장님이세요?",
               "answer": "네."
             }
-          ]
+          ],
+          "life": 1
         },
         {
           "id": "d5_patrol",
           "at": "patrol",
           "delay": 6,
           "text": "뒤에 있어요."
+        },
+        {
+          "id": "d5_undone",
+          "at": "start",
+          "delay": 34,
+          "if_undone": true,
+          "text": "어제 못 한 일, 내가 해 놨어요.",
+          "replies": [
+            {
+              "text": "…언제요?",
+              "answer": "알바님 계산대 볼 때요. 뒤에서."
+            }
+          ]
+        },
+        {
+          "id": "d5_late",
+          "at": "late",
+          "delay": 1,
+          "text": "읽었죠. 다 보여요."
+        },
+        {
+          "id": "d5_skip",
+          "at": "patrol_skip",
+          "delay": 2,
+          "text": "안 돌아도 돼요. 내가 보고 있어요."
+        },
+        {
+          "id": "d5_skip_out",
+          "at": "outside_skip",
+          "delay": 2,
+          "text": "왜 벌써 들어가요. 거의 다 왔는데."
+        },
+        {
+          "id": "d5_neglect",
+          "at": "neglect",
+          "delay": 5,
+          "text": "잘했어요. 가만히 있으면 돼요."
+        },
+        {
+          "id": "d5_alarm",
+          "at": "alarm_human",
+          "delay": 6,
+          "text": "잘하고 있어요. 사람도 다 내보내요."
+        },
+        {
+          "id": "d5_refuse",
+          "at": "refuse3",
+          "delay": 5,
+          "text": "아무도 안 들이네요. 나도 안 들여 줄 거예요?"
         }
       ]
     },
@@ -306,6 +535,49 @@
           "at": "outside",
           "delay": 4,
           "text": "밖이에요? 나도 밖이에요."
+        },
+        {
+          "id": "d6_undone",
+          "at": "start",
+          "delay": 30,
+          "if_undone": true,
+          "text": "또 남겼네요. 괜찮아요. 내가 해요."
+        },
+        {
+          "id": "d6_late",
+          "at": "late",
+          "delay": 1,
+          "text": "답 안 해도 돼요. 거기 있는 거 아니까."
+        },
+        {
+          "id": "d6_skip",
+          "at": "patrol_skip",
+          "delay": 2,
+          "text": "뒤쪽은 안 봤죠. 보지 마요."
+        },
+        {
+          "id": "d6_skip_out",
+          "at": "outside_skip",
+          "delay": 2,
+          "text": "조금만 더 오지 그랬어요. 바로 앞이었는데."
+        },
+        {
+          "id": "d6_neglect",
+          "at": "neglect",
+          "delay": 5,
+          "text": "그냥 둬요. 어차피 또 와요."
+        },
+        {
+          "id": "d6_alarm",
+          "at": "alarm_human",
+          "delay": 6,
+          "text": "벨 더 눌러요. 다 나갈 때까지."
+        },
+        {
+          "id": "d6_refuse",
+          "at": "refuse3",
+          "delay": 5,
+          "text": "다 보내요. 우리만 남게."
         }
       ]
     },
@@ -332,6 +604,37 @@
           "at": "after:5",
           "delay": 4,
           "text": "거의 다 왔어요. 문 앞이에요."
+        },
+        {
+          "id": "d7_undone",
+          "at": "start",
+          "delay": 20,
+          "if_undone": true,
+          "text": "남긴 일은 걱정 마요. 이제 내 일이니까."
+        },
+        {
+          "id": "d7_late",
+          "at": "late",
+          "delay": 1,
+          "text": "괜찮아요. 가서 얘기해요."
+        },
+        {
+          "id": "d7_skip",
+          "at": "patrol_skip",
+          "delay": 2,
+          "text": "오늘은 안 돌아도 돼요. 이따 같이 돌아요."
+        },
+        {
+          "id": "d7_skip_out",
+          "at": "outside_skip",
+          "delay": 2,
+          "text": "봤죠? 그래서 들어간 거죠?"
+        },
+        {
+          "id": "d7_refuse",
+          "at": "refuse3",
+          "delay": 5,
+          "text": "마지막 밤인데 다 보내네요. 나한텐 팔 거죠?"
         }
       ]
     }

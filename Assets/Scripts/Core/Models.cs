@@ -195,10 +195,12 @@ public class MessengerDay
 public class MessengerMsg
 {
     public string id;
-    public string at;           // start / after:N / patrol / outside / patrol_end / outside_end / queue
+    public string at;           // start / after:N / patrol / outside / patrol_end / outside_end / patrol_skip / outside_skip (둘러보지 않고 돌아옴) / neglect (손님을 그냥 두어 보냄) / queue / delivery / police
     public float delay;         // 그때부터 이만큼 뒤에 온다 (초)
     public string text;         // 비어 있으면 내가 먼저 보내는 문자 (replies 가 보낼 말)
     public string if_anomaly;   // 오늘 이 이상현상(kind)이 있을 때만
+    public bool if_undone;      // 어제 남긴 잡무가 있을 때만
+    public int life;            // 답할 수 있는 동안 (손님 수·순찰 수, 0 이면 2). 1 이면 지금 앞에 있는 손님 얘기다: 늦어지면 아예 오지 않는다
     public string cctv;         // 이 문자가 올 때 CCTV 에 비치는 것 (behind: 계산대 안쪽 내 뒤에 사람, StoreWorld.BellTrace.cs)
     public string answer;       // 내가 답하면 오는 점장 답장 (reply.answer 가 먼저)
     public MessengerReply[] replies;
@@ -208,6 +210,7 @@ public class MessengerMsg
 public class MessengerReply
 {
     public string text;
+    public string when;         // reported / clean: 방금 순찰에서 신고했을 때만·안 했을 때만 보낼 수 있는 말
     public int risk;            // 점장 번호로 온 이상한 문자를 따랐다 (수칙 R03)
     public string flag;
     public string answer;
@@ -550,6 +553,7 @@ public class GameState
     public string yoon_gift;       // 진짜 윤 간호사에게 마지막으로 건넨 것 (핫팩·캔커피). 5일차 경찰이 꺼낸다
     public string ending;
     public List<string> returning = new List<string>();   // 놓친 이상현상 ID: 다음 날 같은 순찰에 다시 나온다 (RunRules.ReturnMax)
+    public List<string> undone = new List<string>();      // 어제 남긴 잡무 ID (GameController.PatrolSkip.cs)
     public int rackSeed;           // 담배 진열장 배치 (날마다 이 값과 날짜로 섞는다)
     // 놀람 (12-07, PLAN_STEAM 2-4): 오늘·어제 나온 종류 (순찰·잡무 중·계산대 모두, "flicker" 처럼 종류 이름만). 어제 것은 다른 것이 있으면 안 나온다
     public List<string> scaresToday = new List<string>(), scaresYesterday = new List<string>();

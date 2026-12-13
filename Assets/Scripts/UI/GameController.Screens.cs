@@ -110,6 +110,7 @@ public partial class GameController
             Ui.Interactive = true;
         }
         if (menu == Menu.None) HandleTalkClick();
+        DrawDip(W, H);
         DrawCaught(W, H);   // 붙잡힌 뒤 검은 화면 → 계산대에서 정신을 차린다 (GameController.Threat.cs). 맨 위에
         DrawMenu(W, H);     // 일시정지·설정 (GameController.PauseScreen.cs). 그보다 위에
         Ui.End();
@@ -146,9 +147,25 @@ public partial class GameController
 
     // ---------------------------------------------------------------- 키보드
 
+    KeyCode lastKeyDown;
+
+    // 자리가 한꺼번에 바뀔 때 (순찰을 나가고 돌아올 때, 빈손으로 돌아올 때) 눈을 한 번 감았다 뜬다:
+    // 나가던 손님이 눈앞에서 사라지거나 내가 순간이동하는 것이 보이지 않게
+    const float DipSec = 0.55f;
+    float dipAt = -99f;
+    void Dip() { dipAt = GameTime.Now; }
+
+    void DrawDip(float W, float H)
+    {
+        float t = GameTime.Now - dipAt;
+        if (t < 0f || t > DipSec) return;
+        Ui.Box(new Rect(0, 0, W, H), new Color(0f, 0f, 0f, 1f - Mathf.SmoothStep(0f, 1f, (t - 0.06f) / (DipSec - 0.06f))));
+    }
+
     void HandleKeys(bool notesPhase)
     {
         var e = Event.current;
+        if (e.type == EventType.KeyUp) { lastKeyDown = KeyCode.None; return; }   // 손을 뗐다: 다음 누름은 새로 누른 것
         if (e.type != EventType.KeyDown || e.keyCode == KeyCode.None) return;
         if (Caught || phase == Phase.Wake) return;   // 붙잡힌 동안·정신을 차리는 동안 (GameController.Threat.cs)
         var k = e.keyCode;
@@ -168,6 +185,10 @@ public partial class GameController
             return;
         }
         if (notesPhase && notesOpen) { NotesKey(k, e); return; }
+        // 누르고 있는 키는 한 번만 듣는다: Enter 나 1 을 누르고 있으면 다음 말·다음 손님까지 저절로 넘어갔다 (12-13). 지우개는 빼고
+        bool held = k == lastKeyDown && Input.GetKey(k) && !Input.GetKeyDown(k);
+        lastKeyDown = k;
+        if (held && k != KeyCode.Backspace) { e.Use(); return; }
         if (k == KeyCode.P && (phoneOpen || PhoneAllowed)) { Ui.Click(); TogglePhone(); e.Use(); return; }
 
         bool enter = k == KeyCode.Return || k == KeyCode.KeypadEnter;
@@ -1072,7 +1093,7 @@ public partial class GameController
         {
             GUI.enabled = !ChoreBusy && !eatOpen;
             if (Ui.Button(new Rect(40, 614, 250, 50), Lang.T("이상 신고"), Ui.Look.Danger, "E")) ReportAnomaly();
-            if (Ui.Button(new Rect(W - 40 - 300, 614, 300, 50), ReturnLabel, Ui.Look.Secondary, "R")) { GUI.enabled = true; EndPatrol(); return; }
+            if (Ui.Button(new Rect(W - 40 - 300, 614, 300, 50), ReturnLabel, Ui.Look.Secondary, "R")) { GUI.enabled = true; AskReturn(); return; }
             GUI.enabled = true;
         }
         DrawEatWaste(W, H);
@@ -1085,7 +1106,7 @@ public partial class GameController
             hx = Ui.Hint(hx, HintY, Lang.T("마우스"), Lang.T("둘러보기"));
             hx = Ui.Hint(hx, HintY, "Alt", Lang.T("커서"));
             hx = Ui.Hint(hx, HintY, "E", Lang.T("바라보는 곳 신고"));
-            hx = Ui.Hint(hx, HintY, "R", NothingReported ? Lang.T("이상 없음 보고") : Lang.T("돌아가기"));
+            hx = Ui.Hint(hx, HintY, "R", NothingReported && PatrolLooked ? Lang.T("이상 없음 보고") : Lang.T("돌아가기"));
             if (!patrolOutside && choresToday.Count > 0) hx = Ui.Hint(hx, HintY, "F", Lang.T("잡무"));
             if (patrolOutside) Ui.Hint(hx, HintY, "F", Lang.T("손전등"));
         }
@@ -1109,7 +1130,7 @@ public partial class GameController
     {
         get
         {
-            if (NothingReported) return Lang.F("이상 없음 — {0}", (patrolOutside ? Lang.T("매장으로") : Lang.T("계산대로")));
+            if (NothingReported && PatrolLooked) return Lang.F("이상 없음 — {0}", (patrolOutside ? Lang.T("매장으로") : Lang.T("계산대로")));
             return patrolOutside ? Lang.T("매장으로 돌아가기") : Lang.T("계산대로 돌아가기");
         }
     }
@@ -1152,7 +1173,8 @@ public partial class GameController
         if (errandWalk && world != null)
         {
             DrawCrosshair(W, H, world.AimLabel);
-            string msg = world.ErrandFetched ? Lang.T("꺼냈다. 계산대로 돌아가자. 손님이 기다린다.")
+            string msg = ErrandCall != null ? ErrandCall
+                       : world.ErrandFetched ? Lang.T("꺼냈다. 계산대로 돌아가자. 손님이 기다린다.")
                        : world.Fetching ? Lang.T("창고 안을 뒤지는 중…")
                        : world.NearStorage ? Lang.T("E 를 눌러 창고에서 꺼내기")
                        : Lang.T("왼쪽 안쪽 창고 문까지 다녀오기");

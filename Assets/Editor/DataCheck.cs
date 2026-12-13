@@ -69,7 +69,8 @@ public static class DataCheck
             if (e.manager_texts != null) foreach (var v in e.manager_texts) if (!string.IsNullOrEmpty(v.flag)) settleFlags.Add(v.flag);
         var seenDays = new HashSet<int>();
         var ids = new HashSet<string>();
-        var valid = new[] { "start", "patrol", "outside", "patrol_end", "outside_end", "queue", "delivery", "police" };
+        var valid = new[] { "start", "patrol", "outside", "patrol_end", "outside_end", "queue", "delivery", "police",
+                            "patrol_skip", "outside_skip", "neglect", "alarm_human", "refuse3", "late", "late_report" };   // 12-13: 시키는 대로 하지 않을 때
         foreach (var d in m.days)
         {
             if (d == null) continue;
@@ -101,10 +102,12 @@ public static class DataCheck
                     if (!kinds.TryGetValue(msg.if_anomaly, out from)) bad += Fail(at + ": 없는 이상현상 '" + msg.if_anomaly + "'");
                     else if (from > d.day) bad += Fail(at + ": 이상현상 '" + msg.if_anomaly + "' 은 " + from + "일차부터");
                 }
+                if (msg.if_undone && d.day < 3) bad += Fail(at + ": 남긴 잡무는 " + 3 + "일차부터 (순찰이 2일차부터)");
                 if (!hasReplies) continue;
                 foreach (var r in msg.replies)
                 {
                     if (r == null || string.IsNullOrEmpty(r.text)) { bad += Fail(at + ": 빈 답"); continue; }
+                    if (!string.IsNullOrEmpty(r.when) && r.when != "reported" && r.when != "clean") bad += Fail(at + ": 모르는 when '" + r.when + "'");
                     if (r.risk < 0) bad += Fail(at + ": 답에 위험도 −");
                     if (r.risk > 0)
                     {

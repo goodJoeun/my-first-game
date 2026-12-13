@@ -649,6 +649,7 @@ public partial class StoreWorld
         bool creep = Random.value < 0.4f && Day >= 5;
         var car = BuildCar(dirX);
         scareProps.Add(car.gameObject);
+        AddVehicle(car, 2.25f, 0.92f);   // 뚫고 지나가지 못한다 (StoreWorld.Bodies.cs)
         car.position = new Vector3(x0, OutsideLayout.RoadY, z);
         var hum = ScareSound(car.position + Vector3.up * 0.5f, CarHumClip(), 0.75f, 3f, 55f, true);
         hum.transform.SetParent(car, true);
@@ -656,12 +657,29 @@ public partial class StoreWorld
         EnsureCarBeam();
         LastScareNote = "out_car" + (creep ? " creep" : "") + " z=" + z;
         float speed = 12.5f, x = x0, crawlLeft = Random.Range(4f, 6f);
+        float blocked = 0f, honkAt = 0f, dark = 0f;   // 누가 앞을 막아섰다
         while (car != null && (x - x1) * dirX < 0f)
         {
             float target = 12.5f;
             if (creep && Mathf.Abs(x - 0f) < 10f && crawlLeft > 0f) { target = 1.8f; if (speed < 2.5f) crawlLeft -= Time.deltaTime; }
-            speed = Mathf.MoveTowards(speed, target, (target < speed ? 6f : 4f) * Time.deltaTime);
-            x += dirX * speed * Time.deltaTime;
+            // 내가 차로에 서 있으면 경적을 울리며 선다. 비키지 않으면 전조등이 꺼지고, 잠시 뒤 켜지며 길게 울린다
+            float room = RoadAhead(car.position, dirX, 2.25f, 0.92f);
+            bool stop = room < 26f;
+            if (stop)
+            {
+                target = BrakeFor(room, speed, target);
+                if (Time.time > honkAt && dark <= 0f) { honkAt = Time.time + (speed > 1f ? 1.4f : 6f); ScareSound(car.position + new Vector3(dirX * 2f, 0.7f, 0f), HornClip(), 0.8f, 4f, 60f); }
+                if (speed < 0.3f) blocked += Time.deltaTime;
+                if (blocked > 9f && dark <= 0f) { blocked = -30f; dark = 3.2f; LastScareNote = "out_car blocked dark"; }
+            }
+            speed = Mathf.MoveTowards(speed, target, (target < speed ? (stop ? 16f : 6f) : 4f) * Time.deltaTime);
+            x += dirX * Mathf.Min(speed * Time.deltaTime, Mathf.Max(0f, room - 0.35f));
+            if (dark > 0f)
+            {
+                dark -= Time.deltaTime;
+                if (hum != null) hum.volume = dark > 0f ? 0f : 0.75f;
+                if (dark <= 0f) ScareSound(car.position + new Vector3(dirX * 2f, 0.7f, 0f), HornClip(), 1f, 5f, 60f);
+            }
             car.position = new Vector3(x, OutsideLayout.RoadY, z);
             if (hum != null) hum.pitch = 0.75f + speed / 25f;
             foreach (Transform w in car) if (w.name == "Car_Wheel") w.Rotate(Vector3.up, -speed / 0.32f * Mathf.Rad2Deg * Time.deltaTime * dirX, Space.Self);
@@ -669,7 +687,7 @@ public partial class StoreWorld
             {
                 carBeam.transform.position = car.position + new Vector3(dirX * 2.3f, 0.75f, 0);
                 carBeam.transform.rotation = Quaternion.LookRotation(new Vector3(dirX, -0.1f, 0f));
-                carBeam.intensity = 9f;
+                carBeam.intensity = dark > 0f ? CarBeamOff : 9f;
             }
             yield return null;
         }

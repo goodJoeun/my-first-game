@@ -10791,6 +10791,406 @@
   {
    "ko": "골목 쓰레기봉투가 숨 쉬듯 부풀었다 꺼졌다.",
    "en": "A trash bag in the alley swelled and sank like it was breathing."
+  },
+  {
+   "ko": "(헛기침을 한다.)",
+   "en": "(Clears their throat.)"
+  },
+  {
+   "ko": "(손끝으로 계산대를 톡톡 두드린다.)",
+   "en": "(Taps the counter with a fingertip.)"
+  },
+  {
+   "ko": "(벽시계를 올려다보고, 다시 이쪽을 본다.)",
+   "en": "(Looks up at the wall clock, then back at me.)"
+  },
+  {
+   "ko": "저기요. …계산 안 해 주세요?",
+   "en": "Excuse me. …Aren't you going to ring me up?"
+  },
+  {
+   "ko": "…저 아까부터 여기 있었는데요.",
+   "en": "…I've been standing here a while."
+  },
+  {
+   "ko": "저기… 안 되는 거예요?",
+   "en": "Um… is something wrong?"
+  },
+  {
+   "ko": "(출입문 쪽을 한 번 돌아본다.)",
+   "en": "(Glances back at the door.)"
+  },
+  {
+   "ko": "(한참 이쪽만 본다.)",
+   "en": "(Just looks at me for a long while.)"
+  },
+  {
+   "ko": "…됐어요. 그냥 갈게요.",
+   "en": "…Never mind. I'll just go."
+  },
+  {
+   "ko": "…다음에 올게요.",
+   "en": "…I'll come back another time."
+  },
+  {
+   "ko": "(한참 기다리다, 물건을 두고 돌아선다.)",
+   "en": "(Waits a long while, then leaves the items and turns away.)"
+  },
+  {
+   "ko": "(말없이 돌아선다. 물건은 그대로 남았다.)",
+   "en": "(Turns away without a word. The items stay on the counter.)"
+  },
+  {
+   "ko": "(한참 기다리다, 말없이 돌아선다.)",
+   "en": "(Waits a long while, then turns away without a word.)"
+  },
+  {
+   "ko": "…저, 다음 집도 가야 해서요.",
+   "en": "…I've got another stop after this."
+  },
+  {
+   "ko": "(똑. 똑. 똑.)",
+   "en": "(Knock. Knock. Knock.)"
+  },
+  {
+   "ko": "(똑똑똑똑. 손바닥이 유리에 붙어 있다.)",
+   "en": "(Knock-knock-knock-knock. A palm is pressed to the glass.)"
+  },
+  {
+   "ko": "(경찰이 펜을 든 채 대답을 기다린다.)",
+   "en": "(The officer waits for an answer, pen in hand.)"
+  },
+  {
+   "ko": "(경찰이 명함을 이쪽으로 조금 더 민다.)",
+   "en": "(The officer slides the card a little closer to me.)"
+  },
+  {
+   "ko": "(나는 대답하지 않았다.)",
+   "en": "(I didn't answer.)"
+  },
+  {
+   "ko": "(점검 알림이 다시 울린다. 순찰 시간이다.)",
+   "en": "(The check alert goes off again. Time for the patrol.)"
+  },
+  {
+   "ko": "(알림이 그치지 않는다. 나가 봐야 한다.)",
+   "en": "(The alert won't stop. I have to go look.)"
+  },
+  {
+   "ko": "아무것도 하지 않음",
+   "en": "Did nothing"
+  },
+  {
+   "ko": "바빠요? 문자 오면 답부터 해요.",
+   "en": "Busy? When I text, answer first."
+  },
+  {
+   "ko": "죄송해요. 손님이 있었어요.",
+   "en": "Sorry. I had a customer."
+  },
+  {
+   "ko": "알겠어요. 계속 봐요.",
+   "en": "Fine. Keep watching."
+  },
+  {
+   "ko": "손님 왜 그냥 보내요? CCTV로 다 보여요.",
+   "en": "Why'd you let them just leave? I can see it all on CCTV."
+  },
+  {
+   "ko": "죄송합니다. 다음엔 바로 볼게요.",
+   "en": "Sorry. I'll be quicker next time."
+  },
+  {
+   "ko": "세워 두지 마요. 판단은 빨리.",
+   "en": "Don't keep them standing. Decide fast."
+  },
+  {
+   "ko": "방금 그 사람, 놀라서 뛰어갔어요. 벨은 진짜일 때만 눌러요.",
+   "en": "That person ran out terrified. Only press the alarm when it's real."
+  },
+  {
+   "ko": "오늘 왜 다 돌려보내요? 그림자 없는 손님만요.",
+   "en": "Why are you turning everyone away? Only the ones with no shadow."
+  },
+  {
+   "ko": "문자 봤죠? 읽었으면 답을 해요.",
+   "en": "You saw my text? Then answer it."
+  },
+  {
+   "ko": "네. 손님 먼저 보고, 그다음은 문자예요.",
+   "en": "Okay. Customers first, then my texts."
+  },
+  {
+   "ko": "순찰 보고가 없네요. 끝나면 꼭 문자해요.",
+   "en": "No patrol report. Text me when you're done, always."
+  },
+  {
+   "ko": "죄송합니다. 지금 막 끝났어요.",
+   "en": "Sorry. I just finished."
+  },
+  {
+   "ko": "다음엔 바로 해요.",
+   "en": "Right away next time."
+  },
+  {
+   "ko": "벌써요? CCTV엔 계산대 앞에서만 왔다 갔다 하던데요.",
+   "en": "Done already? On CCTV you never left the counter."
+  },
+  {
+   "ko": "죄송합니다. 다음엔 끝까지 돌게요.",
+   "en": "Sorry. I'll do the full round next time."
+  },
+  {
+   "ko": "여기서도 다 보여서요.",
+   "en": "I can see everything from here."
+  },
+  {
+   "ko": "안 보이는 데를 봐야죠. 꼭.",
+   "en": "It's what you can't see that you check. Always."
+  },
+  {
+   "ko": "손님이 그냥 나가던데요. 계산대에 있는 거 맞죠?",
+   "en": "A customer just walked out. You are at the counter, right?"
+  },
+  {
+   "ko": "네… 있었어요.",
+   "en": "Yes… I was here."
+  },
+  {
+   "ko": "그럼 앞을 봐야죠.",
+   "en": "Then look in front of you."
+  },
+  {
+   "ko": "벨 눌렀죠? 사람이었어요. 함부로 누르지 마요.",
+   "en": "You pressed the alarm? That was a person. Don't just hit it."
+  },
+  {
+   "ko": "다 돌려보내면 어떡해요. 수칙에 걸리는 사람만요.",
+   "en": "You can't turn everyone away. Only the ones who break the rules."
+  },
+  {
+   "ko": "어제 일 남겨 뒀던데요. 오늘은 다 해요.",
+   "en": "You left chores undone yesterday. Finish them today."
+  },
+  {
+   "ko": "답이 늦네요. 무슨 일 있는 건 아니죠?",
+   "en": "You're slow to answer. Nothing's wrong, right?"
+  },
+  {
+   "ko": "다행이네요. 이상하면 바로 말해요.",
+   "en": "Good. Tell me right away if something's off."
+  },
+  {
+   "ko": "순찰 보고는요? 안 오면 걱정돼요.",
+   "en": "Where's the patrol report? I worry when it doesn't come."
+  },
+  {
+   "ko": "알았어요. 다행이에요.",
+   "en": "Okay. Good."
+  },
+  {
+   "ko": "안 돌았죠? 안 본 데는 그대로 있어요.",
+   "en": "You didn't go round, did you? Whatever you didn't check is still there."
+  },
+  {
+   "ko": "…뭐가요?",
+   "en": "…What is?"
+  },
+  {
+   "ko": "그러니까 보고 오라는 거예요.",
+   "en": "That's why I told you to go and look."
+  },
+  {
+   "ko": "문 앞에서 그냥 들어왔네요. 골목은요?",
+   "en": "You turned back at the door. What about the alley?"
+  },
+  {
+   "ko": "아무것도 없었어요.",
+   "en": "There was nothing."
+  },
+  {
+   "ko": "없는 게 아니라 안 본 거예요.",
+   "en": "It's not nothing. You just didn't look."
+  },
+  {
+   "ko": "한참 서 있다 가던데요. 사람이든 아니든, 세워 두지 마요.",
+   "en": "They stood there a long time. Person or not, don't keep them standing."
+  },
+  {
+   "ko": "방금 그분 사람이었어요. 본사에서 전화 왔어요.",
+   "en": "That was a person. Head office just called me."
+  },
+  {
+   "ko": "무서우면 수칙을 봐요. 다 돌려보내지 말고.",
+   "en": "If you're scared, read the rules. Don't turn everyone away."
+  },
+  {
+   "ko": "어제 못 한 일, 내가 해 놨어요.",
+   "en": "The chores you left yesterday? I did them."
+  },
+  {
+   "ko": "…언제요?",
+   "en": "…When?"
+  },
+  {
+   "ko": "알바님 계산대 볼 때요. 뒤에서.",
+   "en": "While you watched the counter. Behind you."
+  },
+  {
+   "ko": "읽었죠. 다 보여요.",
+   "en": "You read it. I can see."
+  },
+  {
+   "ko": "안 돌아도 돼요. 내가 보고 있어요.",
+   "en": "You don't have to go round. I'm watching."
+  },
+  {
+   "ko": "왜 벌써 들어가요. 거의 다 왔는데.",
+   "en": "Why go back in already? I was almost there."
+  },
+  {
+   "ko": "잘했어요. 가만히 있으면 돼요.",
+   "en": "Good. Just stay still."
+  },
+  {
+   "ko": "잘하고 있어요. 사람도 다 내보내요.",
+   "en": "You're doing well. Send the people out too."
+  },
+  {
+   "ko": "아무도 안 들이네요. 나도 안 들여 줄 거예요?",
+   "en": "You're letting no one in. Won't you let me in either?"
+  },
+  {
+   "ko": "또 남겼네요. 괜찮아요. 내가 해요.",
+   "en": "Left some again. It's okay. I'll do it."
+  },
+  {
+   "ko": "답 안 해도 돼요. 거기 있는 거 아니까.",
+   "en": "You don't have to answer. I know you're there."
+  },
+  {
+   "ko": "뒤쪽은 안 봤죠. 보지 마요.",
+   "en": "You didn't check the back. Don't."
+  },
+  {
+   "ko": "조금만 더 오지 그랬어요. 바로 앞이었는데.",
+   "en": "You should have come a little further. I was right there."
+  },
+  {
+   "ko": "그냥 둬요. 어차피 또 와요.",
+   "en": "Leave them. They'll come again anyway."
+  },
+  {
+   "ko": "벨 더 눌러요. 다 나갈 때까지.",
+   "en": "Press it again. Until everyone's gone."
+  },
+  {
+   "ko": "다 보내요. 우리만 남게.",
+   "en": "Send them all away. So it's just us."
+  },
+  {
+   "ko": "남긴 일은 걱정 마요. 이제 내 일이니까.",
+   "en": "Don't worry about the chores. They're mine now."
+  },
+  {
+   "ko": "괜찮아요. 가서 얘기해요.",
+   "en": "It's fine. We'll talk when I'm there."
+  },
+  {
+   "ko": "오늘은 안 돌아도 돼요. 이따 같이 돌아요.",
+   "en": "No need to patrol tonight. We'll go round together later."
+  },
+  {
+   "ko": "봤죠? 그래서 들어간 거죠?",
+   "en": "You saw me, didn't you? That's why you went in?"
+  },
+  {
+   "ko": "마지막 밤인데 다 보내네요. 나한텐 팔 거죠?",
+   "en": "Last night, and you're turning them all away. You'll sell to me, right?"
+  },
+  {
+   "ko": "문 앞밖에 안 봤다. 그래도 돌아가려면 R 을 한 번 더.",
+   "en": "I only looked by the door. Press R again to go back anyway."
+  },
+  {
+   "ko": "아직 둘러보지 않았다. 그래도 돌아가려면 R 을 한 번 더.",
+   "en": "I haven't looked around yet. Press R again to go back anyway."
+  },
+  {
+   "ko": "저쪽에서 무언가 넘어지는 소리가 났다.",
+   "en": "Something fell over, somewhere over there."
+  },
+  {
+   "ko": "저쪽에서 무언가 떨어지는 소리가 났다.",
+   "en": "Something dropped, somewhere over there."
+  },
+  {
+   "ko": "발소리가 내 바로 뒤까지 왔다가 멎었다.",
+   "en": "Footsteps came right up behind me, then stopped."
+  },
+  {
+   "ko": "\n어제 남긴 일이 다 끝나 있다: {0}. 누가 했는지는 모른다.",
+   "en": "\nYesterday's leftover chores are all done: {0}. I don't know who did them."
+  },
+  {
+   "ko": "\n어제 남긴 일이 그대로 있다: {0}.",
+   "en": "\nYesterday's leftover chores are still here: {0}."
+  },
+  {
+   "ko": "  둘러보지 않고 돌아온 순찰 {0}번",
+   "en": "  Patrols where I came straight back: {0}"
+  },
+  {
+   "ko": "  남긴 잡무: {0}",
+   "en": "  Chores left undone: {0}"
+  },
+  {
+   "ko": "(손을 흔든다) 알바님? 이쪽이에요.",
+   "en": "(waves) Over here! You're the new hire, right?"
+  },
+  {
+   "ko": "(더 크게 손을 흔든다) 여기요! 편의점 앞이요.",
+   "en": "(waves harder) Here! In front of the store."
+  },
+  {
+   "ko": "(이쪽으로 걸어온다)",
+   "en": "(walks toward you)"
+  },
+  {
+   "ko": "(멈춰 선다) 노트는 계산대에 둘게요. 꼭 읽어요.",
+   "en": "(stops) I'll leave the notebook on the counter. Do read it."
+  },
+  {
+   "ko": "불이 저쪽부터 꺼진다. 들어가자.",
+   "en": "The lights are going out, one by one. Let's get inside."
+  },
+  {
+   "ko": "(길을 건너와 앞에 선다) 신입 알바님이죠? 점장이에요. 여기서 헤매고 있었네요.",
+   "en": "(crosses the street to you) You're the new hire, right? I'm the manager. Got lost, did you?"
+  },
+  {
+   "ko": "\n점장이 계산대에 노트를 두고 갔다. ‘적힌 대로만 하면 돼요.’",
+   "en": "\nThe manager left a notebook on the counter. 'Just do what it says.'"
+  },
+  {
+   "ko": "(빈손으로 돌아왔다.)",
+   "en": "(I came back empty-handed.)"
+  },
+  {
+   "ko": "(부르는 소리에 계산대로 돌아왔다.)",
+   "en": "(I went back to the counter when they called.)"
+  },
+  {
+   "ko": "계산대 쪽에서 부른다. “저기요, 아직이에요?”",
+   "en": "A voice from the counter: \"Hello? Are you still looking?\""
+  },
+  {
+   "ko": "계산대 쪽에서 부른다. “…그냥 계산해 주세요.”",
+   "en": "A voice from the counter: \"...Just ring me up, please.\""
+  },
+  {
+   "ko": "부딪쳤는데 꿈쩍도 하지 않았다. 차가웠다.",
+   "en": "I bumped into it. It didn't budge. It was cold."
   }
  ]
 }

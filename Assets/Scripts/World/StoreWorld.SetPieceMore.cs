@@ -296,6 +296,7 @@ public partial class StoreWorld
         darkBus.name = "Scare_DarkBus";
         darkBus.position = at;
         scareProps.Add(darkBus.gameObject);
+        AddVehicle(darkBus, BusL / 2f, BusW / 2f);   // 뚫고 지나가지 못한다 (StoreWorld.Bodies.cs)
         // 불을 다 끈다: 조명은 지우고, 빛나는 판은 꺼진 검은 유리로
         foreach (var l in darkBus.GetComponentsInChildren<Light>(true)) { l.enabled = false; Destroy(l.gameObject); }
         foreach (var c in darkBus.GetComponentsInChildren<Collider>(true)) Destroy(c);
@@ -408,7 +409,9 @@ public partial class StoreWorld
         while (bus != null && bus.position.x > -40f)
         {
             v = Mathf.Min(9f, v + 1.6f * Time.deltaTime);
-            bus.position += Vector3.left * v * Time.deltaTime;
+            float room = RoadAhead(bus.position, -1f, BusL / 2f, BusW / 2f);   // 앞을 막아서면 소리 없이 선다 (StoreWorld.Bodies.cs)
+            v = BrakeFor(room, v, v);
+            bus.position += Vector3.left * Mathf.Min(v * Time.deltaTime, Mathf.Max(0f, room - 0.35f));
             if (engine != null) engine.pitch = 0.62f + v * 0.05f;
             foreach (Transform wheel in bus)
                 if (wheel.name == "Bus_Wheel") wheel.Rotate(Vector3.forward, v / BusWheelR * Mathf.Rad2Deg * Time.deltaTime, Space.World);

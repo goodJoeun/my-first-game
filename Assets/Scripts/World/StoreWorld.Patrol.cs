@@ -223,6 +223,7 @@ public partial class StoreWorld
         aimLabel = null;
         where.Clear();
         usedFaces.Clear();
+        BodiesNewWalk();
         if (outside) EnterOutside(main.transform);
         foreach (var k in kinds) Activate(k);
         patrolling = patrolInput = true;
@@ -253,7 +254,7 @@ public partial class StoreWorld
     void MoveWalker(Vector3 d)
     {
         WalkerUpright();
-        walker.Move(d);
+        walker.Move(KeepOffBodies(d));   // 사람·형체·차를 뚫고 지나가지 않는다 (StoreWorld.Bodies.cs)
     }
 
     // 순찰을 끝낸다. 찾지 못한 이상현상 종류를 돌려준다.

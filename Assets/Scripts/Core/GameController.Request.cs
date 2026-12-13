@@ -64,6 +64,7 @@ public partial class GameController
 
         req = Req.Doing;
         errandStart = Time.time;
+        errandCalls = 0;
         var cam = CounterCam;
         switch (r.kind)
         {
@@ -107,10 +108,44 @@ public partial class GameController
         {
             world.SetPatrolInput(!notesOpen);
             if (!notesOpen && Input.GetKeyDown(KeyCode.E)) world.TryFetch();
-            if (world.ErrandBackAtCounter) FinishErrand();
+            if (world.ErrandBackAtCounter) { FinishErrand(); return; }
+            if (world.ErrandBackEmpty) { EmptyErrand(Lang.T("(빈손으로 돌아왔다.)")); return; }
+            // 오래 걸리면 손님이 부른다. 사람과 괴물이 같은 때에 같은 말로 (GameController.Idle.cs 와 같은 원칙)
+            float t = Time.time - errandStart;
+            if (t > ErrandCall1 + ErrandCallGap * errandCalls && errandCalls < 2) { errandCalls++; errandCallAt = GameTime.Now; }
+            else if (errandCalls == 2 && t > ErrandMax && !world.Fetching) EmptyErrand(Lang.T("(부르는 소리에 계산대로 돌아왔다.)"));
             return;
         }
         if (Time.time >= errandEnd) FinishErrand();
+    }
+
+    const float ErrandCall1 = 50f, ErrandCallGap = 35f, ErrandMax = 125f;
+    int errandCalls;
+    float errandCallAt = -99f;
+
+    // 화면 위쪽 안내에 잠깐 뜨는 말 (없으면 null)
+    string ErrandCall
+    {
+        get
+        {
+            if (errandCalls == 0 || GameTime.Now - errandCallAt > 6f) return null;
+            return errandCalls == 1 ? Lang.T("계산대 쪽에서 부른다. “저기요, 아직이에요?”") : Lang.T("계산대 쪽에서 부른다. “…그냥 계산해 주세요.”");
+        }
+    }
+
+    // 꺼내지 않고 돌아왔거나 너무 오래 걸렸다: 부탁을 거절한 것과 같다 (물건도 위험도도 없다)
+    void EmptyErrand(string why)
+    {
+        var r = Request;
+        req = Req.Refused;
+        if (world != null) world.EndErrandWalk();
+        errandWalk = false;
+        Dip();
+        var cam = CounterCam;
+        if (cam != null) { cam.locked = false; cam.LookAt(0f, 0f); }
+        log.Add(why);
+        if (r != null && !string.IsNullOrEmpty(r.refused)) log.Add(r.refused);
+        phase = Phase.Event;
     }
 
     void FinishErrand()

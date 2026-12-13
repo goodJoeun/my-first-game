@@ -86,7 +86,7 @@ public partial class GameController
         if (pend != null)
         {
             footer = 26f;
-            foreach (var rp in pend.replies) footer += Ui.Height(rp.text, cs, cw - 26) + 16 + 6;
+            foreach (var rp in RepliesFor(pend)) footer += Ui.Height(rp.text, cs, cw - 26) + 16 + 6;
         }
         var foot = new Rect(s.x + 10, s.yMax - footer - 6, cw, footer);
         if (pend == null)
@@ -95,7 +95,7 @@ public partial class GameController
         {
             Ui.Label(new Rect(foot.x + 2, foot.y, cw, 18), string.IsNullOrEmpty(pend.text) ? Lang.T("보낼 문자") : Lang.T("답장"), Ui.St(12, true, TextAnchor.MiddleLeft, false, false), Ui.Accent);
             float y = foot.y + 22;
-            foreach (var rp in pend.replies)
+            foreach (var rp in RepliesFor(pend))
             {
                 float h = Ui.Height(rp.text, cs, cw - 26) + 16;
                 if (Chip(new Rect(foot.x, y, cw, h), rp.text, cs)) { SendReply(pend, rp); return; }

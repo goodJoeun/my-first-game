@@ -72,6 +72,8 @@ public partial class StoreWorld
         commuteTrail.Add(Flat(main.transform.position));
         autoWaypoint = 0;
         commuteLookLock = managerMet = notebookTaken = false;
+        WanderReset();   // 매장으로 오지 않고 배회할 때 (StoreWorld.CommuteWander.cs)
+        BodiesNewWalk();
         followerMovedAt = -9f;
 
         // 안개·바람: 바깥 순찰과 같은 값을 저장했다가 되돌린다
@@ -225,6 +227,7 @@ public partial class StoreWorld
         if (commuteStage == CommuteStage.Off) return;
         commuteStage = CommuteStage.Off;
         CommuteIntroOn = false;
+        WanderEnd();
         boardLight = null;
         patrolInput = false;
         commuteLookLock = false;
@@ -312,6 +315,7 @@ public partial class StoreWorld
         if (commuteStage != CommuteStage.Walk) return;
         if (commuteManager != null && !managerMet && (Flat(commuteManager.position) - here).magnitude < MeetDistance) StartMeet(t);
         else if ((commuteManager == null || managerMet) && (OutsideLayout.DoorFront - here).magnitude < ArriveDistance) Arrive(t);
+        else UpdateWander(here);
     }
 
     // 봇: 다음 길목 쪽으로 걷고, 고개도 그쪽으로 천천히 돌린다
@@ -403,12 +407,13 @@ public partial class StoreWorld
         managerMet = true;
         commuteStage = CommuteStage.Meet;
         patrolInput = false;
+        if (wanderStage >= 3) ManagerArrived(cam);   // 내 앞까지 걸어왔다 (StoreWorld.CommuteWander.cs)
         LookAtPoint(cam, commuteManager.position + Vector3.up * MeetLookY);   // 얼굴과 손(노트)이 아래 말 칸 위로 함께 보이게 허리께를 본다
         commuteRoutines.Add(StartCoroutine(FaceSlow(commuteManager, Flat(cam.position))));
         var w = commuteManager.GetComponentInChildren<ProceduralWalk>();
         if (w != null) w.lookAt = cam.position;
         CommuteMeetLine = 0;
-        if (w != null && w.HasHands) commuteRoutines.Add(StartCoroutine(RaiseHand(w)));
+        if (w != null && w.HasHands && !ManagerCame) commuteRoutines.Add(StartCoroutine(RaiseHand(w)));   // 내 앞까지 온 날은 손을 들지 않는다
     }
 
     public int CommuteMeetLine;   // 점장의 몇 번째 말이 떠 있나 (GameController.CommuteEnter 가 넘길 때마다 올린다)
@@ -482,6 +487,8 @@ public partial class StoreWorld
         var w = m.GetComponentInChildren<ProceduralWalk>();
         if (w != null) w.lookAt = null;
         float speed = 1.25f;
+        if (m.position.z > OutsideLayout.SidewalkFar - 0.4f) yield return BackToSidewalk(m);   // 내 앞까지 길을 건너왔었다
+        if (m == null) yield break;
         var a = new Vector3(-3.2f, 0, 12.35f);
         var b = new Vector3(-12.5f, 0, 12.7f);
         yield return Walk(m, a, speed, false, b);
@@ -514,6 +521,8 @@ public partial class StoreWorld
     {
         var bus = BuildBus();
         commuteObjects.Add(bus.gameObject);
+        AddVehicle(bus, BusL / 2f, BusW / 2f);   // 뚫고 지나가지 못한다 (StoreWorld.Bodies.cs)
+        float honkAt = 0f;
         var src = Mix.Route(bus.gameObject.AddComponent<AudioSource>(), Mix.Kind.Amb);
         src.clip = BusEngine();
         src.loop = true;
@@ -529,8 +538,10 @@ public partial class StoreWorld
         float v = 0f;
         while (bus != null && bus.position.x > -48f)
         {
-            v = Mathf.Min(9.5f, v + 1.7f * Time.deltaTime);
-            bus.position += Vector3.left * v * Time.deltaTime;
+            float room = RoadAhead(bus.position, -1f, BusL / 2f, BusW / 2f);   // 앞을 막아서면 선다
+            v = Mathf.Min(BrakeFor(room, v, 9.5f), v + 1.7f * Time.deltaTime);
+            if (room < 12f && Time.time > honkAt) { honkAt = Time.time + 5f; ScareSound(bus.position + new Vector3(-5f, 1f, 0f), HornClip(), 0.9f, 5f, 60f).pitch = 0.78f; }
+            bus.position += Vector3.left * Mathf.Min(v * Time.deltaTime, Mathf.Max(0f, room - 0.35f));
             src.pitch = 0.8f + v * 0.045f;
             foreach (Transform wheel in bus)   // 굴러가는 쪽으로 (윗부분이 앞으로)
                 if (wheel.name == "Bus_Wheel") wheel.Rotate(Vector3.forward, v / BusWheelR * Mathf.Rad2Deg * Time.deltaTime, Space.World);

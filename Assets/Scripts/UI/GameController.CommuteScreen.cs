@@ -36,6 +36,14 @@ public partial class GameController
             }
             commuteWalkFrom = now;
         }
+        else if (stage == StoreWorld.CommuteStage.Walk && world.CommuteCall != null && now - world.CommuteCallAt < 6f)
+        {
+            // 매장으로 오지 않고 배회한다: 점장이 부르는 말·혼잣말 (StoreWorld.CommuteWander.cs)
+            float c = now - world.CommuteCallAt;
+            GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(c / 0.3f) * Mathf.Clamp01((6f - c) / 0.8f));
+            CommuteSpeech(W, world.CommuteCallManager ? Lang.T("점장") : null, world.CommuteCall, c, null);
+            GUI.color = Color.white;
+        }
         else if (stage == StoreWorld.CommuteStage.Walk && now - commuteWalkFrom + (commuteToday.board > 0 ? 0.9f : 0f) < CommuteCaptionSec && !string.IsNullOrEmpty(commuteToday.caption))
         {
             float w = now - commuteWalkFrom + (commuteToday.board > 0 ? 0.9f : 0f);   // 전단을 본 날은 고개가 다 돌자 곧바로

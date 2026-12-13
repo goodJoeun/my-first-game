@@ -225,6 +225,21 @@ public partial class GameController
         }
     }
 
+    // 끝내 대답하지 않았다 (GameController.Idle.cs): 경찰이 알아서 넘어간다
+    void PoliceSilence()
+    {
+        if (!PoliceAsking) return;
+        policeOptions = null;
+        log.Add(Lang.T("(나는 대답하지 않았다.)"));
+        switch (policeStage)
+        {
+            case 0: PoliceKnows(false); break;
+            case 1: PoliceLastSeen(-1); break;
+            case 2: PoliceLines(Lang.T("(수첩에 무언가 적는다.)")); PoliceStrange(); break;
+            case 3: PoliceCameBack(false); break;
+        }
+    }
+
     // 0단계: 아는 사람이냐
     void PoliceKnows(bool yes)
     {

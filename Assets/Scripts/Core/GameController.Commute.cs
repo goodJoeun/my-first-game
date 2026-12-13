@@ -56,7 +56,7 @@ public partial class GameController
     {
         if (world == null || commuteToday == null) { EndCommute(); return; }
         if (world.Commute == StoreWorld.CommuteStage.Off) { EndCommute(); return; }
-        if (world.NotebookTaken && !commuteGave) { commuteGave = true; Ui.PaperSound(); }
+        if (world.NotebookTaken && !commuteGave && !world.ManagerGaveUp) { commuteGave = true; Ui.PaperSound(); }
         if (world.Commute == StoreWorld.CommuteStage.Arrived)
         {
             if (commuteArriveAt < 0f) { commuteArriveAt = GameTime.Now; commuteLineAt = commuteArriveAt + 0.6f; }
@@ -69,6 +69,8 @@ public partial class GameController
     {
         if (commuteToday == null || world == null || world.Commute != StoreWorld.CommuteStage.Meet) return null;
         var lines = commuteToday.lines;
+        if (lines != null && commuteLine == 0 && lines.Length > 0 && world.ManagerCame)
+            return Lang.T("(길을 건너와 앞에 선다) 신입 알바님이죠? 점장이에요. 여기서 헤매고 있었네요.");   // 오지 않아서 점장이 왔다 (StoreWorld.CommuteWander.cs)
         return lines != null && commuteLine < lines.Length ? lines[commuteLine] : null;
     }
 
@@ -100,6 +102,9 @@ public partial class GameController
 
     void EndCommute()
     {
+        // 점장을 만나지 않고 들어왔다 (건너뛰기·끝내 달아남): 노트는 계산대에 있다
+        if (phase == Phase.Commute && commuteToday != null && commuteToday.manager && !commuteGave && world != null)
+            dayNote += Lang.T("\n점장이 계산대에 노트를 두고 갔다. ‘적힌 대로만 하면 돼요.’");
         if (world != null) world.EndCommute();
         commuteToday = null;
         if (phase != Phase.Commute) return;

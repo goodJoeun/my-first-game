@@ -887,6 +887,7 @@ public partial class StoreWorld : MonoBehaviour
         foreach (var o in leavers) if (o != null) yield return o.transform;
         foreach (var st in stayers) if (st.body != null) yield return st.body.transform;
         foreach (var o in dayObjects) if (o != null && o.activeInHierarchy) yield return o.transform;
+        if (PlayerBody != null) yield return PlayerBody;   // 걸어 다니는 나 (StoreWorld.Bodies.cs)
     }
 
     const float PassGap = 0.62f;    // 비켜 지나갈 때 두 사람 몸 가운데 사이

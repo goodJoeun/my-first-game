@@ -37,6 +37,7 @@ public partial class GameController : MonoBehaviour
         public string choice;
         public Outcome outcome;
         public string time;   // 그 손님이 온 시각 (정산에 이벤트 ID 대신 보여 준다)
+        public bool idle;     // 고르지 않고 그냥 두어서 저절로 정해졌다 (GameController.Idle.cs)
     }
 
     // 결제 수단 코드를 화면 문구로 (데이터에 이미 문장으로 쓴 것은 그대로)
@@ -195,6 +196,7 @@ public partial class GameController : MonoBehaviour
         CounterPieceStartDay(); // 계산대 연출 (GameController.CounterPiece.cs)
         UneaseStartDay();      // 불쾌한 일상 (GameController.Unease.cs)
         HandoverStartDay();    // 교대·인수인계 메모 (GameController.Handover.cs)
+        SkipStartDay();        // 둘러보지 않은 순찰·남긴 잡무 (GameController.PatrolSkip.cs)
         briefing = repo.Get(day.briefing);
         settle = repo.Get(day.settle);
         currentTime = "00:00";
@@ -393,12 +395,13 @@ public partial class GameController : MonoBehaviour
         rackOpen = false;
         billsOpen = false;
 
-        AddRisk(o.risk, currentTime + " " + current.label + " — " + Label(current, choice));
+        AddRisk(o.risk, currentTime + " " + current.label + " — " + (neglecting ? LeftAlone : Label(current, choice)));
         // 여러 날에 나올 수 있는 이벤트는 플래그에 {day} 를 써서 그 날의 플래그로 남긴다.
         if (o.flags != null) foreach (var f in o.flags) state.Add(f.Replace("{day}", state.day.ToString()));
         AddFollowup(current, choice);
-        records.Add(new Record { ev = current, choice = choice, outcome = o, time = currentTime });
+        records.Add(new Record { ev = current, choice = choice, outcome = o, time = currentTime, idle = neglecting });
         MessengerOn("after:" + records.Count);
+        MessengerOnChoice(choice);   // 그냥 둔 손님·사람에게 누른 벨·자꾸 돌려보내기 (GameController.Messenger.cs)
         RunTracker.Apply(state, current, choice, o);
 
         var d = current.dialogue;
@@ -410,6 +413,7 @@ public partial class GameController : MonoBehaviour
             case "answer": reaction = d != null ? d.on_answer : null; break;
             case "ignore": reaction = d != null ? d.on_ignore : null; break;
         }
+        if (neglectLine != null) reaction = neglectLine;               // 그냥 두어서 나간다 (GameController.Idle.cs)
         if (RunRules.IsPolice(current)) reaction = PoliceReaction();   // 나가며 실종 전단을 붙인다
         bool followed = YoonLeavesLast(current);   // 진짜 윤 간호사의 마지막 방문: 나가면 누가 따라간다 (GameController.Police.cs)
         if (string.IsNullOrEmpty(reaction)) reaction = "…";
@@ -470,6 +474,7 @@ public partial class GameController : MonoBehaviour
         dayNote = "";
         if (lurk.Count > 0) dayNote += Lang.T("\n어제 계산해 준 손님의 젖은 발자국. 들어온 자국뿐이다.");
         if (returnsToday.Count > 0) dayNote += Lang.T("\n어제 돌려보낸 손님이 길 건너에 서 있다. 벨을 안 누른 것은 다시 온다.");
+        dayNote += UndoneNote();   // 어제 남긴 잡무 (GameController.PatrolSkip.cs)
         if (world != null) world.SetLurkers(lurk);
     }
 
@@ -544,6 +549,8 @@ public partial class GameController : MonoBehaviour
         ScaresBeginPatrol();   // 이번 순찰에 놀랄 때 (GameController.Scares.cs)
         SetPieceBeginPatrol(); // 이번 순찰의 공포 연출 (GameController.SetPiece.cs)
         UneaseBeginPatrol();   // 이번 순찰의 불쾌한 일상 (GameController.Unease.cs)
+        SkipBeginPatrol();     // 걸은 거리·가만히 있는 시간 (GameController.PatrolSkip.cs)
+        Dip();                 // 나가던 손님·앉아 있던 손님을 치우는 것이 보이지 않게
         PatrolNoteClear();
         patrolEmpty = patrolActive.Count == 0;   // 잡무 이상 변형까지 넣은 뒤 (등 뒤의 형체는 이상 없는 순찰엔 오지 않는다)
         phase = Phase.Patrol;
@@ -590,6 +597,7 @@ public partial class GameController : MonoBehaviour
         PatrolNoteClear();   // 순찰이 끝나면 못 띄운 글은 버린다
         ChoresEndPatrol();   // 못 한 잡무 (GameController.Chores.cs)
         var missed = world.EndPatrol();
+        Dip();
         BlindEndPatrol();    // 기록만 되는 신고를 마친다
         int missedBefore = patrolMissed.Count;   // 하루에 순찰이 둘이라 목록에는 앞 순찰에서 놓친 것도 들어 있다
         foreach (var kind in missed)
@@ -599,12 +607,14 @@ public partial class GameController : MonoBehaviour
         }
         patrolActive.Clear();
         patrolDone = true;
-        MessengerOn(patrolOutside ? "outside_end" : "patrol_end");
+        bool skipped = SkipEndPatrol(patrolMissed.Count > missedBefore);   // 둘러보지 않고 그냥 돌아왔다 (GameController.PatrolSkip.cs)
+        msgReported = !NothingReported;
+        MessengerOn(skipped ? (patrolOutside ? "outside_skip" : "patrol_skip") : patrolOutside ? "outside_end" : "patrol_end");
         // 놓친 이상현상은 위험도로 돌아온다 (엔딩 조건은 바꾸지 않는다). 이번 순찰에서 놓친 것만 센다.
         for (int i = missedBefore; i < patrolMissed.Count; i++)
             AddRisk(RunRules.MissedAnomalyRisk, Lang.F("순찰에서 놓침: {0}", patrolMissed[i].label));
         RememberMissed(missedBefore);                       // 놓친 것은 내일 더 가까이 다시 나온다 (GameController.PatrolJudge.cs)
-        JudgeEmpty(patrolMissed.Count > missedBefore);      // 이상 없는 순찰을 '이상 없음'으로 마쳤는지
+        if (!skipped) JudgeEmpty(patrolMissed.Count > missedBefore);      // 이상 없는 순찰을 '이상 없음'으로 마쳤는지
         if (TryBadEnding()) return;
         if (HoldForWake()) return;   // 붙잡혀 끝난 순찰: 계산대에서 정신을 차린 뒤에 다음으로 (GameController.Threat.cs)
         AdvanceSlot();
@@ -628,6 +638,7 @@ public partial class GameController : MonoBehaviour
         currentTime = "06:00";
         if (world != null) { world.Morning(); world.SetClock(currentTime); }
         MessengerSettle();
+        SkipSettle();   // 남긴 잡무 (GameController.PatrolSkip.cs)
         settlementText = BuildSettlement();
         scroll = Vector2.zero;
         phase = Phase.Settlement;
@@ -647,7 +658,7 @@ public partial class GameController : MonoBehaviour
         if (wrong.Count == 0) sb.AppendLine(Lang.T("놓친 판단이 없습니다."));
         foreach (var r in wrong)
         {
-            sb.AppendLine(Lang.F("[{0}]  선택: {1}", Who(r), Label(r.ev, r.choice)));
+            sb.AppendLine(Lang.F("[{0}]  선택: {1}", Who(r), r.idle ? LeftAlone : Label(r.ev, r.choice)));
             if (r.ev.replay != null && !string.IsNullOrEmpty(r.ev.replay.text))
                 sb.AppendLine("  \"" + r.ev.replay.text + "\"");
         }
@@ -680,6 +691,7 @@ public partial class GameController : MonoBehaviour
             if (dayChimeRisk > 0) sb.AppendLine(Lang.F("  워크인에서 차임을 듣고도 늦게 돌아옴  (위험도 +{0})", dayChimeRisk));
             ThreatSettleLines(sb);   // 시간 초과·호출벨·등 뒤의 형체 (GameController.Threat.cs)
             PatrolJudgeSettleLines(sb);   // '이상 없음' 보고·다시 나온 이상현상 (GameController.PatrolJudge.cs)
+            SkipSettleLines(sb);          // 둘러보지 않은 순찰·남긴 잡무 (GameController.PatrolSkip.cs)
             sb.AppendLine();
         }
 
@@ -741,6 +753,7 @@ public partial class GameController : MonoBehaviour
         UpdateCursor();
         if (GameTime.Paused) return;   // 일시정지 (UI/GameController.PauseScreen.cs): 입력도 시간도 멈춘다
         UpdateMessenger();   // 점장 메신저 (모든 단계)
+        UpdateIdle();        // 아무것도 하지 않고 그냥 둔다 (GameController.Idle.cs)
         // 위험도에 따라 창밖에 선 사람·냉장고 소리 (StoreWorld.Watchers.cs). 계산대 일을 하는 동안만.
         if (world != null) world.SetRiskAmbience(state.risk, phase == Phase.Briefing || phase == Phase.Event || phase == Phase.Reaction || phase == Phase.Errand || phase == Phase.Wake);
         if (phase == Phase.Wake) { UpdateWake(); return; }
@@ -751,12 +764,13 @@ public partial class GameController : MonoBehaviour
             bool caught = Caught;   // 붙잡혀 얼굴을 보는 중: 고개도 걸음도 내 것이 아니다 (GameController.Threat.cs)
             world.SetPatrolInput(!notesOpen && !ChoreBusy && !eatOpen && !caught);
             if (!caught && !notesOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.E)) ReportAnomaly();
-            if (!caught && !notesOpen && !phoneOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.R)) { Ui.Click(); EndPatrol(); return; }   // 커서 없이 돌아가기
+            if (!caught && !notesOpen && !phoneOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.R)) { Ui.Click(); AskReturn(); if (phase != Phase.Patrol) return; }   // 커서 없이 돌아가기
             if (!caught) UpdateChores();
             UpdateThreats();   // 시간이 다 되면 여기서 순찰이 끝난다
             UpdateScares();    // 가끔 놀라는 일 (GameController.Scares.cs)
             UpdateSetPiece();  // 공포 연출 (GameController.SetPiece.cs)
             UpdateUnease();    // 불쾌한 일상 (GameController.Unease.cs)
+            if (phase == Phase.Patrol) UpdateSkip();   // 돌지 않고 서 있다 (GameController.PatrolSkip.cs)
             UpdatePatrolNote();   // 이상한 일의 글은 끝난 뒤에 짧게 (GameController.PatrolNote.cs)
             return;
         }

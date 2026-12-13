@@ -39,6 +39,19 @@ public partial class StoreWorld
         get { return errandWalking && ErrandFetched && walker != null && Flat(walker.transform.position, errandPos) < BackRange; }
     }
 
+    // 꺼내지 않고 그냥 돌아왔다 (계산대에서 한 번 멀어졌다가)
+    bool errandLeft;
+    public bool ErrandBackEmpty
+    {
+        get
+        {
+            if (!errandWalking || ErrandFetched || fetching || walker == null) return false;
+            float d = Flat(walker.transform.position, errandPos);
+            if (d > 2.4f) errandLeft = true;
+            return errandLeft && d < BackRange;
+        }
+    }
+
     // ------------------------------------------------------------ 전자레인지
 
     public void RunMicrowave(float sec) { StartCoroutine(Microwave(sec)); }
@@ -86,7 +99,8 @@ public partial class StoreWorld
         patrolPitch = 0;
         fallSpeed = walked = 0;
         aimLabel = null;
-        ErrandFetched = fetching = false;
+        ErrandFetched = fetching = errandLeft = false;
+        BodiesNewWalk();
         errandWalking = patrolling = patrolInput = true;
     }
 
