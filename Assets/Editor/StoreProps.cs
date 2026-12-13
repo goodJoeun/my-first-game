@@ -20,7 +20,7 @@ public static class StoreProps
         // 계산대 오른쪽 끝 뒤, 뒷벽 앞 바닥: 소화기
         Place(root, "korean_fire_extinguisher_01", "Extinguisher", new Vector3(2.05f, 0, -1.75f), 200f);
         // 온수기 앞 (커피 얼룩 데칼 옆): 미끄럼 주의 표지판
-        Place(root, "WetFloorSign_01", "WetFloorSign", new Vector3(3.3f, 0, 0.95f), 25f);
+        Place(root, "WetFloorSign_01", "WetFloorSign", StoreWorld.WetSignAt, 25f);
         // 왼쪽 안쪽 구석 (창고 문 뒤쪽): 쌓아 둔 우유 상자와 골판지 상자
         var crate = Place(root, "plastic_crate_01", "Crate", new Vector3(-5.45f, 0, -1.55f), 3f);
         Place(root, "plastic_crate_01", "Crate", new Vector3(-5.43f, Height(crate), -1.53f), -4f);

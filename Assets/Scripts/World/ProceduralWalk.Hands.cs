@@ -61,6 +61,8 @@ public partial class ProceduralWalk
         public Transform bar;                 // 쥐고 미는 손잡이 (수레). 손은 bar 의 barLocal 을 따라간다
         public Vector3 barLocal;
         public float hug;                     // 안는 자세로 들어선 정도 (팔꿈치를 앞으로 모은다)
+        public Vector3 guard;                 // 계산대 속으로 들어가지 않게 밀어낸 만큼 (Guard)
+        public int guardSide;                 // 밀어내는 쪽: 1 위, 2 손님 쪽, 3 점원 쪽
         public float cross;                   // 뻗는 손이 몸 가운데를 넘어 반대쪽으로 간 정도 (0~1)
     }
 
@@ -422,6 +424,8 @@ public partial class ProceduralWalk
         if (handL == null || handL.limb == null || handL.limb.end == null) return;
         HandStep(handL, dt);
         HandStep(handR, dt);
+        Guard(handL, dt);
+        Guard(handR, dt);
         Place(handL);
         Place(handR);
         PlaceHang(handL, dt);
@@ -565,8 +569,43 @@ public partial class ProceduralWalk
         Curl(h);
     }
 
+    public static Bounds? Table;               // 계산대 (세계 좌표, StoreWorld.Patrol.cs)
+
+    // 손이 계산대 속을 지나가지 않게: 손목·손바닥·손끝이 들어가면 들어온 쪽(위 또는 앞)으로 밀어낸다.
+    // 물건을 내려놓고 손을 거둘 때 손이 윗판 모서리를 뚫고 내려갔다 (12-13 봇).
+    void Guard(HandState h, float dt)
+    {
+        if (!Table.HasValue || h.bar != null || h.limb.low == null) return;
+        var b = Table.Value;
+        var wrist = h.limb.end.position;
+        bool near = wrist.x > b.min.x - 0.3f && wrist.x < b.max.x + 0.3f && wrist.z > b.min.z - 0.3f && wrist.z < b.max.z + 0.3f;
+        if (!near) { h.guard = Vector3.zero; h.guardSide = 0; return; }
+        var palm = h.limb.end.TransformPoint(GripLocal(h, 0f));
+        var tip = wrist + (palm - wrist).normalized * (0.155f * Mathf.Max(0.01f, transform.lossyScale.y) * (height / 1.7f));
+        float up = 0f, front = 0f, back = 0f;
+        for (int i = 0; i < 3; i++)
+        {
+            var p = i == 0 ? wrist : i == 1 ? palm : tip;
+            float r = i == 0 ? 0.030f : i == 1 ? 0.022f : 0.008f;
+            if (p.x < b.min.x - r || p.x > b.max.x + r || p.z < b.min.z - r || p.z > b.max.z + r || p.y > b.max.y + r) continue;
+            up = Mathf.Max(up, b.max.y + r - p.y);
+            front = Mathf.Max(front, b.max.z + r - p.z);
+            back = Mathf.Max(back, p.z - b.min.z + r);
+        }
+        var want = Vector3.zero;
+        if (up <= 0f) h.guardSide = 0;
+        else
+        {
+            if (h.guardSide == 0) h.guardSide = up <= front && up <= back ? 1 : front <= back ? 2 : 3;
+            want = h.guardSide == 1 ? Vector3.up * up : h.guardSide == 2 ? Vector3.forward * front : Vector3.back * back;
+        }
+        h.guard = Vector3.MoveTowards(h.guard, want, dt * (want.sqrMagnitude > h.guard.sqrMagnitude ? 3f : 0.9f));   // 벗어난 뒤에는 천천히 놓아 준다
+        float off = h.guard.magnitude;
+        if (off > 0.001f) SolveArm(h, wrist + h.guard, Mathf.Clamp01(off / 0.03f), false);
+    }
+
     // 두 마디 팔을 세계 좌표의 손목 자리로. 팔꿈치는 아래·바깥·뒤로. w 는 걸음의 팔과 섞는 정도.
-    void SolveArm(HandState h, Vector3 wrist, float w)
+    void SolveArm(HandState h, Vector3 wrist, float w, bool hand = true)
     {
         var l = h.limb;
         var inv = Quaternion.Inverse(l.up.parent.rotation);
@@ -594,6 +633,7 @@ public partial class ProceduralWalk
         var low = Frame(f, hinge) * Quaternion.Inverse(Frame(l.b.normalized, restHinge));
         l.up.localRotation = Quaternion.Slerp(l.up.localRotation, up, w);
         l.low.localRotation = Quaternion.Slerp(l.low.localRotation, Quaternion.Inverse(up) * low, w);
+        if (!hand) return;
         // 손목: 쥐고 있으면 손바닥을 세우고, 안을 때는 손바닥이 위를 보게 조금 돌린다
         float rollWant = h.pose == Pose.Cradle ? l.side * -14f : h.pose == Pose.Reach ? l.side * 8f : h.pose == Pose.Face ? l.side * -16f : 0f;
         rollWant = Mathf.Lerp(rollWant, l.side * 78f, h.topNow);
@@ -602,8 +642,8 @@ public partial class ProceduralWalk
         h.roll = Mathf.Lerp(h.roll, rollWant, mix);
         h.tilt = Mathf.Lerp(h.tilt, tiltWant, mix);
         float roll = h.roll, tilt = h.tilt;
-        var hand = Quaternion.AngleAxis(roll, l.b.normalized) * Quaternion.AngleAxis(tilt, restHinge);
-        l.end.localRotation = Quaternion.Slerp(l.end.localRotation, hand, w);
+        var palmTurn = Quaternion.AngleAxis(roll, l.b.normalized) * Quaternion.AngleAxis(tilt, restHinge);
+        l.end.localRotation = Quaternion.Slerp(l.end.localRotation, palmTurn, w);
     }
 
     static Quaternion Frame(Vector3 along, Vector3 hinge) { return Quaternion.LookRotation(hinge, -along); }
@@ -621,7 +661,14 @@ public partial class ProceduralWalk
         if (h.item == null) return;
         var c = h.limb.end.TransformPoint(GripLocal(h, h.itemR));
         var rot = transform.rotation * h.turn;
-        h.item.SetPositionAndRotation(c - rot * Vector3.up * (h.itemH * 0.5f), rot);
+        var foot = c - rot * Vector3.up * (h.itemH * 0.5f);
+        if (Table.HasValue)
+        {
+            // 내려놓으려고 낮출 때 물건 밑이 윗판 속으로 들어가지 않게
+            var b = Table.Value;
+            if (foot.x > b.min.x && foot.x < b.max.x && foot.z > b.min.z && foot.z < b.max.z && foot.y < b.max.y && c.y > b.max.y) foot.y = b.max.y;
+        }
+        h.item.SetPositionAndRotation(foot, rot);
         if (h.extra != null) h.extra.SetPositionAndRotation(h.item.position + transform.forward * h.extraX * 0.55f - transform.right * (h.limb.side * h.extraX * 0.75f), rot * Quaternion.Euler(0, 14f, 0));
     }
 

@@ -624,8 +624,10 @@ public partial class StoreWorld
         root.name = "Commute_Passerby";
         commuteObjects.Add(root);
         var t = root.transform;
-        t.SetPositionAndRotation(new Vector3(13.5f, 0, 12.75f), Quaternion.Euler(0, -90f, 0));
-        yield return Walk(t, new Vector3(-12.5f, 0, 12.55f), 1.15f, false);
+        t.SetPositionAndRotation(new Vector3(13.5f, 0, 11.55f), Quaternion.Euler(0, -90f, 0));   // 골목 어귀의 상자·봉투(z 12.2 ~) 안쪽으로
+        yield return Walk(t, new Vector3(7.5f, 0, 11.75f), 1.15f, false, new Vector3(3.6f, 0, 12.3f));
+        if (t != null) yield return Walk(t, new Vector3(3.6f, 0, 12.3f), 1.15f, false, new Vector3(-12.5f, 0, 12.5f));
+        if (t != null) yield return Walk(t, new Vector3(-12.5f, 0, 12.5f), 1.15f, false);
         if (t != null) { modelWalkers.Remove(t); Destroy(t.gameObject); }
     }
 

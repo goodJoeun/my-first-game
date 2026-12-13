@@ -240,7 +240,7 @@ public partial class StoreWorld
         CounterHandsOff();
         var gripStart = bag.t.TransformPoint(BagGrip(bag, side));
         var carry = Quaternion.LookRotation(Vector3.Cross(ahead, up), up);   // 너비가 몸의 앞뒤로 (넓은 면이 다리를 본다)
-        var to = c.transform.position + right * (side * 0.22f * k) + ahead * (0.02f * k);
+        var to = c.transform.position + right * (side * 0.29f * k) + ahead * (0.02f * k);
         to.y = high - 0.02f;
         // 봉투가 계산대 손님 쪽 모서리(z 0.54)를 다 지날 때까지는 내리지 않는다
         for (float s = 0f; s < 0.5f || (s < 0.75f && Flat(w.Palm(hold), to) > 0.06f); s += Time.deltaTime)
@@ -248,7 +248,7 @@ public partial class StoreWorld
             if (c == null || bag.t == null) yield break;
             float u = Mathf.SmoothStep(0f, 1f, s / 0.5f);
             bag.tall = Mathf.Lerp(held, 1f, Mathf.InverseLerp(0.75f, 1f, u));   // 계산대를 벗어난 뒤에 무게로 펴진다
-            var at = Vector3.Lerp(gripStart, to, u) + up * (Mathf.Sin(Mathf.PI * u) * 0.05f - 0.24f * k * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.72f, 1f, u)));   // 모서리를 지나면 몸 옆으로 내린다
+            var at = Vector3.Lerp(gripStart, to, u) + right * (side * 0.10f * Mathf.Sin(Mathf.PI * u)) + up * (Mathf.Sin(Mathf.PI * u) * 0.05f - 0.24f * k * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.72f, 1f, u)));   // 모서리를 지나면 몸 옆으로 내린다
             w.Reach(hold, at, 0.06f);
             var rot = Quaternion.Slerp(flat, carry, Mathf.InverseLerp(0.25f, 1f, u));
             var pivot = Vector3.Lerp(at, w.Palm(hold), u);

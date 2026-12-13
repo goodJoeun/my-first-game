@@ -20,11 +20,15 @@ public partial class ProceduralWalk : MonoBehaviour
     // 발이 바닥에 닿는 순간 (왼발이면 true). 발소리를 여기에 맞춘다.
     public event Action<bool> FootDown;
 
+    // 그 자리의 바닥 높이 (세계 좌표, StoreWorld.Patrol.cs 에서 정한다)
+    public static Func<Vector3, float> Ground;
+
     class Limb
     {
         public Transform up, low, end;
         public Vector3 a, b;          // 기준 자세의 위·아래 마디
         public float la, lb, side;    // 길이, 왼쪽 -1 오른쪽 +1
+        public float ground;          // 이 발이 딛는 바닥이 몸이 선 높이보다 높은 만큼 (m, 연석을 넘을 때)
     }
 
     Transform hips, spine, chest, neck, head;
@@ -224,6 +228,17 @@ public partial class ProceduralWalk : MonoBehaviour
         var from = hipPos + hipRot * l.up.localPosition;
         float restX = hipsBase.x + l.up.localPosition.x + l.a.x + l.b.x;
         var to = new Vector3(hipsBase.x + (restX - hipsBase.x) * narrow, y, hipsBase.z + z);
+        // 연석처럼 높이가 다른 바닥: 발마다 그 자리의 바닥을 딛는다 (몸은 비스듬히 오르내리지만 발이 인도에 묻히지 않게, 12-13)
+        if (Ground != null && transform.position.z > 12.8f)
+        {
+            float unit = Mathf.Max(0.01f, transform.lossyScale.y), here = transform.position.y;
+            var at = transform.TransformPoint(new Vector3(to.x, 0f, to.z));
+            var ahead = transform.forward * 0.14f;
+            float floor = Mathf.Max(Ground(at), Mathf.Max(Ground(at + ahead), Ground(at - ahead * 0.6f)));   // 발끝이나 뒤꿈치가 걸치면 높은 쪽
+            float want = amount > 0.01f && Mathf.Abs(floor - here) < 0.17f ? floor - here : 0f;   // 바닥에서 떨어져 있는 몸(뛰어내리는 것 따위)은 그대로
+            l.ground = Mathf.MoveTowards(l.ground, want, Time.deltaTime * 1.6f);
+            to.y += l.ground / unit;
+        }
         var d = to - from;
         float len = Mathf.Clamp(d.magnitude, Mathf.Abs(l.la - l.lb) + 0.02f, l.la + l.lb - 0.0004f);
         var dir = d.normalized;

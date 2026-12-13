@@ -41,7 +41,7 @@ public partial class StoreWorld
         {
             case "folding_helmet":
                 p.t = BuildHelmet(e.id.Contains("choi_fall"));
-                p.len = 0.15f; p.clear = 0.21f;
+                p.len = 0.15f; p.clear = 0.25f;
                 p.rest = new Vector3(-0.22f, -0.085f, 0.20f); p.restRot = Quaternion.Euler(180f, 20f, 0f);   // 정수리가 위로 (테가 계산대에 닿게). 세계 x -0.52, z 0.40
                 break;
             case "umbrella_dry":

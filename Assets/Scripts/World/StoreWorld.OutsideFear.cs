@@ -357,6 +357,9 @@ public partial class StoreWorld
         return LineClear(from + Vector3.up * 0.9f, to + Vector3.up * 0.9f, 0.4f);
     }
 
+    // 발이 딛는 바닥: 연석(너비 20cm)까지는 인도 높이
+    static float FootGround(Vector3 p) { return p.z > OutsideLayout.SidewalkFar + 0.1f && p.z < OutsideLayout.RoadFar - 0.1f ? OutsideLayout.RoadY : 0f; }
+
     static float GroundAt(Vector3 p) { return p.z > OutsideLayout.SidewalkFar && p.z < OutsideLayout.RoadFar ? OutsideLayout.RoadY : 0f; }
 
     bool RunnerStep(Fear f, Vector3 dir, float step)

@@ -680,6 +680,13 @@ public partial class StoreWorld : MonoBehaviour
             // 좌우 흔들림: 구간 처음과 끝에서는 0 이라 서는 자리는 그대로다
             float sway = (Mathf.PerlinNoise(swaySeed, d * 0.45f) - 0.5f) * 2f * SwayWidth * Mathf.Clamp01(Mathf.Min(d, dist - d) / 0.9f);
             p += Vector3.Cross(Vector3.up, dir) * sway + offset;
+            // 비켜 가거나 흔들리다가 진열대·의자에 닿으면 그 옆으로 미끄러진다
+            var off = KeepOff(p, Vector3.Cross(Vector3.up, dir), path[0], path[n - 1]);
+            offset += off;
+            p += off;
+            float door = DoorSqueeze(p);   // 문간에서는 어깨가 문틀에 닿지 않게 가운데로
+            offset.x += door;
+            p.x += door;
             // 기본 도형은 위아래로 살짝 흔들어 걷는 느낌을 낸다 (모델은 애니메이션이 한다)
             if (!modelWalkers.Contains(t)) p.y += Mathf.Abs(Mathf.Sin(d * 5f)) * 0.04f;
             t.position = p;
@@ -692,6 +699,55 @@ public partial class StoreWorld : MonoBehaviour
         walkPace[t] = pace;
         StartCoroutine(StopIfIdle(t, Time.frameCount));
         if (destroyAtEnd && t.gameObject == customer) ClearCustomer();
+    }
+
+    const float BodyRadius = 0.25f;
+    static readonly Collider[] bodyHits = new Collider[32];
+    CapsuleCollider bodyProbe;
+
+    // 문간을 지나는 몸은 문틀(x ±DoorSillX)에서 어깨 너비만큼 떨어진다. 두 사람이 스쳐도 ±31cm 면 서로 닿지 않는다 (PassGap 0.62)
+    static float DoorSqueeze(Vector3 p)
+    {
+        float away = Mathf.Abs(p.z - StoreLayout.FrontZ);
+        if (away > 0.45f || Mathf.Abs(p.x) > 0.9f) return 0f;
+        float room = StoreLayout.DoorSillX - 0.405f + Mathf.Max(0f, away - 0.15f) * 1.5f;   // 문에 다가갈수록 좁아진다
+        return Mathf.Clamp(p.x, -room, room) - p.x;
+    }
+
+    // 걷는 몸이 가구나 벽에 닿았으면 길의 옆쪽(right)으로 얼마나 밀려나야 하는지 (12-13: 비켜 가던 손님이 냉동고·의자를 뚫고 지나갔다).
+    // 가는 곳이나 떠난 곳을 품고 있는 것은 빼고 본다 (파라솔 의자에 앉으러 가는 손님).
+    Vector3 KeepOff(Vector3 at, Vector3 right, Vector3 from, Vector3 to)
+    {
+        if (storeRoot == null) return Vector3.zero;
+        if (bodyProbe == null)
+        {
+            var go = new GameObject("Body_Probe") { layer = 2 };
+            go.transform.SetParent(transform, false);
+            go.transform.position = new Vector3(0f, -60f, 0f);
+            bodyProbe = go.AddComponent<CapsuleCollider>();
+            bodyProbe.isTrigger = true;
+            bodyProbe.radius = BodyRadius;
+            bodyProbe.height = 1.44f;
+        }
+        var mid = at + Vector3.up * 0.90f;   // 바닥 18cm 위부터 (무릎 높이 상자도 비킨다)
+        int n = Physics.OverlapCapsuleNonAlloc(mid - Vector3.up * 0.50f, mid + Vector3.up * 0.50f, BodyRadius, bodyHits, ~(1 << 2), QueryTriggerInteraction.Ignore);
+        float left = 0f, rightward = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            var c = bodyHits[i];
+            if (c == null || c.name == "Door_Blocker" || !c.transform.IsChildOf(storeRoot)) continue;
+            var b = c.bounds;
+            b.Expand(new Vector3(0.1f, 10f, 0.1f));
+            if (b.Contains(from) || b.Contains(to)) continue;
+            Vector3 way;
+            float deep;
+            if (!Physics.ComputePenetration(bodyProbe, mid, Quaternion.identity, c, c.transform.position, c.transform.rotation, out way, out deep)) continue;
+            float side = Vector3.Dot(way, right);
+            if (Mathf.Abs(side) < 0.25f) continue;   // 길이 똑바로 들어가는 쪽: 옆으로 밀어서 될 일이 아니다
+            float push = deep / Mathf.Abs(side);
+            if (side > 0f) rightward = Mathf.Max(rightward, push); else left = Mathf.Max(left, push);
+        }
+        return right * Mathf.Clamp(rightward - left, -1.2f * Time.deltaTime, 1.2f * Time.deltaTime);
     }
 
     // 걷는 길: start → target 직선. next 가 있고 꺾이는 곳이면 target 앞뒤를 곡선(2차 베지어)으로 이어
@@ -893,11 +949,12 @@ public partial class StoreWorld : MonoBehaviour
     {
         var route = new List<Vector3>();
         var door = doorOutside.position;
-        float lane = Random.Range(11.75f, 12.9f);   // 인도 위 걷는 줄 (유리 쪽은 파라솔 탁자)
+        float lane = Random.Range(12.1f, 12.85f);   // 인도 위 걷는 줄 (유리 쪽은 파라솔 탁자와 의자, 길 쪽은 가로등)
         float roll = Random.value;
         // 1~4일차는 길을 건너오지 않고, 유리 끝(계산대에서 보이는 끝은 x 7.6 안팎)을 막 벗어난 곳에서 걸어온다 (PLAN_POLISH 3-4)
         float from0 = QuickShopping ? 7.95f : 9f, from1 = QuickShopping ? 8.6f : 10.5f;
         if (QuickShopping) roll *= 0.8f;
+        const float Pile = 9.15f;   // 오른쪽은 골목 어귀에 쌓인 상자·봉투(x 9.5 ~ 11.1) 앞까지만
         if (roll < 0.4f)
         {
             route.Add(new Vector3(-Random.Range(from0, from1), 0, lane));
@@ -905,7 +962,7 @@ public partial class StoreWorld : MonoBehaviour
         }
         else if (roll < 0.8f)
         {
-            route.Add(new Vector3(Random.Range(from0, from1), 0, lane));
+            route.Add(new Vector3(Random.Range(Mathf.Min(from0, 8.8f), Mathf.Min(from1, Pile)), 0, lane));
             route.Add(new Vector3(door.x + Random.Range(0.8f, 1.6f), 0, lane));
         }
         else
@@ -967,6 +1024,9 @@ public partial class StoreWorld : MonoBehaviour
         ClearStayers();   // 머무는 손님도 (StoreWorld.Stay.cs)
     }
 
+    // 유리 앞을 가로지를 때의 z: 왼쪽은 냉동고 뒤(z 8.8)와 유리 사이, 오른쪽은 취식대 의자(z 9.3)와 진열대 사이
+    static float FrontLane(float x) { return StoreLayout.FrontZ - (x > 1f ? 1.10f : x < -1f ? 0.62f : 0.70f); }
+
     struct RouteStep
     {
         public Vector3 point;
@@ -996,8 +1056,8 @@ public partial class StoreWorld : MonoBehaviour
             return route;
         }
         float ax = roll < 0.875f ? StoreLayout.LeftAisleX : StoreLayout.RightAisleX;
-        route.Add(new RouteStep { point = new Vector3(0, 0, front - 0.6f) });
-        route.Add(new RouteStep { point = new Vector3(ax, 0, front - 0.8f) });
+        route.Add(new RouteStep { point = new Vector3(0, 0, FrontLane(0f)) });
+        route.Add(new RouteStep { point = new Vector3(ax, 0, FrontLane(ax)) });
         var b = new Vector3(ax + Random.Range(-0.25f, 0.25f), 0, Random.Range(3.0f, 8.0f));   // 통로 한가운데만 걷지 않는다
         float toShelf = (ax < 0 ? -1f : 1f) * (Random.value < 0.5f ? 1f : -1f);   // 벽 쪽 또는 가운데 진열대 쪽
         route.Add(new RouteStep { point = b, pause = Random.Range(1.0f, 2.5f) * (QuickShopping ? 0.5f : 1f), look = b + new Vector3(toShelf, 0, 0) });

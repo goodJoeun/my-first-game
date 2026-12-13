@@ -88,6 +88,8 @@ public partial class StoreWorld
     const float LookSpeed = 2.4f;
     public bool FreeWalking { get { return patrolInput && (patrolling || (commuteStage == CommuteStage.Walk && !CommuteAuto && !commuteLookLock)); } }
 
+    public static readonly Vector3 WetSignAt = new Vector3(3.5f, 0f, 1.42f);
+
     // Awake 에서 부른다: 매장 도형에 충돌체를 붙여 걸어 다닐 수 있게 하고, 이상현상에 쓸 물체를 찾아 둔다.
     void SetupWalkable()
     {
@@ -95,6 +97,9 @@ public partial class StoreWorld
         storeRoot = go != null ? go.transform : null;
         if (storeRoot == null) return;
         OpenDoorway();
+        // 미끄럼 주의 표지판: 예전 자리(3.3, 0.95)는 쓰레기통에 바싹 붙어 컵라면 손님이 뚫고 지나갔다 → 통로 쪽으로 (StoreProps 와 같은 자리)
+        foreach (var t in storeRoot.GetComponentsInChildren<Transform>())
+            if (t.name == "Prop_WetFloorSign" && t.position.z < 1.2f) { t.position += WetSignAt - new Vector3(3.3f, 0f, 0.95f); break; }
         foreach (var mf in storeRoot.GetComponentsInChildren<MeshFilter>())
         {
             if (mf.name == "WalkIn_Strip") continue;   // 워크인 냉장고 문간의 비닐 커튼: 지나간다 (StoreWorld.WalkIn.cs 가 젖힌다)
@@ -103,6 +108,13 @@ public partial class StoreWorld
             if (mf.name.StartsWith("Storage_Sign") || mf.name == "Storage_Handle") continue;
             if (mf.GetComponent<Collider>() == null) mf.gameObject.AddComponent<BoxCollider>();
             LowProp(mf);
+            if (mf.name == "Counter_Top")
+            {
+                var top = mf.GetComponent<Renderer>().bounds;
+                top.Encapsulate(new Vector3(top.center.x, 0f, top.center.z));
+                ProceduralWalk.Ground = FootGround;
+                ProceduralWalk.Table = top;   // 손이 계산대를 뚫지 않게 (ProceduralWalk.Hands.cs 의 Guard)
+            }
             if (mf.name == "Storage_Door") storageDoor = mf.transform;
             // 속에서 비치는 판: 저장된 재질은 빌드에서 _EMISSION 이 꺼져 있다 (형광등 TubeGlow 와 같은 까닭) → 여기서 켠다
             if (mf.name == "Vend_Face" || mf.name == "Atm_Sign" || mf.name == "Atm_Screen" || mf.name == "Coffee_Screen" || mf.name == "Steamer_Back"

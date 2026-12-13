@@ -384,8 +384,8 @@ public partial class StoreWorld
                 }
                 else
                 {
-                    var turn = new Vector3(first * 3.9f, 0, front - 0.95f);
-                    yield return Walk(t, new Vector3(first * 0.5f, 0, front - 0.6f), pace, false, turn);
+                    var turn = new Vector3(first * 3.9f, 0, FrontLane(first * 3.9f));
+                    yield return Walk(t, new Vector3(first * 0.5f, 0, FrontLane(0f)), pace, false, turn);
                     if (Gone(c)) yield break;
                     yield return Walk(t, turn, pace, false, spot.stand);
                 }
