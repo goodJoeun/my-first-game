@@ -133,11 +133,11 @@ public partial class StoreWorld
     {
         returningKinds.Clear();
         if (returning != null) returningKinds.UnionWith(returning);
-        StowDelivery();       // 서명한 입고 상자는 계산대 뒤 바닥으로
-        OpenSignedExtra();    // 받아 둔 '송장에 없는 상자'는 뜯겨 비어 있다 (StoreWorld.Delivery.cs)
         ClearQueue();
         ClearCustomer();
         ClearLeavers();
+        StowDelivery();       // 서명한 입고 상자는 계산대 뒤 바닥으로. 나가던 기사를 치운 뒤에 (수레도 같이 치운다)
+        OpenSignedExtra();    // 받아 둔 '송장에 없는 상자'는 뜯겨 비어 있다 (StoreWorld.Delivery.cs)
         ClearFootprints();
         Remove(ref lurker);   // 순찰의 '통로에 선 사람'과 헷갈리지 않게
         var main = Camera.main;

@@ -43,6 +43,7 @@ public partial class StoreWorld
 
     Transform truck, truckDeck;      // truck: 바퀴 축이 원점인 수레. truckDeck: 상자를 쌓는 자리
     Vector3 truckFacing = Vector3.back;
+    GameObject truckDriver;          // 세워 둔 수레를 가지러 가는 기사 (나가는 길). 수레를 잡으면 비운다
     readonly List<DeliveryBox> deliveryBoxes = new List<DeliveryBox>();
     bool boxesReady, deliverySigned;
     float nextKnock;
@@ -307,6 +308,7 @@ public partial class StoreWorld
         customer = null;
         if (c == null) yield break;
         leavers.Add(c);
+        truckDriver = c;   // 수레를 잡을 때까지 다음 손님이 와도 수레와 실을 상자를 치우지 않는다 (StowDelivery)
         var prints = mimic ? null : StartCoroutine(LeaveFootprints(c.transform, false));
         if (truck != null && truck.parent != c.transform)
         {
@@ -351,6 +353,7 @@ public partial class StoreWorld
             truck = null;
             truckDeck = null;
         }
+        truckDriver = null;
         if (c == null) yield break;
         if (lookBack)
         {
@@ -391,9 +394,12 @@ public partial class StoreWorld
     // ------------------------------------------------------------ 서명한 상자
 
     // 다음 손님(또는 순찰) 전에: 서명한 상자는 계산대 뒤 바닥으로 옮겨 둔다. 서명하지 않은 것과 세워 둔 수레는 치운다.
+    // 기사가 수레를 가지러 가는 중이면 수레(와 도로 실을 상자)는 그대로 둔다: 기사가 끌고 나간다
+    // (예전에는 서명하고 바로 다음 손님을 부르면 수레만 사라지고 기사는 빈손으로 나갔다, 12-13 사용자).
     void StowDelivery()
     {
-        if (truck != null && (customer == null || truck.parent != customer.transform) && !IsLeaverChild(truck)) { Destroy(truck.gameObject); truck = null; truckDeck = null; }
+        bool fetching = truck != null && truckDriver != null && leavers.Contains(truckDriver);
+        if (truck != null && !fetching && (customer == null || truck.parent != customer.transform) && !IsLeaverChild(truck)) { Destroy(truck.gameObject); truck = null; truckDeck = null; }
         boxesReady = false;
         int k = 0;
         for (int i = deliveryBoxes.Count - 1; i >= 0; i--)
@@ -406,6 +412,7 @@ public partial class StoreWorld
                 b.at = BoxAt.Pile;
                 continue;
             }
+            if (fetching) continue;   // 기사가 도로 싣는 중
             if (!IsLeaverChild(b.t)) Destroy(b.t.gameObject);
             deliveryBoxes.RemoveAt(i);
         }
@@ -444,6 +451,7 @@ public partial class StoreWorld
     {
         if (truck != null && !IsLeaverChild(truck)) Destroy(truck.gameObject);
         truck = truckDeck = null;
+        truckDriver = null;
         for (int i = deliveryBoxes.Count - 1; i >= 0; i--)
         {
             var b = deliveryBoxes[i];
