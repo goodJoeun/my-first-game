@@ -886,7 +886,8 @@ public partial class StoreWorld : MonoBehaviour
         if (queued != null) yield return queued.transform;
         foreach (var o in leavers) if (o != null) yield return o.transform;
         foreach (var st in stayers) if (st.body != null) yield return st.body.transform;
-        foreach (var o in dayObjects) if (o != null && o.activeInHierarchy) yield return o.transform;
+        // 사람만: 실종 전단과 계산대 뒤에 쌓아 둔 납품 상자도 dayObjects 에 있다. 상자 더미를 길을 막은 사람으로 알고 비켜서, 다음 손님이 껌 진열대 속에 섰다 (12-13 봇)
+        foreach (var o in dayObjects) if (o != null && o.activeInHierarchy && modelWalkers.Contains(o.transform)) yield return o.transform;
         if (PlayerBody != null) yield return PlayerBody;   // 걸어 다니는 나 (StoreWorld.Bodies.cs)
     }
 
@@ -918,13 +919,14 @@ public partial class StoreWorld : MonoBehaviour
             float look = Mathf.Clamp(0.8f + closing * SeeAhead, 2.0f, 4.2f);
             if (ahead < -0.3f || ahead > look || Mathf.Abs(lateral) > 1.0f) continue;
             float onPath = lateral + now;   // 길에서 본 그 사람의 자리
+            float gap = PassGap + (Bulky(o) || Bulky(self) ? 0.16f : 0f);   // 상자를 늘어뜨리고 지나가는 사람은 조금 더 비킨다 (상자가 스쳐 가는 사람 다리를 뚫었다)
             float side = Mathf.Abs(now) > 0.08f ? Mathf.Sign(now) : lateral > 0.15f ? -1f : 1f;
-            float need = side > 0f ? Mathf.Max(0f, onPath + PassGap) : Mathf.Min(0f, onPath - PassGap);
+            float need = side > 0f ? Mathf.Max(0f, onPath + gap) : Mathf.Min(0f, onPath - gap);
             if (Mathf.Abs(need) > MaxAside)
             {
                 // 그쪽으로는 너무 멀다: 반대쪽으로 지나간다
                 side = -side;
-                need = side > 0f ? Mathf.Max(0f, onPath + PassGap) : Mathf.Min(0f, onPath - PassGap);
+                need = side > 0f ? Mathf.Max(0f, onPath + gap) : Mathf.Min(0f, onPath - gap);
             }
             need = Mathf.Clamp(need, -MaxAside, MaxAside);
             if (want == 0f || want * need > 0f) want = need > 0f ? Mathf.Max(want, need) : Mathf.Min(want, need);   // 같은 쪽이면 가장 많이
@@ -932,9 +934,17 @@ public partial class StoreWorld : MonoBehaviour
             nearest = Mathf.Min(nearest, ahead);
             if (ahead <= 0f) continue;
             float room = Mathf.Abs(onPath - need);   // 이 사람만큼 비킨 뒤 둘 사이
-            if (room < PassGap - 0.08f) slow = Mathf.Min(slow, Mathf.Clamp01((ahead - 0.5f) / 1.3f));       // 비켜도 틈이 없다: 차츰 늦춰 앞 0.5m 에서 선다
+            if (room < gap - 0.08f) slow = Mathf.Min(slow, Mathf.Clamp01((ahead - 0.5f) / 1.3f));       // 비켜도 틈이 없다: 차츰 늦춰 앞 0.5m 에서 선다
             else if (ahead < 0.6f && Mathf.Abs(lateral) < 0.35f) slow = Mathf.Min(slow, 0.65f);         // 아직 다 비키지 못했는데 코앞이면 조금만
         }
+    }
+
+    // 헬멧이나 숨구멍 상자처럼 옆으로 나오는 소품을 늘어뜨리고 걷는지. 수레를 끄는 납품 기사도
+    bool Bulky(Transform t)
+    {
+        if (truckHauler != null && truckHauler == t) return true;
+        HeldProp p;
+        return props.TryGetValue(t, out p) && !p.down && p.t != null && p.clear >= 0.2f;
     }
 
     // 나가는 손님이 이 근처에 있는지 (들어오는 손님이 문 옆에서 기다릴 때)
@@ -950,7 +960,7 @@ public partial class StoreWorld : MonoBehaviour
     {
         var route = new List<Vector3>();
         var door = doorOutside.position;
-        float lane = Random.Range(12.1f, 12.85f);   // 인도 위 걷는 줄 (유리 쪽은 파라솔 탁자와 의자, 길 쪽은 가로등)
+        float lane = Random.Range(12.2f, 12.85f);   // 인도 위 걷는 줄 (유리 쪽은 파라솔 탁자와 의자, 길 쪽은 가로등)
         float roll = Random.value;
         // 1~4일차는 길을 건너오지 않고, 유리 끝(계산대에서 보이는 끝은 x 7.6 안팎)을 막 벗어난 곳에서 걸어온다 (PLAN_POLISH 3-4)
         float from0 = QuickShopping ? 7.95f : 9f, from1 = QuickShopping ? 8.6f : 10.5f;
@@ -970,7 +980,7 @@ public partial class StoreWorld : MonoBehaviour
         {
             // 길 건너편에서 횡단보도를 건너온다 (도로는 인도보다 낮다)
             float x = Random.Range(-1.0f, 1.0f), ry = OutsideLayout.RoadY;
-            route.Add(new Vector3(x + Random.Range(-2.5f, 2.5f), 0, OutsideLayout.FarFacade - 0.8f));
+            route.Add(new Vector3(Mathf.Max(OutsideLayout.Vend.x + 1.1f, x + Random.Range(-2.5f, 2.5f)), 0, OutsideLayout.FarFacade - 0.8f));   // 자판기 속에서 걸어 나오지 않게
             route.Add(new Vector3(x, 0, OutsideLayout.RoadFar + 0.3f));
             route.Add(new Vector3(x, ry, OutsideLayout.RoadFar - 0.2f));
             route.Add(new Vector3(x, ry, OutsideLayout.SidewalkFar + 0.2f));
@@ -1214,15 +1224,20 @@ public partial class StoreWorld : MonoBehaviour
         for (int tries = 0; tries < 12; tries++)
         {
             float side = Random.value < 0.5f ? -1f : 1f;
-            spot = new Vector3(side * Random.Range(1.6f, StoreLayout.HalfWidth - 0.8f), 0, windowSpot.position.z);
+            // 오른쪽은 파라솔 탁자와 의자(x 1.5 ~ 3.1)를 지나서, 왼쪽은 쌓인 상자(x -5.1 ~) 앞까지 (12-13: 탁자 속에 서고 유리까지 뚫고 걸었다)
+            spot = new Vector3(side < 0f ? -Random.Range(1.6f, 4.7f) : Random.Range(3.6f, StoreLayout.HalfWidth - 0.8f), 0, windowSpot.position.z);
             bool free = true;
             foreach (var o in dayObjects) if (o != null && o != c && Vector3.Distance(o.transform.position, spot) < 1.0f) free = false;
             if (free) break;
         }
-        yield return Walk(c.transform, doorOutside.position, pace, false, spot);
-        if (c == null) yield break;
-        yield return Walk(c.transform, spot, pace, false);
-        if (c == null) yield break;
+        var way = new List<Vector3> { doorOutside.position };
+        if (spot.x > 1f) { way.Add(new Vector3(1.9f, 0, 12.25f)); way.Add(new Vector3(3.3f, 0, 12.1f)); }   // 파라솔 바깥으로 돌아서
+        way.Add(spot);
+        for (int i = 0; i < way.Count; i++)
+        {
+            yield return Walk(c.transform, way[i], pace, false, i + 1 < way.Count ? way[i + 1] : (Vector3?)null);
+            if (c == null) yield break;
+        }
         Face(c.transform, counterSpot.position);
         var body = c.GetComponentInChildren<ProceduralWalk>();
         if (body != null && Camera.main != null) body.lookAt = Camera.main.transform.position;

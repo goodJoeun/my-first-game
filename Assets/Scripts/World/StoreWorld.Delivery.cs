@@ -43,6 +43,7 @@ public partial class StoreWorld
 
     Transform truck, truckDeck;      // truck: 바퀴 축이 원점인 수레. truckDeck: 상자를 쌓는 자리
     Vector3 truckFacing = Vector3.back;
+    Transform truckHauler;           // 지금 수레를 밀거나 끌고 걷는 기사 (마주 오는 사람이 조금 더 비킨다, Bulky)
     GameObject truckDriver;          // 세워 둔 수레를 가지러 가는 기사 (나가는 길). 수레를 잡으면 비운다
     readonly List<DeliveryBox> deliveryBoxes = new List<DeliveryBox>();
     bool boxesReady, deliverySigned;
@@ -116,6 +117,7 @@ public partial class StoreWorld
     // 두 손으로 수레 손잡이를 쥔다 (grip false: 놓는다)
     void GripTruck(GameObject driver, bool grip)
     {
+        truckHauler = grip && driver != null ? driver.transform : null;
         var w = driver != null ? driver.GetComponentInChildren<ProceduralWalk>() : null;
         if (w == null || !w.HasHands) return;
         for (int s = 0; s < 2; s++)

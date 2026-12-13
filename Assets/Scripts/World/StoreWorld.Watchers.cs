@@ -204,7 +204,7 @@ public partial class StoreWorld
         // 왼쪽 자리는 왼쪽 옆 건물 쪽으로, 오른쪽 자리는 파라솔 뒤 인도로 돌아 오른쪽으로
         var path = new List<Vector3>();
         if (pos.x < 0.5f) { path.Add(new Vector3(pos.x - 0.6f, 0, 11.45f)); path.Add(new Vector3(OutsideLayout.LeftEnd + 0.5f, 0, 11.6f)); }
-        else { path.Add(new Vector3(pos.x + 0.2f, 0, 12.35f)); path.Add(new Vector3(OutsideLayout.RightEnd - 1f, 0, 12.4f)); }
+        else { path.Add(new Vector3(pos.x + 0.2f, 0, 12.35f)); path.Add(new Vector3(8.4f, 0, 12.0f)); path.Add(new Vector3(OutsideLayout.RightEnd - 1f, 0, 11.5f)); }   // 골목 어귀의 상자(x 9.6 ~ 10.9, z 12.1 ~)를 비켜서
         StartCoroutine(WatcherWalkAway(w, path));
     }
 

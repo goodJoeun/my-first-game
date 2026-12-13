@@ -15,7 +15,8 @@ public partial class StoreWorld
     public string YoonPoster;   // "missing_yoon_3"·"missing_yoon_4" (마지막으로 온 날). GameController 가 날마다 정한다. 실종 전이면 null
     static readonly Vector3 YoonPosterAt = new Vector3(1.2f, 1.45f, StoreLayout.FrontZ);   // 출입문 오른쪽 틀(x 0.75) 옆. 파라솔 탁자·행사 포스터를 피한다
     const float YoonPosterW = 0.3f, YoonPosterH = 0.42f;
-    static readonly Vector3 PolicePostSpot = new Vector3(1.15f, 0, StoreLayout.FrontZ + 0.5f);   // 전단을 붙이며 서는 자리 (유리 바깥)
+    static readonly Vector3 PolicePostSpot = new Vector3(1.2f, 0, StoreLayout.FrontZ + 0.58f);   // 전단을 붙이며 서는 자리 (유리 바깥)
+    static readonly Vector3 PoliceRound = new Vector3(1.15f, 0, StoreLayout.FrontZ + 1.65f);    // 열린 유리문(x 0.73, 문 앞 0.82m 까지) 끝을 돌아가는 자리. 곧장 가면 문짝을 뚫고 지나갔다 (12-13 봇)
 
     public void PoliceLook(bool on)
     {
@@ -50,8 +51,10 @@ public partial class StoreWorld
         var prints = StartCoroutine(LeaveFootprints(c.transform, false));
         yield return FaceSlow(c.transform, doorOutside.position);
         if (c == null) yield break;
-        yield return Walk(c.transform, doorOutside.position, speed, false, PolicePostSpot);
+        yield return Walk(c.transform, doorOutside.position, speed, false, PoliceRound);
         if (prints != null) StopCoroutine(prints);
+        if (c == null) yield break;
+        yield return Walk(c.transform, PoliceRound, speed * 0.9f, false, PolicePostSpot);
         if (c == null) yield break;
         yield return Walk(c.transform, PolicePostSpot, speed * 0.8f, false);
         if (c == null) yield break;
@@ -65,7 +68,11 @@ public partial class StoreWorld
         radio.transform.SetParent(c.transform, true);
         yield return new WaitForSeconds(1.8f);
         if (c == null) yield break;
-        yield return WalkOut(c, speed, null, false);   // 유리 앞에서 곧장 길로
+        yield return FaceSlow(c.transform, PoliceRound);
+        if (c == null) yield break;
+        yield return Walk(c.transform, PoliceRound, speed, false);   // 문짝을 다 벗어난 다음 길로
+        if (c == null) yield break;
+        yield return WalkOut(c, speed, null, false);
     }
 
     // 출입문 옆 유리의 실종 전단 (dayObjects: 날이 바뀌면 지우고, 6·7일차는 GameController 가 다시 붙인다)
@@ -104,7 +111,7 @@ public partial class StoreWorld
     {
         // 그녀가 문을 나서 어느 쪽으로 가는지 보일 때까지 기다린다 (1~4일차 손님은 길을 건너지 않고 앞 인도로 간다: ApproachRoute)
         // 유리 가까이(파라솔 탁자 바로 바깥): 매장 불빛이 닿는 곳이라 계산대에서 보인다. 그 너머 인도·길은 깜깜하다.
-        float dir = 0f, waited = 0f, lane = 12.0f;
+        float dir = 0f, waited = 0f, lane = 12.15f;
         while (waited < 30f && her != null)
         {
             waited += Time.deltaTime;
