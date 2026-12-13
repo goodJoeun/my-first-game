@@ -73,9 +73,13 @@ public static class SceneBuilder
         }
         var frame = Mat("Frame", new Color(0.2f, 0.22f, 0.25f), 0.6f);
         Box(store, "Front_Top", new Vector3(0, 2.75f, front + 0.05f), new Vector3(W, 0.5f, 0.12f), frame);
-        Box(store, "Front_Bottom", new Vector3(0, 0.15f, front + 0.05f), new Vector3(W, 0.3f, 0.12f), frame);
-        Box(store, "Door_Frame_L", new Vector3(-0.75f, 1.4f, front + 0.05f), new Vector3(0.08f, 2.3f, 0.14f), frame);
-        Box(store, "Door_Frame_R", new Vector3(0.75f, 1.4f, front + 0.05f), new Vector3(0.08f, 2.3f, 0.14f), frame);
+        // 앞벽 밑단은 출입구를 비운다 (한 장이면 드나드는 사람의 다리가 30cm 턱을 뚫고 지나간다, 12-13. StoreWorld.OpenDoorway 와 같은 치수)
+        float sillIn = StoreLayout.DoorSillX, sillW = StoreLayout.HalfWidth - sillIn;
+        foreach (float sx in new[] { -1f, 1f })
+            Box(store, "Front_Bottom", new Vector3(sx * (sillIn + sillW / 2f), 0.15f, front + 0.05f), new Vector3(sillW, 0.3f, 0.12f), frame);
+        Box(store, "Door_Sill", new Vector3(0, 0.006f, front + 0.05f), new Vector3(sillIn * 2f, 0.012f, 0.12f), Mat("Steel", new Color(0.62f, 0.64f, 0.67f), 0.55f));
+        Box(store, "Door_Frame_L", new Vector3(-0.75f, 1.275f, front + 0.05f), new Vector3(0.08f, 2.55f, 0.14f), frame);
+        Box(store, "Door_Frame_R", new Vector3(0.75f, 1.275f, front + 0.05f), new Vector3(0.08f, 2.55f, 0.14f), frame);
         // 투명한 앞 유리: 안에서는 어두운 길과 창밖에 선 손님이, 밖에서는 환한 매장이 보인다 (아침에는 StoreWorld 가 하늘색으로 채운다)
         var glassMat = GlassMat("Glass_Night", new Color(0.05f, 0.07f, 0.09f, 0.2f));
         // 밤의 통유리는 밝은 매장을 거울처럼 비춘다: 정면 반사를 유리 두 겹만큼 올린다 (12-09)

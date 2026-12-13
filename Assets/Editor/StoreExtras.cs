@@ -82,7 +82,7 @@ public static class StoreExtras
             leaf.position = new Vector3(sx * 0.73f, 0, StoreLayout.FrontZ + 0.12f);
             float L = 0.70f;
             SceneBuilder.Box(leaf, "Door_LeafGlass", leaf.position + new Vector3(0, 1.36f, L / 2f), new Vector3(0.012f, 2.0f, L - 0.08f), doorGlass).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            SceneBuilder.Box(leaf, "Door_LeafRail", leaf.position + new Vector3(0, 0.36f, L / 2f), new Vector3(0.035f, 0.10f, L), steel);
+            SceneBuilder.Box(leaf, "Door_LeafRail", leaf.position + new Vector3(0, 0.22f, L / 2f), new Vector3(0.035f, 0.38f, L), steel);   // 아랫단은 바닥까지 (StoreWorld.OpenDoorway 와 같은 치수)
             SceneBuilder.Box(leaf, "Door_LeafRail", leaf.position + new Vector3(0, 2.40f, L / 2f), new Vector3(0.035f, 0.08f, L), steel);
             SceneBuilder.Box(leaf, "Door_LeafRail", leaf.position + new Vector3(0, 1.38f, 0.02f), new Vector3(0.035f, 2.12f, 0.04f), steel);
             SceneBuilder.Box(leaf, "Door_LeafRail", leaf.position + new Vector3(0, 1.38f, L - 0.02f), new Vector3(0.035f, 2.12f, 0.04f), steel);

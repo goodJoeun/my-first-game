@@ -79,7 +79,9 @@ public static class OutsideLayout
         new Vector2(13.12f, 1.47f), new Vector2(13.56f, 1.43f), new Vector2(12.62f, 1.12f), new Vector2(14.05f, 1.15f),
     };
     public static readonly Vector3 BoardLook = new Vector3(13.33f, 1.5f, FarFacade);   // 전단을 볼 때 눈이 가는 곳
-    public static readonly Vector3 ManagerWait = new Vector3(-1.05f, 0, 10.9f);        // 1일차 점장이 기다리는 자리 (문 왼쪽)
+    // 1일차 점장이 기다리는 자리 (문 왼쪽 앞). 바깥으로 열린 유리문 끝이 z 10.82 라, 어느 쪽에서 만나든 손을 들거나 노트를 내미는 팔이
+    // 문짝을 지나지 않게 문 끝에서 한 팔 길이 넘게 떨어진다 (예전 z 10.9 는 24cm 옆이라 각도에 따라 팔·노트가 문을 뚫었다, 12-13).
+    public static readonly Vector3 ManagerWait = new Vector3(-1.1f, 0, 11.65f);
     public const float BusLaneZ = 18.6f;                                               // 버스가 서 있다 떠나는 차로
 
     // 실종 전단 자리 (가운데, 붙은 면이 보는 쪽). 일차마다 앞에서부터 늘어난다. 0번이 '편의점 앞 전봇대'(3일차 브리핑)로 길 쪽을 본다.

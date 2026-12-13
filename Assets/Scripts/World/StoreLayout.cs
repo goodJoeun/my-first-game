@@ -13,6 +13,7 @@ public static class StoreLayout
     public const float MidZ = (BackZ + FrontZ) / 2f;
     public const float Depth = FrontZ - BackZ;
 
+    public const float DoorSillX = 0.715f;   // 출입구 반 너비 (문설주 안쪽): 앞벽 밑단은 여기서 끊긴다
     public static readonly Vector3 DoorOutside = new Vector3(0, 0, FrontZ + 1.3f);
     public static readonly Vector3 CounterSpot = new Vector3(0, 0, 0.98f);   // 계산대에 물건을 내려놓을 수 있는 거리 (플레이어와 1.9m)
     public static readonly Vector3 WindowSpot = new Vector3(-3.3f, 0, FrontZ + 0.7f);

@@ -94,6 +94,7 @@ public partial class StoreWorld
         var go = GameObject.Find("Store");
         storeRoot = go != null ? go.transform : null;
         if (storeRoot == null) return;
+        OpenDoorway();
         foreach (var mf in storeRoot.GetComponentsInChildren<MeshFilter>())
         {
             if (mf.name == "WalkIn_Strip") continue;   // 워크인 냉장고 문간의 비닐 커튼: 지나간다 (StoreWorld.WalkIn.cs 가 젖힌다)
@@ -123,6 +124,46 @@ public partial class StoreWorld
         door.AddComponent<BoxCollider>().size = new Vector3(1.6f, 2.4f, 0.3f);
         SetupWalkIn();   // StoreWorld.WalkIn.cs
         SetupStorage();  // StoreWorld.Storage.cs
+    }
+
+    // 앞벽 밑단(높이 30cm)이 한 장으로 출입구까지 가로질러 있었다: 드나드는 사람마다 다리가 그 턱을 뚫고 지나갔다 (12-13 봇).
+    // SceneBuilder·StoreExtras 는 이제 문 자리를 비우고 짓는다. 그 전에 지은 장면이면 여기서 같은 치수로 고친다.
+    // 장면 상자의 크기는 메시에 구워져 있어(localScale 은 1) bounds 로 재고, 줄이는 대신 감추고 새 상자를 세운다.
+    void OpenDoorway()
+    {
+        Renderer sill = null, steel = null;
+        var feet = new List<Renderer>();
+        foreach (var r in storeRoot.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (r.name == "Front_Bottom" && r.bounds.size.x > StoreLayout.HalfWidth * 1.5f) sill = r;
+            if (r.name == "Door_LeafRail" && r.bounds.size.y < 0.2f && r.bounds.center.y < 1f) feet.Add(r);
+            if (r.name == "Door_Frame_L" || r.name == "Door_Frame_R") feet.Add(r);
+            if (r.name == "Door_LeafRail") steel = r;
+        }
+        if (sill == null) return;
+        float inner = StoreLayout.DoorSillX, w = StoreLayout.HalfWidth - inner;
+        var at = sill.bounds.center;
+        var size = sill.bounds.size;
+        foreach (float sx in new[] { -1f, 1f }) WallBox("Front_Bottom", new Vector3(sx * (inner + w / 2f), at.y, at.z), new Vector3(w, size.y, size.z), sill);
+        WallBox("Door_Sill", new Vector3(0f, 0.006f, at.z), new Vector3(inner * 2f, 0.012f, size.z), steel != null ? steel : sill);   // 문지방: 바닥에 붙은 쇠판
+        sill.gameObject.SetActive(false);
+        // 턱에 맞춰 떠 있던 문설주와 문짝 아랫단을 바닥까지
+        foreach (var r in feet)
+        {
+            var box = r.bounds;
+            WallBox(r.name, new Vector3(box.center.x, (box.min.y + 0.03f) / 2f, box.center.z), new Vector3(box.size.x, box.min.y - 0.03f, box.size.z), r);
+        }
+    }
+
+    void WallBox(string name, Vector3 at, Vector3 size, Renderer like)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = name;
+        go.layer = like.gameObject.layer;
+        go.transform.SetParent(storeRoot, false);
+        go.transform.position = at;
+        go.transform.localScale = size;
+        go.GetComponent<Renderer>().sharedMaterial = like.sharedMaterial;
     }
 
     // ------------------------------------------------------------ 순찰 시작·끝
