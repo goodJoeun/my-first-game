@@ -13,6 +13,7 @@ public partial class StoreWorld
 {
     Transform fpRoot;
     ProceduralWalk fpWalk;
+    FirstPersonHands fpFine;             // 눈앞에 보이는 손과 소매 (FirstPersonHands.cs). 자료가 없으면 null 이고 손님 모델의 손이 그대로 보인다
     Coroutine fpRun;
     float fpCrouch;                      // 지금 쪼그린 깊이 (m)
     Transform fpClip, fpItem;            // 왼손의 클립보드, 오른손에 든 물건
@@ -57,6 +58,7 @@ public partial class StoreWorld
             case "restock.cig": front = Vector3.forward; half = 68f; return true;                           // 뒷벽 담배 진열장
             case "walkin.beer": case "walkin.milk": case "backroom.count": front = Vector3.right; half = 78f; return true;
             case "walkin.temp": front = Vector3.left; half = 75f; return true;
+            case "backroom.cups": front = Vector3.left; return true;                                        // 구석은 좁다: 벽을 따라 선다 (어느 쪽에서나 된다)
         }
         return false;
     }
@@ -137,6 +139,7 @@ public partial class StoreWorld
 
     void FpClear()
     {
+        if (fpFine != null) { fpFine.Gesture(true, FirstPersonHands.Sign.None); fpFine.Gesture(false, FirstPersonHands.Sign.None); }
         if (fpWalk != null)
         {
             fpWalk.crossOut = 1f;
@@ -145,6 +148,7 @@ public partial class StoreWorld
             fpWalk.Release(true); fpWalk.Release(false);
             fpWalk.SetPose(true, ProceduralWalk.Pose.Free); fpWalk.SetPose(false, ProceduralWalk.Pose.Free);
         }
+        DropLift();
         if (fpClip != null) Destroy(fpClip.gameObject);
         if (fpItem != null) Destroy(fpItem.gameObject);
         fpClip = fpItem = null;
@@ -168,6 +172,13 @@ public partial class StoreWorld
                 if (r is SkinnedMeshRenderer) ((SkinnedMeshRenderer)r).updateWhenOffscreen = true;   // 몸통이 없어 경계 상자가 화면 밖으로 잡힌다
             }
             fpWalk = model.GetComponentInChildren<ProceduralWalk>();
+            // 손님 모델의 손은 눈앞에서 인형 같다: 뼈만 쓰고 모습은 따로 만든 손으로 바꾼다 (12-13)
+            fpFine = FirstPersonHands.Attach(fpWalk, fpRoot, HiddenFromCctvLayer);
+            if (fpFine != null)
+            {
+                fpFine.carried = FpCarried;
+                foreach (var r in model.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            }
         }
         fpRoot.gameObject.SetActive(false);
         return fpWalk != null;
@@ -215,7 +226,7 @@ public partial class StoreWorld
     void SetCrouch(float c)
     {
         if (walker == null) return;
-        c = Mathf.Clamp(c, 0f, 0.6f);
+        c = Mathf.Clamp(c, 0f, 0.85f);
         float d = c - fpCrouch;
         if (Mathf.Abs(d) < 1e-4f) return;
         if (d < 0f && walker.enabled) MoveWalker(Vector3.up * -d);   // 일어설 때는 먼저 올라간 뒤 충돌체를 늘린다
@@ -231,7 +242,7 @@ public partial class StoreWorld
         if (cam == null) yield break;
         var ct = cam.transform;
         var move = MoveFor(key);
-        var spot = key == "restock.ice" ? LidOpening(ct.position) : ChoreSpotAt(key);   // 냉동고는 열린 뚜껑 쪽으로
+        var spot = key == "restock.ice" ? LidOpening(ct.position) : key == "backroom.water" ? NearPack() : ChoreSpotAt(key);   // 냉동고는 열린 뚜껑 쪽으로
         bool arms = EnsureFpArms();
         if (arms) { FpClear(); fpRoot.gameObject.SetActive(true); }
         var w = fpWalk;
@@ -240,7 +251,7 @@ public partial class StoreWorld
         var dir = flat.sqrMagnitude > 1e-4f ? flat.normalized : Vector3.ProjectOnPlane(ct.forward, Vector3.up).normalized;
         // 낮은 곳은 쪼그린다 (택배·바닥의 생수는 깊게)
         float crouch = move == ChoreMove.Mop ? 0f : Mathf.Clamp((0.95f - spot.y) * 0.85f, 0f, 0.55f);
-        float stand = move == ChoreMove.Mop ? 0f : move == ChoreMove.Place && spot.y < 1.0f ? 0.42f : 0.50f;   // 냉동고·행사 매대는 몸을 숙여 넣으니 조금 더 가까이
+        float stand = move == ChoreMove.Mop ? 0f : move == ChoreMove.Place && spot.y < 1.0f ? 0.42f : key == "parcel.stack" || key == "backroom.water" ? 0.38f : 0.50f;   // 냉동고·행사 매대는 몸을 숙여 넣으니 조금 더 가까이
         // 설 자리: 물건 앞면 쪽에서 30° 안. 비스듬히 시작하면 앞으로 돌아 들어간다 (옆에서 뻗으면 팔이 옆판을 꿰뚫는다)
         Vector3 front;
         float half;
@@ -248,11 +259,12 @@ public partial class StoreWorld
         if (ChoreSide(key, out front, out half))
         {
             float off = Vector3.SignedAngle(front, away, Vector3.up);
-            away = Quaternion.Euler(0f, Mathf.Clamp(off, -30f, 30f), 0f) * front.normalized;
+            away = Quaternion.Euler(0f, Mathf.Clamp(off, move == ChoreMove.Lift ? -8f : -30f, move == ChoreMove.Lift ? 8f : 30f), 0f) * front.normalized;
         }
         surfaceOpen = key == "clean.micro" ? "Hotwater_Microwave" : key == "restock.ice" ? "Freezer_Lid" : null;
         // 물건·클립보드
         if (arms && move == ChoreMove.Write) fpClip = Clipboard();
+        if (fpFine != null) fpFine.board = fpClip;
         string goods = move == ChoreMove.Place ? PlaceGoods(key) : null;
 
         float t = 0f, approach = Mathf.Min(0.55f, sec * 0.3f), endAt = sec - Mathf.Min(0.35f, sec * 0.2f);
@@ -267,6 +279,7 @@ public partial class StoreWorld
                 MoveWalker(toStand / gap * Mathf.Min(gap, Time.deltaTime * Mathf.Clamp(gap / 0.35f, 0.8f, 2.4f)));
             // 쪼그리기 (다가가면서), 끝날 무렵 일어선다
             float want = t < endAt ? crouch * Mathf.SmoothStep(0f, 1f, t / Mathf.Max(0.2f, approach)) : crouch * (1f - Mathf.SmoothStep(0f, 1f, (t - endAt) / Mathf.Max(0.1f, sec - endAt)));
+            if (move == ChoreMove.Lift && fpFine != null) want = LiftCrouch(key, t / sec, crouch);
             SetCrouch(want);
             // 고개: 일하는 곳을 본다 (기록은 반쯤 지나 클립보드를 내려다본다)
             var look = move == ChoreMove.Mop ? ct.position + fwd0 * 1.1f - Vector3.up * 1.4f : spot;   // 대걸레는 발 앞 바닥
@@ -290,6 +303,7 @@ public partial class StoreWorld
             yield return null;
         }
         SetCrouch(0f);
+        DropLift();
         // 손을 내리고 감춘다
         if (arms)
         {
@@ -331,6 +345,11 @@ public partial class StoreWorld
         System.Action<bool, Vector3, float> Hand = (left, p, settle) => w.Reach(left, Surface(eye, p, !left && fpItem != null ? fpItemR : 0.035f), settle);
         var at = Reachable(spot);
         bool ending = t > endAt;
+        // 오른손의 손짓: 재고표는 손가락으로 짚어 보고 볼펜으로 적는다, 포스기는 검지로 누른다
+        if (fpFine != null)
+            fpFine.Gesture(false, ending ? FirstPersonHands.Sign.None
+                : move == ChoreMove.Write ? (t < sec * 0.45f - 0.15f ? FirstPersonHands.Sign.Point : FirstPersonHands.Sign.Pen)
+                : move == ChoreMove.Scan ? FirstPersonHands.Sign.Point : FirstPersonHands.Sign.None);
         const float S = 0.09f;   // 손이 따라가는 빠르기 (작을수록 빠르다)
         switch (move)
         {
@@ -399,7 +418,8 @@ public partial class StoreWorld
             }
             case ChoreMove.Lift:
             {
-                // 두 손으로 상자의 양옆을 잡고, 반쯤 지나 들어 올려 옮긴다
+                // 두 손으로 상자의 양옆을 잡고, 반쯤 지나 들어 올려 옮긴다 (StoreWorld.MyHandsLift.cs)
+                if (fpFine != null) { LiftHands(w, key, spot, chest, yawQ, t / sec); if (fpLift != null) break; }
                 float up = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(sec * 0.35f, sec * 0.7f, t));
                 var c = Vector3.Lerp(at + Vector3.up * 0.05f, Reachable(chest + fwd * 0.10f), up * 0.7f);
                 Hand(false, c + right * 0.15f, S);
