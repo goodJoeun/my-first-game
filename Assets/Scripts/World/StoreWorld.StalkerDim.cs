@@ -73,7 +73,7 @@ public partial class StoreWorld
         stalkerDimRoot = new GameObject("StalkerDimTargets");
         a.spawned.Add(stalkerDimRoot);
         foreach (var i in stalkerDimNow)
-            Target(RunRules.StalkerKind, a, stalkerDimRoot.transform, lightTubes[i].bounds.center, new Vector3(1.6f, 0.4f, 0.6f), Lang.T("형광등"));
+            Target(RunRules.StalkerKind, a, stalkerDimRoot.transform, lightTubes[i].bounds.center, TubeBox(lightTubes[i]), Lang.T("형광등"));
     }
 
     readonly List<int> stalkerDimKeys = new List<int>();   // 도는 동안 사전을 바꾸므로 열쇠를 옮겨 둔다 (매 프레임 새 목록 없이)

@@ -359,7 +359,7 @@ public static class StoreGoods
         goods = M("Goods", AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "/products_atlas.jpg"), 0.42f);
         signs = M("Goods_Signs", AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "/signs.png"), 0.25f);
         steel = SceneBuilder.Mat("Fixture_Steel", new Color(0.62f, 0.64f, 0.66f), 0.62f);
-        white = SceneBuilder.Mat("Fixture_White", new Color(0.86f, 0.87f, 0.87f), 0.5f);
+        white = SceneBuilder.Mat("Fixture_White", new Color(0.92f, 0.93f, 0.93f), 0.5f);   // 12-13 개편: 새로 들인 흰 곤돌라
         dark = SceneBuilder.Mat("Fixture_Dark", new Color(0.13f, 0.14f, 0.16f), 0.45f);
         black = SceneBuilder.Mat("Fixture_Black", new Color(0.045f, 0.048f, 0.055f), 0.6f);
         glow = SceneBuilder.Mat("Fridge_Led", new Color(0.9f, 0.96f, 1f), 0.3f, new Color(1.5f, 1.75f, 1.95f));
@@ -497,8 +497,8 @@ public static class StoreGoods
         foreach (float z in new[] { z0 + 0.02f, z1 - 0.02f }) SceneBuilder.Box(fridge, "Fridge_End", new Vector3((ff + wallX) / 2, 1.05f, z), new Vector3(wallX - ff, 2.1f, 0.04f), dark);
         // 환기구
         for (int k = 0; k < 4; k++) SceneBuilder.Box(fridge, "Fridge_Vent", new Vector3(ff - 0.004f, 0.045f + k * 0.028f, fc.z), new Vector3(0.012f, 0.012f, fl - 0.3f), black);
-        // 위 간판 상자 (불이 들어온다)
-        SceneBuilder.Box(fridge, "Fridge_Canopy", new Vector3(ff + 0.10f, 2.20f, fc.z), new Vector3(0.24f, 0.28f, fl), dark);
+        // 위 간판 상자 (불이 들어온다). 12-13 개편: 브랜드 남보라 상자에 같은 색 구역 간판 (Tools/store/brand_signs.py)
+        SceneBuilder.Box(fridge, "Fridge_Canopy", new Vector3(ff + 0.10f, 2.20f, fc.z), new Vector3(0.24f, 0.28f, fl), SceneBuilder.Mat("Fridge_Canopy", new Color(0.16f, 0.14f, 0.42f), 0.45f));
         int[] doorSign = { 9, 10, 8, 7, 6, 5 };                       // 계산대 쪽부터: 맥주, 소주·막걸리, 우유, 커피, 탄산·주스, 생수
         string[][] stock =
         {

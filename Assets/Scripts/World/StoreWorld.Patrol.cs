@@ -471,7 +471,7 @@ public partial class StoreWorld
                 a.undo = () => { offLight = -1; SetLights(1f); };
                 if (lightTubes[i] != null)
                 {
-                    Target(kind, a, root, lightTubes[i].bounds.center, new Vector3(1.6f, 0.4f, 0.6f), Lang.T("형광등"));
+                    Target(kind, a, root, lightTubes[i].bounds.center, TubeBox(lightTubes[i]), Lang.T("형광등"));
                     where[kind] = Lang.F("{0} 천장", Area(lightTubes[i].bounds.center));
                 }
                 break;
@@ -782,6 +782,14 @@ public partial class StoreWorld
         if (a.undo != null) a.undo();
         foreach (var c in a.targets) targetInfo.Remove(c);
         foreach (var go in a.spawned) if (go != null) Destroy(go);
+    }
+
+    // 천장 등 하나를 신고하는 표적 크기: 확산판보다 조금 넓게. 12-13 개편으로 등이 통로를 따라 긴 라인 LED(0.06 x 1.9m)가 되어
+    // 예전 사각 매입등에 맞춘 1.6 x 0.6 고정 크기로는 등 끝을 겨누면 빗나갔다. 계산대 등은 x 로 길다.
+    static Vector3 TubeBox(Renderer tube)
+    {
+        var s = tube.bounds.size;
+        return new Vector3(Mathf.Max(0.6f, s.x + 0.3f), 0.4f, Mathf.Max(0.6f, s.z + 0.3f));
     }
 
     // 신고 판정 영역 (눈에 보이지 않는 트리거). label 은 조준 보조에 보여 줄 물체 이름.

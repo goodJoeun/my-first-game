@@ -11,7 +11,7 @@ public static class StoreExtras
 {
     public static void Inside(Transform store)
     {
-        var white = SceneBuilder.Mat("Fixture_White", new Color(0.86f, 0.87f, 0.87f), 0.5f);
+        var white = SceneBuilder.Mat("Fixture_White", new Color(0.92f, 0.93f, 0.93f), 0.5f);
         var steel = SceneBuilder.Mat("Fixture_Steel", new Color(0.62f, 0.64f, 0.66f), 0.62f);
         var dark = SceneBuilder.Mat("Fixture_Dark", new Color(0.13f, 0.14f, 0.16f), 0.45f);
 

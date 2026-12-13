@@ -85,8 +85,9 @@ public static class OutsideBuilder
         SceneBuilder.Box(root, "Back_Door", OutsideLayout.BackDoor + new Vector3(0, 0, -0.03f), new Vector3(1.0f, 2.1f, 0.06f), doorMetal);
         SceneBuilder.Box(root, "Back_Door_Handle", OutsideLayout.BackDoor + new Vector3(0.38f, -0.05f, -0.08f), new Vector3(0.14f, 0.04f, 0.05f), metal);
 
-        // 간판: 매장 앞 유리 위
-        var signBody = SceneBuilder.Mat("Sign_Body", new Color(0.12f, 0.13f, 0.14f), 0.4f);
+        // 간판: 매장 앞 유리 위. 12-13 개편: 흰 알루미늄 틀의 라이트박스 (그림은 Tools/story/store_sign.py, 이름·색은 Tools/store/brand.py).
+        // 옆 가게 간판 틀(Sign_Body, StoreExtras)은 짙은 색 그대로라 재질 이름을 따로 쓴다.
+        var signBody = SceneBuilder.Mat("Sign_BodyStore", new Color(0.9f, 0.91f, 0.9f), 0.4f);
         SceneBuilder.Box(root, "Sign_Body", new Vector3(0, 3.45f, front + 0.15f), new Vector3(al * 2f, 0.8f, 0.3f), signBody);
         var signTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/Sign/Store_Sign.png");
         var signMat = SceneBuilder.Mat("Sign_Face", Color.white, 0.3f, Color.white * 1.3f);
@@ -103,6 +104,7 @@ public static class OutsideBuilder
         signFace.GetComponent<Renderer>().sharedMaterial = signMat;
         signFace.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         SceneBuilder.NewLight(root, "SignLight", LightType.Point, new Vector3(0, 3.0f, front + 1.2f), new Color(0.9f, 0.97f, 1f), 0.35f, 6f, LightShadows.None);
+        StoreBrand.Blade(root, metal);   // 골목 쪽 위 돌출 간판 (12-13 개편)
 
         // 창문 (어두운 유리, 두 곳은 불이 켜져 있다). 벽에서 튀어나온 창 둘레(인방·창대·옆틀) 안쪽에 유리가 들어가 깊이가 보인다 (PLAN_POLISH 4-4)
         var trim = SceneBuilder.Mat("Window_Trim", new Color(0.52f, 0.51f, 0.48f), 0.25f);

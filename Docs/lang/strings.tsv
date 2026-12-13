@@ -215,7 +215,7 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
 카드	Card	2	2	Core/GameController.cs:47 UI/GameController.RegisterScreen.cs:129
 현금	Cash	2	2	Core/GameController.cs:48 UI/GameController.RegisterScreen.cs:129
 구겨진 현금	Crumpled cash	1	5	Core/GameController.cs:49
-새벽편의점 24	Dawn Mart 24	1	5	Core/GameController.cs:57
+NU24 새벽시장점	NU24 Dawn Market	1	5	Core/GameController.cs:58
 계산해 주기	Ring Up	2	5	Core/GameController.cs:61 PlayBot.cs:67
 거절하고 내보내기	Refuse and turn away	1	8	Core/GameController.cs:62
 비상벨 누르기	Press the panic button	1	6	Core/GameController.cs:63

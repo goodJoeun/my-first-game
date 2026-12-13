@@ -90,6 +90,7 @@ Assets/
 │  └─ rules/             수칙
 ├─ Scenes/Main.unity
 Docs/RULES.md            7일 회차 규칙 (합의한 규칙 전체)
+Docs/PLAN_STORE_REBRAND.md  매장 브랜드(NU24 새벽시장점)·인테리어 개편. 이름·색은 Tools/store/brand.py
 └─ Scripts/
    ├─ Core/
    │  ├─ GameController.cs  하루 흐름, 판정, UI

@@ -44,9 +44,10 @@ public static class SceneBuilder
 
         // --- 바닥 / 벽 / 천장 (StoreLayout: 가로 12m, 깊이 12m)
         float W = StoreLayout.HalfWidth * 2f, mid = StoreLayout.MidZ, depth = StoreLayout.Depth, front = StoreLayout.FrontZ;
-        // 사진 질감: 40cm 테라조 타일 바닥, 60cm 텍스 타일 천장, 흰 페인트 벽 (StoreSurfaces, 출처 Textures/CREDITS.md)
-        var floorMat = Mat("Floor", new Color(0.86f, 0.85f, 0.82f), 0.62f);
-        StoreSurfaces.Apply(floorMat, "Floor_Terrazzo", 3.2f, 0.3f, 0.95f);
+        // 사진 질감: 60cm 연회색 포세린 타일 바닥, 60cm 텍스 타일 천장, 흰 페인트 벽 (StoreSurfaces, 출처 Textures/CREDITS.md)
+        // 12-13 개편 (Docs/PLAN_STORE_REBRAND.md): 바닥은 요즘 체인 편의점의 광택 포세린 타일 (Tools/store/floor_tiles.py). 예전 40cm 테라조는 Floor_Terrazzo 에 남겨 둔다.
+        var floorMat = Mat("Floor", new Color(0.93f, 0.93f, 0.92f), 0.62f);
+        StoreSurfaces.Apply(floorMat, "Floor_Porcelain", 3.6f, 0.25f, 0.95f);
         Box(store, "Floor", new Vector3(0, -0.05f, mid), new Vector3(W, 0.1f, depth), floorMat);
         var ceilingMat = Mat("Ceiling", new Color(0.9f, 0.9f, 0.88f));
         StoreSurfaces.Apply(ceilingMat, "Ceiling_Tile", 3.6f, 0.8f, 0.5f);
@@ -109,8 +110,9 @@ public static class SceneBuilder
         // --- 계산대
         var counter = new GameObject("Counter").transform;
         counter.SetParent(store);
-        Box(counter, "Counter_Body", new Vector3(0, 0.45f, 0.15f), new Vector3(3.2f, 0.9f, 0.7f), Mat("Counter", new Color(0.28f, 0.3f, 0.34f)));
-        Box(counter, "Counter_Top", new Vector3(0, 0.93f, 0.15f), new Vector3(3.3f, 0.06f, 0.78f), Mat("Counter_Top", new Color(0.5f, 0.5f, 0.49f), 0.5f));
+        // 12-13 개편: 흰 몸통에 브랜드 앞판(StoreBrand.Inside, Counter_Panel), 밝은 회색 상판 (예전: 짙은 회색 시트지 몸통·회색 상판)
+        Box(counter, "Counter_Body", new Vector3(0, 0.45f, 0.15f), new Vector3(3.2f, 0.9f, 0.7f), Mat("Counter", new Color(0.88f, 0.88f, 0.86f)));
+        Box(counter, "Counter_Top", new Vector3(0, 0.93f, 0.15f), new Vector3(3.3f, 0.06f, 0.78f), Mat("Counter_Top", new Color(0.72f, 0.71f, 0.68f), 0.5f));
         StoreGoods.Pos(counter);
         var phone = StorePhone.Build(counter, new Vector3(-0.77f, 0.96f, -0.03f), -23f);   // CCTV 모니터 받침 왼쪽, 점원 쪽 (12-10: 모니터가 전화기 자리로, 12-11: 모니터가 안쪽으로 오면서 발 왼쪽으로)
         var itemsAnchor = new GameObject("ItemsAnchor").transform;
@@ -177,7 +179,7 @@ public static class SceneBuilder
         var walkInTubes = new List<Renderer>();
         var walkInLights = StoreWalkIn.Build(store, walkInTubes);
 
-        // --- 형광등: 천장 매입등(흰 갓 + 빛나는 확산판). 계산대 앞 등은 그림자를 드리운다 (판별 단서).
+        // --- 천장 등: 통로를 따라 길게 이어지는 라인 LED (12-13 개편: 예전에는 가로로 놓인 사각 매입등). 계산대 앞 등은 그림자를 드리운다 (판별 단서).
         //     직접광은 실시간(깜빡임·정전 연출), 간접광은 라이트맵에 굽는다 (StoreLighting).
         var tubeMat = Mat("Tube", Color.white, 0.2f, Color.white * 1.4f);
         var fixtureMat = Mat("Fixture", new Color(0.92f, 0.92f, 0.9f), 0.5f);
@@ -187,7 +189,7 @@ public static class SceneBuilder
         counterLight.shadowStrength = 1f;
         counterLight.bounceIntensity = 0.3f;   // 튀는 빛이 손님 그림자를 메우지 않게 (그림자가 판별 단서)
         var lightList = new List<Light> { counterLight };
-        var tubeList = new List<Renderer> { Fixture(store, "Counter", new Vector3(CounterLightAt.x, 0, CounterLightAt.z), fixtureMat, tubeMat) };
+        var tubeList = new List<Renderer> { Fixture(store, "Counter", new Vector3(CounterLightAt.x, 0, CounterLightAt.z), fixtureMat, tubeMat, false) };
         for (int i = 0; i < StoreLayout.StoreLights.Length; i++)
         {
             var lp = StoreLayout.StoreLights[i];
@@ -195,7 +197,7 @@ public static class SceneBuilder
             var l = NewLight(store, "StoreLight_" + i, LightType.Point, lp, new Color(0.95f, 0.98f, 1f), lp.z > 6f ? 0.40f : lp.z > 4f ? 0.24f : 0.16f, lp.z > 6f ? 5.0f : 5.2f, LightShadows.None);
             l.bounceIntensity = 0.3f;   // 흰 매장에서 튀는 빛이 너무 많으면 계산대 등 그림자가 묻힌다
             lightList.Add(l);
-            tubeList.Add(Fixture(store, "Store_" + i, lp, fixtureMat, tubeMat));
+            tubeList.Add(Fixture(store, "Store_" + i, lp, fixtureMat, tubeMat, true));
         }
         lightList.Add(NewLight(store, "BackLight", LightType.Point, new Vector3(0, 2.6f, -1.3f), new Color(1f, 0.95f, 0.85f), 0.5f, 3.5f, LightShadows.None));
 
@@ -212,6 +214,7 @@ public static class SceneBuilder
         // --- 실사 소품: 소화기, 미끄럼 주의 표지판, 우유·골판지 상자, 점원 의자 (StoreProps)
         StoreProps.Add(store);
         StoreExtras.Inside(store);   // 매달린 행사 안내판·현금인출기·우산꽂이·걸레받이 (12-09)
+        StoreBrand.Inside(store);    // 벽 위 브랜드 띠·계산대 앞판 (12-13 개편)
         // --- 매장 바깥: 바깥 순찰 무대 (OutsideBuilder, 좌표는 OutsideLayout)
         OutsideBuilder.Build(store);
 
@@ -287,12 +290,16 @@ public static class SceneBuilder
         return Prim(parent, name, PrimitiveType.Cube, pos, scale, mat);
     }
 
-    // 천장 매입등: 갓(굽는 정적 물체)과 확산판(Tube_, 연출로 밝기가 바뀌어 굽지 않음). 확산판 렌더러를 돌려준다.
-    static Renderer Fixture(Transform parent, string name, Vector3 at, Material housing, Material diffuser)
+    // 천장 라인 LED: 좁고 긴 알루미늄 갓(굽는 정적 물체)과 확산판(Tube_, 연출로 밝기가 바뀌어 굽지 않음). 확산판 렌더러를 돌려준다.
+    // 12-13 개편: 요즘 체인 편의점처럼 통로 방향(z)으로 길게 놓아, 2.1m 간격의 등이 거의 이어진 줄로 보인다 (꺼진 등은 줄 속의 빈칸).
+    // 계산대 등은 계산대와 나란히(x). 크기가 바뀌어도 순찰 '꺼진 형광등' 표적은 확산판 크기를 따른다 (StoreWorld.Patrol.TubeBox).
+    static Renderer Fixture(Transform parent, string name, Vector3 at, Material housing, Material diffuser, bool alongZ)
     {
-        Box(parent, "Fixture_" + name, new Vector3(at.x, StoreLayout.Height - 0.03f, at.z), new Vector3(1.3f, 0.06f, 0.34f), housing)
+        var hs = alongZ ? new Vector3(0.09f, 0.05f, 1.94f) : new Vector3(1.70f, 0.05f, 0.09f);
+        var ds = alongZ ? new Vector3(0.062f, 0.008f, 1.90f) : new Vector3(1.66f, 0.008f, 0.062f);
+        Box(parent, "Fixture_" + name, new Vector3(at.x, StoreLayout.Height - 0.025f, at.z), hs, housing)
             .GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-        var tube = Box(parent, "Tube_" + name, new Vector3(at.x, StoreLayout.Height - 0.065f, at.z), new Vector3(1.2f, 0.012f, 0.26f), diffuser).GetComponent<Renderer>();
+        var tube = Box(parent, "Tube_" + name, new Vector3(at.x, StoreLayout.Height - 0.054f, at.z), ds, diffuser).GetComponent<Renderer>();
         tube.shadowCastingMode = ShadowCastingMode.Off;
         return tube;
     }
@@ -412,12 +419,13 @@ public static class SceneBuilder
     static readonly Dictionary<string, Worn> WornLooks = new Dictionary<string, Worn>
     {
         //                        속 재질            닳음   때     먼지   긁힘   손때   바램   굽음
-        { "Fixture_White", W(0.50f, 0.49f, 0.47f, 0.52f, 0.55f, 0.30f, 0.45f, 0.45f, 0.55f, 0.50f) },        // 진열대·냉동고: 칠이 벗겨지면 철판
+        // 12-13 개편: 요즘 체인 편의점으로 고친 매장이라 집기·계산대는 덜 닳았다 (밤 매장의 생활감은 데칼·손때로 남긴다)
+        { "Fixture_White", W(0.50f, 0.49f, 0.47f, 0.30f, 0.32f, 0.22f, 0.30f, 0.35f, 0.30f, 0.35f) },        // 진열대·냉동고: 칠이 벗겨지면 철판
         { "Fixture_Dark", W(0.34f, 0.33f, 0.32f, 0.48f, 0.42f, 0.18f, 0.45f, 0.60f, 0.40f, 0.22f, 0.6f) },
         { "Fixture_Black", W(0.22f, 0.22f, 0.22f, 0.42f, 0.30f, 0.14f, 0.40f, 0.75f, 0.30f, 0.16f, 0.5f) },
         { "Fixture_Steel", W(0.80f, 0.80f, 0.80f, 0.30f, 0.35f, 0.20f, 0.85f, 0.75f, 0.35f, 0.40f, 0.5f, 0.6f, 0.55f) },
-        { "Counter", W(0.46f, 0.38f, 0.29f, 0.55f, 0.75f, 0.20f, 0.55f, 0.45f, 0.45f, 0.35f) },               // 계산대 앞판: 시트지 아래 합판
-        { "Counter_Top", W(0.36f, 0.28f, 0.20f, 0.46f, 0.36f, 0.04f, 0.60f, 0.80f, 0.50f, 0.22f, 0.8f) },
+        { "Counter", W(0.46f, 0.38f, 0.29f, 0.28f, 0.40f, 0.15f, 0.35f, 0.35f, 0.25f, 0.20f) },               // 계산대 몸통: 흰 시트지 아래 합판
+        { "Counter_Top", W(0.36f, 0.28f, 0.20f, 0.24f, 0.24f, 0.04f, 0.42f, 0.55f, 0.30f, 0.15f, 0.8f) },
         { "Counter_Mat", W(0.20f, 0.21f, 0.22f, 0.45f, 0.40f, 0.12f, 0.45f, 0.50f, 0.50f, 0.20f, 0.4f) },
         { "Frame", W(0.40f, 0.40f, 0.40f, 0.45f, 0.50f, 0.15f, 0.30f, 0.30f, 0.40f, 0.08f) },
         { "Rack", W(0.45f, 0.43f, 0.40f, 0.60f, 0.55f, 0.35f, 0.50f, 0.40f, 0.60f, 0.45f) },
