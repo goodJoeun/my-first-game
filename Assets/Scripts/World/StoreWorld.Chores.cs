@@ -42,7 +42,7 @@ public partial class StoreWorld
             case "waste.pull": return new Vector3(-5.36f, 1.0f, 1.95f);                     // 왼쪽 벽 도시락 냉장고 (StoreGoods.FreshCase)
             case "waste.register": return Find("Register", new Vector3(0.5f, 1.0f, -0.25f));  // 계산대 포스기
             case "clean.mop": return new Vector3(0f, 0.05f, StoreLayout.FrontZ - 1.1f);      // 출입문 앞 바닥
-            case "clean.micro": return StoreLayout.HotwaterStation + new Vector3(-0.22f, 1.04f, 0.16f);   // 조리대 전자레인지 둘
+            case "clean.micro": return StoreLayout.HotwaterStation + new Vector3(-0.425f, 1.01f, 0.11f);   // 왼쪽 전자레인지의 속 (문을 열고 닦는다, MicrowaveOpen)
             case "clean.tray": return StoreLayout.HotwaterStation + new Vector3(0.58f, 0.95f, 0.15f);     // 온수기 물받이
             case "trash.soup": return Find("Hotwater_Bin", StoreLayout.HotwaterStation + new Vector3(-1.12f, 0.5f, -0.12f));   // 국물통
             case "trash.bag": return StoreLayout.HotwaterStation + new Vector3(-1.14f, 0.36f, 0.27f);    // 그 옆 일반 쓰레기통
@@ -165,6 +165,7 @@ public partial class StoreWorld
             if (s.key.StartsWith("backroom.") && eye.x > StoreLayout.StorageWallX - 0.25f) continue;   // 창고 일은 창고 안에 들어가서 (열린 문 너머로는 안 된다)
             var to = s.at - eye;
             if (to.magnitude > ChoreRange) continue;
+            if (!OnChoreSide(s.key, s.at, eye)) continue;   // 물건 뒤나 옆에서는 안 된다 (StoreWorld.ChoreHands.cs)
             float ang = Vector3.Angle(main.transform.forward, to);
             if (ang > best) continue;
             // 벽·진열대 너머는 안 된다 (자리의 물체 바로 앞에서 맞는 것은 괜찮다)
@@ -235,7 +236,8 @@ public partial class StoreWorld
                 break;
             case "trash.bag":   // 묶은 봉투를 쓰레기통 옆에
             {
-                var bag = Prop("Chore_TrashBag", StoreLayout.HotwaterStation + new Vector3(-1.5f, 0, 0.35f), Random.Range(0f, 360f));
+                var bag = Prop("Chore_TrashBag", StoreLayout.HotwaterStation + new Vector3(-1.56f, 0, 0.35f), Random.Range(0f, 360f));
+                Block(bag, new Vector3(0, 0.25f, 0), new Vector3(0.36f, 0.5f, 0.36f));
                 RoundPart(bag, new Vector3(0, 0.22f, 0), new Vector3(0.36f, 0.44f, 0.32f), 0.15f, Quaternion.Euler(0, 0, 6f), new Color(0.07f, 0.07f, 0.08f));
                 RoundPart(bag, new Vector3(0.02f, 0.47f, 0), new Vector3(0.08f, 0.09f, 0.06f), 0.03f, Quaternion.Euler(0, 0, -20f), new Color(0.07f, 0.07f, 0.08f));   // 묶은 매듭
                 PlayAt(Rustle(3), bag.position, 0.4f);
@@ -274,6 +276,7 @@ public partial class StoreWorld
                 sign.position = new Vector3(at.x + 1.1f, 0f, at.z - 0.5f);
                 sign.rotation = Quaternion.Euler(0, 200f, 0);
                 choreObjects.Add(sign.gameObject);
+                Block(sign, new Vector3(0, 0.31f, 0), new Vector3(0.3f, 0.62f, 0.3f));
                 var yellow = new Color(0.98f, 0.8f, 0.12f);
                 foreach (float sz in new[] { -1f, 1f })
                 {
@@ -461,6 +464,26 @@ public partial class StoreWorld
         return t;
     }
 
+    // 잡무 소품도 몸으로 지나가지 못하게 상자 하나를 둘러 둔다 (발로 넘는 낮은 것은 두르지 않는다)
+    static void Block(Transform t, Vector3 center, Vector3 size)
+    {
+        var c = t.gameObject.AddComponent<BoxCollider>();
+        c.center = center;
+        c.size = size;
+        BodyWall(t, center, size);
+    }
+
+    // 무릎 높이 물건: 걷기 충돌체는 아래가 둥글어 30cm 상자에도 올라섰다 (눈높이가 2m 가 됐다, 12-13 봇).
+    // 몸만 막는 높은 상자를 하나 더 둔다. Ignore Raycast 층이라 조준과 손은 그대로 지나간다
+    static void BodyWall(Transform t, Vector3 center, Vector3 size)
+    {
+        float bottom = center.y - size.y / 2f, high = Mathf.Max(size.y, 0.8f / Mathf.Max(0.01f, t.lossyScale.y));
+        var go = new GameObject("Body_Wall") { layer = 2 };
+        go.transform.SetParent(t, false);
+        go.transform.localPosition = new Vector3(center.x, bottom + high / 2f, center.z);
+        go.AddComponent<BoxCollider>().size = new Vector3(size.x, high, size.z);
+    }
+
     static readonly Dictionary<string, Mesh> roundParts = new Dictionary<string, Mesh>();
 
     // 둥근 상자 하나 (같은 크기는 메시를 같이 쓴다)
@@ -549,6 +572,7 @@ public partial class StoreWorld
         check.name = "Check";
         check.SetActive(false);
         parcels.Add(t);
+        Block(t, new Vector3(0, size.y / 2f, 0), size);
         return t;
     }
 
@@ -565,7 +589,8 @@ public partial class StoreWorld
     // 계산대 뒤 바닥: 뜯은 골판지 상자 안에 담배 보루
     Transform CigCarton()
     {
-        var t = Prop("Chore_CigBox", new Vector3(0.75f, 0, -1.5f), 8f);
+        var t = Prop("Chore_CigBox", new Vector3(-0.14f, 0, -1.52f), 8f);
+        Block(t, new Vector3(0, 0.16f, 0), new Vector3(0.48f, 0.32f, 0.34f));
         RoundPart(t, new Vector3(0, 0.15f, 0), new Vector3(0.48f, 0.3f, 0.34f), 0.012f, Quaternion.identity, Cardboard(5));
         for (int k = 0; k < 3; k++)
             RoundPart(t, new Vector3(-0.13f + k * 0.13f, 0.31f, 0), new Vector3(0.11f, 0.06f, 0.27f), 0.006f, Quaternion.Euler(0, 0, k * 3f - 3f),
@@ -592,6 +617,7 @@ public partial class StoreWorld
     Transform RecycleSacks(bool tied)
     {
         var t = Prop("Chore_Recycle", RecycleAt, 0f);
+        Block(t, new Vector3(0, tied ? 0.3f : 0.21f, 0), new Vector3(0.44f, tied ? 0.6f : 0.42f, 1.3f));
         Color[] cols = { new Color(0.30f, 0.42f, 0.60f), new Color(0.74f, 0.76f, 0.78f), new Color(0.56f, 0.43f, 0.29f) };
         for (int k = 0; k < 3; k++)
         {

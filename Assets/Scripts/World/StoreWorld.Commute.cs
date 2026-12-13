@@ -192,7 +192,7 @@ public partial class StoreWorld
             float k = Mathf.SmoothStep(0f, 1f, t / sec);
             var want = start + (OutsideLayout.BoardLook - start).normalized * k * (heavy ? 0.32f : 0.18f);
             var step = want - cam.transform.position; step.y = 0f;
-            if (walker.enabled) walker.Move(step);
+            if (walker.enabled) MoveWalker(step);
             // 전단 하나하나로 눈이 옮겨 간다 (아주 조금)
             var look = OutsideLayout.BoardLook + new Vector3(Mathf.Sin(t * 0.55f) * 0.32f, Mathf.Sin(t * 0.37f + 1f) * 0.06f, 0f);
             var dir = look - cam.transform.position;
@@ -293,7 +293,7 @@ public partial class StoreWorld
         t.rotation = Quaternion.Euler(patrolPitch, patrolYaw, 0);
         fallSpeed = walker.isGrounded ? -1f : fallSpeed - 9.8f * Time.deltaTime;
         var before = t.position;
-        walker.Move((move + Vector3.up * fallSpeed) * Time.deltaTime);
+        MoveWalker((move + Vector3.up * fallSpeed) * Time.deltaTime);
         var d = t.position - before;
         d.y = 0;
         walked += d.magnitude;

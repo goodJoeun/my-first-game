@@ -12,6 +12,7 @@ using UnityEngine;
 // 모두 순찰이 끝나면 치운다 (choreObjects).
 public partial class StoreWorld
 {
+    Transform mopHead;                                         // 걸레 머리: 자루가 기울어도 바닥에 납작하게 붙는다
     Transform mop;                                             // 대걸레 (양동이에 꽂혀 있다가 닦는 동안 바닥을 오간다)
     Vector3 mopRestPos;
     Quaternion mopRestRot;
@@ -46,7 +47,8 @@ public partial class StoreWorld
         choreTool = null;
         MicrowaveRestore();
         TrayRestore();
-        mop = binOverflow = cigGaps = trayMess = soupSpill = freezerFrost = null;
+        LidRestore();
+        mop = mopHead = binOverflow = cigGaps = trayMess = soupSpill = freezerFrost = null;
         smudges.Clear();
         FpEnd();   // 일하던 내 손·쪼그린 자세 (StoreWorld.ChoreHands.cs)
     }
@@ -59,6 +61,7 @@ public partial class StoreWorld
         if (key == "clean.mop" && mop != null) choreTool = StartCoroutine(MopSweep(sec));
         if (key == "clean.micro") choreTool = StartCoroutine(MicrowaveOpen(sec));   // 문을 열고 속을 닦는다
         if (key == "clean.tray") choreTool = StartCoroutine(TrayPull(sec));         // 물받이를 빼서 비운다
+        if (key == "restock.ice") choreTool = StartCoroutine(LidSlide(sec));        // 유리 뚜껑 한쪽을 밀어 연다
         FpChore(key, sec);   // 내 몸: 다가가 고개를 돌리고 손이 일한다 (StoreWorld.ChoreHands.cs)
     }
 
@@ -73,6 +76,7 @@ public partial class StoreWorld
                 foreach (var s in smudges) if (s != null) Destroy(s.gameObject);
                 smudges.Clear();
                 if (mop != null) { mop.position = mopRestPos; mop.rotation = mopRestRot; }   // 양동이에 도로 꽂는다
+                if (mopHead != null) mopHead.localRotation = Quaternion.identity;
                 break;
             case "trash.bag":
                 if (binOverflow != null) Destroy(binOverflow.gameObject);
@@ -99,6 +103,9 @@ public partial class StoreWorld
                 soupSpill = null;
                 break;
             case "restock.ice":
+                if (choreTool != null) StopCoroutine(choreTool);
+                choreTool = null;
+                LidRestore();
                 if (freezerFrost != null) Destroy(freezerFrost.gameObject);
                 freezerFrost = null;
                 break;
@@ -183,6 +190,7 @@ public partial class StoreWorld
     void MopKit()
     {
         var kit = Prop("Chore_MopBucket", MopKitAt, 18f);
+        Block(kit, new Vector3(0, 0.23f, 0), new Vector3(0.46f, 0.46f, 0.34f));
         var yellow = new Color(0.93f, 0.74f, 0.12f);
         var grey = new Color(0.42f, 0.43f, 0.45f);
         RoundPart(kit, new Vector3(0, 0.19f, 0), new Vector3(0.46f, 0.30f, 0.34f), 0.07f, Quaternion.identity, yellow);           // 통
@@ -196,14 +204,16 @@ public partial class StoreWorld
 
         mop = Prop("Chore_Mop", Vector3.zero, 0f);
         var stick = new Color(0.72f, 0.74f, 0.76f);
-        RoundPart(mop, new Vector3(0, 0.70f, 0), new Vector3(0.026f, 1.30f, 0.026f), 0.012f, Quaternion.identity, stick);                          // 자루
-        RoundPart(mop, new Vector3(0, 1.31f, 0), new Vector3(0.034f, 0.16f, 0.034f), 0.015f, Quaternion.identity, new Color(0.16f, 0.32f, 0.62f));  // 손잡이
-        RoundPart(mop, new Vector3(0, 0.055f, 0), new Vector3(0.10f, 0.04f, 0.06f), 0.015f, Quaternion.identity, grey);                            // 머리 꽂이
+        RoundPart(mop, new Vector3(0, 0.765f, 0), new Vector3(0.026f, 1.43f, 0.026f), 0.012f, Quaternion.identity, stick);                          // 자루
+        RoundPart(mop, new Vector3(0, 1.42f, 0), new Vector3(0.034f, 0.18f, 0.034f), 0.015f, Quaternion.identity, new Color(0.16f, 0.32f, 0.62f));  // 손잡이
+        mopHead = new GameObject("Chore_MopHead").transform;
+        mopHead.SetParent(mop, false);
+        RoundPart(mopHead, new Vector3(0, 0.055f, 0), new Vector3(0.10f, 0.04f, 0.06f), 0.015f, Quaternion.identity, grey);                        // 머리 꽂이
         var cloth = new Color(0.80f, 0.79f, 0.74f);
         for (int k = 0; k < 9; k++)   // 늘어진 걸레 가닥
         {
             float x = -0.17f + k * 0.0425f;
-            RoundPart(mop, new Vector3(x, 0.022f, Random.Range(-0.012f, 0.012f)), new Vector3(0.05f, 0.04f, 0.13f + Random.Range(-0.02f, 0.03f)), 0.018f,
+            RoundPart(mopHead, new Vector3(x, 0.022f, Random.Range(-0.012f, 0.012f)), new Vector3(0.05f, 0.04f, 0.13f + Random.Range(-0.02f, 0.03f)), 0.018f,
                       Quaternion.Euler(Random.Range(-6f, 6f), Random.Range(-8f, 8f), 0), cloth * Random.Range(0.92f, 1.02f));
         }
         // 양동이에 꽂아 기대 둔다 (머리는 통 안)
@@ -251,22 +261,37 @@ public partial class StoreWorld
             var hit = ct.position + ct.forward * d;
             float reach = Vector3.Distance(new Vector3(hit.x, 0, hit.z), eye);
             if (reach > 0.7f && reach < 2.0f) center = new Vector3(hit.x, 0f, hit.z);
+            center = eye + Vector3.ClampMagnitude(center - eye, 1.0f);   // 더 멀면 자루가 손에 닿지 않는다
         }
         var size = new Dictionary<Transform, float>();
         foreach (var s in smudges) if (s != null) size[s] = 1f;
         float t = 0f;
+        var lowFix = Vector3.zero;   // 왼손이 자루에서 벗어난 만큼 더 보낸다
         while (t < sec && mop != null)
         {
             t += Time.deltaTime;
             float drift = Mathf.Lerp(-0.25f, 0.25f, t / sec);                  // 문지르며 조금씩 옆으로 옮겨 간다
             var head = center + right * (Mathf.Sin(t * 5.4f) * 0.48f + drift) + fwd * (Mathf.Sin(t * 2.7f) * 0.16f);
-            var hand = ct.position + fwd * 0.38f + right * 0.10f - Vector3.up * 0.52f;   // 자루 끝은 내 손 (화면 아래)
+            var low = new Vector3(0f, 0.215f, 0f);   // 걸레가 문틀·양동이·우산꽂이에 닿으면 거기까지만
+            head = Surface(new Vector3(ct.position.x, 0f, ct.position.z) + low, head + low, 0.20f) - low;
+            head.y = 0.004f;
+            var hand = ct.position + fwd * 0.36f + right * 0.08f - Vector3.up * 0.38f;   // 윗손 (자루 끝 가까이)
             var along = (hand - head).normalized;
             mopGripTop = hand - along * 0.03f;   // 내 두 손이 자루를 쥐는 곳 (StoreWorld.ChoreHands.cs)
-            mopGripLow = hand - along * 0.42f;
+            mopGripLow = hand - along * 0.24f;   // 아랫손: 더 아래면 왼팔이 닿지 않아 손이 자루에서 떨어졌다 (12-13)
+            if (mopGripOn && fpWalk != null && t > 0.4f)
+            {
+                // 자루는 윗손이 쥔 자리를 지나고, 아랫손은 그 자루 위로 (손에서 떨어져 보이지 않게)
+                var top = fpWalk.Palm(false);
+                along = (top - head).normalized;
+                var low2 = top - along * 0.21f;
+                lowFix = Vector3.ClampMagnitude(lowFix + (low2 - fpWalk.Palm(true)) * Mathf.Min(1f, Time.deltaTime * 10f), 0.10f);
+                mopGripLow = low2 + lowFix;
+            }
             mopGripOn = true;
             mop.position = head;
             mop.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(fwd, along), along);
+            if (mopHead != null) mopHead.rotation = Quaternion.LookRotation(fwd);
             // 걸레가 지나간 자국은 옅어진다 (작아지다 사라진다)
             foreach (var s in smudges)
             {
@@ -427,6 +452,53 @@ public partial class StoreWorld
         var r = go.AddComponent<MeshRenderer>();
         r.sharedMaterial = mat;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    // 아이스크림 냉동고의 유리 뚜껑: 두 짝 가운데 내 쪽 한 짝을 다른 짝 위로 밀어 연다 (닫힌 유리 속으로 손이 들어가지 않게)
+    Transform freezerLid;
+    Vector3 lidHome, lidSize;
+    float lidWide;   // 유리의 실제 너비 (크기가 메시에 구워져 있어 localScale 은 1 이다)
+
+    // 열리는 쪽의 가운데, 상품 바로 위 (손이 갈 곳)
+    Vector3 LidOpening(Vector3 eye)
+    {
+        var f = StoreLayout.Freezer;
+        float sx = eye.x >= f.x ? 1f : -1f, dz = eye.z - f.z;
+        return new Vector3(f.x + sx * 0.28f, 0.86f, f.z + Mathf.Clamp(dz, -0.14f, 0.14f));
+    }
+
+    IEnumerator LidSlide(float sec)
+    {
+        LidRestore();
+        var main = Camera.main;
+        if (storeRoot == null || main == null || sec < 1f) yield break;
+        foreach (var r in storeRoot.GetComponentsInChildren<MeshRenderer>()) if (r.name == "Freezer_Lid") freezerLid = r.transform;
+        if (freezerLid == null) yield break;
+        lidHome = freezerLid.position;
+        lidSize = freezerLid.localScale;
+        lidWide = freezerLid.GetComponent<Renderer>().bounds.size.x;
+        float sx = main.transform.position.x >= StoreLayout.Freezer.x ? 1f : -1f, move = 0.4f, hold = Mathf.Max(0.1f, sec - move * 2f - 0.1f);
+        for (float e = 0; e < move; e += Time.deltaTime) { LidAt(sx, Mathf.SmoothStep(0, 1, e / move)); yield return null; }
+        LidAt(sx, 1f);
+        yield return new WaitForSeconds(hold);
+        for (float e = 0; e < move; e += Time.deltaTime) { LidAt(sx, 1f - Mathf.SmoothStep(0, 1, e / move)); yield return null; }
+        LidRestore();
+        choreTool = null;
+    }
+
+    // 유리는 한 장으로 지어져 있다: 열린 만큼 줄이고 반대쪽으로 붙인다 (가운데 살은 제자리)
+    void LidAt(float sx, float k)
+    {
+        if (freezerLid == null) return;
+        float open = 0.5f * k;
+        freezerLid.localScale = new Vector3(lidSize.x * (1f - open), lidSize.y, lidSize.z);
+        freezerLid.position = lidHome - new Vector3(sx * lidWide * open * 0.5f, 0f, 0f);
+    }
+
+    void LidRestore()
+    {
+        if (freezerLid != null) { freezerLid.position = lidHome; freezerLid.localScale = lidSize; }
+        freezerLid = null;
     }
 
     // 물받이를 앞으로 빼서 기울여 비우고 다시 끼운다 (고인 찻물은 물받이와 같이 움직인다)

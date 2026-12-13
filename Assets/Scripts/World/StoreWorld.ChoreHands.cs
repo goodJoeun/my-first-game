@@ -16,6 +16,7 @@ public partial class StoreWorld
     Coroutine fpRun;
     float fpCrouch;                      // 지금 쪼그린 깊이 (m)
     Transform fpClip, fpItem;            // 왼손의 클립보드, 오른손에 든 물건
+    float fpItemR = 0.05f;               // 그 물건의 반지름 (선반 속으로 들어가지 않게)
     Vector3 mopGripTop, mopGripLow;      // 대걸레 자루를 쥘 두 곳 (MopSweep 이 매 프레임 적는다)
     bool mopGripOn;
 
@@ -37,6 +38,61 @@ public partial class StoreWorld
         }
         return ChoreMove.Wipe;
     }
+
+    // 그 일을 할 수 있는 쪽: 물건의 앞면이 보는 방향과, 거기서 벌어져도 되는 각. 뒤나 옆에서 하면 팔이 물건을 꿰뚫고 앞으로 나온다
+    // (온수기 뒤에서 전자레인지를 닦거나, 손님 쪽에서 포스기를 두드리거나, 12-13). false 면 어느 쪽에서나 된다.
+    static bool ChoreSide(string key, out Vector3 front, out float half)
+    {
+        front = Vector3.forward;
+        half = 180f;
+        switch (key)
+        {
+            case "waste.pull": front = Vector3.right; half = 68f; return true;                              // 왼쪽 벽 도시락 냉장고
+            case "waste.register": front = Vector3.back; half = 85f; return true;                           // 계산대 안쪽
+            case "clean.micro": case "clean.tray": front = Vector3.forward; half = 68f; return true;        // 온수기 앞
+            case "trash.soup": front = Vector3.left; half = 88f; return true;                               // 앞은 일반 쓰레기통이 막는다
+            case "trash.bag": front = new Vector3(-0.7f, 0f, 0.7f); half = 100f; return true;
+            case "trash.recycle": case "parcel.stack": front = Vector3.right; half = 95f; return true;      // 왼쪽 벽 앞
+            case "restock.face": case "restock.news": front = Vector3.back; half = 72f; return true;
+            case "restock.cig": front = Vector3.forward; half = 68f; return true;                           // 뒷벽 담배 진열장
+            case "walkin.beer": case "walkin.milk": case "backroom.count": front = Vector3.right; half = 78f; return true;
+            case "walkin.temp": front = Vector3.left; half = 75f; return true;
+        }
+        return false;
+    }
+
+    // 그 쪽에 서 있나 (UpdateChoreAim)
+    static bool OnChoreSide(string key, Vector3 at, Vector3 eye)
+    {
+        Vector3 front;
+        float half;
+        if (!ChoreSide(key, out front, out half)) return true;
+        var d = eye - at;
+        d.y = 0f;
+        return d.sqrMagnitude < 0.04f || Vector3.Angle(d, front) < half;
+    }
+
+    // 눈과 손 사이에 물건이 있으면 그 겉에서 멈춘다: 손과 든 물건이 벽·선반·상자 속으로 들어가지 않는다 (r: 손이나 든 물건의 반지름)
+    Vector3 Surface(Vector3 eye, Vector3 p, float r)
+    {
+        var d = p - eye;
+        float len = d.magnitude;
+        if (len < 0.05f) return p;
+        d /= len;
+        int n = Physics.SphereCastNonAlloc(eye, r, d, surfaceHits, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        float near = len;
+        for (int i = 0; i < n; i++)
+        {
+            var h = surfaceHits[i];
+            if (h.collider == walker || h.distance <= 0f || h.distance >= near) continue;
+            if (surfaceOpen != null && h.collider.name.StartsWith(surfaceOpen)) continue;
+            near = h.distance;
+        }
+        return near < len ? eye + d * Mathf.Max(0.12f, near - 0.005f) : p;
+    }
+
+    readonly RaycastHit[] surfaceHits = new RaycastHit[24];
+    string surfaceOpen;   // 지금 열려 있어 손이 들어가는 것 (전자레인지 문, 냉동고 뚜껑)의 이름
 
     // 빼낸 물받이의 앞 테두리 가운데 (손잡이)
     Vector3 TrayLip()
@@ -83,6 +139,9 @@ public partial class StoreWorld
     {
         if (fpWalk != null)
         {
+            fpWalk.crossOut = 1f;
+            fpWalk.elbowDrop = 1f;
+            fpWalk.elbowOut = 0.45f;
             fpWalk.Release(true); fpWalk.Release(false);
             fpWalk.SetPose(true, ProceduralWalk.Pose.Free); fpWalk.SetPose(false, ProceduralWalk.Pose.Free);
         }
@@ -159,11 +218,11 @@ public partial class StoreWorld
         c = Mathf.Clamp(c, 0f, 0.6f);
         float d = c - fpCrouch;
         if (Mathf.Abs(d) < 1e-4f) return;
-        if (d < 0f && walker.enabled) walker.Move(Vector3.up * -d);   // 일어설 때는 먼저 올라간 뒤 충돌체를 늘린다
+        if (d < 0f && walker.enabled) MoveWalker(Vector3.up * -d);   // 일어설 때는 먼저 올라간 뒤 충돌체를 늘린다
         walker.height = 1.7f - c;
-        walker.center = new Vector3(0f, -0.77f + c * 0.5f, 0f);
-        if (d > 0f && walker.enabled) walker.Move(Vector3.down * d);
         fpCrouch = c;
+        WalkerUpright();
+        if (d > 0f && walker.enabled) MoveWalker(Vector3.down * d);
     }
 
     IEnumerator FpChoreRun(string key, float sec)
@@ -172,7 +231,7 @@ public partial class StoreWorld
         if (cam == null) yield break;
         var ct = cam.transform;
         var move = MoveFor(key);
-        var spot = ChoreSpotAt(key);
+        var spot = key == "restock.ice" ? LidOpening(ct.position) : ChoreSpotAt(key);   // 냉동고는 열린 뚜껑 쪽으로
         bool arms = EnsureFpArms();
         if (arms) { FpClear(); fpRoot.gameObject.SetActive(true); }
         var w = fpWalk;
@@ -182,6 +241,16 @@ public partial class StoreWorld
         // 낮은 곳은 쪼그린다 (택배·바닥의 생수는 깊게)
         float crouch = move == ChoreMove.Mop ? 0f : Mathf.Clamp((0.95f - spot.y) * 0.85f, 0f, 0.55f);
         float stand = move == ChoreMove.Mop ? 0f : move == ChoreMove.Place && spot.y < 1.0f ? 0.42f : 0.50f;   // 냉동고·행사 매대는 몸을 숙여 넣으니 조금 더 가까이
+        // 설 자리: 물건 앞면 쪽에서 30° 안. 비스듬히 시작하면 앞으로 돌아 들어간다 (옆에서 뻗으면 팔이 옆판을 꿰뚫는다)
+        Vector3 front;
+        float half;
+        var away = -dir;
+        if (ChoreSide(key, out front, out half))
+        {
+            float off = Vector3.SignedAngle(front, away, Vector3.up);
+            away = Quaternion.Euler(0f, Mathf.Clamp(off, -30f, 30f), 0f) * front.normalized;
+        }
+        surfaceOpen = key == "clean.micro" ? "Hotwater_Microwave" : key == "restock.ice" ? "Freezer_Lid" : null;
         // 물건·클립보드
         if (arms && move == ChoreMove.Write) fpClip = Clipboard();
         string goods = move == ChoreMove.Place ? PlaceGoods(key) : null;
@@ -192,10 +261,10 @@ public partial class StoreWorld
             t += Time.deltaTime;
             // 다가가기: 처음 approach 초 동안 그 자리 앞 stand m 까지 (벽·진열대에 막히면 거기서 멈춘다)
             var eye = ct.position;
-            var toSpot = spot - eye; toSpot.y = 0f;
-            float gap = toSpot.magnitude - stand;
-            if (stand > 0f && t < approach + 0.3f && gap > 0.02f && walker != null && walker.enabled)
-                walker.Move(dir * Mathf.Min(gap, Time.deltaTime * 1.6f));
+            var toStand = spot + away * stand - eye; toStand.y = 0f;
+            float gap = toStand.magnitude;
+            if (stand > 0f && t < approach + 0.45f && gap > 0.02f && walker != null && walker.enabled)
+                MoveWalker(toStand / gap * Mathf.Min(gap, Time.deltaTime * Mathf.Clamp(gap / 0.35f, 0.8f, 2.4f)));
             // 쪼그리기 (다가가면서), 끝날 무렵 일어선다
             float want = t < endAt ? crouch * Mathf.SmoothStep(0f, 1f, t / Mathf.Max(0.2f, approach)) : crouch * (1f - Mathf.SmoothStep(0f, 1f, (t - endAt) / Mathf.Max(0.1f, sec - endAt)));
             SetCrouch(want);
@@ -238,6 +307,7 @@ public partial class StoreWorld
             fpRoot.gameObject.SetActive(false);
         }
         mopGripOn = false;
+        surfaceOpen = null;
         fpRun = null;
     }
 
@@ -256,6 +326,9 @@ public partial class StoreWorld
             float max = 0.60f * k;
             return d.magnitude > max ? sh + d.normalized * max : p;
         };
+        var eye = ct.position;
+        // 손을 뻗되 물건 겉에서 멈춘다. 든 물건이 있으면 그 반지름만큼 앞에서
+        System.Action<bool, Vector3, float> Hand = (left, p, settle) => w.Reach(left, Surface(eye, p, !left && fpItem != null ? fpItemR : 0.035f), settle);
         var at = Reachable(spot);
         bool ending = t > endAt;
         const float S = 0.09f;   // 손이 따라가는 빠르기 (작을수록 빠르다)
@@ -265,8 +338,20 @@ public partial class StoreWorld
             {
                 // 오른손이 작은 원을 그리며 문지른다, 왼손은 가장자리를 짚는다
                 float a = t * 8.5f;
-                w.Reach(false, at - fwd * 0.04f + right * (0.06f * Mathf.Sin(a)) + Vector3.up * (0.035f * Mathf.Cos(a)), S);
-                w.Reach(true, Reachable(spot - right * 0.20f - fwd * 0.05f + Vector3.up * 0.01f), 0.14f);
+                if (key == "clean.micro" && microDoors.Count > 0 && microDoors[0] != null)
+                {
+                    // 왼손으로 문 손잡이를 잡아 열고 그대로 붙들고, 문이 다 열린 동안만 오른손을 속에 넣어 닦는다
+                    var door = microDoors[0];
+                    w.Reach(true, Reachable(door.TransformPoint(new Vector3(-MicroDoor + 0.015f, 0.02f, 0.075f))), 0.05f);
+                    w.Clench(true, 48f);
+                    bool inside = t > 0.70f && t < sec - 0.80f;
+                    var wipe = spot + right * (0.055f * Mathf.Sin(a)) + Vector3.up * (0.03f * Mathf.Cos(a));
+                    w.Reach(false, inside ? Reachable(wipe) : chest + right * 0.10f, inside ? 0.10f : 0.12f);
+                    w.Clench(false, 30f);
+                    break;
+                }
+                Hand(false, at - fwd * 0.04f + right * (0.06f * Mathf.Sin(a)) + Vector3.up * (0.035f * Mathf.Cos(a)), S);
+                Hand(true, Reachable(spot - right * 0.20f - fwd * 0.05f + Vector3.up * 0.01f), 0.14f);
                 w.Clench(false, 30f);
                 break;
             }
@@ -277,8 +362,8 @@ public partial class StoreWorld
                 int n = Mathf.FloorToInt(t / cyc);
                 var slot = Reachable(spot + right * (((n * 7) % 5 - 2) * 0.06f) + Vector3.up * (((n * 3) % 3 - 1) * 0.03f));
                 float out1 = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.05f, 0.45f, ph)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 0.95f, ph)));
-                w.Reach(false, Vector3.Lerp(chest + right * 0.10f, slot, out1), S);
-                w.Reach(true, chest - right * 0.07f - Vector3.up * 0.04f, 0.14f);
+                Hand(false, Vector3.Lerp(chest + right * 0.10f, slot, out1), S);
+                Hand(true, chest - right * 0.07f - Vector3.up * 0.04f, 0.14f);
                 if (goods != null)
                 {
                     bool holding = ph < 0.5f && !ending;
@@ -294,19 +379,21 @@ public partial class StoreWorld
                 float cyc = 1.3f, ph = (t % cyc) / cyc;
                 float back = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 0.8f, ph));
                 var c = Vector3.Lerp(at, Reachable(chest + fwd * 0.12f), back * 0.55f);
-                w.Reach(false, c + right * 0.09f, S);
-                w.Reach(true, c - right * 0.09f, S);
+                Hand(false, c + right * 0.09f, S);
+                Hand(true, c - right * 0.09f, S);
                 w.Clench(false, back > 0.05f ? 45f : 10f); w.Clench(true, back > 0.05f ? 45f : 10f);
                 break;
             }
             case ChoreMove.Tie:
             {
                 // 통 위로 봉투 입구를 모아 쥐고 묶는다: 두 손이 오므라들며 비튼다
-                var c = Reachable(new Vector3(spot.x, Mathf.Max(spot.y + 0.32f, ct.position.y - 0.75f * k), spot.z) - fwd * 0.05f);
+                // 통 뚜껑(0.72m)보다는 늘 위에서
+                float above = key == "trash.recycle" ? spot.y + 0.32f : Mathf.Max(spot.y + 0.32f, 0.80f);
+                var c = Reachable(new Vector3(spot.x, Mathf.Max(above, ct.position.y - 0.75f * k), spot.z) - fwd * 0.05f);
                 float s = Mathf.Abs(Mathf.Sin(t * 3.4f));
                 float lift = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(sec * 0.55f, sec * 0.9f, t)) * 0.12f;
-                w.Reach(false, c + right * (0.11f - 0.07f * s) + Vector3.up * (0.03f * s + lift), S);
-                w.Reach(true, c - right * (0.11f - 0.07f * s) + Vector3.up * (0.03f * (1f - s) + lift), S);
+                Hand(false, c + right * (0.11f - 0.07f * s) + Vector3.up * (0.03f * s + lift), S);
+                Hand(true, c - right * (0.11f - 0.07f * s) + Vector3.up * (0.03f * (1f - s) + lift), S);
                 w.Clench(false, 55f); w.Clench(true, 55f);
                 break;
             }
@@ -315,8 +402,8 @@ public partial class StoreWorld
                 // 두 손으로 상자의 양옆을 잡고, 반쯤 지나 들어 올려 옮긴다
                 float up = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(sec * 0.35f, sec * 0.7f, t));
                 var c = Vector3.Lerp(at + Vector3.up * 0.05f, Reachable(chest + fwd * 0.10f), up * 0.7f);
-                w.Reach(false, c + right * 0.15f, S);
-                w.Reach(true, c - right * 0.15f, S);
+                Hand(false, c + right * 0.15f, S);
+                Hand(true, c - right * 0.15f, S);
                 w.Clench(false, 35f); w.Clench(true, 35f);
                 break;
             }
@@ -325,11 +412,11 @@ public partial class StoreWorld
                 // 왼손에 클립보드, 처음엔 오른손으로 그 자리를 짚어 보고(세기·확인), 반쯤 지나 클립보드에 적는다
                 var board = chest - right * 0.04f + Vector3.up * 0.02f + fwd * 0.03f;
                 if (fpClip != null && w.ItemIn(true) == null) w.Grip(true, fpClip, 0.30f, 0.012f, Quaternion.Euler(52f, 8f, 0f), 18f);
-                w.Reach(true, board, 0.12f);
+                w.Reach(true, Surface(eye, board, 0.09f), 0.12f);
                 if (t < sec * 0.45f)
                 {
                     float a = t * 5f;
-                    w.Reach(false, Reachable(spot + right * (0.10f * Mathf.Sin(a * 0.5f)) - fwd * 0.05f), 0.11f);
+                    Hand(false, Reachable(spot + right * (0.10f * Mathf.Sin(a * 0.5f)) - fwd * 0.05f), 0.11f);
                     w.Clench(false, 14f);   // 손가락으로 짚는다
                 }
                 else
@@ -345,8 +432,10 @@ public partial class StoreWorld
             {
                 if (mopGripOn)
                 {
-                    w.Reach(false, mopGripTop, 0.06f);
-                    w.Reach(true, mopGripLow, 0.06f);
+                    w.crossOut = 0f;      // 팔꿈치는 옆구리에: 앞으로 들면 잘린 위팔이 화면에 들어왔다
+                    w.elbowOut = 0.30f;
+                    w.Reach(false, mopGripTop, 0.05f);
+                    w.Reach(true, mopGripLow, 0.03f);
                     w.Clench(false, 60f); w.Clench(true, 60f);
                 }
                 break;
@@ -366,8 +455,8 @@ public partial class StoreWorld
                 // 포스기 자판을 두드린다 (오른손 검지 쪽이 오르내린다), 왼손은 계산대 끝을 짚는다
                 float tap = Mathf.Abs(Mathf.Sin(t * 9f));
                 var keys = Reachable(spot + Vector3.up * 0.06f - fwd * 0.10f);
-                w.Reach(false, keys + right * (0.04f * Mathf.Sin(t * 2.3f)) + Vector3.up * (0.035f * tap), 0.05f);
-                w.Reach(true, Reachable(keys - right * 0.24f - Vector3.up * 0.04f), 0.14f);
+                Hand(false, keys + right * (0.04f * Mathf.Sin(t * 2.3f)) + Vector3.up * (0.035f * tap), 0.05f);
+                Hand(true, Reachable(keys - right * 0.24f - Vector3.up * 0.04f), 0.14f);
                 w.Clench(false, 22f);
                 break;
             }
@@ -378,8 +467,8 @@ public partial class StoreWorld
             float f = Mathf.InverseLerp(endAt, sec, t);
             if (move != ChoreMove.Write && move != ChoreMove.Mop)
             {
-                w.Reach(false, Vector3.Lerp(w.Palm(false), chest + right * 0.12f - Vector3.up * 0.10f, f), 0.12f);
-                w.Reach(true, Vector3.Lerp(w.Palm(true), chest - right * 0.12f - Vector3.up * 0.10f, f), 0.12f);
+                w.Reach(false, Surface(eye, Vector3.Lerp(w.Palm(false), chest + right * 0.12f - Vector3.up * 0.10f, f), 0.035f), 0.12f);
+                w.Reach(true, Surface(eye, Vector3.Lerp(w.Palm(true), chest - right * 0.12f - Vector3.up * 0.10f, f), 0.035f), 0.12f);
             }
         }
     }
@@ -397,6 +486,7 @@ public partial class StoreWorld
         var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
         var size = b.size;
         fpItem = go.transform;
+        fpItemR = Mathf.Clamp(Mathf.Max(size.x, size.z) * 0.5f + 0.02f, 0.045f, 0.10f);
         var g = new Goods { t = fpItem, size = size };
         GripGoods(w, false, g);
     }

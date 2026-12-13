@@ -24,6 +24,7 @@ public partial class ProceduralWalk
     public float crouch;                      // 쪼그려 앉는 정도 (0~1)
     public bool cradleLeft = true;            // 물건을 안는 팔
     public float elbowOut = 0.45f;             // 팔꿈치가 바깥으로 벌어지는 버릇
+    public float crossOut = 1f;                // 몸 가운데를 넘어 뻗을 때 팔꿈치를 앞으로 드는 정도 (0 이면 옆구리에 둔다)
     public float elbowDrop = 1f;               // 팔꿈치가 처지는 정도 (계산대 위에서 일할 때는 윗판에 안 닿게 덜 처진다)
     public ProceduralWalk follow;             // 두 손을 이 몸과 똑같이 움직인다 (CCTV 속 나 ← 화면 앞의 내 팔, StoreWorld.CounterHands.cs)
     public float handTempo = 1f;              // 손놀림의 빠르기 (사람마다 다르다)
@@ -407,7 +408,7 @@ public partial class ProceduralWalk
                 lean = Mathf.Max(lean, Mathf.Clamp(need / arm * Mathf.Rad2Deg * 1.15f, 0f, 38f) + 3f);
                 // 몸 가운데를 넘어 반대쪽으로 뻗을수록 가슴을 그쪽으로 더 돌리고(뻗는 어깨가 앞으로 나온다) 팔꿈치를 앞·바깥으로 든다.
                 // 그러지 않으면 팔꿈치가 옆구리에 남고 아래팔이 가슴을 뚫고 지나갔다 (봉투에 담기, 안은 것 꺼내기)
-                cross = Mathf.Clamp01((-h.limb.side * (at.x - hipsBase.x) + 0.06f * k) / (0.30f * k));
+                cross = crossOut * Mathf.Clamp01((-h.limb.side * (at.x - hipsBase.x) + 0.06f * k) / (0.30f * k));
                 twist += -h.limb.side * (Mathf.Clamp(6f + need * 40f, 4f, 16f) + cross * 18f);
             }
             h.cross = Mathf.Lerp(h.cross, cross, f);

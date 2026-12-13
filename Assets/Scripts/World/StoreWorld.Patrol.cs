@@ -102,6 +102,7 @@ public partial class StoreWorld
             // 문간 머리 높이(1.7~1.9m)를 막았다: 사람이 창고에 못 들어갔다 (12-11, 봇은 순간이동이라 몰랐다)
             if (mf.name.StartsWith("Storage_Sign") || mf.name == "Storage_Handle") continue;
             if (mf.GetComponent<Collider>() == null) mf.gameObject.AddComponent<BoxCollider>();
+            LowProp(mf);
             if (mf.name == "Storage_Door") storageDoor = mf.transform;
             // 속에서 비치는 판: 저장된 재질은 빌드에서 _EMISSION 이 꺼져 있다 (형광등 TubeGlow 와 같은 까닭) → 여기서 켠다
             if (mf.name == "Vend_Face" || mf.name == "Atm_Sign" || mf.name == "Atm_Screen" || mf.name == "Coffee_Screen" || mf.name == "Steamer_Back"
@@ -153,6 +154,20 @@ public partial class StoreWorld
             var box = r.bounds;
             WallBox(r.name, new Vector3(box.center.x, (box.min.y + 0.03f) / 2f, box.center.z), new Vector3(box.size.x, box.min.y - 0.03f, box.size.z), r);
         }
+    }
+
+    // 바닥에 놓인 무릎 높이 소품(골판지 상자, 우유 상자, 쓰레기봉투) 위로 올라서지 않게 (BodyWall, StoreWorld.Chores.cs)
+    static void LowProp(MeshFilter mf)
+    {
+        var r = mf.GetComponent<Renderer>();
+        if (r == null || !mf.transform.root.name.StartsWith("Store") || !mf.name.StartsWith("Prop_") && (mf.transform.parent == null || !mf.transform.parent.name.StartsWith("Prop_"))) return;
+        var b = r.bounds;
+        if (b.min.y > 0.1f || b.max.y < 0.16f || b.max.y > 0.75f) return;
+        var go = new GameObject("Body_Wall") { layer = 2 };
+        go.transform.SetParent(mf.transform.parent, false);
+        go.transform.SetPositionAndRotation(new Vector3(b.center.x, b.min.y + 0.4f, b.center.z), Quaternion.identity);
+        var size = go.transform.lossyScale;
+        go.AddComponent<BoxCollider>().size = new Vector3(b.size.x * 0.86f / size.x, 0.8f / size.y, b.size.z * 0.86f / size.z);   // 비스듬히 놓인 것의 네모난 둘레보다 조금 작게
     }
 
     void WallBox(string name, Vector3 at, Vector3 size, Renderer like)
@@ -209,8 +224,24 @@ public partial class StoreWorld
         walker = main.gameObject.AddComponent<CharacterController>();
         walker.height = 1.7f;
         walker.radius = 0.25f;
-        walker.center = new Vector3(0, -0.77f, 0);   // 눈높이 1.62m, 발이 바닥
-        walker.stepOffset = 0.25f;
+        walker.stepOffset = 0.16f;   // 연석(14cm)까지만 넘는다: 바닥의 상자·담배 상자 위로 올라서지 않게
+        WalkerUpright();   // 눈높이 1.62m, 발이 바닥
+    }
+
+    // 걷기 충돌체는 고개와 상관없이 늘 눈 바로 아래에 곧게 선다. 카메라에 붙어 있어 가운데(center)도 고개를 따라 돌았다:
+    // 아래를 내려다보면 충돌체가 눈보다 최대 67cm 뒤로 밀려, 그만큼 벽·계산대·진열대 속으로 눈이 들어갔다 (12-13 "관통").
+    void WalkerUpright()
+    {
+        if (walker == null) return;
+        var c = Quaternion.Inverse(walker.transform.rotation) * new Vector3(0f, -0.77f + fpCrouch * 0.5f, 0f);
+        if ((walker.center - c).sqrMagnitude > 1e-10f) walker.center = c;
+    }
+
+    // 걷기 충돌체를 움직인다 (벽·물건에 막힌다)
+    void MoveWalker(Vector3 d)
+    {
+        WalkerUpright();
+        walker.Move(d);
     }
 
     // 순찰을 끝낸다. 찾지 못한 이상현상 종류를 돌려준다.
@@ -375,7 +406,7 @@ public partial class StoreWorld
         }
         fallSpeed = walker.isGrounded ? -1f : fallSpeed - 9.8f * Time.deltaTime;
         var before = t.position;
-        walker.Move((move + Vector3.up * fallSpeed) * Time.deltaTime);
+        MoveWalker((move + Vector3.up * fallSpeed) * Time.deltaTime);
         var d = t.position - before;
         d.y = 0;
         walked += d.magnitude;
