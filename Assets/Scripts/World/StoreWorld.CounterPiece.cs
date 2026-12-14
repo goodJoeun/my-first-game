@@ -7,7 +7,7 @@ using static SynthClips;
 // 손님이 나간 뒤 하루 한 번, 대화창을 내린 조용한 틈에 하나. 놀람처럼 이상현상이 아니다: 판정 영역도 충돌체도 없고 남는 것도 없다.
 //  door_steps  아무도 없는데 출입문 차임, 젖은 맨발 자국이 계산대 바로 앞까지 와서 멈추고 호출벨 (2: CCTV 화면 속 그 자리에 누가 서 있다)
 //  cctv_behind CCTV 화면 속 내 바로 뒤에 누가 서 있다 (2: 어깨 바로 뒤, 끝에 귓가에서 숨소리)
-//  glass_me    불이 깜빡인 사이 유리 밖에 초록 조끼를 입은 내가 서서 나를 본다 (2: 출입문 유리 바로 밖, 차임이 울리는데 문은 그대로)
+//  desk_rise   계산대 밑에서 긁고 똑똑 두드리는 소리. 한참 조용하다가 바로 앞에서 벌떡 일어선다 (2: 깜깜해졌다 켜지면 계산대 위로 더 가까이). 12-15, 유리 밖의 나 대신
 //  cctv_aisle  CCTV 화면 속 가운데 통로 끝에 누가 서 있다. 모니터를 안 볼 때마다 한 칸씩 다가온다 (눈앞의 통로는 비어 있다)
 //              (2: 끝내 계산대 바로 앞까지. 모니터에서 눈을 떼 앞을 보면 한순간 눈앞에 서 있다) 12-10
 public partial class StoreWorld
@@ -30,7 +30,7 @@ public partial class StoreWorld
                 if (cctvMonitor == null || clerk == null || BellGhostOn) return false;
                 run = CctvBehind(level);
                 break;
-            case "glass_me": run = GlassMe(level); break;
+            case "desk_rise": run = DeskRise(level); break;   // StoreWorld.Jump.cs
             case "cctv_aisle":
                 if (cctvMonitor == null || BellGhostOn) return false;
                 run = CctvAisle(level);
@@ -335,92 +335,6 @@ public partial class StoreWorld
             note = Lang.T("…CCTV 속 통로 끝에 누가 서 있었다. 계속 보고 있으니 지직, 사라졌다.");
         else
             note = Lang.T("…CCTV가 몇 번 지직거렸다. 통로에 무언가 서 있었던 것 같다.");
-        CounterPieceFinish(note);
-    }
-
-    // ------------------------------------------------------------ glass_me
-
-    IEnumerator GlassMe(int level)
-    {
-        for (float w = 0f; w < 10f && LeaverInside(3f); w += Time.deltaTime) yield return null;
-        if (LeaverInside(3f)) { CounterPieceAbort(); yield break; }   // 유리 앞에 아직 사람이 있다
-        // 서는 자리: 1 출입문 옆 유리창에 붙어서 (창밖에서 지켜보는 손님·파라솔 탁자와 떨어진 곳) / 2 출입문 유리 바로 밖
-        // 계산대에서 가운데 통로로 곧장 보이는 곳만 (봇 12-10: x 2.7 에서는 진열대 끝에 가려 머리만 보였다)
-        Vector3 spot = new Vector3(0.2f, 0f, StoreLayout.FrontZ + 0.32f);
-        bool found = level >= 2;
-        for (int tries = 0; tries < 16 && !found; tries++)
-        {
-            float side = Random.value < 0.7f ? -1f : 1f;
-            spot = new Vector3(side * Random.Range(0.95f, 1.45f), 0f, StoreLayout.FrontZ + 0.35f);   // 12-14: 가운데 통로가 좁아져(곤돌라 면 x ±1.1) 이보다 바깥은 곤돌라 끝에 가린다
-            found = new Vector2(spot.x - OutsideLayout.ParasolTable.x, spot.z - OutsideLayout.ParasolTable.z).magnitude > OutsideLayout.ParasolRadius + 0.3f;
-            foreach (var o in dayObjects) if (o != null && Flat(o.transform.position, spot) < 1.3f) found = false;
-            if (found && !InView(spot + Vector3.up * 1.6f)) found = false;
-        }
-        if (!found) { CounterPieceAbort(); yield break; }
-        yield return new WaitForSeconds(1.2f);
-        var cam = Camera.main;
-        var above = new Vector3(0f, StoreLayout.Height - 0.1f, StoreLayout.FrontZ - 1.5f);
-        var me = MeFigure(spot, cam != null ? cam.transform.position : spot - Vector3.forward);
-        var head = spot + Vector3.up * 1.62f;
-        // 매장 불이 떨리다 꺼지고, 켜지면 서 있다
-        yield return FlickerOut(above, 0.6f);
-        if (me != null) { me.gameObject.SetActive(true); if (cam != null) FaceMe(me, cam.transform.position); }
-        yield return new WaitForSeconds(0.45f);
-        SetLights(1f);
-        ScareSound(above, TubeTinkClip(), 0.5f, 2f, 18f).pitch = 1.05f;
-        LastScareNote = "counter_glass_me@" + level;
-        // 한참 보고 있으면 (또는 한동안 안 보면) 다시 깜빡, 없다
-        float seen = 0f;
-        bool saw = false, chimed = false;
-        for (float end = Time.time + 15f; Time.time < end && me != null;)
-        {
-            if (cam != null) FaceMe(me, cam.transform.position);
-            bool looking = InView(head);
-            seen = looking ? seen + Time.deltaTime : seen;
-            if (seen > 0.6f) saw = true;
-            if (level >= 2 && seen > 1.2f && !chimed)
-            {
-                chimed = true;   // 차임이 울리는데 문은 열리지 않았다
-                if (chime != null) audioSource.PlayOneShot(chime, 0.55f);
-            }
-            if (seen > (level >= 2 ? 3.2f : 2.6f)) break;
-            yield return null;
-        }
-        if (level >= 2 && !chimed && chime != null) { audioSource.PlayOneShot(chime, 0.55f); yield return new WaitForSeconds(0.9f); }
-        if (level >= 2 && me != null && cam != null)
-        {
-            // 2: 다시 깜빡, 켜지면 계산대 바로 앞에 서 있다 (내 눈앞 2m). 숨소리
-            SetLights(0f);
-            me.gameObject.SetActive(false);
-            yield return new WaitForSeconds(0.28f);
-            if (me == null) { CounterPieceFinish(null); yield break; }
-            var near = new Vector3(0.05f, 0f, StoreLayout.CounterSpot.z + 0.42f);
-            me.position = near;
-            FaceMe(me, cam.transform.position);
-            me.gameObject.SetActive(true);
-            SetLights(1f);
-            ScareSound(above, TubeTinkClip(), 0.55f, 2f, 18f).pitch = 0.94f;
-            ScareSound(near + Vector3.up * 1.55f, BreathClip(), 0.85f, 0.5f, 6f);
-            saw = true;
-            yield return new WaitForSeconds(0.75f);
-        }
-        float[] steps = { 0.12f, 0.3f, 0.1f };
-        for (int i = 0; i < steps.Length; i++)
-        {
-            bool on = i % 2 == 1;
-            SetLights(on ? 1f : 0f);
-            if (i == 0 && me != null) me.gameObject.SetActive(false);
-            if (on) ScareSound(above, TubeTinkClip(), 0.45f, 2f, 18f).pitch = 1.1f;
-            yield return new WaitForSeconds(steps[i]);
-        }
-        SetLights(1f);
-        if (me != null) Destroy(me.gameObject);
-        string note;
-        if (level >= 2)
-            note = Lang.T("…불이 깜빡이자 문밖에 초록 조끼의 사람이 있었다. 다음엔 계산대 앞에. …나였다.");
-        else
-            note = saw ? Lang.T("…불이 깜빡이자 유리 밖에 초록 조끼의 사람이 서 있었다. …나였다.")
-                       : Lang.T("…불이 한 번 깜빡였다. 유리 밖에 누가 서 있었던 것 같다.");
         CounterPieceFinish(note);
     }
 }

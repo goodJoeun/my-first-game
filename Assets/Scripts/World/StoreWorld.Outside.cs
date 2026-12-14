@@ -162,7 +162,7 @@ public partial class StoreWorld
     void SetFlashlight(bool on)
     {
         flashlightOn = on;
-        if (flashlight != null) flashlight.intensity = on ? FlashlightOn * flashlightNear : FlashlightOff;
+        if (flashlight != null) flashlight.intensity = on ? FlashlightOn * flashlightNear * jumpTorchCap : FlashlightOff;
     }
 
     // 가까운 면을 비추면 빛이 거리 제곱으로 세져 전봇대 띠·셔터가 하얗게 날아갔다 (PLAN_REVIEW O1).
@@ -179,7 +179,7 @@ public partial class StoreWorld
             want = Mathf.Clamp(d * d * 1.15f, 0.14f, 1f);
         }
         flashlightNear = Mathf.MoveTowards(flashlightNear, want, Time.deltaTime * (want < flashlightNear ? 3.5f : 1.6f));
-        flashlight.intensity = FlashlightOn * flashlightNear;
+        flashlight.intensity = FlashlightOn * flashlightNear * jumpTorchCap;
     }
 
     // 바깥 이상현상. kind 가 바깥 종류가 아니면 false.

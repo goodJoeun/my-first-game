@@ -2969,10 +2969,6 @@
    "en": "While the store lights flickered, I stood just inside the glass."
   },
   {
-   "ko": "깜빡일 때마다 유리 안쪽의 내가 따라왔다. 그리고 등 뒤에서 숨소리.",
-   "en": "With every flicker, the me inside the glass followed. Then breathing behind me."
-  },
-  {
    "ko": "보는 앞에서 글자가 늘었다. '{0}'. 그리고 안에서 쾅, 쾅.",
    "en": "As I watched, the letters grew: '{0}'. Then, from inside: bang, bang."
   },
@@ -10369,18 +10365,6 @@
    "en": "…The CCTV monitor crackled for a long time, then went quiet."
   },
   {
-   "ko": "…불이 깜빡이자 유리 밖에 초록 조끼의 사람이 서 있었다. …나였다.",
-   "en": "…In a flicker, someone in a green vest stood outside the glass. …It was me."
-  },
-  {
-   "ko": "…불이 한 번 깜빡였다. 유리 밖에 누가 서 있었던 것 같다.",
-   "en": "…The lights flickered once. I think someone was standing outside the glass."
-  },
-  {
-   "ko": "…불이 깜빡이자 문밖에 초록 조끼의 사람이 있었다. 다음엔 계산대 앞에. …나였다.",
-   "en": "…In a flicker, someone in a green vest stood outside the door. The next, at the counter. …It was me."
-  },
-  {
    "ko": "순찰 시작",
    "en": "Start patrol"
   },
@@ -11219,6 +11203,62 @@
   {
    "ko": "할 일이 남아서 아직 돌아가면 안 된다.",
    "en": "There's still something I have to do. I can't go back yet."
+  },
+  {
+   "ko": "정신을 차리니 바닥에 주저앉아 있었다. 시간이 꽤 지났다.",
+   "en": "I came to on the floor. A lot of time had passed."
+  },
+  {
+   "ko": "적으려고 고개를 숙였다 들었다. …더 가까이 있다.",
+   "en": "I looked down to write it up, then looked back. ...It's closer."
+  },
+  {
+   "ko": "통로에 서 있던 것이 없어졌다.",
+   "en": "Whatever was standing in the aisle is gone."
+  },
+  {
+   "ko": "한참 마주 보자 불이 깜빡이고, 통로엔 아무도 없었다.",
+   "en": "I held its stare until the lights blinked. The aisle was empty."
+  },
+  {
+   "ko": "쓰레기봉투가 발치까지 두 번 튀어 왔다. 묶은 매듭은 그대로다.",
+   "en": "The trash bag lunged twice, right up to my feet. It's still tied shut."
+  },
+  {
+   "ko": "쓰레기봉투가 나를 향해 튀었다. 쥐였을 거다. …쥐치고는 컸다.",
+   "en": "A trash bag lunged at me. Must have been a rat. ...A big one."
+  },
+  {
+   "ko": "전조등이 꺼지기 직전, 차와 나 사이에 누가 서 있었다.",
+   "en": "Just before the headlights died, someone was standing between me and the car."
+  },
+  {
+   "ko": "뒷마당 차에 혼자 시동이 걸렸다 꺼졌다. 운전석은 비어 있다.",
+   "en": "The car out back started by itself, then died. The driver's seat is empty."
+  },
+  {
+   "ko": "뒷문이 혼자 열렸다 닫혔다. 늘 잠가 두는 문이다.",
+   "en": "The back door opened and slammed by itself. We always keep it locked."
+  },
+  {
+   "ko": "잠긴 뒷문을 안에서 누가 쳤다. 매장엔 나뿐인데.",
+   "en": "Someone pounded on the locked back door from inside. I'm the only one working."
+  },
+  {
+   "ko": "냉장고 문이 안에서 걷어찬 듯 열렸다. 유리 뒤는 음료 줄뿐이다.",
+   "en": "The cooler door flew open as if kicked from inside. There's nothing behind it but drinks."
+  },
+  {
+   "ko": "위층 창에서 사람이 떨어졌다. …바닥엔 아무것도 없다.",
+   "en": "Someone fell from the window upstairs. ...There's nothing on the ground."
+  },
+  {
+   "ko": "…계산대 밑에서 무언가 벌떡 일어섰다. 불이 들어오자 아무도 없다.",
+   "en": "...Something shot up from under the counter. When the lights came back, no one was there."
+  },
+  {
+   "ko": "유리 안쪽의 내가 따라왔다. 돌아보니 등 뒤에도 내가 있었다.",
+   "en": "The me behind the glass followed along. When I turned around, I was behind me too."
   }
  ]
 }

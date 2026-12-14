@@ -196,13 +196,13 @@ public static class RunRules
     //              2 그리고 CCTV 화면 속, 발자국이 멈춘 계산대 앞에 누가 서서 나를 본다 (내 눈앞에는 아무도 없다). 숨소리
     //  cctv_behind 1 CCTV 모니터가 지직거리고 화면 속 내 바로 뒤에 누가 서 있다 (계산대에서는 뒤를 돌아볼 수 없다). 모니터를 보면 지직, 없다
     //              2 내 어깨 바로 뒤에 얼굴을 대고 선다. 보든 안 보든 끝에 귓가에서 숨소리
-    //  glass_me    1 불이 깜빡인 사이 유리 밖 인도에 초록 조끼를 입은 내가 서서 나를 본다. 한참 보면 다시 깜빡, 없다
-    //              2 출입문 유리 바로 밖, 얼굴이 닿을 만큼. 차임이 울리는데 문은 열리지 않는다
+    //  desk_rise   1 계산대 밑에서 손톱 긁는 소리, 똑, 똑. 한참 조용하다가 바로 앞에서 새카만 것이 벌떡 일어선다. 불이 들어오면 없다
+    //              2 깜깜해졌다 켜지면 계산대 위로 몸을 내밀고 더 가까이. (12-15: 유리 밖의 나 glass_me 를 뺐다 — 사용자: 창문의 실루엣은 무섭지 않다)
     //  cctv_aisle  1 계산대 CCTV 화면 속 가운데 통로 끝에 누가 서 있다. 모니터를 보는 동안엔 가만히, 눈을 떼면 지직 하고 한 칸씩 다가온다.
     //                계산대 앞 통로 끝까지 와서 한참 보면 없다 (눈앞의 통로는 내내 비어 있다. 빈 통로에서 발 끄는 소리만) 12-10
     //              2 끝내 계산대 바로 앞(손님 자리)까지. 모니터에서 눈을 떼 앞을 보면 한순간 진짜로 눈앞에 서 있다
     // 7일치를 회차 씨앗으로 한 번에 정한다 (CounterPiecePlan): 안 나온 것부터, 어제 것은 피하고, 다시 나오면 한 단계 위 (늦은 날은 처음이어도 2).
-    public static readonly string[] CounterPieces = { "door_steps:1", "cctv_behind:3", "glass_me:3", "cctv_aisle:3" };
+    public static readonly string[] CounterPieces = { "door_steps:1", "cctv_behind:3", "desk_rise:3", "cctv_aisle:3" };
     public const int CounterPieceMaxLevel = 2;
     public const int CounterPieceRestDay = 2;
 
@@ -224,7 +224,7 @@ public static class RunRules
             plan[d] = "";
             if (d == CounterPieceRestDay) { yesterday = null; continue; }
             var all = new List<string>();
-            foreach (var k in ScareKinds(CounterPieces, d)) if (k != yesterday && !(k == "glass_me" && d >= SetPieceFinaleDay)) all.Add(k);   // 마지막 날 '내 눈앞의 나'는 순찰의 절정 몫
+            foreach (var k in ScareKinds(CounterPieces, d)) if (k != yesterday) all.Add(k);
             if (all.Count == 0) continue;
             var fresh = all.FindAll(k => !level.ContainsKey(k));
             var pool = fresh.Count > 0 ? fresh : all;

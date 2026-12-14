@@ -74,7 +74,7 @@ public partial class GameController
         get
         {
             return notesOpen || eatOpen || (bellRung && !bellLate) || (chimeRung && !chimeLate)
-                   || PrankCalling || world.StalkerActive || patrolLeftWarnSoon || caughtBy != null;
+                   || PrankCalling || world.StalkerActive || world.CreeperActive || patrolLeftWarnSoon || caughtBy != null;
         }
     }
     bool patrolLeftWarnSoon { get { return PatrolLeft < 12f; } }

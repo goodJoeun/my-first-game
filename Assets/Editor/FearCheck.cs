@@ -77,6 +77,7 @@ public static class FearCheck
             scaresYesterday = new HashSet<string>();
             var cpPlan = RunRules.CounterPiecePlan(seed);
             var unease = Before || NoUnease ? null : UneaseRules.Plan(seed, plan, (dp, outdoor) => PatrolKinds(repo, dp, outdoor));
+            JumpRules.Day[] jumps = null;
             var shown = new List<string>();   // 게임의 GameState.setPiecesShown: 연출 단계 (RunRules.SetPieceLevel, PLAN_STEAM 2-2)
             int spPairs = 0, scarePairs = 0;
             foreach (var p in plan)
@@ -179,6 +180,9 @@ public static class FearCheck
                     if (u.counter != "") { today.RemoveAll(x => x.Key.StartsWith("counter:")); add("unease:" + u.counter.Replace(':', '@'), "counter"); }
                     if (hasStore) foreach (var k in u.inside) { DropOneScare(today, "store"); add("unease:" + k.Replace(':', '@'), "store"); }
                     if (hasOut && u.outside != "") { DropOneScare(today, "outside"); add("unease:" + u.outside.Replace(':', '@'), "outside"); }
+                    if (jumps == null) jumps = JumpRules.Plan(seed, plan, (dp, outdoor) => PatrolKinds(repo, dp, outdoor), unease);
+                    if (hasStore && jumps[day].inside != "") { DropOneScare(today, "store"); add("jump:" + jumps[day].inside.Replace(':', '@'), "store"); }
+                    if (hasOut && jumps[day].outside != "") { DropOneScare(today, "outside"); add("jump:" + jumps[day].outside.Replace(':', '@'), "outside"); }
                 }
                 if (p != null)
                 {
@@ -379,8 +383,8 @@ public static class FearCheck
             case "cpiece:door_steps@2": return 6;                            // + CCTV 에만 그 자리에 사람 2·2·1·1·0·0
             case "cpiece:cctv_behind@1": return 8;                           // CCTV 속 내 바로 뒤, 보면 없다 2·2·2·1·1·0
             case "cpiece:cctv_behind@2": return 9;                           // 어깨 바로 뒤, 귓가 숨소리 2·2·2·1·2·0
-            case "cpiece:glass_me@1": return 6;                              // 유리 밖의 나, 한참 보면 없다 2·0·2·2·0·0
-            case "cpiece:glass_me@2": return 8;
+            case "cpiece:desk_rise@1": return 9;                             // 긁는 소리, 긴 정적, 눈앞에서 벌떡 2·2·2·0·2·1 (12-15)
+            case "cpiece:desk_rise@2": return 10;                            // + 깜깜해졌다 더 가까이
             case "cpiece:cctv_aisle@1": return 6;                            // CCTV 속 통로, 안 볼 때마다 다가와 3m 2·1·2·0·1·0 (12-10)
             case "cpiece:cctv_aisle@2": return 7;                            // 계산대 바로 앞, 앞을 보면 한순간 진짜로 2·2·2·0·1·0                              // 문 유리 밖의 나 → 깜빡, 계산대 바로 앞 2·2·2·2·0·0
             // 불쾌한 일상 (12-13): 형체도 큰 소리도 없이 그럴 리 없는 평범한 일. 대가는 없다
@@ -401,6 +405,16 @@ public static class FearCheck
             case "unease:out_trash_breath@1": return 2;                      // 0·1·1·0·0·0
             case "unease:out_trash_breath@2": return 4;                      // 다가가면 숨을 참는다 1·1·2·0·0·0
             // 바깥 놀람
+            // 깜짝 놀라는 일 (12-15, JumpRules)
+            case "jump:creeper@1": case "jump:creeper@2": return 10;         // 눈을 뗄 때마다 가까이, 등 뒤까지 오면 얼굴 2·2·2·0·2·2
+            case "jump:cooler_burst@1": return 6;                            // 눈앞 냉장고 문이 터지듯 열린다 1·2·2·0·1·0
+            case "jump:cooler_burst@2": return 7;
+            case "jump:out_bag_lunge@1": return 6;                           // 봉투가 나에게 튄다 1·2·2·0·1·0
+            case "jump:out_bag_lunge@2": return 7;
+            case "jump:out_car_start@1": return 7;                           // 시동·전조등·경적 2·2·2·0·1·0
+            case "jump:out_car_start@2": return 9;                           // + 전조등 속에 선 사람
+            case "jump:out_door_bang@1": return 6;                           // 철문을 안에서 1·2·2·0·1·0
+            case "jump:out_door_bang@2": return 7;
             case "scare:out_steps": return 5;                                // 1·1·2·0·1·0
             case "scare:out_can": return 4;                                  // 0·2·1·0·1·0
             case "scare:out_store_dark": return day >= 5 ? 4 : 2;            // + 유리문 안 사람 2·1·1·0·0·0 / 0·1·1·0·0·0
@@ -468,7 +482,9 @@ public static class FearCheck
         { "unease:out_cooler_wave", "불쾌한 일상 · 유리 너머 차례로 여닫히는 냉장고 문" }, { "unease:out_chair_turn", "불쾌한 일상 · 볼 때마다 나를 향한 파라솔 의자" },
         { "unease:out_trash_breath", "불쾌한 일상 · 숨 쉬는 쓰레기봉투" },
         { "cpiece:cctv_aisle", "계산대 연출 · CCTV 속 통로의 사람이 안 볼 때마다 다가온다" },
-        { "cpiece:door_steps", "계산대 연출 · 아무도 없이 계산대 앞까지 오는 젖은 발자국" }, { "cpiece:cctv_behind", "계산대 연출 · CCTV 속 내 바로 뒤" }, { "cpiece:glass_me", "계산대 연출 · 유리 밖의 나" },
+        { "cpiece:door_steps", "계산대 연출 · 아무도 없이 계산대 앞까지 오는 젖은 발자국" }, { "cpiece:cctv_behind", "계산대 연출 · CCTV 속 내 바로 뒤" }, { "cpiece:desk_rise", "계산대 연출 · 계산대 밑에서 벌떡 일어서는 것" },
+        { "jump:creeper", "깜짝 · 눈을 뗄 때마다 다가오는 것" }, { "jump:cooler_burst", "깜짝 · 안에서 걷어차이는 냉장고 문" }, { "jump:out_bag_lunge", "깜짝 · 튀어 오는 쓰레기봉투" },
+        { "jump:out_car_start", "깜짝 · 시동 걸리는 뒷마당 차" }, { "jump:out_door_bang", "깜짝 · 안에서 치는 뒷문" },
         { "set:counter_me", "연출 · 빈 계산대 바코드 소리 (2 깜빡일 때 계산대 안의 나, 3 다가온다)" }, { "set:ice_knock", "연출 · 냉동고 안에서 두드림" },
         { "set:parcel_me", "연출 · 내 이름이 적힌 택배, 상자 안 두드림" }, { "set:out_store_me", "연출 · 불이 깜빡일 때 유리 안쪽의 나" },
         { "set:out_glass_writing", "연출 · 김 서린 유리 글씨 '들어오지 마', 보는 앞에서 한 줄 더" }, { "set:photo_me", "연출 · 모르는 번호가 보낸 내 뒷모습 사진" },

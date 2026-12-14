@@ -10,7 +10,8 @@ using static SynthClips;
 //                    길이 막혀 있으면(벽·차) 서서 노려보다가 길이 트이면 온다. 그 전 날에는 고개로 따라 보며 몇 걸음 다가오고 선다.
 //  out_window_face   12-12 (사용자: "창문의 실루엣이 너무 정적이다. 살짝 보이다가 가까이 가면 자연스럽게 불이 꺼지게"):
 //                    꺼져 있어야 할 창에 스탠드 불이 어둑하게 켜져 있고, 커튼 너머 사람 그림자(window_watcher)가 아주 조금씩 흔들린다.
-//                    가까이 와서 그 창을 보면 불이 탁 꺼진다 (한 번 깜빡였다가). 그 뒤로는 다른 어두운 창과 같다. 멀리 가 있으면 다시 켜진다.
+//                    가까이 와서 그 창을 보면 불이 탁 꺼진다 (한 번 깜빡였다가). 멀리 가 있으면 다시 켜진다.
+//                    12-15: 불이 꺼지고 한 박자 뒤 그 창에서 사람이 내 앞으로 떨어진다 (StoreWorld.Jump.cs WindowFall, 순찰에 한 번).
 //                    6일차부터는 불이 꺼진 창 밑에 서서 계속 올려다보면 유리로 달려들어 얼굴과 두 손바닥을 붙인다(쾅, window_face).
 //                    붙은 채로 가끔 손바닥으로 유리를 친다. 멀리 가면 어둠 속으로 물러난다.
 //  out_shutter_open  반쯤 열린 셔터 밑에서 거꾸로 누운 얼굴이 내다본다. 다가가면 얼굴이 어둠으로 물러나고 셔터가 덜컹거리더니
@@ -37,6 +38,7 @@ public partial class StoreWorld
         public Transform shutter;
         public Vector3 shutterPos;
         public bool rose;
+        public bool fell;                 // out_window_face: 이미 한 번 떨어졌다
     }
     readonly List<Fear> fears = new List<Fear>();
     string outsideCaught;     // 방금 덮친 이상현상 (GameController 가 TakeOutsideCatch 로 가져간다)
@@ -494,10 +496,15 @@ public partial class StoreWorld
                 float k = f.t < 0.08f ? 0.35f : f.t < 0.2f ? 1f : Mathf.Clamp01(1f - (f.t - 0.2f) / 0.35f);
                 k *= k;
                 WindowLamp(f, k, f.yaw);
-                if (f.t >= 0.55f) { WindowLamp(f, 0f, f.yaw); f.stage = 2; f.t = 0f; f.speed = 0f; }
+                if (f.t >= 0.55f) { WindowLamp(f, 0f, f.yaw); f.stage = 2; f.t = 0f; f.speed = 0f; f.wait = Time.time + Random.Range(0.8f, 1.5f); }
                 return;
             }
             case 2:   // 꺼진 창. 멀리 가 있으면 다시 켜진다. 6일차부터는 바로 밑에서 계속 올려다보면 달려든다
+                // 불이 꺼지고 한 박자 뒤, 그 창에서 내 앞으로 떨어진다 (12-15 사용자: 창의 실루엣은 무섭지 않다). 한 번만
+                if (!f.fell && Time.time >= f.wait && d > 1.6f && d <= 9f && gazeAt == null && scareRunning == 0)
+                {
+                    if (WindowFall(f.home, f.normal, me)) { f.fell = true; return; }
+                }
                 f.speed = d > 14f ? f.speed + dt : 0f;
                 if (f.speed > 4f) { f.stage = 3; f.t = 0f; return; }
                 f.t = Day >= WindowLungeFromDay && front > 1.2f && d <= 6.5f && OnScreen(cam, f.home, 0.12f, 0.08f, 0.3f) ? f.t + dt : 0f;

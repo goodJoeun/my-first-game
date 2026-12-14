@@ -216,6 +216,7 @@ public partial class GameController
         choreRun = null;
         choreStep = -1;
         run.done[i] = true;
+        jumpChores++;
         string key = run.Key(i);
         world.ChoreDone(key);
         patrolMessage = Lang.F("했다: {0}.{1}", run.steps[i].label, (run.AllDone ? Lang.F(" ({0} 끝)", run.data.label) : ""));

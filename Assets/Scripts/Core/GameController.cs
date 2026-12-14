@@ -195,6 +195,7 @@ public partial class GameController : MonoBehaviour
         ScaresStartDay();      // 가끔 놀라는 일 (GameController.Scares.cs)
         CounterPieceStartDay(); // 계산대 연출 (GameController.CounterPiece.cs)
         UneaseStartDay();      // 불쾌한 일상 (GameController.Unease.cs)
+        JumpStartDay();        // 깜짝 놀라는 일 (GameController.Jump.cs)
         HandoverStartDay();    // 교대·인수인계 메모 (GameController.Handover.cs)
         SkipStartDay();        // 둘러보지 않은 순찰·남긴 잡무 (GameController.PatrolSkip.cs)
         briefing = repo.Get(day.briefing);
@@ -549,6 +550,7 @@ public partial class GameController : MonoBehaviour
         ScaresBeginPatrol();   // 이번 순찰에 놀랄 때 (GameController.Scares.cs)
         SetPieceBeginPatrol(); // 이번 순찰의 공포 연출 (GameController.SetPiece.cs)
         UneaseBeginPatrol();   // 이번 순찰의 불쾌한 일상 (GameController.Unease.cs)
+        JumpBeginPatrol();     // 이번 순찰의 깜짝 놀라는 일 (GameController.Jump.cs)
         SkipBeginPatrol();     // 걸은 거리·가만히 있는 시간 (GameController.PatrolSkip.cs)
         Dip();                 // 나가던 손님·앉아 있던 손님을 치우는 것이 보이지 않게
         PatrolNoteClear();
@@ -569,6 +571,7 @@ public partial class GameController : MonoBehaviour
 
     void ReportAnomaly()
     {
+        if (ReportCreeper()) return;   // 다가오는 것은 신고할 것이 아니다 (GameController.Jump.cs)
         string what, spot;
         string kind = world.Report(out what, out spot, patrolBlind);
         AnomalyData a;
@@ -734,7 +737,7 @@ public partial class GameController : MonoBehaviour
     {
         bool overlay = notesOpen || phoneOpen || eatOpen || menu != Menu.None;
         bool walking = world != null && world.FreeWalking && (phase == Phase.Patrol || phase == Phase.Errand || phase == Phase.Commute);
-        bool look = (walking || Caught || GazeLocked && phase == Phase.Patrol) && !overlay && Application.isFocused && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt);   // 붙잡힌 동안도 커서는 숨긴다 (고개는 돌아가지 않는다)
+        bool look = (walking || Caught || phase == Phase.Patrol && world != null && world.CreeperHolds || GazeLocked && phase == Phase.Patrol) && !overlay && Application.isFocused && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt);   // 붙잡힌 동안도 커서는 숨긴다 (고개는 돌아가지 않는다)
         if (world != null) world.MouseLook = look;
         var want = look ? CursorLockMode.Locked : CursorLockMode.None;
         if (Cursor.lockState != want) Cursor.lockState = want;
@@ -761,7 +764,7 @@ public partial class GameController : MonoBehaviour
         if (phase == Phase.Errand) { UpdateQueue(); UpdateErrand(); return; }
         if (phase == Phase.Patrol && world != null)
         {
-            bool caught = Caught;   // 붙잡혀 얼굴을 보는 중: 고개도 걸음도 내 것이 아니다 (GameController.Threat.cs)
+            bool caught = Caught || world.CreeperHolds;   // 붙잡혀 얼굴을 보는 중: 고개도 걸음도 내 것이 아니다 (GameController.Threat.cs)
             UpdateWitness();   // 일어나는 일을 끝까지 본다 (GameController.Witness.cs)
             world.SetPatrolInput(!notesOpen && !ChoreBusy && !eatOpen && !caught && !GazeLocked);
             if (!caught && !notesOpen && !ChoreBusy && !eatOpen && !GazeLocked && Input.GetKeyDown(KeyCode.E)) ReportAnomaly();
@@ -771,6 +774,7 @@ public partial class GameController : MonoBehaviour
             UpdateScares();    // 가끔 놀라는 일 (GameController.Scares.cs)
             UpdateSetPiece();  // 공포 연출 (GameController.SetPiece.cs)
             UpdateUnease();    // 불쾌한 일상 (GameController.Unease.cs)
+            UpdateJump();      // 깜짝 놀라는 일 (GameController.Jump.cs)
             if (phase == Phase.Patrol) UpdateSkip();   // 돌지 않고 서 있다 (GameController.PatrolSkip.cs)
             UpdatePatrolNote();   // 이상한 일의 글은 끝난 뒤에 짧게 (GameController.PatrolNote.cs)
             return;

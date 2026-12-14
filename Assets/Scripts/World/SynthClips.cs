@@ -22,7 +22,8 @@ public static class SynthClips
     {
         new[] { "breath", "lunge_shriek", "glass_slam", "glass_knock", "door_knock", "door_knock1", "stalker_catch" },
         new[] { "cctv_static", "ballast_buzz", "tube_tink", "nail_scratch", "nail_scrape", "glass_squeak", "bone_crack", "shutter_rattle",
-                "ceiling_drag", "ceiling_thud", "tag_slide", "tag_door_thud", "parcel_knock", "phone_buzz", "desk_bell", "paper_slap" },
+                "ceiling_drag", "ceiling_thud", "tag_slide", "tag_door_thud", "parcel_knock", "phone_buzz", "desk_bell", "paper_slap",
+                "jump_hit", "car_start", "metal_bang", "body_fall" },
         new[] { "can_hit", "can_roll", "car_hum", "lid_thump", "goods_thud", "breaker_clunk", "freezer_slide", "keypad", "bus_engine", "bus_door",
                 "box_thud", "box_knock", "box_tick", "queue_cough", "stay_slurp", "stay_pour", "stay_clink", "microwave_hum", "put_down",
                 "bag_rustle_0", "bag_rustle_1", "bag_rustle_2", "bag_rustle_3" },
@@ -751,6 +752,100 @@ public static class SynthClips
         }
         return data;
     }, normalize: false);
+
+    // 깜짝 놀라는 순간 (12-15): 낮은 쿵 위에 어긋난 높은 음들이 한꺼번에 긋고 빠르게 사라진다. 짧다
+    internal static AudioClip JumpHitClip() => Synth("jump_hit", () =>
+    {
+        const int rate = 44100;
+        var d = new float[(int)(rate * 1.1f)];
+        var rng = new System.Random(23);
+        float[] f = { 587f, 622f, 932f, 988f, 1397f, 1480f };
+        float lp = 0f;
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = i / (float)rate, s = 0f;
+            float bend = 1f - 0.05f * Mathf.Clamp01(t / 0.5f);
+            for (int j = 0; j < f.Length; j++)
+            {
+                float ph = f[j] * bend * t * (1f + 0.004f * Mathf.Sin(t * (31f + j * 3f)));
+                s += (2f * (ph - Mathf.Floor(ph)) - 1f) / (j * 0.35f + 1.4f);
+            }
+            lp += (((float)rng.NextDouble() * 2f - 1f) - lp) * 0.35f;
+            float strings = s * 0.42f * Mathf.Clamp01(t / 0.006f) * Mathf.Exp(-t * 5.5f);
+            float thump = Mathf.Sin(2 * Mathf.PI * (52f + 60f * Mathf.Exp(-t * 26f)) * t) * Mathf.Exp(-t * 7f) * 1.1f;
+            d[i] = (float)System.Math.Tanh((strings + thump + lp * Mathf.Exp(-t * 38f) * 1.4f) * 1.5f);
+        }
+        return d;
+    });
+
+    // 낡은 차 시동: 모터가 세 번 갸르륵 (0.5초) → 걸리며 부르릉, 거칠게 돈다
+    internal static AudioClip CarStartClip() => Synth("car_start", () =>
+    {
+        const int rate = 44100;
+        var d = new float[(int)(rate * 3.4f)];
+        var rng = new System.Random(29);
+        float lp = 0f, ph = 0f, ph2 = 0f;
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = i / (float)rate;
+            lp += (((float)rng.NextDouble() * 2f - 1f) - lp) * 0.12f;
+            if (t < 0.5f)
+            {
+                float beat = 0.45f + 0.55f * Mathf.Abs(Mathf.Sin(Mathf.PI * t / 0.083f));
+                ph += (148f + 26f * beat) / rate;
+                float saw = 2f * (ph - Mathf.Floor(ph)) - 1f;
+                d[i] = (saw * 0.35f + lp * 1.2f) * beat * Mathf.Clamp01(t / 0.02f) * 0.6f;
+                continue;
+            }
+            float u = t - 0.5f;
+            float rpm = u < 0.28f ? Mathf.Lerp(38f, 118f, u / 0.28f) : 62f + 56f * Mathf.Exp(-(u - 0.28f) * 2.6f);
+            rpm *= 1f + 0.03f * Mathf.Sin(u * 21f);
+            ph2 += rpm / rate;
+            float w = ph2 - Mathf.Floor(ph2), w2 = ph2 * 0.5f - Mathf.Floor(ph2 * 0.5f);
+            float e = Mathf.Exp(-w * 5f) * 1.5f - 0.35f + (w2 < 0.5f ? 0.18f : -0.12f) + Mathf.Sin(2 * Mathf.PI * ph2 * 2f) * 0.3f;
+            d[i] = (float)System.Math.Tanh((e * 0.9f + lp * 2.2f * Mathf.Exp(-w * 3f)) * 1.3f) * Mathf.Clamp01((3.4f - t) / 0.4f) * Mathf.Clamp01(u / 0.01f);
+        }
+        return d;
+    });
+
+    // 철문을 어깨로 들이받는 소리: 판이 우르릉 울린다
+    internal static AudioClip MetalBangClip() => Synth("metal_bang", () =>
+    {
+        const int rate = 44100;
+        var d = new float[(int)(rate * 0.95f)];
+        var rng = new System.Random(31);
+        float[] f = { 83f, 141f, 197f, 318f, 471f, 733f, 1090f };
+        float[] k = { 6f, 7f, 8.5f, 11f, 14f, 20f, 30f };
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = i / (float)rate, s = 0f;
+            for (int j = 0; j < f.Length; j++) s += Mathf.Sin(2 * Mathf.PI * f[j] * t + j * 1.7f) * Mathf.Exp(-k[j] * t) / (1f + j * 0.3f);
+            float rattle = ((float)rng.NextDouble() * 2f - 1f) * (Mathf.Exp(-t * 85f) * 1.6f + 0.22f * Mathf.Exp(-t * 9f) * Mathf.Max(0f, Mathf.Sin(2 * Mathf.PI * 27f * t)));
+            d[i] = (float)System.Math.Tanh((s * 0.8f + rattle) * 1.4f);
+        }
+        return d;
+    });
+
+    // 사람이 높은 데서 떨어져 바닥에 부딪는 소리: 둔한 쿵, 한 박자 늦게 팔다리
+    internal static AudioClip BodyFallClip() => Synth("body_fall", () =>
+    {
+        const int rate = 44100;
+        var d = new float[(int)(rate * 0.9f)];
+        var rng = new System.Random(37);
+        float[] at = { 0f, 0.055f, 0.13f }, amp = { 1f, 0.55f, 0.32f };
+        for (int n = 0; n < at.Length; n++)
+        {
+            float lp = 0f;
+            for (int i = (int)(at[n] * rate); i < d.Length; i++)
+            {
+                float t = i / (float)rate - at[n];
+                lp += (((float)rng.NextDouble() * 2f - 1f) - lp) * 0.09f;
+                d[i] += amp[n] * (Mathf.Sin(2 * Mathf.PI * (46f + 70f * Mathf.Exp(-t * 30f)) * t) * Mathf.Exp(-t * 9f) + lp * 3f * Mathf.Exp(-t * 24f));
+            }
+        }
+        for (int i = 0; i < d.Length; i++) d[i] = (float)System.Math.Tanh(d[i] * 1.5f);
+        return d;
+    });
 
     // 후루룩: 높아지며 짧게 두세 번 빨아들이는 잡음
     internal static AudioClip Slurp() => Synth("stay_slurp", () =>

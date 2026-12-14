@@ -354,8 +354,8 @@ public partial class StoreWorld
         yield return new WaitForSeconds(Random.Range(3.0f, 3.8f));
         // 켜질 때마다 유리에 더 가깝다: 1.7m 안쪽 → 0.45m 안쪽 → 없다
         // 단계 2: 1.7m → 0.9m → 유리에 붙어(0.14m) 조금 더 길게, 켜질 때마다 내 앞으로 옮겨 온다
-        float[] steps = follow ? new[] { 0.12f, 0.34f, 0.12f, 0.34f, 0.32f, 0.7f } : new[] { 0.12f, 0.34f, 0.15f, 0.5f };
-        float[] back = follow ? new[] { 1.7f, 0f, 0.9f, 0f, 0.14f, 0f } : new[] { 1.7f, 0f, 0.45f, 0f };
+        float[] steps = follow ? new[] { 0.12f, 0.34f, 0.12f, 0.34f, 0.32f, 0.7f } : new[] { 0.12f, 0.9f, 0.42f, 0.5f };
+        float[] back = follow ? new[] { 1.7f, 0f, 0.9f, 0f, 0.14f, 0f } : new[] { 1.7f, 0f, 0.14f, 0f };
         for (int i = 0; i < steps.Length; i++)
         {
             bool on = i % 2 == 0;
@@ -369,6 +369,11 @@ public partial class StoreWorld
                     me.position = new Vector3(x, 0f, StoreLayout.FrontZ - back[i]);
                     var cam = Camera.main;
                     FaceMe(me, cam != null ? cam.transform.position : eye);
+                    if (i > 0 && back[i] < 0.2f)   // 유리에 부딪치며 붙는다 (12-15: 가만히 서 있는 모습만으로는 무섭지 않다)
+                    {
+                        ScareSound(new Vector3(x, 1.5f, StoreLayout.FrontZ), GlassSlamClip(), 1f, 4f, 40f);
+                        JumpHit(0.85f);
+                    }
                 }
                 me.gameObject.SetActive(on);
             }
@@ -390,9 +395,28 @@ public partial class StoreWorld
         {
             var s = ScareSound(cam2.transform.position - cam2.transform.forward * 0.45f + Vector3.up * 0.05f, BreathClip(), 0.7f, 0.35f, 5f);
             s.spatialBlend = 0.85f;
-            GazeBehind(1.2f);
+            // 돌아보면 진짜로 서 있다. 한순간, 손전등이 깜빡이자 없다 (12-15)
+            yield return new WaitForSeconds(0.5f);
+            var eye2 = cam2.transform.position;
+            var spot = new Vector3(eye2.x, 0f, eye2.z) - FlatDir(cam2.transform.forward) * 1.05f;
+            spot.y = FootGround(spot);
+            var close = OutsideLayout.Walkable(spot) ? MeFigure(spot, eye2) : null;
+            if (close != null) { close.gameObject.SetActive(true); jumpTorchCap = 0.09f; }   // 1m 앞 얼굴이 손전등에 하얗게 날아가지 않게
+            GazeBehind(close != null ? 0.9f : 1.2f);
+            if (close != null)
+            {
+                for (float w = 0f; w < 1.5f && !OnScreen(cam2, spot + Vector3.up * 1.5f, 0.2f, 0.1f); w += Time.deltaTime) yield return null;
+                JumpHit(1f);
+                FaceMe(close, cam2.transform.position);
+                yield return new WaitForSeconds(0.5f);
+                if (FlashlightLit) { jumpTorchOff = true; SetFlashlight(false); }
+                Destroy(close.gameObject);
+                jumpTorchCap = 1f;
+                yield return new WaitForSeconds(0.45f);
+                if (jumpTorchOff) { jumpTorchOff = false; SetFlashlight(true); }
+            }
         }
-        setPieceNote = Lang.T("깜빡일 때마다 유리 안쪽의 내가 따라왔다. 그리고 등 뒤에서 숨소리.");
+        setPieceNote = Lang.T("유리 안쪽의 내가 따라왔다. 돌아보니 등 뒤에도 내가 있었다.");
     }
 
     // 유리 안쪽에 설 x (창살·출입문 틀에 걸리지 않게)

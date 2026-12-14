@@ -473,6 +473,7 @@ public static class DataCheck
             RunRules.PlanSetPieces(seed, plan, kindsOf);   // 게임의 EnsurePlan 과 같다 (PLAN_STEAM 2-1)
             choreBad += CheckSetPieceOrder(plan, seed, kindsOf, choreBad);
             choreBad += CheckUnease(repo, plan, seed, kindsOf, choreSeen, choreBad);   // 불쾌한 일상 (12-13)
+            choreBad += CheckJumps(plan, seed, kindsOf, choreSeen, choreBad);   // 깜짝 놀라는 일 (12-15)
             choreBad += CheckPlanThreats(repo, plan, choreSeen, seed, choreBad);
 
             foreach (var target in RunRules.EndingOrder)
@@ -623,7 +624,6 @@ public static class DataCheck
                 if (d == 1 && e != "door_steps:1" && bad < 5) bad += Fail("seed " + seed + ": 1일차 계산대 연출이 젖은 발자국 단계 1이 아님 (" + e + ")");
                 if (!RunRules.ScareKinds(RunRules.CounterPieces, d).Contains(k) && bad < 5) bad += Fail("seed " + seed + " " + d + "일차: 계산대 연출 " + k + " 는 이 날 나올 수 없음");
                 if (k == yesterday && bad < 5) bad += Fail("seed " + seed + " " + d + "일차: 어제 나온 계산대 연출 " + k + " 가 또 나옴");
-                if (k == "glass_me" && d >= RunRules.SetPieceFinaleDay && bad < 5) bad += Fail("seed " + seed + ": 마지막 날에 유리 밖의 나");
                 int prev; level.TryGetValue(k, out prev);
                 if (lv != RunRules.CounterPieceLevel(prev, d) && bad < 5) bad += Fail("seed " + seed + " " + d + "일차: 계산대 연출 " + e + " 의 단계가 앞서 나온 것의 하나 위(늦은 날은 2 이상)가 아님");
                 if (d >= RunRules.SetPieceLevel2FromDay && lv < 2 && bad < 5) bad += Fail("seed " + seed + " " + d + "일차: 계산대 연출 " + e + " 가 늦은 날인데 단계 1");
@@ -681,6 +681,37 @@ public static class DataCheck
         }
         if (rests != 1) fail("계산대 쉬는 날이 " + rests + "일");
         foreach (var k in UneaseEveryRun) if (!run.Contains(k)) fail(k + " 가 이 회차에 안 나옴");
+        return bad;
+    }
+
+    // 깜짝 놀라는 일 (JumpRules, 12-15): 다시 정해도 같은지, 바깥 셋이 회차마다 거의 다 나오고 이틀 연속 같지 않은지, 쉬는 날이 있는지,
+    // 다가오는 것은 위협·서 있는 사람과 겹치지 않는 날인지
+    static int CheckJumps(List<DayPlan> plan, int seed, System.Func<DayPlan, bool, List<string>> kindsOf, Dictionary<string, int> seen, int already)
+    {
+        int bad = 0;
+        var unease = UneaseRules.Plan(seed, plan, kindsOf);
+        var days = JumpRules.Plan(seed, plan, kindsOf, unease);
+        var again = JumpRules.Plan(seed, plan, kindsOf, unease);
+        System.Action<string> fail = m => { if (already + bad < 8) bad += Fail("seed " + seed + ": 깜짝 놀라는 일 " + m); };
+        var kinds = new HashSet<string>();
+        string last = "";
+        int creepers = 0, outs = 0;
+        for (int d = 1; d <= 7; d++)
+        {
+            var j = days[d];
+            if (j.inside != again[d].inside || j.outside != again[d].outside) fail(d + "일차 배치가 다시 정할 때마다 다름");
+            foreach (var e in new[] { j.inside, j.outside }) if (e != "") { Inc(seen, "jump:" + e); kinds.Add(UneaseRules.Kind(e)); }
+            var p = plan.Find(x => x.day == d);
+            if (j.inside != "" && (p == null || !p.sequence.Contains(RunRules.PatrolToken))) fail(d + "일차에 매장 순찰이 없는데 " + j.inside);
+            if (j.outside != "" && (p == null || !p.sequence.Contains(RunRules.OutsideToken))) fail(d + "일차에 바깥 순찰이 없는데 " + j.outside);
+            if (UneaseRules.Kind(j.inside) == "creeper") { creepers++; if (!JumpRules.CreeperFits(seed, p, kindsOf, unease)) fail(d + "일차 creeper 가 다른 위협과 겹침"); }
+            string ok = UneaseRules.Kind(j.outside);
+            if (ok != "") { outs++; if (ok == last) fail(d + "일차 " + ok + " 가 어제 것과 같음"); }
+            last = ok;
+        }
+        Inc(seen, "jump:creeper days " + creepers);
+        Inc(seen, "jump:outside days " + outs);
+        Inc(seen, "jump:kinds " + kinds.Count);
         return bad;
     }
 
