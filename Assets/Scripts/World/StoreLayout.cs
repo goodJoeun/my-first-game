@@ -106,12 +106,13 @@ public static class StoreLayout
     public static bool InStorage(Vector3 p) { return p.x < StorageWallX + 0.02f && p.x > StorageInnerX && p.z > StorageZ0 && p.z < StorageZ1; }
 
     // 매장 형광등: 통로 다섯 줄 위에 줄지어 달린 라인 LED. '꺼진 형광등' 이상현상은 이 중 하나를 끈다.
-    //   맨 앞 줄(z 2.3)은 가운데가 없다 (계산대 등이 비춘다).
+    //   맨 앞 줄(z 2.3)은 가운데와 안쪽 통로가 없다: 계산대 등이 비추고, 계산대 앞 손님 그림자(판별 단서)를 메우지 않게.
+    //   (12-14 첫 확인에서 안쪽 통로 앞 등 둘이 있을 때 그림자 대비 0.253, 12-07 의 0.272 보다 옅었다)
     public static readonly Vector3[] StoreLights =
     {
         new Vector3(LeftAisleX, 2.8f, 8.6f), new Vector3(LeftInnerAisleX, 2.8f, 8.6f), new Vector3(0, 2.8f, 8.6f), new Vector3(RightInnerAisleX, 2.8f, 8.6f), new Vector3(RightAisleX, 2.8f, 8.6f),
         new Vector3(LeftAisleX, 2.8f, 6.5f), new Vector3(LeftInnerAisleX, 2.8f, 6.5f), new Vector3(0, 2.8f, 6.5f), new Vector3(RightInnerAisleX, 2.8f, 6.5f), new Vector3(RightAisleX, 2.8f, 6.5f),
         new Vector3(LeftAisleX, 2.8f, 4.4f), new Vector3(LeftInnerAisleX, 2.8f, 4.4f), new Vector3(0, 2.8f, 4.4f), new Vector3(RightInnerAisleX, 2.8f, 4.4f), new Vector3(RightAisleX, 2.8f, 4.4f),
-        new Vector3(LeftAisleX, 2.8f, 2.3f), new Vector3(LeftInnerAisleX, 2.8f, 2.3f), new Vector3(RightInnerAisleX, 2.8f, 2.3f), new Vector3(RightAisleX, 2.8f, 2.3f),
+        new Vector3(LeftAisleX, 2.8f, 2.3f), new Vector3(RightAisleX, 2.8f, 2.3f),
     };
 }

@@ -349,7 +349,6 @@ public partial class StoreWorld
             if (found != null) found.Add(u); else stops.Add(new List<Unit> { u });
         }
         bool left = stops.Exists(s => s[0].First.spot.zone == -1), right = stops.Exists(s => s[0].First.spot.zone == 1);
-        float front = StoreLayout.FrontZ;
         int first = 0;                                               // 문에서 먼저 가는 옆 통로
         if (left || right)
         {

@@ -1037,7 +1037,7 @@ public partial class StoreWorld : MonoBehaviour
     List<RouteStep> EntryRoute()
     {
         var route = new List<RouteStep>();
-        float front = StoreLayout.FrontZ, roll = Random.value;
+        float roll = Random.value;
         if (roll < 0.5f)
         {
             // 똑바로 오면 자기 몸이 발자국을 가린다 (R05·R08 단서). 사람·괴물 모두 통로 옆으로 살짝 휘어 온다.

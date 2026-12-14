@@ -67,7 +67,7 @@ Copy-Item -Force "Logs\snapshot*.png" $out -ErrorAction SilentlyContinue
 Copy-Item -Force "Logs\patrol_*.png", "Logs\return_*.png" $out -ErrorAction SilentlyContinue
 $sum = Join-Path $out "summary.txt"
 "== 장면 짓기" | Out-File $sum -Encoding utf8
-Select-String -Path $buildLog -Pattern "error|Exception|warning CS" | Select-Object -First 40 | ForEach-Object { $_.Line } | Out-File $sum -Append -Encoding utf8
+Select-String -Path $buildLog -Pattern "SNAPSHOT shadow|error|Exception|warning CS" | Select-Object -First 40 | ForEach-Object { $_.Line } | Out-File $sum -Append -Encoding utf8
 "== 순찰 검사" | Out-File $sum -Append -Encoding utf8
 Select-String -Path $patrolLog -Pattern "PATROLCHECK (summary|FAIL)|NOT REPORTABLE|Exception" | ForEach-Object { $_.Line } | Out-File $sum -Append -Encoding utf8
 $zip = Join-Path $root "Logs\layout_1214.zip"
