@@ -52,7 +52,7 @@ print("blade ->", os.path.join(out, "Store_Blade.png"))
 
 # --- 매장 안 브랜드 판 (Editor/StoreBrand.cs 가 쓴다, Outside 폴더: StoreExtras.Pic 이 읽는 곳)
 #   Brand_BandLeft.png   왼쪽 벽 진열대 위 띠 (8.0 x 0.46 m, 초록): 뒤(창고 쪽)에서 앞(유리 쪽)으로
-#   Brand_BandRight.png  오른쪽 벽 냉장고 위 띠 (6.8 x 0.40 m, 남보라)
+#   Brand_BandRight.png  오른쪽 벽 냉장고 위 띠 (6.8 x 0.40 m, 남보라): 로고만. 바로 아래 냉장고 머리판에 같은 색 구역 간판이 있어 문구를 겹치지 않는다 (12-14)
 #   Brand_Counter.png    계산대 손님 쪽 앞판 (3.2 x 0.84 m): 손님이 볼 때 왼쪽(+x)이 그림 왼쪽. 오른쪽 1/3 은 껌·사탕 진열대에 가린다
 pics = os.path.join(game, "Assets", "Art", "Textures", "Outside")
 
@@ -81,10 +81,9 @@ def band(path, wm, hm, bg, segments, logo_at):
 band("Brand_BandLeft.png", 8.0, 0.46, B.GREEN,
      [(0.095, "도시락 · 김밥", "FRESH FOOD"), (0.50, "라면 · 즉석식품", "RAMYEON · INSTANT FOOD")], [0.29, 0.85])
 # 오른쪽 띠는 그림 왼쪽(u 0)이 유리 쪽(z 8.8), 오른쪽(u 1)이 계산대 쪽(z 2.0): u = (8.8 - z) / 6.8.
-# 아래 냉장고 문(StoreGoods.Fridge, 계산대 쪽부터 맥주·소주·우유·커피·탄산·생수, 한 짝 1.1 m) 두 짝씩의 한가운데에 맞춘다.
-band("Brand_BandRight.png", 6.8, 0.40, B.INDIGO,
-     [(0.18, "생수 · 탄산 · 주스", "WATER · SODA · JUICE"), (0.50, "커피 · 우유", "COFFEE · DAIRY"),
-      (0.82, "맥주 · 소주", "BEER · SOJU")], [0.35, 0.66])
+# 12-14 (사용자): 문구는 빼고 로고만. 아래 냉장고 문(StoreGoods.Fridge, 한 짝 1.1 m) 두 짝씩의 한가운데에 하나씩 둔다.
+# (구역 이름은 바로 아래 냉장고 머리판의 Fridge_Sign 이 문마다 보여 준다: 남보라 띠 두 줄에 글자가 겹쳐 어수선했다)
+band("Brand_BandRight.png", 6.8, 0.40, B.INDIGO, [], [0.18, 0.50, 0.82])
 
 # 계산대 앞판
 cw, ch = 2048, int(round(2048 * 0.84 / 3.2))
