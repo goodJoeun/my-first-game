@@ -102,6 +102,8 @@ public static class PatrolCheck
                 Shot(cam, "patrol_center", new Vector3(0, 1.62f, 1.5f), new Vector3(0, 1.3f, fz));
                 Shot(cam, "patrol_left", new Vector3(lx, 1.62f, 1.6f), new Vector3(lx, 1.2f, fz));
                 Shot(cam, "patrol_right", new Vector3(rx, 1.62f, 1.6f), new Vector3(rx, 1.2f, fz));
+                Shot(cam, "patrol_left_inner", new Vector3(StoreLayout.LeftInnerAisleX, 1.62f, 1.6f), new Vector3(StoreLayout.LeftInnerAisleX, 1.2f, fz));   // 12-14 곤돌라 4줄
+                Shot(cam, "patrol_right_inner", new Vector3(StoreLayout.RightInnerAisleX, 1.62f, 1.6f), new Vector3(StoreLayout.RightInnerAisleX, 1.2f, fz));
                 Shot(cam, "patrol_storage", new Vector3(-3.0f, 1.62f, 1.2f), new Vector3(-6.0f, 1.0f, 0.9f));
                 ShotCctv(world, "patrol_cctv");
             }

@@ -25,12 +25,14 @@ public partial class StoreWorld
         }
         else
         {
-            bool leftAisle = Random.value < 0.5f;
-            float x = leftAisle ? StoreLayout.LeftAisleX : StoreLayout.RightAisleX;
+            // 옆 통로 넷 중 하나 (12-14 곤돌라 4줄). 안쪽 통로는 출입문 쪽 끝에 아이스크림 냉동고가 있어 조금 일찍 끝난다
+            var sides = new[] { StoreLayout.LeftAisleX, StoreLayout.LeftInnerAisleX, StoreLayout.RightInnerAisleX, StoreLayout.RightAisleX };
+            float x = sides[Random.Range(0, sides.Length)];
+            bool inner = x == StoreLayout.LeftInnerAisleX || x == StoreLayout.RightInnerAisleX;
             from = new Vector3(x, 0f, 2.2f);
-            to = new Vector3(x, 0f, 8.0f);
+            to = new Vector3(x, 0f, inner ? 7.5f : 8.0f);
             if (Random.value < 0.5f) { var t = from; from = to; to = t; }   // 출입문 쪽에서 걸어오기도 한다
-            where[kind] = leftAisle ? Lang.T("왼쪽 통로") : Lang.T("오른쪽 통로");
+            where[kind] = AisleName(x);
         }
         var dir = (to - from).normalized;
         var box = Target(kind, a, root, (from + to) / 2f + Vector3.up * 0.1f, new Vector3(0.8f, 0.3f, Vector3.Distance(from, to) + 0.8f), Lang.T("바닥"));

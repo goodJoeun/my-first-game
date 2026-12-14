@@ -12,7 +12,8 @@ public partial class StoreWorld
     GameObject lurker, doorFigure;
     int lurkCount;
     // 손님 어깨 너머로 보이는 자리 (가운데 통로, 올 때마다 가까워진다). 오른쪽 위는 관찰 패널이 가려서 주로 왼쪽.
-    static readonly Vector3[] LurkSpots = { new Vector3(-1.9f, 0, 8.9f), new Vector3(1.75f, 0, 6.4f), new Vector3(-1.7f, 0, 4.2f) };
+    // 12-14 곤돌라 4줄: 가운데 통로가 반 너비 1.1m 로 좁아져 곤돌라 면에서 떨어진 자리로 옮겼다 (계산대에서 몸 전체가 보인다)
+    static readonly Vector3[] LurkSpots = { new Vector3(-0.9f, 0, 8.9f), new Vector3(0.75f, 0, 6.2f), new Vector3(-0.72f, 0, 4.2f) };
 
     public void SetLurkers(List<EventData> served)
     {
@@ -105,7 +106,7 @@ public partial class StoreWorld
         if (blackout) yield break;
         if (f != null)
         {
-            f.transform.position = new Vector3(-0.9f, 0, 4.4f);
+            f.transform.position = new Vector3(-0.72f, 0, 4.4f);
             Face(f.transform, counterSpot.position);
         }
         SetLights(1f);

@@ -111,10 +111,11 @@ public partial class StoreWorld
     static Spot EndSpot(string key, int prefer)
     {
         if (key == null) return null;
-        int first = prefer >= 4 ? prefer - 4 : Random.Range(0, 2);
-        for (int s = 0; s < 2; s++)
+        int n = StoreLayout.ShopEndCaps;                    // 가운데 통로 곤돌라 끝 둘 (바깥 줄 끝은 진열만)
+        int first = prefer >= 4 ? prefer - 4 : Random.Range(0, n);
+        for (int s = 0; s < n; s++)
         {
-            int side = (first + s) % 2;
+            int side = (first + s) % n;
             for (int lv = 0; lv < StoreLayout.EndCapStock[side].Length; lv++)
             {
                 var row = StoreLayout.EndCapStock[side][lv];
@@ -124,7 +125,9 @@ public partial class StoreWorld
                     var c = StoreLayout.EndCaps[side];
                     float x = c.x + StoreLayout.EndCapWidth * (0.5f - (i + 0.5f) / row.Length) * 0.8f;      // 선반은 +x 쪽부터 상품 순서대로 채운다
                     float z = c.z - StoreLayout.EndCapDepth + 0.05f + lv * 0.022f;
-                    float inner = side == 0 ? 0.40f : -0.40f;   // 비스듬히 서서 집는다 (계산대에서 손과 물건이 보인다)
+                    // 비스듬히 서서 집는다 (계산대에서 손과 물건이 보인다). 12-14 곤돌라 4줄: 행사 매대가 x ±1.4 로 가운데에 가까워져
+                    // 오른쪽은 바깥(+x)에 선다: 안쪽에 서면 줄 선 손님 자리(QueueSpot x 0.78)와 겹친다
+                    float inner = 0.40f;
                     return new Spot { zone = 4 + side, stand = new Vector3(c.x + inner + Random.Range(-0.08f, 0.08f), 0, z - 0.50f), item = new Vector3(x, StoreLayout.EndCapTiers[lv], z) };
                 }
             }
@@ -166,15 +169,25 @@ public partial class StoreWorld
         }
         if (key != null && key.StartsWith("gm_"))
             return new Spot { zone = 2, stand = new Vector3(StoreLayout.CounterRack.x + 0.08f, 0, 1.50f), item = new Vector3(StoreLayout.CounterRack.x + Random.Range(-0.25f, 0.1f), 0.79f, 0.80f) };
+        // 곤돌라 면 앞: 상품은 면에서 0.08m 앞, 서는 자리는 0.58m 앞 (12-14 곤돌라 4줄: 면의 x 는 StoreLayout 에서 잰다)
         float at = Random.Range(3.40f, 4.2f);
         if (key != null && (key.StartsWith("cup_") || key.StartsWith("bowl_")))
-            return new Spot { zone = -1, stand = new Vector3(-3.28f, 0, at), item = new Vector3(-2.78f, ShelfTop, at) };
+            return FaceSpot(-1, 1, -1, at, ShelfTop);                                   // 왼쪽 안쪽 곤돌라(C1)의 안쪽 왼쪽 통로 면
+        if (key != null && key.StartsWith("rb_"))
+            return FaceSpot(-1, 3, -1, at + 0.3f, Random.value < 0.35f ? 0.424f : 0.733f);   // 봉지라면: 왼쪽 바깥 곤돌라(C3)의 벽 쪽 면 (맨 위 칸은 컵라면)
         if (key != null && key.StartsWith("sn_"))
-            return new Spot { zone = 0, stand = new Vector3(-1.52f, 0, at + 0.4f), item = new Vector3(-2.02f, Random.value < 0.35f ? 0.424f : ShelfTop, at + 0.4f) };   // 아래 칸 것을 쪼그려 앉아 집기도 한다
+            return FaceSpot(0, 1, 1, at + 0.4f, Random.value < 0.35f ? 0.424f : ShelfTop);   // 가운데 통로 면. 아래 칸 것을 쪼그려 앉아 집기도 한다
         if (key != null && (key == "bx_cho" || key == "bg_can" || key == "bg_jel"))
-            return new Spot { zone = 0, stand = new Vector3(1.52f, 0, at + 0.4f), item = new Vector3(2.02f, ShelfTop, at + 0.4f) };
-        // 생활용품·안주·약: 오른쪽 곤돌라의 바깥쪽 면
-        return new Spot { zone = 1, stand = new Vector3(3.28f, 0, at), item = new Vector3(2.78f, Random.value < 0.3f ? 0.733f : ShelfTop, at) };
+            return FaceSpot(0, 2, -1, at + 0.4f, ShelfTop);
+        // 생활용품·안주·약: 오른쪽 안쪽 곤돌라(C2)의 바깥쪽 면
+        return FaceSpot(1, 2, 1, at, Random.value < 0.3f ? 0.733f : ShelfTop);
+    }
+
+    // 진열대 shelf 의 f 쪽 면(+1 = +x) 앞에서 집는 자리
+    static Spot FaceSpot(int zone, int shelf, int f, float z, float y)
+    {
+        float face = StoreLayout.ShelfCenters[shelf].x + f * StoreLayout.ShelfDepths[shelf] / 2f;
+        return new Spot { zone = zone, stand = new Vector3(face + f * 0.58f, 0, z), item = new Vector3(face + f * 0.08f, y, z) };
     }
 
     static Spot FridgeSpot(int door, int kind, float ff, float z0)
@@ -336,7 +349,6 @@ public partial class StoreWorld
             if (found != null) found.Add(u); else stops.Add(new List<Unit> { u });
         }
         bool left = stops.Exists(s => s[0].First.spot.zone == -1), right = stops.Exists(s => s[0].First.spot.zone == 1);
-        float front = StoreLayout.FrontZ;
         int first = 0;                                               // 문에서 먼저 가는 옆 통로
         if (left || right)
         {
@@ -377,24 +389,28 @@ public partial class StoreWorld
                 {
                     // 가운데 통로를 비스듬히 내려온다. 자기 몸이 발자국을 가리지 않게 옆으로 휘어서 (R05·R08 단서)
                     float bow = Random.value < 0.75f ? -1f : 1f;
-                    bool over = (spot.zone == 5 && bow < 0f) || (spot.zone == 4 && bow > 0f);   // 반대쪽 매대면 가운데로 건너간다
-                    yield return Walk(t, new Vector3(bow * Random.Range(1.10f, 1.32f), 0, Random.Range(3.5f, 4.4f)), pace, false, over ? new Vector3(0f, 0, 2.5f) : spot.stand);
+                    // 12-14 곤돌라 4줄: 행사 매대가 가운데 통로 바로 옆(x ±1.4)이라 비스듬히 곧장 가면 곤돌라 모서리를 스친다. 늘 가운데(0, 2.5)를 거친다
+                    bool over = true;
+                    yield return Walk(t, new Vector3(bow * Random.Range(0.62f, 0.80f), 0, Random.Range(3.5f, 4.4f)), pace, false, over ? new Vector3(0f, 0, 2.5f) : spot.stand);   // 가운데 통로 반 너비 1.1m 안
                     if (Gone(c)) yield break;
                     if (over) { yield return Walk(t, new Vector3(0f, 0, 2.5f), speed, false, spot.stand); if (Gone(c)) yield break; }
                 }
                 else
                 {
-                    var turn = new Vector3(first * 3.9f, 0, FrontLane(first * 3.9f));
-                    yield return Walk(t, new Vector3(first * 0.5f, 0, FrontLane(0f)), pace, false, turn);
+                    // 곤돌라 줄 위(출입문 쪽 끝과 냉동고 사이)를 가로질러 그 통로로 들어간다 (12-14: 유리 앞 길로 돌면 신문 진열대·냉동고에 걸린다)
+                    var top0 = new Vector3(first * 0.6f, 0, StoreLayout.ShelfTopLaneZ);
+                    var turn = new Vector3(StoreLayout.AisleAt(spot.stand.x), 0, StoreLayout.ShelfTopLaneZ);
+                    yield return Walk(t, top0, pace, false, turn);
                     if (Gone(c)) yield break;
                     yield return Walk(t, turn, pace, false, spot.stand);
                 }
             }
-            else if (spot.zone != zoneNow && !(InCross(zoneNow) && cross))
+            else if ((spot.zone != zoneNow && !(InCross(zoneNow) && cross))
+                     || (!top && (spot.zone == 1 || spot.zone == -1) && StoreLayout.AisleAt(spot.stand.x) != StoreLayout.AisleAt(t.position.x)))   // 같은 쪽 다른 통로 (곤돌라 4줄)
             {
                 // 다른 통로로: 진열대와 계산대 사이 길로 돌아간다
-                float fromX = zoneNow == 0 ? Mathf.Clamp(t.position.x, -1.3f, 1.3f) : zoneNow * 3.7f;
-                float toX = spot.zone == 0 ? Mathf.Clamp(spot.stand.x, -1.2f, 1.2f) : spot.zone * 3.5f;
+                float fromX = zoneNow == 0 ? Mathf.Clamp(t.position.x, -0.7f, 0.7f) : StoreLayout.AisleAt(t.position.x);
+                float toX = spot.zone == 0 ? Mathf.Clamp(spot.stand.x, -0.7f, 0.7f) : StoreLayout.AisleAt(spot.stand.x);
                 var to = new Vector3(toX, 0, CrossZ);
                 if (!InCross(zoneNow)) { yield return Walk(t, new Vector3(fromX, 0, CrossZ), speed, false, cross ? spot.stand : to); if (Gone(c)) yield break; }
                 if (!cross) yield return Walk(t, to, speed, false, spot.stand);
@@ -413,8 +429,8 @@ public partial class StoreWorld
         // 계산대로: 옆 통로에서는 마지막 발자국이 계산대나 관찰 패널에 가리지 않게 가운데로 나와서 온다
         if (zoneNow == 1 || zoneNow == -1)
         {
-            var mid = zoneNow < 0 ? new Vector3(-1.15f, 0, 2.9f) : new Vector3(0.6f, 0, 2.7f);
-            yield return Walk(t, new Vector3(zoneNow * 3.5f, 0, CrossZ + 0.1f), speed, false, mid);
+            var mid = zoneNow < 0 ? new Vector3(-0.75f, 0, 2.42f) : new Vector3(0.6f, 0, 2.42f);   // 곤돌라 끝 행사 매대(z 2.7~3.0) 앞을 몸 하나 띄우고
+            yield return Walk(t, new Vector3(StoreLayout.AisleAt(t.position.x), 0, CrossZ + 0.1f), speed, false, mid);
             if (Gone(c)) yield break;
             if (zoneNow < 0) yield return Walk(t, mid, speed, false, at);
             else
@@ -426,7 +442,7 @@ public partial class StoreWorld
             }
         }
         else if (zoneNow == 0 && order.Count > 0)
-            yield return Walk(t, new Vector3(-1.10f, 0, 2.9f), speed, false, at);
+            yield return Walk(t, new Vector3(-0.75f, 0, 2.9f), speed, false, at);
     }
 
     static bool InCross(int zone) { return zone >= 4 || zone == 2; }
@@ -483,7 +499,7 @@ public partial class StoreWorld
         if (spot.door >= 0)
         {
             doorWant[spot.door] = 0f;                                    // 놓으면 스스로 닫힌다
-            yield return Walk(t, new Vector3(StoreLayout.FridgeFrontX - 1.30f, 0, spot.stand.z - 0.05f), 1.6f, false);
+            yield return Walk(t, new Vector3(StoreLayout.FridgeFrontX - 1.0f, 0, spot.stand.z - 0.05f), 1.6f, false);   // 12-14: 냉장고 앞 통로 1.46m (오른쪽 바깥 곤돌라 면 x 3.8)
         }
     }
 

@@ -212,6 +212,7 @@ public static class StoreLighting
             if (p.y < StoreLayout.ShelfHeights[i] && Mathf.Abs(p.x - c.x) < StoreLayout.ShelfDepths[i] / 2f + 0.1f
                 && Mathf.Abs(p.z - c.z) < StoreLayout.ShelfLengths[i] / 2f + 0.1f) return true;
         }
+        if (p.y < 1.5f && StoreLayout.InGondola(p, 0.05f)) return true;   // 곤돌라 끝 행사 매대
         if (p.y < 1f && Mathf.Abs(p.x) < 1.7f && p.z > -0.25f && p.z < 0.6f) return true;   // 계산대
         if (p.x > StoreLayout.FridgeFrontX && Mathf.Abs(p.z - StoreLayout.FridgeCenter.z) < StoreLayout.FridgeLength / 2f) return true;
         return false;

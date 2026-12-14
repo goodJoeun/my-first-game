@@ -27,7 +27,7 @@ public partial class StoreWorld
     // 기사 앞 (바퀴 축). 눕힌 손잡이가 허리 높이(약 1m), 몸 앞 35cm 에 와서 팔꿈치를 조금 굽힌 채 쥔다.
     static readonly Vector3 TruckHold = new Vector3(0, 0.1f, 1.05f);
     static readonly Vector3 TruckGrip = new Vector3(0.15f, 1.12f, 0.02f);   // 수레 공간: 오른손이 쥐는 손잡이 자리 (왼손은 x 를 뒤집는다)
-    static readonly Vector3 TruckPark = new Vector3(-0.83f, 0, 2.71f); // 기사가 수레를 세우는 자리 (수레는 계산대 왼쪽 앞에 선다)
+    static readonly Vector3 TruckPark = new Vector3(-0.78f, 0, 2.62f); // 기사가 수레를 세우는 자리 (수레는 계산대 왼쪽 앞에 선다). 12-14: 왼쪽 안쪽 곤돌라 끝 행사 매대(x -1.08 까지, z 2.7~) 에서 비켰다
     static readonly Vector3 TruckParkLook = new Vector3(-0.29f, 0, -0.96f);
     // 모니터 받침 발(x -0.58~-0.40, z -0.02~0.17) 앞과 카드 단말기(x 0.19~) 사이. 12-11: 왼쪽 칸(-0.60)이 받침 기둥을 꿰뚫어 오른쪽으로 당겼다
     // (사용자: "택배 박스 계산대에 놓을 때 CCTV 랑 겹쳐진다"). 오른쪽 칸 끝(0.17)은 카드 단말기(0.185~) 앞에서 멈춘다.

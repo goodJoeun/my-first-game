@@ -1,5 +1,6 @@
 # 공포 연출 2-3 (PLAN_STEAM, 12-07) 그림. StoreWorld.SetPieceMore.cs 가 쓴다.
-#  - Anomaly/name_tag.png     창고 문 밑으로 밀려 나온 내 사원증 (tag_door): 초록 띠 '새벽편의점 STAFF', 내 사진, 이름 칸은 손톱으로 긁혀 있다.
+#  - Anomaly/name_tag.png     창고 문 밑으로 밀려 나온 내 사원증 (tag_door): 초록 띠에 매장 로고(Tools/store/brand.py), 'STAFF', 내 사진, 이름 칸은 손톱으로 긁혀 있다.
+#                             내 사진 파일이 없으면 있는 그림에서 위 초록 띠만 다시 그린다 (낡은 무늬는 같은 씨앗이라 그대로 이어진다, 12-13 개편).
 #                             문 밑을 지나와 먼지가 묻고 모서리가 닳았다.
 #  - Vehicles/bus_pane_person_0..2.png, bus_pane_me.png
 #                             불 꺼진 버스 안 불이 한순간 켜질 때 왼쪽 창 한 칸마다 보이는 것 (out_bus): 불 켜진 실내, 창가 자리에 앉아
@@ -12,8 +13,9 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "Assets", "Resources")
 ME = sys.argv[1] if len(sys.argv) > 1 else "D:/sdgen/out3/clerk_1.png"
-BOLD, REG = "C:/Windows/Fonts/malgunbd.ttf", "C:/Windows/Fonts/malgun.ttf"
-F = lambda size, bold=False: ImageFont.truetype(BOLD if bold else REG, size)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store"))
+import brand
+F = lambda size, bold=False: brand.font(size, bold)
 GREEN = (34, 139, 84)
 
 
@@ -24,10 +26,11 @@ def name_tag():
     d = ImageDraw.Draw(card)
     d.rectangle((0, 0, W, 170), fill=GREEN)
     d.ellipse((W / 2 - 34, 34, W / 2 + 34, 70), fill=(250, 250, 248))           # 목줄 구멍
-    d.text((W / 2, 120), "새벽편의점", font=F(54, True), fill=(250, 250, 248), anchor="mm")
+    brand.logo_centered(d, W / 2, 118, 50, letters=(250, 250, 248), badge=brand.INDIGO)
     d.text((W / 2, 214), "STAFF", font=F(40, True), fill=GREEN, anchor="mm")
-    # 사진: 머리와 어깨
-    me = Image.open(ME).convert("RGB")
+    # 사진: 머리와 어깨 (사진이 없으면 자리만: 띠만 고쳐 넣는다)
+    patch = not os.path.exists(ME)
+    me = Image.new("RGB", (400, 480), (120, 120, 120)) if patch else Image.open(ME).convert("RGB")
     w, h = me.size
     me = me.crop((int(w * 0.08), int(h * 0.02), int(w * 0.92), int(h * 0.92))).resize((300, 360), Image.LANCZOS)
     card.paste(me, ((W - 300) // 2, 250))
@@ -63,6 +66,10 @@ def name_tag():
     ImageDraw.Draw(m).rounded_rectangle((0, 0, W - 1, H - 1), radius=34, fill=255)
     img.putalpha(m)
     p = os.path.join(ROOT, "Anomaly", "name_tag.png")
+    if patch:
+        old = Image.open(p).convert("RGBA")
+        old.paste(img.crop((0, 0, W, 176)), (0, 0))
+        img = old
     img.save(p)
     print(p)
 

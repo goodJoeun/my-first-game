@@ -203,7 +203,7 @@ public partial class StoreWorld
                 break;
             case "takeover":
                 ShowClerk(clerkAt, false);   // 그림자 없는 나
-                from = new Vector3(1.1f, 1.6f, 4.6f); to = new Vector3(0.45f, 1.55f, 2.9f);
+                from = new Vector3(0.7f, 1.6f, 4.6f); to = new Vector3(0.45f, 1.55f, 2.9f);   // 12-14: 오른쪽 안쪽 곤돌라(면 x 1.1) 앞
                 at = new Vector3(0f, 1.35f, clerkAt.z);
                 break;
             case "receiver":

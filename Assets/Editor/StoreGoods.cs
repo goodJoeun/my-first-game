@@ -359,7 +359,7 @@ public static class StoreGoods
         goods = M("Goods", AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "/products_atlas.jpg"), 0.42f);
         signs = M("Goods_Signs", AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "/signs.png"), 0.25f);
         steel = SceneBuilder.Mat("Fixture_Steel", new Color(0.62f, 0.64f, 0.66f), 0.62f);
-        white = SceneBuilder.Mat("Fixture_White", new Color(0.86f, 0.87f, 0.87f), 0.5f);
+        white = SceneBuilder.Mat("Fixture_White", new Color(0.92f, 0.93f, 0.93f), 0.5f);   // 12-13 개편: 새로 들인 흰 곤돌라
         dark = SceneBuilder.Mat("Fixture_Dark", new Color(0.13f, 0.14f, 0.16f), 0.45f);
         black = SceneBuilder.Mat("Fixture_Black", new Color(0.045f, 0.048f, 0.055f), 0.6f);
         glow = SceneBuilder.Mat("Fridge_Led", new Color(0.9f, 0.96f, 1f), 0.3f, new Color(1.5f, 1.75f, 1.95f));
@@ -405,7 +405,7 @@ public static class StoreGoods
         EditorUtility.SetDirty(m);
     }
 
-    // ------------------------------------------------------------ 진열대 (벽 진열대 1, 양면 곤돌라 2)
+    // ------------------------------------------------------------ 진열대 (벽 진열대 1, 양면 곤돌라 4)
 
     public static void Shelves(Transform store)
     {
@@ -453,14 +453,31 @@ public static class StoreGoods
         }
     }
 
-    static int SignOf(int shelf, int f) { return shelf == 0 ? 0 : shelf == 1 ? (f > 0 ? 2 : 1) : (f > 0 ? 4 : 3); }
+    // 구역 간판 칸 (signs.png 0 라면, 1 컵라면·즉석식품, 2 과자, 3 초콜릿·사탕, 4 간편식·생활용품)
+    static int SignOf(int shelf, int f)
+    {
+        switch (shelf)
+        {
+            case 0: return 0;
+            case 1: return f > 0 ? 2 : 1;
+            case 2: return f > 0 ? 4 : 3;
+            case 3: return f > 0 ? 2 : 0;
+            default: return f > 0 ? 4 : 3;
+        }
+    }
 
-    // 진열대 면마다 단별(아래→위) 구역. 왼쪽 벽 = 라면, 왼쪽 곤돌라 = 컵라면 | 과자, 오른쪽 곤돌라 = 초콜릿·사탕 | 간편식
+    // 진열대 면마다 단별(아래→위) 구역. 왼쪽부터 통로를 따라:
+    //   벽 = 라면 | C3 = 라면 ‖ 과자 | C1 = 컵라면 ‖ 과자 | 가운데 통로 | C2 = 초콜릿·사탕 ‖ 간편식 | C4 = 사탕·과자 ‖ 안주·간편식 | 냉장고(맥주 옆에 안주)
     static string[][] Plan(int shelf, int f)
     {
-        if (shelf == 0) return new[] { new[] { "ramen" }, new[] { "ramen" }, new[] { "ramen" }, new[] { "ramen" }, new[] { "cup" } };
-        if (shelf == 1) return f > 0 ? new[] { new[] { "snack" }, new[] { "snack" }, new[] { "snack" }, new[] { "snack" } } : new[] { new[] { "bowl" }, new[] { "bowl" }, new[] { "cup" }, new[] { "cup" } };
-        return f > 0 ? new[] { new[] { "tissue" }, new[] { "can" }, new[] { "rice" }, new[] { "anju" } } : new[] { new[] { "sweetbox" }, new[] { "sweetbox" }, new[] { "choco" }, new[] { "candy" } };
+        switch (shelf)
+        {
+            case 0: return new[] { new[] { "ramen" }, new[] { "ramen" }, new[] { "ramen" }, new[] { "ramen" }, new[] { "cup" } };
+            case 1: return f > 0 ? new[] { new[] { "snack" }, new[] { "snack" }, new[] { "snack" }, new[] { "snack" } } : new[] { new[] { "bowl" }, new[] { "bowl" }, new[] { "cup" }, new[] { "cup" } };
+            case 2: return f > 0 ? new[] { new[] { "tissue" }, new[] { "can" }, new[] { "rice" }, new[] { "anju" } } : new[] { new[] { "sweetbox" }, new[] { "sweetbox" }, new[] { "choco" }, new[] { "candy" } };
+            case 3: return f > 0 ? new[] { new[] { "snack" }, new[] { "snack" }, new[] { "sweetbox" }, new[] { "snack" } } : new[] { new[] { "ramen" }, new[] { "ramen" }, new[] { "ramen" }, new[] { "cup" } };
+            default: return f > 0 ? new[] { new[] { "rice" }, new[] { "anju" }, new[] { "anju" }, new[] { "can" } } : new[] { new[] { "candy" }, new[] { "choco" }, new[] { "snack" }, new[] { "sweetbox" } };
+        }
     }
 
     static List<Item> Pick(string[] names)
@@ -497,8 +514,8 @@ public static class StoreGoods
         foreach (float z in new[] { z0 + 0.02f, z1 - 0.02f }) SceneBuilder.Box(fridge, "Fridge_End", new Vector3((ff + wallX) / 2, 1.05f, z), new Vector3(wallX - ff, 2.1f, 0.04f), dark);
         // 환기구
         for (int k = 0; k < 4; k++) SceneBuilder.Box(fridge, "Fridge_Vent", new Vector3(ff - 0.004f, 0.045f + k * 0.028f, fc.z), new Vector3(0.012f, 0.012f, fl - 0.3f), black);
-        // 위 간판 상자 (불이 들어온다)
-        SceneBuilder.Box(fridge, "Fridge_Canopy", new Vector3(ff + 0.10f, 2.20f, fc.z), new Vector3(0.24f, 0.28f, fl), dark);
+        // 위 간판 상자 (불이 들어온다). 12-13 개편: 브랜드 남보라 상자에 같은 색 구역 간판 (Tools/store/brand_signs.py)
+        SceneBuilder.Box(fridge, "Fridge_Canopy", new Vector3(ff + 0.10f, 2.20f, fc.z), new Vector3(0.24f, 0.28f, fl), SceneBuilder.Mat("Fridge_Canopy", new Color(0.16f, 0.14f, 0.42f), 0.45f));
         int[] doorSign = { 9, 10, 8, 7, 6, 5 };                       // 계산대 쪽부터: 맥주, 소주·막걸리, 우유, 커피, 탄산·주스, 생수
         string[][] stock =
         {
@@ -656,7 +673,7 @@ public static class StoreGoods
     // 곤돌라 끝의 행사 매대 (계산대를 마주 본다). 자주 찾는 것을 모아 둬서 손님이 멀리 돌지 않는다 (StoreWorld.Shopping 이 같은 배치를 쓴다).
     public static void EndCaps(Transform store)
     {
-        for (int side = 0; side < 2; side++)
+        for (int side = 0; side < StoreLayout.EndCaps.Length; side++)
         {
             var at = StoreLayout.EndCaps[side];
             var t = new GameObject("Shelf_EndCap_" + side).transform;
@@ -682,7 +699,7 @@ public static class StoreGoods
                 float clear = lv + 1 < StoreLayout.EndCapTiers.Length ? StoreLayout.EndCapTiers[lv + 1] - y - 0.03f : 0.33f;
                 Fill(t, "Shelf_End_Item", w - 0.06f, dd, clear, space, Ids(StoreLayout.EndCapStock[side][lv]), 0, 0.10f);
             }
-            SceneBuilder.Box(t, "Shelf_End_Header", new Vector3(at.x, h + 0.065f, at.z - 0.03f), new Vector3(w - 0.02f, 0.14f, 0.012f), white).transform.rotation = Quaternion.Euler(0, 0, side == 0 ? 0.6f : -0.8f);
+            SceneBuilder.Box(t, "Shelf_End_Header", new Vector3(at.x, h + 0.065f, at.z - 0.03f), new Vector3(w - 0.02f, 0.14f, 0.012f), white).transform.rotation = Quaternion.Euler(0, 0, (side % 2 == 0 ? 0.6f : -0.8f) * (side < 2 ? 1f : -0.7f));
         }
     }
 
