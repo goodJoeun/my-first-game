@@ -21,10 +21,10 @@ public static class StoreParasol
 
         // 탁자: 둥근 상판(가장자리가 살짝 말림), 가운데 기둥, 무거운 받침
         var top = new Geo();
-        Lathe(top, Prof(0.012f, 0.725f, 0.38f, 0.725f, 0.405f, 0.715f, 0.41f, 0.695f, 0.395f, 0.685f, 0.012f, 0.69f), 32);
+        Lathe(top, Prof(0.012f, 0.69f, 0.395f, 0.685f, 0.41f, 0.695f, 0.405f, 0.715f, 0.38f, 0.725f, 0.012f, 0.725f), 32);
         Make(set, "Parasol_TableTop", top, white, Vector3.zero, Quaternion.identity);
         var stem = new Geo();
-        Lathe(stem, Prof(0.05f, 0.69f, 0.055f, 0.40f, 0.06f, 0.10f, 0.26f, 0.05f, 0.27f, 0.02f, 0.26f, 0.0f), 20);
+        Lathe(stem, Prof(0.26f, 0.0f, 0.27f, 0.02f, 0.26f, 0.05f, 0.06f, 0.10f, 0.055f, 0.40f, 0.05f, 0.69f), 20);
         Make(set, "Parasol_TableBase", stem, white, Vector3.zero, Quaternion.identity);
 
         // 파라솔: 기둥과 두 겹(안·밖) 천, 흰 테두리 띠

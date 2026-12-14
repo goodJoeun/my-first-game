@@ -175,7 +175,7 @@ public static class StoreShapes
         return o;
     }
 
-    // 회전체: 옆선(반지름, 높이)을 돌린다. smooth 면 옆선을 따라 법선을 잇는다.
+    // 회전체: 옆선(반지름, 높이)을 돌린다. 옆선은 아래에서 위로 적는다 (거꾸로면 안팎이 뒤집힌다). smooth 면 옆선을 따라 법선을 잇는다.
     public static void Lathe(Geo g, IList<Vector2> prof, int sides = 24)
     {
         var p = new Vector3[prof.Count, sides];

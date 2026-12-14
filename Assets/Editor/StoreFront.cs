@@ -46,11 +46,12 @@ public static class StoreFront
         }
         foreach (float x in new[] { 3.1f, 3.9f })
         {
+            // 옆선은 아래에서 위로 적는다: 거꾸로 적으면 안팎이 뒤집혀, 바닥에 붙은 밑면이 위를 보고 바닥과 겹쳐 깜빡인다 (12-14)
             var s = new StoreShapes.Geo();
-            StoreShapes.Lathe(s, StoreShapes.Prof(0.0f, 0.66f, 0.15f, 0.66f, 0.165f, 0.64f, 0.165f, 0.61f, 0.15f, 0.59f, 0.0f, 0.59f), 20);
+            StoreShapes.Lathe(s, StoreShapes.Prof(0.0f, 0.59f, 0.15f, 0.59f, 0.165f, 0.61f, 0.165f, 0.64f, 0.15f, 0.66f, 0.0f, 0.66f), 20);
             StoreShapes.Make(t, "Eat_Stool", s, seat, new Vector3(x, 0, z - 0.33f), Quaternion.identity);
             var l = new StoreShapes.Geo();
-            StoreShapes.Lathe(l, StoreShapes.Prof(0.022f, 0.59f, 0.022f, 0.05f, 0.17f, 0.02f, 0.17f, 0.0f, 0.0f, 0.0f), 16);
+            StoreShapes.Lathe(l, StoreShapes.Prof(0.0f, 0.0f, 0.17f, 0.0f, 0.17f, 0.02f, 0.022f, 0.05f, 0.022f, 0.59f), 16);
             StoreShapes.Make(t, "Eat_Stool", l, steel, new Vector3(x, 0, z - 0.33f), Quaternion.identity);
         }
         // 선반 위: 나무젓가락 통, 냅킨, 누가 두고 간 빈 컵

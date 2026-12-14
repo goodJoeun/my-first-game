@@ -37,22 +37,22 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Bow: 0.35
+    - _Bow: 0.2
     - _Cull: 2
     - _Cutoff: 0.5
-    - _Dirt: 0.75
-    - _Dust: 0.2
-    - _Fade: 0.45
+    - _Dirt: 0.4
+    - _Dust: 0.15
+    - _Fade: 0.25
     - _Metallic: 0
-    - _Scratch: 0.55
+    - _Scratch: 0.35
     - _Seeded: 1
     - _Smoothness: 0.1
-    - _Smudge: 0.45
+    - _Smudge: 0.35
     - _Tile: 0.7
     - _UnderSmooth: 0.35
-    - _Wear: 0.55
+    - _Wear: 0.28
     m_Colors:
-    - _BaseColor: {r: 0.28, g: 0.3, b: 0.34, a: 1}
+    - _BaseColor: {r: 0.88, g: 0.88, b: 0.86, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _UnderColor: {r: 0.46, g: 0.38, b: 0.29, a: 1}
   m_BuildTextureStacks: []
