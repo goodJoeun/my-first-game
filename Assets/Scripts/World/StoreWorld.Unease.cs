@@ -368,7 +368,7 @@ public partial class StoreWorld
         yield return VisitorEnters(c);
         if (c == null) { CounterPieceAbort(); yield break; }
         float pace = Pace(c.transform);
-        yield return Walk(c.transform, new Vector3(-1.2f, 0f, 4.4f), pace, false, counterSpot.position);
+        yield return Walk(c.transform, new Vector3(-0.72f, 0f, 4.4f), pace, false, counterSpot.position);
         if (c == null) { CounterPieceAbort(); yield break; }
         yield return Walk(c.transform, counterSpot.position, pace, false);
         if (c == null) { CounterPieceAbort(); yield break; }

@@ -405,7 +405,7 @@ public static class StoreGoods
         EditorUtility.SetDirty(m);
     }
 
-    // ------------------------------------------------------------ 진열대 (벽 진열대 1, 양면 곤돌라 2)
+    // ------------------------------------------------------------ 진열대 (벽 진열대 1, 양면 곤돌라 4)
 
     public static void Shelves(Transform store)
     {
@@ -453,14 +453,31 @@ public static class StoreGoods
         }
     }
 
-    static int SignOf(int shelf, int f) { return shelf == 0 ? 0 : shelf == 1 ? (f > 0 ? 2 : 1) : (f > 0 ? 4 : 3); }
+    // 구역 간판 칸 (signs.png 0 라면, 1 컵라면·즉석식품, 2 과자, 3 초콜릿·사탕, 4 간편식·생활용품)
+    static int SignOf(int shelf, int f)
+    {
+        switch (shelf)
+        {
+            case 0: return 0;
+            case 1: return f > 0 ? 2 : 1;
+            case 2: return f > 0 ? 4 : 3;
+            case 3: return f > 0 ? 2 : 0;
+            default: return f > 0 ? 4 : 3;
+        }
+    }
 
-    // 진열대 면마다 단별(아래→위) 구역. 왼쪽 벽 = 라면, 왼쪽 곤돌라 = 컵라면 | 과자, 오른쪽 곤돌라 = 초콜릿·사탕 | 간편식
+    // 진열대 면마다 단별(아래→위) 구역. 왼쪽부터 통로를 따라:
+    //   벽 = 라면 | C3 = 라면 ‖ 과자 | C1 = 컵라면 ‖ 과자 | 가운데 통로 | C2 = 초콜릿·사탕 ‖ 간편식 | C4 = 사탕·과자 ‖ 안주·간편식 | 냉장고(맥주 옆에 안주)
     static string[][] Plan(int shelf, int f)
     {
-        if (shelf == 0) return new[] { new[] { "ramen" }, new[] { "ramen" }, new[] { "ramen" }, new[] { "ramen" }, new[] { "cup" } };
-        if (shelf == 1) return f > 0 ? new[] { new[] { "snack" }, new[] { "snack" }, new[] { "snack" }, new[] { "snack" } } : new[] { new[] { "bowl" }, new[] { "bowl" }, new[] { "cup" }, new[] { "cup" } };
-        return f > 0 ? new[] { new[] { "tissue" }, new[] { "can" }, new[] { "rice" }, new[] { "anju" } } : new[] { new[] { "sweetbox" }, new[] { "sweetbox" }, new[] { "choco" }, new[] { "candy" } };
+        switch (shelf)
+        {
+            case 0: return new[] { new[] { "ramen" }, new[] { "ramen" }, new[] { "ramen" }, new[] { "ramen" }, new[] { "cup" } };
+            case 1: return f > 0 ? new[] { new[] { "snack" }, new[] { "snack" }, new[] { "snack" }, new[] { "snack" } } : new[] { new[] { "bowl" }, new[] { "bowl" }, new[] { "cup" }, new[] { "cup" } };
+            case 2: return f > 0 ? new[] { new[] { "tissue" }, new[] { "can" }, new[] { "rice" }, new[] { "anju" } } : new[] { new[] { "sweetbox" }, new[] { "sweetbox" }, new[] { "choco" }, new[] { "candy" } };
+            case 3: return f > 0 ? new[] { new[] { "snack" }, new[] { "snack" }, new[] { "sweetbox" }, new[] { "snack" } } : new[] { new[] { "ramen" }, new[] { "ramen" }, new[] { "ramen" }, new[] { "cup" } };
+            default: return f > 0 ? new[] { new[] { "rice" }, new[] { "anju" }, new[] { "anju" }, new[] { "can" } } : new[] { new[] { "candy" }, new[] { "choco" }, new[] { "snack" }, new[] { "sweetbox" } };
+        }
     }
 
     static List<Item> Pick(string[] names)
@@ -656,7 +673,7 @@ public static class StoreGoods
     // 곤돌라 끝의 행사 매대 (계산대를 마주 본다). 자주 찾는 것을 모아 둬서 손님이 멀리 돌지 않는다 (StoreWorld.Shopping 이 같은 배치를 쓴다).
     public static void EndCaps(Transform store)
     {
-        for (int side = 0; side < 2; side++)
+        for (int side = 0; side < StoreLayout.EndCaps.Length; side++)
         {
             var at = StoreLayout.EndCaps[side];
             var t = new GameObject("Shelf_EndCap_" + side).transform;
@@ -682,7 +699,7 @@ public static class StoreGoods
                 float clear = lv + 1 < StoreLayout.EndCapTiers.Length ? StoreLayout.EndCapTiers[lv + 1] - y - 0.03f : 0.33f;
                 Fill(t, "Shelf_End_Item", w - 0.06f, dd, clear, space, Ids(StoreLayout.EndCapStock[side][lv]), 0, 0.10f);
             }
-            SceneBuilder.Box(t, "Shelf_End_Header", new Vector3(at.x, h + 0.065f, at.z - 0.03f), new Vector3(w - 0.02f, 0.14f, 0.012f), white).transform.rotation = Quaternion.Euler(0, 0, side == 0 ? 0.6f : -0.8f);
+            SceneBuilder.Box(t, "Shelf_End_Header", new Vector3(at.x, h + 0.065f, at.z - 0.03f), new Vector3(w - 0.02f, 0.14f, 0.012f), white).transform.rotation = Quaternion.Euler(0, 0, (side % 2 == 0 ? 0.6f : -0.8f) * (side < 2 ? 1f : -0.7f));
         }
     }
 

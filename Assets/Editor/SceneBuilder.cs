@@ -134,7 +134,7 @@ public static class SceneBuilder
         var screenMat = SaveMat("Monitor_Screen", new Material(unlit != null ? unlit : Shader.Find("Unlit/Texture")));
         screen.GetComponent<Renderer>().sharedMaterial = screenMat;
         screen.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-        // --- 집기와 상품 (StoreGoods): 진열대 3, 계산대 앞 진열대, 조리대, 아이스크림 냉동고, 도시락 쇼케이스
+        // --- 집기와 상품 (StoreGoods): 진열대 5, 계산대 앞 진열대, 조리대, 아이스크림 냉동고, 도시락 쇼케이스
         var fridgeGlass = GlassMat("Fridge_Glass", new Color(0.85f, 0.93f, 1f, 0.07f));
         StoreGoods.Shelves(store);
         StoreGoods.EndCaps(store);
@@ -194,7 +194,9 @@ public static class SceneBuilder
         {
             var lp = StoreLayout.StoreLights[i];
             // 매장 등은 실시간 그림자를 끈다 (그림자 맵이 많으면 계산대 등 그림자 해상도가 떨어진다). 진열대 그늘은 구운 AO 와 SSAO 가 맡는다.
-            var l = NewLight(store, "StoreLight_" + i, LightType.Point, lp, new Color(0.95f, 0.98f, 1f), lp.z > 6f ? 0.40f : lp.z > 4f ? 0.24f : 0.16f, lp.z > 6f ? 5.0f : 5.2f, LightShadows.None);
+            // 12-14: 통로가 셋에서 다섯이 되어 옆 통로 등은 조금 약하게 (매장 전체 밝기를 예전과 비슷하게)
+            float aisleK = Mathf.Abs(lp.x) < 0.5f ? 1f : 0.7f;
+            var l = NewLight(store, "StoreLight_" + i, LightType.Point, lp, new Color(0.95f, 0.98f, 1f), (lp.z > 6f ? 0.40f : lp.z > 4f ? 0.24f : 0.16f) * aisleK, lp.z > 6f ? 5.0f : 5.2f, LightShadows.None);
             l.bounceIntensity = 0.3f;   // 흰 매장에서 튀는 빛이 너무 많으면 계산대 등 그림자가 묻힌다
             lightList.Add(l);
             tubeList.Add(Fixture(store, "Store_" + i, lp, fixtureMat, tubeMat, true));

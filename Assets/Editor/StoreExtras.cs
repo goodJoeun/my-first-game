@@ -15,8 +15,8 @@ public static class StoreExtras
         var steel = SceneBuilder.Mat("Fixture_Steel", new Color(0.62f, 0.64f, 0.66f), 0.62f);
         var dark = SceneBuilder.Mat("Fixture_Dark", new Color(0.13f, 0.14f, 0.16f), 0.45f);
 
-        // --- 매달린 행사 안내판: 양쪽 통로 위, 형광등 사이
-        foreach (float x in new[] { StoreLayout.LeftAisleX, StoreLayout.RightAisleX })
+        // --- 매달린 행사 안내판: 안쪽 두 통로 위, 형광등 사이 (계산대에서 가운데 통로 양옆으로 보인다)
+        foreach (float x in new[] { StoreLayout.LeftInnerAisleX, StoreLayout.RightInnerAisleX })
         {
             var t = new GameObject("Promo_Hang").transform;
             t.SetParent(store, false);

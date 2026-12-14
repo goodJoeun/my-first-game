@@ -176,8 +176,8 @@ public partial class StoreWorld
 
     void Run(IEnumerator e) { scareRuns.Add(StartCoroutine(Counted(e))); }
 
-    // CCTV 에서만 보이는 자리 (가운데 통로 끝·냉장고 앞 통로·왼쪽 통로 끝). 계산대에서 곧장 보이는 곳이지만 눈앞엔 없다
-    static readonly Vector3[] GlimpseSpots = { new Vector3(0.9f, 0f, 8.2f), new Vector3(3.7f, 0f, 6.4f), new Vector3(-4.0f, 0f, 6.8f) };
+    // CCTV 에서만 보이는 자리 (가운데 통로 끝·냉장고 앞 통로·왼쪽 끝 통로). 계산대에서 곧장 보이는 곳이지만 눈앞엔 없다
+    static readonly Vector3[] GlimpseSpots = { new Vector3(0.9f, 0f, 8.2f), new Vector3(StoreLayout.RightAisleX, 0f, 6.4f), new Vector3(StoreLayout.LeftAisleX, 0f, 6.8f) };
 
     IEnumerator CctvGlimpse()
     {
@@ -313,12 +313,12 @@ public partial class StoreWorld
         return root;
     }
 
-    // 진열대에서 떨어질 자리: 곤돌라 두 줄의 양면과 왼쪽 벽 진열대 앞면. (자리, 통로 쪽 방향)
+    // 진열대에서 떨어질 자리: 곤돌라 네 줄의 양면과 왼쪽 벽 진열대 앞면. (자리, 통로 쪽 방향)
     List<KeyValuePair<Vector3, Vector3>> CanDropSpots()
     {
         var list = new List<KeyValuePair<Vector3, Vector3>>();
         float[] tiers = { 0.78f, 1.08f };
-        for (int s = 1; s <= 2; s++)
+        for (int s = 1; s < StoreLayout.ShelfCenters.Length; s++)
         {
             float cx = StoreLayout.ShelfCenters[s].x, half = StoreLayout.ShelfLengths[s] / 2f - 0.3f, dep = StoreLayout.ShelfDepths[s] / 2f;
             for (float z = StoreLayout.ShelfCenters[s].z - half; z <= StoreLayout.ShelfCenters[s].z + half; z += 0.8f)

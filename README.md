@@ -102,7 +102,7 @@ Docs/PLAN_STORE_REBRAND.md  매장 브랜드(NU24 새벽시장점)·인테리어
       ├─ StoreWorld.cs      3D 연출 (입장/퇴장, 조명, 그림자, 소리, CCTV)
       ├─ StoreWorld.Aftermath.cs  오판의 결과 연출 (돌아보는 괴물, 문밖·통로에 선 것, 배드 엔딩 장면)
       ├─ StoreWorld.Patrol.cs  순찰: 매장 걷기, 이상현상 연출, 조준 보조, 신고 판정
-      ├─ StoreLayout.cs     매장 배치 (가로 12m × 깊이 12m: 벽 진열대, 곤돌라 두 줄, 냉장고, 껌·사탕 진열대, 온수기, 냉동고, 창고 문, CCTV)
+      ├─ StoreLayout.cs     매장 배치 (가로 12m × 깊이 12m: 벽 진열대, 곤돌라 네 줄, 냉장고, 껌·사탕 진열대, 온수기, 냉동고, 창고 문, CCTV)
       └─ CounterCamera.cs   계산대 시점 카메라
 ```
 

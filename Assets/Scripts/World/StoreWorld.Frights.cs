@@ -89,7 +89,9 @@ public partial class StoreWorld
         // 곤돌라 건너편 통로에서 누가 물러난다 (벽 진열대는 건너편이 없다)
         if (pushed)
         {
-            int g = Mathf.Abs(edge.x - StoreLayout.ShelfCenters[1].x) < Mathf.Abs(edge.x - StoreLayout.ShelfCenters[2].x) ? 1 : 2;
+            int g = 1;   // 가장 가까운 곤돌라 (벽 진열대 0 은 빼고)
+            for (int k = 2; k < StoreLayout.ShelfCenters.Length; k++)
+                if (Mathf.Abs(edge.x - StoreLayout.ShelfCenters[k].x) < Mathf.Abs(edge.x - StoreLayout.ShelfCenters[g].x)) g = k;
             float cx = StoreLayout.ShelfCenters[g].x;
             if (Mathf.Abs(edge.x - cx) < StoreLayout.ShelfDepths[g])
             {

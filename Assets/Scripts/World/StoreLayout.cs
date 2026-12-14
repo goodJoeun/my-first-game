@@ -2,8 +2,9 @@ using UnityEngine;
 
 // 매장 배치 (미터). SceneBuilder 가 이 값으로 매장을 짓고, 순찰 이상현상도 같은 값을 쓴다.
 // 플레이어는 계산대 뒤 z=-0.9 에서 +z(출입문) 쪽을 본다.
-//   뒷벽 z -2    계산대 z -0.2 ~ 0.5 (앞에 껌·사탕 진열대)    손님 자리 z 0.98    진열대 z 2.5 ~ 8.5    유리벽·출입문 z 10
-//   왼쪽 벽 진열대 | 왼쪽 통로 | 곤돌라 | 가운데 통로 | 곤돌라 | 오른쪽 통로 | 냉장고(유리문, 음료)
+//   뒷벽 z -2    계산대 z -0.2 ~ 0.5 (앞에 껌·사탕 진열대)    손님 자리 z 0.98    진열대 z 2.5 ~ 8.5 (곤돌라 z 2.7 ~ 7)    유리벽·출입문 z 10
+//   왼쪽 벽 진열대 | 왼쪽 통로 | 곤돌라 C3 | 안쪽 왼쪽 통로 | 곤돌라 C1 | 가운데 통로 | 곤돌라 C2 | 안쪽 오른쪽 통로 | 곤돌라 C4 | 오른쪽 통로 | 냉장고(유리문, 음료)
+//   (12-14 개편: 곤돌라 2줄 → 4줄. 가운데 통로 4.2m → 2.2m, 옆 통로 1.5~1.6m. 요즘 체인 편의점처럼 매대가 촘촘하다)
 public static class StoreLayout
 {
     public const float HalfWidth = 6f;     // x -6 ~ 6
@@ -22,25 +23,55 @@ public static class StoreLayout
     public static readonly Vector3 CctvCamera = new Vector3(-5.5f, 2.85f, BackZ + 0.4f);
     public static readonly Vector3 CctvLookAt = new Vector3(0.3f, 0.3f, 5.0f);
 
-    // 진열대: 왼쪽 벽 진열대(L, 한 면)와 가운데 곤돌라 두 줄(C1, C2, 양면). 너무 빽빽하지 않게, 넘겨다볼 수 있는 높이.
-    public static readonly string[] ShelfNames = { "Shelf_L", "Shelf_C1", "Shelf_C2" };
-    public static readonly Vector3[] ShelfCenters = { new Vector3(-5.75f, 0, 5.5f), new Vector3(-2.4f, 0, 5.0f), new Vector3(2.4f, 0, 5.0f) };
-    public static readonly float[] ShelfLengths = { 6.0f, 4.0f, 4.0f };
-    public static readonly float[] ShelfHeights = { 1.6f, 1.4f, 1.4f };
-    public static readonly float[] ShelfDepths = { 0.5f, 0.6f, 0.6f };
-    public static readonly bool[] ShelfDoubleSided = { false, true, true };
+    // 진열대: 왼쪽 벽 진열대(L, 한 면)와 양면 곤돌라 네 줄. 넘겨다볼 수 있는 높이.
+    //   C1·C2 는 가운데 통로 양옆 (계산대에서 정면으로 보인다), C3·C4 는 그 바깥 줄. 배열 순서는 예전 C1·C2 를 그대로 두고 뒤에 덧붙였다
+    //   (순찰 이상현상·장보기가 1·2 번을 가운데 통로 곤돌라로 쓴다).
+    public static readonly string[] ShelfNames = { "Shelf_L", "Shelf_C1", "Shelf_C2", "Shelf_C3", "Shelf_C4" };
+    public static readonly Vector3[] ShelfCenters = { new Vector3(-5.75f, 0, 5.5f), new Vector3(-1.4f, 0, 5.0f), new Vector3(1.4f, 0, 5.0f), new Vector3(-3.6f, 0, 5.0f), new Vector3(3.5f, 0, 5.0f) };
+    public static readonly float[] ShelfLengths = { 6.0f, 4.0f, 4.0f, 4.0f, 4.0f };
+    public static readonly float[] ShelfHeights = { 1.6f, 1.4f, 1.4f, 1.4f, 1.4f };
+    public static readonly float[] ShelfDepths = { 0.5f, 0.6f, 0.6f, 0.6f, 0.6f };
+    public static readonly bool[] ShelfDoubleSided = { false, true, true, true, true };
+    public const float GondolaZ0 = 3.0f, GondolaZ1 = 7.0f;      // 곤돌라 줄의 계산대 쪽 끝·출입문 쪽 끝
 
     // 곤돌라 끝(계산대 쪽)의 행사 매대. x, 뒷면 z. 단마다 놓인 상품 (Resources/Goods 이름)
+    //   0·1 = 가운데 통로 곤돌라(C1·C2) 끝: 손님이 들러 집는다 (StoreWorld.Shopping 의 zone 4·5). 2·3 = 바깥 줄(C3·C4) 끝: 진열만.
     public const float EndCapWidth = 0.64f, EndCapDepth = 0.30f;
-    public static readonly Vector3[] EndCaps = { new Vector3(-2.4f, 0, 3.0f), new Vector3(2.4f, 0, 3.0f) };
+    public static readonly Vector3[] EndCaps = { new Vector3(-1.4f, 0, 3.0f), new Vector3(1.4f, 0, 3.0f), new Vector3(-3.6f, 0, 3.0f), new Vector3(3.5f, 0, 3.0f) };
+    public const int ShopEndCaps = 2;                               // 손님이 집는 행사 매대 수 (앞에서부터)
     public static readonly float[] EndCapTiers = { 0.115f, 0.43f, 0.76f, 1.06f };
     public static readonly string[][][] EndCapStock =
     {
         new[] { new[] { "pt_wat", "pt_bar" }, new[] { "sn_shr", "sn_corn" }, new[] { "cup_fire", "cup_sea" }, new[] { "cn_cof", "cn_gra", "cn_lat" } },
         new[] { new[] { "bx_tis" }, new[] { "bt_soj", "bt_mak" }, new[] { "pt_wat", "pt_col" }, new[] { "cn_be1", "bx_cho" } },
+        new[] { new[] { "rb_fire", "rb_jja" }, new[] { "cup_kim", "cup_udon" }, new[] { "sn_chip", "sn_hon" }, new[] { "pt_cid", "pt_pea" } },
+        new[] { new[] { "bx_cur", "bw_rice" }, new[] { "bg_squ", "bg_sau" }, new[] { "bx_pie", "bx_waf" }, new[] { "cn_be2", "cn_ora" } },
     };
 
-    public const float LeftAisleX = -4.1f, RightAisleX = 4.0f;
+    // 통로 한가운데 x. 왼쪽부터: 벽 진열대 앞, C3·C1 사이, 가운데, C2·C4 사이, 냉장고 앞
+    public const float LeftAisleX = -4.7f, LeftInnerAisleX = -2.5f, RightInnerAisleX = 2.45f, RightAisleX = 4.53f;
+    public static readonly float[] AisleXs = { LeftAisleX, LeftInnerAisleX, 0f, RightInnerAisleX, RightAisleX };
+    public const float CenterAisleHalf = 1.1f;                      // 가운데 통로 반 너비 (곤돌라 C1·C2 면 사이)
+    // 곤돌라 줄 위(출입문 쪽)를 가로지르는 길: 곤돌라 끝(z 7)과 아이스크림 냉동고(z 8.0) 사이
+    public const float ShelfTopLaneZ = 7.55f;
+    // x 에서 가장 가까운 통로의 한가운데
+    public static float AisleAt(float x)
+    {
+        float best = AisleXs[0];
+        foreach (float a in AisleXs) if (Mathf.Abs(a - x) < Mathf.Abs(best - x)) best = a;
+        return best;
+    }
+    // 곤돌라(와 끝의 행사 매대) 안인가. pad 만큼 넓혀 본다
+    public static bool InGondola(Vector3 p, float pad = 0f)
+    {
+        for (int i = 1; i < ShelfCenters.Length; i++)
+        {
+            var c = ShelfCenters[i];
+            float hx = Mathf.Max(ShelfDepths[i], EndCapWidth) / 2f + pad;
+            if (Mathf.Abs(p.x - c.x) < hx && p.z > c.z - ShelfLengths[i] / 2f - EndCapDepth - pad && p.z < c.z + ShelfLengths[i] / 2f + pad) return true;
+        }
+        return false;
+    }
 
     // 계산대 앞 껌·사탕 진열대, 계산대 오른쪽 온수기·전자레인지, 출입문 쪽 아이스크림 냉동고와 신문 진열대
     public static readonly Vector3 CounterRack = new Vector3(-0.95f, 0, 0.7f);
@@ -74,12 +105,13 @@ public static class StoreLayout
     public static bool InStorageNook(Vector3 p) { return InStorage(p) && p.z > StorageNookZ; }
     public static bool InStorage(Vector3 p) { return p.x < StorageWallX + 0.02f && p.x > StorageInnerX && p.z > StorageZ0 && p.z < StorageZ1; }
 
-    // 매장 형광등: 통로 세 줄 위에 줄지어 달린 매입등. '꺼진 형광등' 이상현상은 이 중 하나를 끈다.
+    // 매장 형광등: 통로 다섯 줄 위에 줄지어 달린 라인 LED. '꺼진 형광등' 이상현상은 이 중 하나를 끈다.
+    //   맨 앞 줄(z 2.3)은 가운데가 없다 (계산대 등이 비춘다).
     public static readonly Vector3[] StoreLights =
     {
-        new Vector3(LeftAisleX, 2.8f, 8.6f), new Vector3(0, 2.8f, 8.6f), new Vector3(RightAisleX, 2.8f, 8.6f),
-        new Vector3(LeftAisleX, 2.8f, 6.5f), new Vector3(0, 2.8f, 6.5f), new Vector3(RightAisleX, 2.8f, 6.5f),
-        new Vector3(LeftAisleX, 2.8f, 4.4f), new Vector3(0, 2.8f, 4.4f), new Vector3(RightAisleX, 2.8f, 4.4f),
-        new Vector3(LeftAisleX, 2.8f, 2.3f), new Vector3(RightAisleX, 2.8f, 2.3f),
+        new Vector3(LeftAisleX, 2.8f, 8.6f), new Vector3(LeftInnerAisleX, 2.8f, 8.6f), new Vector3(0, 2.8f, 8.6f), new Vector3(RightInnerAisleX, 2.8f, 8.6f), new Vector3(RightAisleX, 2.8f, 8.6f),
+        new Vector3(LeftAisleX, 2.8f, 6.5f), new Vector3(LeftInnerAisleX, 2.8f, 6.5f), new Vector3(0, 2.8f, 6.5f), new Vector3(RightInnerAisleX, 2.8f, 6.5f), new Vector3(RightAisleX, 2.8f, 6.5f),
+        new Vector3(LeftAisleX, 2.8f, 4.4f), new Vector3(LeftInnerAisleX, 2.8f, 4.4f), new Vector3(0, 2.8f, 4.4f), new Vector3(RightInnerAisleX, 2.8f, 4.4f), new Vector3(RightAisleX, 2.8f, 4.4f),
+        new Vector3(LeftAisleX, 2.8f, 2.3f), new Vector3(LeftInnerAisleX, 2.8f, 2.3f), new Vector3(RightInnerAisleX, 2.8f, 2.3f), new Vector3(RightAisleX, 2.8f, 2.3f),
     };
 }

@@ -1025,9 +1025,6 @@ public partial class StoreWorld : MonoBehaviour
         ClearStayers();   // 머무는 손님도 (StoreWorld.Stay.cs)
     }
 
-    // 유리 앞을 가로지를 때의 z: 왼쪽은 냉동고 뒤(z 8.8)와 유리 사이, 오른쪽은 취식대 의자(z 9.3)와 진열대 사이
-    static float FrontLane(float x) { return StoreLayout.FrontZ - (x > 1f ? 1.10f : x < -1f ? 0.62f : 0.70f); }
-
     struct RouteStep
     {
         public Vector3 point;
@@ -1046,25 +1043,29 @@ public partial class StoreWorld : MonoBehaviour
             // 똑바로 오면 자기 몸이 발자국을 가린다 (R05·R08 단서). 사람·괴물 모두 통로 옆으로 살짝 휘어 온다.
             // 오른쪽은 관찰 패널이 가리므로 주로 왼쪽으로.
             float bow = Random.value < 0.7f ? -1f : 1f;
-            route.Add(new RouteStep { point = new Vector3(bow * Random.Range(1.15f, 1.35f), 0, Random.Range(3.6f, 5.0f)) });
+            route.Add(new RouteStep { point = new Vector3(bow * Random.Range(0.62f, 0.82f), 0, Random.Range(3.6f, 5.0f)) });   // 가운데 통로 반 너비 1.1m (12-14)
             return route;
         }
         if (roll < 0.75f)
         {
             float side = Random.value < 0.5f ? -1f : 1f;
-            var p = new Vector3(side * 1.35f, 0, Random.Range(3.0f, 8.0f));
+            var p = new Vector3(side * 0.72f, 0, Random.Range(3.4f, 7.6f));   // 곤돌라 면에서 0.38m
             route.Add(new RouteStep { point = p, pause = Random.Range(0.8f, 2.2f) * (QuickShopping ? 0.5f : 1f), look = p + new Vector3(side, 0, 0) });
             return route;
         }
-        float ax = roll < 0.875f ? StoreLayout.LeftAisleX : StoreLayout.RightAisleX;
-        route.Add(new RouteStep { point = new Vector3(0, 0, FrontLane(0f)) });
-        route.Add(new RouteStep { point = new Vector3(ax, 0, FrontLane(ax)) });
-        var b = new Vector3(ax + Random.Range(-0.25f, 0.25f), 0, Random.Range(3.0f, 8.0f));   // 통로 한가운데만 걷지 않는다
-        float toShelf = (ax < 0 ? -1f : 1f) * (Random.value < 0.5f ? 1f : -1f);   // 벽 쪽 또는 가운데 진열대 쪽
+        // 옆 통로 넷 중 하나 (왼쪽이 더 잦다: 오른쪽은 관찰 패널이 가린다). 12-14 곤돌라 4줄: 유리 앞 길(FrontLane)로 돌면
+        // 신문 진열대·아이스크림 냉동고에 걸려서, 곤돌라 줄 위(ShelfTopLaneZ)를 가로질러 들어간다.
+        bool leftSide = roll < 0.875f, outer = Random.value < 0.5f;
+        float ax = leftSide ? (outer ? StoreLayout.LeftAisleX : StoreLayout.LeftInnerAisleX) : (outer ? StoreLayout.RightAisleX : StoreLayout.RightInnerAisleX);
+        float sx = ax < 0 ? -1f : 1f;
+        route.Add(new RouteStep { point = new Vector3(sx * 0.6f, 0, StoreLayout.ShelfTopLaneZ) });
+        route.Add(new RouteStep { point = new Vector3(ax, 0, StoreLayout.ShelfTopLaneZ) });
+        var b = new Vector3(ax + Random.Range(-0.2f, 0.2f), 0, Random.Range(3.2f, 6.9f));   // 통로 한가운데만 걷지 않는다
+        float toShelf = sx * (Random.value < 0.5f ? 1f : -1f);   // 바깥쪽 또는 가운데 쪽 진열대
         route.Add(new RouteStep { point = b, pause = Random.Range(1.0f, 2.5f) * (QuickShopping ? 0.5f : 1f), look = b + new Vector3(toShelf, 0, 0) });
-        route.Add(new RouteStep { point = new Vector3(ax + Random.Range(-0.2f, 0.2f), 0, 2.1f) });
+        route.Add(new RouteStep { point = new Vector3(ax + Random.Range(-0.15f, 0.15f), 0, 2.1f) });
         if (ax > 0f) route.Add(new RouteStep { point = new Vector3(0.6f, 0, 2.5f) });
-        route.Add(new RouteStep { point = new Vector3(-1.20f, 0, 2.9f) });   // 마지막 발자국이 계산대나 관찰 패널에 가리지 않게
+        route.Add(new RouteStep { point = new Vector3(-0.75f, 0, 2.42f) });   // 마지막 발자국이 계산대나 관찰 패널에 가리지 않게 (곤돌라 끝 행사 매대 앞)
         return route;
     }
 
