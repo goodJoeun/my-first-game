@@ -222,6 +222,7 @@ public partial class StoreWorld
     {
         if (!StorageSlamReady) return;
         storageRun = StartCoroutine(StorageSlamRun());
+        Gaze(StoreLayout.StorageDoor + Vector3.up * 0.3f, 1.5f, () => storageMoving, 6f);   // 어둠 속에서 문을 본다
     }
 
     IEnumerator StorageSlamRun()

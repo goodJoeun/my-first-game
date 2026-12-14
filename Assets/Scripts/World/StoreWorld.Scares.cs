@@ -73,7 +73,7 @@ public partial class StoreWorld
             {
                 var at = StoreLayout.Freezer + new Vector3(0, 0.9f, 0);
                 float d = Flat(eye, at);
-                if (d < 3.5f || d > 13f || ScareSeen(at)) return false;
+                if (d < 3.5f || d > 13f || ScareSeen(at) || !LineClear(eye, at, 0.5f)) return false;   // 고개를 돌리면 보이는 자리에서만
                 Run(FreezerScare(at));
                 LastScareNote = "freezer d=" + d.ToString("F1");
                 return true;
@@ -94,6 +94,7 @@ public partial class StoreWorld
                 var at = eye - cam.transform.forward * 0.42f + Vector3.up * 0.04f;
                 var s = ScareSound(at, BreathClip(), 0.6f, 0.35f, 5f);
                 s.spatialBlend = 0.85f;
+                GazeBehind(1.1f);   // 일이 끝나자마자 돌아본다: 아무도 없다
                 LastScareNote = "breath";
                 return true;
             }
@@ -161,6 +162,8 @@ public partial class StoreWorld
         scareProps.Clear();
         following = false;
         followQueue.Clear();
+        EndGaze();           // 그쪽으로 돌린 고개 (StoreWorld.Gaze.cs)
+        LidRestore();
         musicDipAt = -100f;
         EndAlarmReveal();    // 비상벨에 정체를 드러내던 괴물 (StoreWorld.AlarmReveal.cs)
         EndDarkScare();
@@ -174,7 +177,7 @@ public partial class StoreWorld
         if (carBeam != null) { carBeam.intensity = CarBeamOff; carBeam.transform.position = new Vector3(0, -50f, 0); }
     }
 
-    void Run(IEnumerator e) { scareRuns.Add(StartCoroutine(Counted(e))); }
+    void Run(IEnumerator e) { scareLetGo = false; scareRuns.Add(StartCoroutine(Counted(e))); }
 
     // CCTV 에서만 보이는 자리 (가운데 통로 끝·냉장고 앞 통로·왼쪽 끝 통로). 계산대에서 곧장 보이는 곳이지만 눈앞엔 없다
     static readonly Vector3[] GlimpseSpots = { new Vector3(0.9f, 0f, 8.2f), new Vector3(StoreLayout.RightAisleX, 0f, 6.4f), new Vector3(StoreLayout.LeftAisleX, 0f, 6.8f) };
@@ -337,15 +340,18 @@ public partial class StoreWorld
     {
         var spots = CanDropSpots();
         var ok = new List<KeyValuePair<Vector3, Vector3>>();
+        var open = new List<KeyValuePair<Vector3, Vector3>>();   // 고개를 돌리면 곧장 보이는 자리
         foreach (var s in spots)
         {
             float d = Flat(eye, s.Key);
-            if (d < (counter ? 3f : 2.2f) || d > (counter ? 9f : 7.5f) || !FaceStocked(s.Key, s.Value)) continue;
+            if (d < (counter ? 3f : 1.4f) || d > (counter ? 9f : 7.5f) || !FaceStocked(s.Key, s.Value)) continue;
             var floor = new Vector3(s.Key.x + s.Value.x * 0.5f, 0.3f, s.Key.z);
             if (ScareSeen(s.Key) || ScareSeen(floor)) continue;   // 떨어지는 것을 보지 못한 채 소리만 듣는다
             ok.Add(s);
+            if (LineClear(eye, s.Key + s.Value * 0.12f, 0.1f)) open.Add(s);
         }
         if (ok.Count == 0) return false;
+        if (!counter) { if (open.Count == 0) return false; ok = open; }   // 진열대에 가려 못 볼 자리면 이번에는 없다
         var pick = ok[Random.Range(0, ok.Count)];
         Run(CanFall(pick.Key, pick.Value, counter));
         LastScareNote = "can_fall @" + pick.Key.ToString("F1");
@@ -363,6 +369,15 @@ public partial class StoreWorld
         can.position = shelfEdge + Vector3.up * half;
         can.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
         var startRot = can.rotation;
+        if (!counter)
+        {
+            // 선반에서 밀리는 소리에 고개를 돌리면, 눈앞에서 떨어진다
+            ScareSound(shelfEdge, FreezerSlideClip(), 0.4f, 1.2f, 14f).pitch = 1.5f;
+            var last = shelfEdge;
+            Gaze(() => { if (can != null) last = can.position; return last; }, 1.4f, ScareGoing, 5f);
+            yield return new WaitForSeconds(0.55f);
+            if (can == null) yield break;
+        }
         // 넘어지기 (0.18초)
         for (float t = 0; t < 0.18f && can != null; t += Time.deltaTime)
         {
@@ -484,12 +499,15 @@ public partial class StoreWorld
         can.position = new Vector3(start.x, y + r, start.z);
         can.rotation = Quaternion.FromToRotation(Vector3.up, Vector3.Cross(Vector3.up, dir).normalized);
         ScareSound(can.position, CanHit(), 0.55f, 1.4f, 18f);   // 무언가 걷어찬 듯
+        var at = can.position;
+        Gaze(() => { if (can != null) at = can.position; return at; }, 1.6f, ScareGoing, 4.5f);
         yield return RollCan(can, r, dir, Random.Range(2.0f, 2.5f), 0.36f, true, vol);
     }
 
     IEnumerator TrashScare(Vector3 pile, Vector3 eye)
     {
         var at = pile + new Vector3(0, 0.45f, 0);
+        Gaze(at, 1f, ScareGoing);
         ScareSound(at, Rustle(0), 0.85f, 1.5f, 20f);
         yield return new WaitForSeconds(0.55f);
         ScareSound(at, Rustle(3), 0.7f, 1.5f, 20f);
@@ -504,6 +522,9 @@ public partial class StoreWorld
     IEnumerator CeilingScare(Vector3 at)
     {
         ScareSound(at, CeilingThud(), 1f, 3f, 14f).pitch = Random.Range(0.85f, 1f);
+        // 천장을 올려다보고, 끌려가는 소리를 눈으로 쫓는다 (머리 바로 위로는 고개가 휙 돌지 않게 조금 앞쪽을)
+        var up = at + (Camera.main != null ? FlatDir(Camera.main.transform.forward) : Vector3.forward) * 1.7f;
+        Gaze(() => up, 1.5f, ScareGoing, 6f);
         yield return new WaitForSeconds(1.9f);
         // 무언가를 끌고 머리 위를 지나간다
         var cam = Camera.main;
@@ -517,6 +538,7 @@ public partial class StoreWorld
         for (float t = 0; t < len && s != null; t += Time.deltaTime)
         {
             s.transform.position = Vector3.Lerp(from, to, t / len);
+            up = s.transform.position + f * 2.2f;
             yield return null;
         }
     }
@@ -524,22 +546,46 @@ public partial class StoreWorld
     IEnumerator KnockScare(Vector3 at)
     {
         ScareSound(at, DoorKnock(), 0.95f, 2.2f, 22f);
+        Gaze(at, 1.5f, ScareGoing, 6f);   // 문을 보고 있는데 한 번 더
         yield return new WaitForSeconds(Random.Range(2.6f, 3.6f));
         ScareSound(at, DoorKnock1(), 0.7f, 2.2f, 22f).pitch = 0.92f;
+        // 마지막은 문이 들썩인다
+        if (storageDoor != null && !storageOpen && !storageMoving && !doorSaved)
+        {
+            doorSaved = true; doorLocalPos = storageDoor.localPosition; doorLocalRot = storageDoor.localRotation;
+            yield return Jolt(storageDoor, 0.22f, 1.2f);
+            doorSaved = false;
+        }
+        yield return new WaitForSeconds(0.7f);
     }
 
     IEnumerator FreezerScare(Vector3 at)
     {
         ScareSound(at, FreezerSlideClip(), 0.75f, 1.8f, 16f);
-        yield return new WaitForSeconds(1.4f);
+        Gaze(at, 1.6f, ScareGoing, 6f);
+        yield return SlideLid(0f, 0.7f, 0.9f);
+        yield return new WaitForSeconds(0.9f);
         ScareSound(at, FreezerSlideClip(), 0.6f, 1.8f, 16f).pitch = 1.15f;
-        yield return new WaitForSeconds(0.45f);
+        yield return SlideLid(0.7f, 0f, 0.45f);
         ScareSound(at, LidThump(), 0.7f, 1.8f, 16f);
+        yield return new WaitForSeconds(0.6f);
+    }
+
+    // 냉동고 유리 뚜껑이 혼자 밀린다 (고개를 돌려 보게 되면서 눈에도 보이게, 12-14). a·b: 열린 정도 0~1 (StoreWorld.ChoreTools.cs LidAt)
+    IEnumerator SlideLid(float a, float b, float sec)
+    {
+        if (freezerLid == null) LidFind();
+        var main = Camera.main;
+        float sx = main != null && main.transform.position.x < StoreLayout.Freezer.x ? -1f : 1f;
+        for (float t = 0f; t < sec; t += Time.deltaTime) { LidAt(sx, Mathf.Lerp(a, b, Mathf.SmoothStep(0f, 1f, t / sec))); yield return null; }
+        LidAt(sx, b);
+        if (b == 0f) LidRestore();
     }
 
     IEnumerator CurtainScare(Vector3 door)
     {
         ScareSound(door, Rustle(0), 0.75f, 1.5f, 14f);
+        if (!InWalkIn && gazeAt == null) Gaze(door, 1.5f);
         var want = new float[walkInStrips.Count];
         for (int i = 0; i < want.Length; i++) want[i] = -Random.Range(42f, 66f);
         // 한가운데부터 바깥쪽으로 차례로 젖혀진다 (누가 몸으로 밀고 나온 것처럼)
@@ -564,9 +610,11 @@ public partial class StoreWorld
     IEnumerator GlassScare(Vector3 at)
     {
         ScareSound(at, GlassKnockClip(), 0.9f, 2.5f, 30f);
+        Gaze(at, 1.5f, ScareGoing, 6f);
         yield return new WaitForSeconds(GlassKnockClip().length + Random.Range(1.6f, 2.4f));
         var s = ScareSound(at + new Vector3(Random.Range(-0.6f, 0.6f), 0.15f, 0), GlassKnockClip(), 0.65f, 2.5f, 30f);
         s.pitch = 0.88f;
+        yield return new WaitForSeconds(GlassKnockClip().length + 0.4f);
     }
 
     // ------------------------------------------------------------ 따라오는 발소리
@@ -596,7 +644,9 @@ public partial class StoreWorld
                 followLeft--;
                 followPlayed++;
             }
-        if (followStopped) { if (followQueue.Count == 0) following = false; return; }
+        if (followStopped) { if (followQueue.Count == 0) { following = false; Gaze(followPos + Vector3.up * 1.4f, 1.1f); } return; }
+        // 몇 걸음 따라오면 홱 돌아본다 (그러면 바로 아래에서 그친다)
+        if (followPlayed >= 4 && gazeAt == null) Gaze(followPos + Vector3.up * 1.4f, 1.1f);
         // 돌아보면 그친다 (그 발소리가 난 쪽을 보면)
         if (cam != null && followPlayed > 0)
         {
@@ -610,7 +660,7 @@ public partial class StoreWorld
             }
         }
         // 내가 멈추면 한 걸음만 더 오고 그친다
-        if (followPlayed >= 2 && Time.time - followLastStep > 0.9f)
+        if (followPlayed >= 1 && Time.time - followLastStep > 0.9f)
         {
             var f = cam != null ? cam.transform.forward : Vector3.forward;
             f.y = 0; f.Normalize();
@@ -658,6 +708,7 @@ public partial class StoreWorld
         LastScareNote = "out_car" + (creep ? " creep" : "") + " z=" + z;
         float speed = 12.5f, x = x0, crawlLeft = Random.Range(4f, 6f);
         float blocked = 0f, honkAt = 0f, dark = 0f;   // 누가 앞을 막아섰다
+        bool watched = false;
         while (car != null && (x - x1) * dirX < 0f)
         {
             float target = 12.5f;
@@ -681,6 +732,10 @@ public partial class StoreWorld
                 if (dark <= 0f) ScareSound(car.position + new Vector3(dirX * 2f, 0.7f, 0f), HornClip(), 1f, 5f, 60f);
             }
             car.position = new Vector3(x, OutsideLayout.RoadY, z);
+            // 가까이 오면 눈으로 쫓는다 (걸음 속도로 늦추는 차는 더 오래). 지나가면 놓아 준다
+            float gone = patrolling && Camera.main != null ? (x - Camera.main.transform.position.x) * dirX : 0f;
+            if (!watched && gone > -17f) { watched = true; Gaze(() => car != null ? car.position + Vector3.up * 0.8f : new Vector3(x, 0.8f, z), creep ? 3.6f : 2.2f); }
+            if (gone > 8f) LetGo();
             if (hum != null) hum.pitch = 0.75f + speed / 25f;
             foreach (Transform w in car) if (w.name == "Car_Wheel") w.Rotate(Vector3.up, -speed / 0.32f * Mathf.Rad2Deg * Time.deltaTime * dirX, Space.Self);
             if (carBeam != null)

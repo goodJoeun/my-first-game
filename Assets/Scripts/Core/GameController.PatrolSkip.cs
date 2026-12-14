@@ -42,6 +42,7 @@ public partial class GameController
     // 순찰에서 돌아간다 (R·단추). 둘러보지 않았으면 한 번 되묻는다
     void AskReturn()
     {
+        if (StayToSee()) return;   // 일어나는 일을 다 보기 전에는 못 간다 (GameController.Witness.cs)
         float since = GameTime.Now - returnAskedAt;
         if (!PatrolLooked && (since > 8f || since < 0.35f))
         {
@@ -76,7 +77,7 @@ public partial class GameController
             PatrolNote(Lang.T("부딪쳤는데 꿈쩍도 하지 않았다. 차가웠다."));
         }
         if (Vector3.Distance(p, stillAt) > StillRadius) { stillAt = p; stillSec = 0f; stillStage = 0; return; }
-        if (notesOpen || eatOpen || ChoreBusy || ScareBlocked || world.ScareShowing) return;
+        if (notesOpen || eatOpen || ChoreBusy || ScareBlocked || world.ScareShowing || GazeLocked) return;
         stillSec += Time.deltaTime;
         if (stillStage == 0 && stillSec >= 25f)
         {

@@ -62,8 +62,9 @@ public partial class StoreWorld
         // 덜컹, 덜컹 … 보러 올 때까지 (안 보면 20초 뒤 그친다)
         float seen = 0f, nextDrop = Time.time + Random.Range(1.6f, 2.4f);
         bool saw = false;
-        for (float end = Time.time + 20f; Time.time < end && cam != null;)
+        for (float end = Time.time + 60f; Time.time < end && cam != null;)
         {
+            Seek(VendEye, 17f, 1.2f, ScareGoing, 11f, 1f);
             seen = VendLooked(cam, VendEye, 16f) ? seen + Time.deltaTime : 0f;
             if (seen > 0.9f) { saw = true; break; }
             if (Time.time > nextDrop) { VendDrop(0.7f); nextDrop = Time.time + Random.Range(1.8f, 2.8f); }
@@ -76,6 +77,8 @@ public partial class StoreWorld
             yield break;
         }
         LastScareNote = "out_vend_seen L" + level;
+        var eyes = VendEye;
+        Gaze(() => { if (ghost != null) eyes = ghost.position + Vector3.up * 1.3f; return eyes; }, 1.2f, ScareGoing, 11f);
         if (level < 2)
         {
             // 한참 보면 자판기 불이 깜빡, 없다. 덜컹 — 그리고 길 건너에서 캔 하나가 굴러와 발치에서 멈춘다

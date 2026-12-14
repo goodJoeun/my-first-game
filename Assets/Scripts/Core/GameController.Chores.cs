@@ -127,7 +127,7 @@ public partial class GameController
             ShowOdd(o.kind);
         }
         UpdateWalkInChime();
-        if (!notesOpen && !eatOpen && Input.GetKeyDown(KeyCode.F)) TryChore();
+        if (!notesOpen && !eatOpen && !GazeLocked && Input.GetKeyDown(KeyCode.F)) TryChore();
     }
 
     // 워크인 안에서 출입문 차임 (수칙 R13: 하던 일을 두고 곧장 계산대로)

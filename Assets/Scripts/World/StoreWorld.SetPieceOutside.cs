@@ -77,7 +77,7 @@ public partial class StoreWorld
         var cam = Camera.main;
         Vector3 last = cam != null ? cam.transform.position : AlleyCamAt;
         float still = 0f, t = 0f;
-        bool noted = false, behind = false;
+        bool noted = false, behind = false, shown = false;
         const float MaxTurn = 55f;   // 도/초
         // 1) 내 걸음을 따라 돈다 (14초, 멀어지면 끝)
         while (t < 14f && alleyCam != null && outsideMode)
@@ -98,6 +98,7 @@ public partial class StoreWorld
                 turned = Quaternion.Angle(from, alleyCam.rotation) / Mathf.Max(Time.deltaTime, 0.0001f);
             }
             servo.volume = Mathf.MoveTowards(servo.volume, turned > 2f ? 0.42f : 0f, Time.deltaTime * 4f);
+            if (!shown && t > 0.9f) { shown = true; Gaze(AlleyCamAt, 1.6f); }   // 돌아가는 소리가 나는 카메라를 본다
             if (!noted && t > 2.5f)
             {
                 noted = true;
@@ -105,9 +106,11 @@ public partial class StoreWorld
             }
             // 한동안 따라온 뒤 내가 멈춰 서면, 카메라는 멈추지 않고 내 등 뒤 어둠 쪽으로 계속 돈다
             if (t > 3f && still > 1.2f) { behind = true; break; }
-            t += Time.deltaTime;
+            if (!GazeLocked) t += Time.deltaTime;
+            else still = 0f;
             yield return null;
         }
+        if (t >= 14f) behind = true;   // 멈춰 서지 않아도 끝에는 등 뒤로 돈다
         if (behind && alleyCam != null && Camera.main != null)
         {
             cam = Camera.main;
@@ -117,6 +120,7 @@ public partial class StoreWorld
             var spot = BehindSpot(me, back.normalized, level >= 2 ? 1.7f : 3.6f);
             var want = AlleyCamLook(spot + Vector3.up * 0.9f);
             setPieceNote = Lang.T("내가 멈췄는데도 카메라가 등 뒤 어둠 쪽으로 돌았다.");
+            Gaze(AlleyCamAt, 0.5f, () => alleyCam != null && Quaternion.Angle(alleyCam.rotation, want) > 12f, 6f);
             if (level >= 2) ScareSound(spot + Vector3.up * 1.55f, BreathClip(), 0.55f, 1f, 8f).pitch = 0.9f;   // 바로 뒤에서
             while (alleyCam != null && Quaternion.Angle(alleyCam.rotation, want) > 0.5f)
             {
@@ -128,6 +132,7 @@ public partial class StoreWorld
             // 돌아보는가 (8초): 그 자리가 화면 가운데 쪽에 들어오는 순간 한순간 누가 서 있다
             float wait = 0f;
             bool seen = false;
+            Gaze(spot + Vector3.up * 1.2f, 1.2f);   // 카메라가 보는 곳을 돌아본다
             while (wait < 8f && outsideMode)
             {
                 cam = Camera.main;
@@ -152,6 +157,7 @@ public partial class StoreWorld
             else LastScareNote = "out_cctv_pole_unseen";
             yield return new WaitForSeconds(0.8f);
         }
+        LetGo();
         // 2) 천천히 제자리로
         var rest = AlleyCamLook(AlleyCamRestLook);
         while (alleyCam != null && Quaternion.Angle(alleyCam.rotation, rest) > 0.5f)

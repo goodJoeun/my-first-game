@@ -213,6 +213,7 @@ public partial class StoreWorld
         if (!shadowMeOn) return;
         int behind = NearestStoreLight(shadowMeLightAt);
         EndShadowMe();
+        GazeBehind(1.2f);   // 일을 마치자마자 돌아본다: 없다
         if (level >= 2 && behind >= 0 && !GameSettings.ReduceFlash) Run(ShadowMeBlink(lights[behind]));
         setPieceNote = level >= 2
             ? Lang.T("내 그림자 뒤의 그림자가 내 어깨에 손을 얹었다. 돌아보니 없다.")

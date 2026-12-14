@@ -407,6 +407,7 @@ public partial class StoreWorld
             patrolYaw += Input.GetAxis("Mouse X") * LookSpeed * GameSettings.LookSens;
             patrolPitch = Mathf.Clamp(patrolPitch - Input.GetAxis("Mouse Y") * LookSpeed * GameSettings.LookSens, -60f, 60f);
         }
+        UpdateGaze(t.position);   // 일어나는 일 쪽으로 (StoreWorld.Gaze.cs)
         t.rotation = Quaternion.Euler(patrolPitch, patrolYaw, 0);
 
         var move = Vector3.zero;

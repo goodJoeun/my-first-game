@@ -68,6 +68,7 @@ public partial class StoreWorld
         if (scanBeep == null) scanBeep = Sound("beep") ?? Tone("scan_beep", new[] { 2350f }, 0.075f, true);
         var reg = Find("Register", new Vector3(0.5f, 1.0f, -0.25f));
         int n = Day >= 5 ? 3 : 2;
+        Gaze(reg + Vector3.up * 0.3f, 1f, ScareGoing, 5f);
         for (int i = 0; i < n; i++)
         {
             var s = ScareSound(reg, scanBeep, 0.85f, 2.5f, 30f);
@@ -85,10 +86,16 @@ public partial class StoreWorld
         if (darkScare != 0 || flicker || blackout) return false;
         var spot = CounterMeSpot;
         float d = Flat(cam.transform.position, spot);
-        if (d < 2.6f || d > 13f || !ScareSeen(spot + Vector3.up * 1.45f)) return false;
+        if (d < 1.5f || d > 13f || !ScareSeen(spot + Vector3.up * 1.45f)) return false;
         Run(approach ? CounterMeNearRun(spot) : CounterMeRun(spot));
         LastScareNote = (approach ? "counter_me_near" : "counter_me") + " d=" + d.ToString("F1");
         return true;
+    }
+
+    // 아직 안 봤다: 계산대 안이 트여 보이는 곳이면 그쪽을 보게 한다 (GameController.Witness.cs). 그러면 곧 CounterMe 가 시작한다
+    public void SeekCounterMe()
+    {
+        if (darkScare == 0 && !InWalkIn && !InStorage) Seek(CounterMeSpot + Vector3.up * 1.45f, 13f, 1f, ScareGoing, 8f);
     }
 
     // 단계 3: 켜질 때마다 더 가까이 (계산대 안 → 계산대 앞 → 내 눈앞). 서 있을 수 없는 자리(진열대·계산대 속)는 건너뛴다
@@ -99,6 +106,7 @@ public partial class StoreWorld
         var eye = cam != null ? cam.transform.position : spot + Vector3.forward * 4f;
         var above = new Vector3(spot.x, StoreLayout.Height - 0.1f, spot.z + 1.2f);
         var me = MeFigure(spot, eye);
+        Gaze(() => (me != null ? me.position : spot) + Vector3.up * 1.45f, 1f, ScareGoing, 8f);
         yield return FlickerOut(above, 0.7f);
         yield return new WaitForSeconds(0.55f);
         // 켜질 때의 자리: 계산대 안, 계산대 앞(계산대에서 1.3~2.4m), 내 눈앞 1m
@@ -147,6 +155,7 @@ public partial class StoreWorld
         var cam = Camera.main;
         var above = new Vector3(spot.x, StoreLayout.Height - 0.1f, spot.z + 1.2f);
         var me = MeFigure(spot, cam != null ? cam.transform.position : spot + Vector3.forward);
+        Gaze(spot + Vector3.up * 1.45f, 1f, ScareGoing, 8f);
         yield return FlickerOut(above, 0.7f);   // 떨리다 꺼진다
         yield return new WaitForSeconds(0.55f);
         // 켜졌다(내가 서 있다) 꺼졌다 켜졌다(서 있다) 꺼졌다 … 켜진다(없다)
@@ -218,6 +227,7 @@ public partial class StoreWorld
     {
         var at = StoreLayout.Freezer + new Vector3(0.15f, 0.35f, 0f);   // 얼음 봉지 밑, 바닥 가까이
         int n = Day >= 5 ? 4 : 3;
+        Gaze(at + Vector3.up * 0.3f, 1.2f, ScareGoing, 5f);
         for (int i = 0; i < n; i++)
         {
             var s = ScareSound(at, DoorKnock1(), 1f, 1.5f, 14f);
@@ -235,11 +245,22 @@ public partial class StoreWorld
         if (cam == null) return false;
         var at = StoreLayout.Freezer + new Vector3(0f, 0.85f, 0f);
         float d = Flat(cam.transform.position, at);
-        if (d < 1.6f || d > 11f) return false;
+        if (d < 1.6f || d > 11f || !LineClear(cam.transform.position, at, 0.5f)) return false;
         ScareSound(at, LidThump(), 1f, 2f, 18f).pitch = 0.85f;
         ScareSound(at, FreezerSlideClip(), 0.5f, 1.8f, 14f).pitch = 1.3f;
+        Run(LidBump());
+        Gaze(at, 1.4f);
         LastScareNote = "ice_knock_again d=" + d.ToString("F1");
         return true;
+    }
+
+    // 안에서 쳐서 뚜껑이 들썩, 조금 밀렸다 도로 닫힌다
+    IEnumerator LidBump()
+    {
+        yield return SlideLid(0f, 0.22f, 0.1f);
+        yield return new WaitForSeconds(0.75f);
+        yield return SlideLid(0.22f, 0f, 0.35f);
+        yield return new WaitForSeconds(0.5f);
     }
 
     static AudioSource Dull(AudioSource s, float cutoff)
@@ -275,6 +296,7 @@ public partial class StoreWorld
                 if (r != null && r.bounds.max.y > topY) { topY = r.bounds.max.y; top = t; }
             }
         var at = top != null ? top.position + Vector3.up * 0.1f : ParcelAt + Vector3.up * 0.7f;
+        Gaze(at, 1.4f, ScareGoing, 5f);
         for (int i = 0; i < 3; i++)
         {
             ScareSound(at, ParcelKnockClip(), 0.95f, 1.5f, 14f).pitch = Random.Range(0.95f, 1.08f);
@@ -328,6 +350,7 @@ public partial class StoreWorld
         float x = Mathf.Clamp(eye.x + Random.Range(-0.5f, 0.5f), -4.3f, 4.3f);
         foreach (float m in new[] { -4.75f, -0.75f, 0.75f, 2.6f, 4.4f }) if (Mathf.Abs(x - m) < 0.35f) x = m + (x < m ? -0.35f : 0.35f);
         var me = MeFigure(new Vector3(x, 0f, StoreLayout.FrontZ - 1.7f), eye);
+        Gaze(() => new Vector3(x, 1.45f, StoreLayout.FrontZ - 0.5f), 1f, () => darkScare != 0, 9f);
         yield return new WaitForSeconds(Random.Range(3.0f, 3.8f));
         // 켜질 때마다 유리에 더 가깝다: 1.7m 안쪽 → 0.45m 안쪽 → 없다
         // 단계 2: 1.7m → 0.9m → 유리에 붙어(0.14m) 조금 더 길게, 켜질 때마다 내 앞으로 옮겨 온다
@@ -367,6 +390,7 @@ public partial class StoreWorld
         {
             var s = ScareSound(cam2.transform.position - cam2.transform.forward * 0.45f + Vector3.up * 0.05f, BreathClip(), 0.7f, 0.35f, 5f);
             s.spatialBlend = 0.85f;
+            GazeBehind(1.2f);
         }
         setPieceNote = Lang.T("깜빡일 때마다 유리 안쪽의 내가 따라왔다. 그리고 등 뒤에서 숨소리.");
     }
@@ -444,6 +468,14 @@ public partial class StoreWorld
         return true;
     }
 
+    // 글씨를 아직 안 봤다: 앞 인도에서 트여 보이면 그쪽을 보게 한다 (GameController.Witness.cs)
+    public void SeekGlassWriting()
+    {
+        var cam = Camera.main;
+        if (glassWriting == null || cam == null || cam.transform.position.z < StoreLayout.FrontZ + 0.5f) return;
+        Seek(new Vector3(GlassWritingAt.x, GlassWritingAt.y, StoreLayout.FrontZ + 0.35f), 8f, 1f);
+    }
+
     // 김 서린 글씨가 앞에서 보이는가 (거리 maxDist 안, 가리지 않고 화면 안)
     bool GlassWritingInView(float maxDist)
     {
@@ -458,10 +490,14 @@ public partial class StoreWorld
     IEnumerator GlassWritingLiveRun()
     {
         float seenAt = Time.time;
-        while (glassWriting != null && Time.time - seenAt < 20f && !(GlassWritingInView(10f) || (Time.time - seenAt > 4f && GlassWritingInView(14f))))
-            yield return null;
-        if (glassWriting != null && Time.time - seenAt < 20f)
+        while (glassWriting != null && Time.time - seenAt < 40f && !(GlassWritingInView(10f) || (Time.time - seenAt > 4f && GlassWritingInView(14f))))
         {
+            SeekGlassWriting();
+            yield return null;
+        }
+        if (glassWriting != null && Time.time - seenAt < 40f)
+        {
+            Gaze(GlassWritingAt, 2f, () => scareRunning > 0 && !scareLetGo, 12f);   // 다 써질 때까지 본다
             yield return new WaitForSeconds(1.1f);
             string live = GlassWritingLive(glassWritingLevel);
             for (int k = 1; k <= live.Length && glassWriting != null; k++)
@@ -494,6 +530,8 @@ public partial class StoreWorld
                 LastScareNote = "out_glass_writing_live L" + glassWritingLevel;
             }
         }
+        yield return new WaitForSeconds(0.7f);
+        LetGo();   // 김이 걷히는 것은 안 봐도 된다
         yield return GlassWritingFade();
     }
 

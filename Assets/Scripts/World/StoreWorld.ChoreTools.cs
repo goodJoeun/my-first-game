@@ -467,16 +467,22 @@ public partial class StoreWorld
         return new Vector3(f.x + sx * 0.28f, 0.86f, f.z + Mathf.Clamp(dz, -0.14f, 0.14f));
     }
 
+    bool LidFind()
+    {
+        foreach (var r in storeRoot.GetComponentsInChildren<MeshRenderer>()) if (r.name == "Freezer_Lid") freezerLid = r.transform;
+        if (freezerLid == null) return false;
+        lidHome = freezerLid.position;
+        lidSize = freezerLid.localScale;
+        lidWide = freezerLid.GetComponent<Renderer>().bounds.size.x;
+        return true;
+    }
+
     IEnumerator LidSlide(float sec)
     {
         LidRestore();
         var main = Camera.main;
         if (storeRoot == null || main == null || sec < 1f) yield break;
-        foreach (var r in storeRoot.GetComponentsInChildren<MeshRenderer>()) if (r.name == "Freezer_Lid") freezerLid = r.transform;
-        if (freezerLid == null) yield break;
-        lidHome = freezerLid.position;
-        lidSize = freezerLid.localScale;
-        lidWide = freezerLid.GetComponent<Renderer>().bounds.size.x;
+        if (!LidFind()) yield break;
         float sx = main.transform.position.x >= StoreLayout.Freezer.x ? 1f : -1f, move = 0.4f, hold = Mathf.Max(0.1f, sec - move * 2f - 0.1f);
         for (float e = 0; e < move; e += Time.deltaTime) { LidAt(sx, Mathf.SmoothStep(0, 1, e / move)); yield return null; }
         LidAt(sx, 1f);

@@ -111,7 +111,7 @@ public partial class GameController
             int d = Mathf.Clamp(state.day, 0, RunRules.ChoreScareChance.Length - 1);
             if (choreScareCount < RunRules.ChoreScareMax[d] && Time.time - choreScareLast >= RunRules.ChoreScareGapSec
                 && Random.Range(0, 100) < RunRules.ChoreScareChance[d])
-                choreScareAt = choreFrom + Random.Range(0.6f, Mathf.Max(0.8f, choreSec - 0.35f));
+                choreScareAt = choreFrom + Mathf.Max(0.6f, choreSec - Random.Range(0.25f, 0.7f));   // 일이 끝날 즈음: 끝나자마자 고개가 그쪽으로 돌아간다 (12-14)
         }
         if (choreScareAt < 0f || Time.time < choreScareAt) return;
         if (!ChoreBusy || Time.time > choreScareAt + 1.5f) { choreScareAt = -1f; return; }   // 단계가 끝났다: 이번엔 없다

@@ -95,6 +95,10 @@ public partial class StoreWorld
         var cam = Camera.main;
         var body = c.GetComponentInChildren<ProceduralWalk>();
         if (body != null) body.lookTarget = cam.transform;
+        // 일이 끝나면 돌아선다: 바로 앞에 있다. 나가는 것을 끝까지 본다
+        var head0 = c.transform.position + Vector3.up * 1.5f;
+        Gaze(() => { if (c != null) head0 = c.transform.position + Vector3.up * 1.5f; return head0; }, 1f,
+             () => c != null && LineClear(cam.transform.position, c.transform.position + Vector3.up * 1.5f, 0.35f), 14f);
         // 돌아볼 때까지 소리 없이 바로 뒤에 있다 (내가 옮기면 안 보는 사이 따라 옮긴다)
         bool seen = false;
         for (float end = Time.time + 40f; Time.time < end && c != null && InWalkIn;)
@@ -195,6 +199,12 @@ public partial class StoreWorld
         }
     }
 
+    // 장난 벨: 계산대 앞이 트여 보이면 그쪽을 보게 한다 (GameController.Witness.cs)
+    public void SeekBell()
+    {
+        if (!InStorage) Seek(DeskBellAt + Vector3.up * 0.25f, 9f, 1.3f, null, 8f, 0.35f);
+    }
+
     public bool PrankBellOn { get { return prankRun != null; } }
 
     // 마지막: 점점 빨라져 손바닥으로 두드리듯 이어진다. StopPrankBell 까지 (길어도 maxSec)
@@ -291,6 +301,7 @@ public partial class StoreWorld
     {
         int n = Mathf.Min(rows.Count, level >= 2 ? 5 : 3);
         var at = new Vector3(StoreLayout.FridgeFrontX + 0.2f, 1.2f, z);
+        Gaze(() => at, 2f, ScareGoing, 7f);
         for (int i = 0; i < n; i++)
         {
             var t = rows[i].transform;
@@ -361,6 +372,7 @@ public partial class StoreWorld
         var from = parts.ConvertAll(t => t.position);
         for (int i = 0; i < parts.Count; i++) uneaseMoved.Add(new KeyValuePair<Transform, Vector3>(parts[i], from[i]));
         var at = from[0] + Vector3.up * 0.1f;
+        Gaze(at + Vector3.up * 0.35f, 2f, ScareGoing, 6f);
         // 스르륵 빠진다 … 누가 앉은 듯 조금 당겨진다 … 한참 뒤 도로 들어간다
         yield return SlideStool(parts, from, 0f, 0.34f, 0.8f, at);
         yield return new WaitForSeconds(0.9f);
@@ -452,6 +464,7 @@ public partial class StoreWorld
     IEnumerator CoolerWaveRun(int level)
     {
         coolerWaving = true;
+        Gaze(new Vector3(StoreLayout.FridgeFrontX, 1.2f, StoreLayout.FridgeDoorZ(3)), 2f, ScareGoing, 6.5f);
         // 매장 불이 힘없이 잦아들고 냉장고만 환하다 (유리 너머 멀리서도 문이 보이게). 바깥은 그대로
         darkScare = 2;
         ScareSound(new Vector3(0f, 2.2f, StoreLayout.FrontZ - 3f), BreakerClunk(), 0.7f, 4f, 45f);
@@ -600,12 +613,14 @@ public partial class StoreWorld
         float amp = level >= 2 ? 1.25f : 1f, puff = 0f, phase = 0f;
         int lastHalf = -1;
         bool near = false;
+        Gaze(at, 4.2f);   // 한 번 부풀었다 꺼지는 동안
         for (float end = Time.time + 22f; Time.time < end && bag != null;)
         {
             var cam = Camera.main;
             if (cam != null && Flat(cam.transform.position, at) < 1.9f) { near = true; break; }
             // 들이쉬고 1.5초, 내쉬고 2.1초
             phase += Time.deltaTime;
+            if (phase > 7.2f) LetGo();
             float cyc = phase % 3.6f;
             bool inhale = cyc < 1.5f;
             puff = inhale ? Mathf.SmoothStep(0f, 1f, cyc / 1.5f) : 1f - Mathf.SmoothStep(0f, 1f, (cyc - 1.5f) / 2.1f);

@@ -143,7 +143,7 @@ public partial class GameController
                 }
                 else if (setPieceStage == 1)
                 {
-                    if (Time.time - setPieceSince > 40f) { setPieceStage = 3; break; }
+                    if (Time.time - setPieceSince > 75f) { setPieceStage = 3; break; }   // 볼 때까지 돌아갈 수 없다 (Witness.cs). 끝내 못 보면 놓아 준다
                     // 계산대를 보는 순간 불이 깜빡이고, 그 한순간 계산대 안에 내가 서 있다 (단계 3: 깜빡일 때마다 다가온다)
                     if (!ChoreBusy && Time.time - setPieceFreeSince > 0.5f && !ScareBlocked && world.CounterMe(setPieceLevel >= 3))
                     {

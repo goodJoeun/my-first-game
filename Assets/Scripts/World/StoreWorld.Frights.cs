@@ -43,6 +43,7 @@ public partial class StoreWorld
             var to = s.Key - eye; to.y = 0; to.Normalize();
             // 등 뒤·옆일수록, 2~3m 일수록 좋다 (보던 일에서 고개를 돌리게)
             float score = (1.2f - Vector3.Dot(f, to)) + 0.6f - Mathf.Abs(d - 2.6f) * 0.25f + Random.value * 0.4f;
+            if (LineClear(eye, new Vector3(s.Key.x, 1.2f, s.Key.z) + s.Value * 0.12f, 0.1f)) score += 2.5f;   // 고개를 돌리면 보이는 자리 (StoreWorld.Gaze.cs)
             if (score > bestScore) { bestScore = score; best = s; }
         }
         if (bestScore < 0f) return false;
@@ -69,6 +70,9 @@ public partial class StoreWorld
         // 먼저 선반 위에서 무언가 밀리는 소리
         var scrape = ScareSound(edge, FreezerSlideClip(), 0.4f, 1.2f, 14f);
         scrape.pitch = 1.45f;
+        // 선반을 보고, 쏟아지면 눈이 바닥으로 따라 내려간다
+        float spillAt = Time.time + 0.75f;
+        Gaze(() => Vector3.Lerp(edge, new Vector3(edge.x, 0.15f, edge.z) + outward * 0.8f, Mathf.SmoothStep(0f, 1f, (Time.time - spillAt) / 0.7f)), 2f, ScareGoing, 6f);
         yield return new WaitForSeconds(0.32f);
         int n = Random.Range(4, 7);
         bool pushed = Day >= 4;
@@ -102,7 +106,13 @@ public partial class StoreWorld
                 PlayFoot("shuffle", other + along * 0.55f, 0.42f);
             }
         }
-        // 멈춘 것은 1.5초 넘게 안 보는 사이 없어진다 (바닥 깨끗함, R10)
+        yield return new WaitForSeconds(0.9f);
+        scareRuns.Add(StartCoroutine(ClearSpillUnseen(items)));   // 치우기를 기다리는 동안은 '일어나는 중'이 아니다 (RollCan 과 같다)
+    }
+
+    // 멈춘 것은 1.5초 넘게 안 보는 사이 없어진다 (바닥 깨끗함, R10)
+    IEnumerator ClearSpillUnseen(List<Rigidbody> items)
+    {
         var unseen = new float[items.Count];
         float since = 0f;
         while (true)
@@ -178,6 +188,7 @@ public partial class StoreWorld
         var above = new Vector3(eye.x, StoreLayout.Height - 0.1f, eye.z);
         if (InWalkIn) above.y = StoreLayout.WalkInHeight - 0.1f;
         if (InStorage) above = new Vector3(eye.x, StoreLayout.StorageHeight - 0.1f, eye.z);
+        Gaze(above + (Camera.main != null ? FlatDir(Camera.main.transform.forward) : Vector3.forward) * 2f, 0.8f);   // 형광등을 올려다본다
         var buzz = ScareSound(above, BallastBuzzClip(), 0.7f, 2.5f, 20f, true);
         // 지지직: 짧게 꺼졌다 켜졌다 (점점 길게 꺼진다)
         float end = Time.time + Random.Range(1.2f, 1.7f);
@@ -204,7 +215,9 @@ public partial class StoreWorld
                 var s = ScareSound(cam.transform.position - cam.transform.forward * 0.45f + Vector3.up * 0.05f, BreathClip(), 0.65f, 0.35f, 5f);
                 s.spatialBlend = 0.85f;
             }
-            yield return new WaitForSeconds(dark - 0.25f);
+            yield return new WaitForSeconds(dark - 0.55f);
+            GazeBehind(1.3f);   // 돌아보는 참에 불이 들어온다
+            yield return new WaitForSeconds(0.3f);
         }
         else yield return new WaitForSeconds(dark);
         // 돌아온다: 두어 번 깜빡이며
@@ -228,7 +241,7 @@ public partial class StoreWorld
     {
         if (outsideMode || InWalkIn || InStorage || (microwaveSource != null && microwaveSource.isPlaying)) return false;
         float d = Flat(eye, MicrowaveAt);
-        if (d < 0.4f || d > 9f) return false;
+        if (d < 0.4f || d > 9f || !LineClear(eye, MicrowaveAt, 0.5f)) return false;   // 고개를 돌리면 보이는 자리에서만
         Run(MicrowaveScare());
         LastScareNote = "microwave d=" + d.ToString("F1");
         return true;
@@ -237,6 +250,7 @@ public partial class StoreWorld
     IEnumerator MicrowaveScare()
     {
         ScareSound(MicrowaveAt, KeypadClip(), 0.7f, 1.5f, 16f).pitch = 1f;
+        Gaze(MicrowaveAt, 2.6f);
         yield return new WaitForSeconds(KeypadClip().length + 0.15f);
         RunMicrowave(Random.Range(4.5f, 6.5f));
     }
@@ -262,6 +276,8 @@ public partial class StoreWorld
         var center = new Vector3(0f, 2.2f, StoreLayout.FrontZ - 3f);
         ScareSound(center, BreakerClunk(), 1f, 4f, 45f);
         StoreLightsFromOutside(0f);
+        var inside = new Vector3(Mathf.Clamp(eye.x, -4.5f, 4.5f), 1.5f, StoreLayout.FrontZ - 0.6f);
+        Gaze(() => inside, 1f, ScareGoing, 9f);
         // 유리문 바로 안쪽에 선 사람 (깜빡여 켜지는 순간에만 보인다)
         Transform who = null;
         if (someone)
@@ -271,6 +287,7 @@ public partial class StoreWorld
             scareProps.Add(holder.gameObject);
             who = Figure(holder, new Vector3(x, 0f, StoreLayout.FrontZ - 0.55f), 0f, FigureDark, ScareLayer);
             who.gameObject.SetActive(false);
+            inside.x = x;   // 그 사람이 설 자리를 보고 있게
         }
         yield return new WaitForSeconds(Random.Range(3.4f, 4.8f));
         // 돌아온다: 켜졌다(사람) 꺼졌다 켜졌다(사람) 꺼졌다 … 켜진다(없다)

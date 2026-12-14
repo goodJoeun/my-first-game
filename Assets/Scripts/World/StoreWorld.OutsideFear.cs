@@ -308,7 +308,8 @@ public partial class StoreWorld
 
     void UpdateFears()
     {
-        if (fears.Count == 0 || !patrolInput) return;
+        if (fears.Count == 0 || (!patrolInput && !(GazeLocked && RunnerNoticed))) return;   // 알아챈 사람을 보는 동안은 그것만 움직인다
+        bool onlyRunner = !patrolInput;
         var cam = Camera.main;
         if (cam == null) return;
         var me = cam.transform.position;
@@ -316,6 +317,7 @@ public partial class StoreWorld
         {
             var f = fears[i];
             if (f.root == null) { fears.RemoveAt(i); continue; }   // 신고해서 사라졌다
+            if (onlyRunner && f.kind != "out_figure") continue;
             switch (f.kind)
             {
                 case "out_figure": UpdateRunner(f, me); break;
@@ -326,6 +328,11 @@ public partial class StoreWorld
             }
         }
     }
+
+    // 달려오는 사람이 나를 알아채고 고개를 돌리는 중
+    bool RunnerNoticed { get { foreach (var f in fears) if (f.kind == "out_figure" && f.root != null && f.stage == 1) return true; return false; } }
+    // 달려오는 중이다: 돌아가서 피할 수 없다 (길이 막히면 선다)
+    bool RunnerComing { get { foreach (var f in fears) if (f.kind == "out_figure" && f.root != null && (f.stage == 1 || f.stage == 2 || f.stage == 3 || f.stage == 6)) return true; return false; } }
 
     // 손님 모델을 한 프레임 움직인다 (걸음·숨·눈 깜빡임·고개). 꺼 둔 걸음을 여기서 직접 돌린다.
     void Drive(Fear f, float speed, Vector3 look, float dtScale = 1f, float tilt = 0f)
@@ -382,7 +389,12 @@ public partial class StoreWorld
         switch (f.stage)
         {
             case 0:   // 숨도 안 쉬고 서 있다. 내가 보면 알아챈다.
-                if (d <= RunRules.RunnerSeeDist && ScareSeen(chest)) { f.stage = 1; f.t = 0f; }
+                if (d <= RunRules.RunnerSeeDist && ScareSeen(chest))
+                {
+                    f.stage = 1; f.t = 0f;
+                    // 고개를 돌려 나를 보는 것까지만 본다. 달려오기 시작하면 놓아 준다 (달아날 수 있게)
+                    Gaze(() => f.root != null ? f.root.position + Vector3.up * 1.5f : chest, 0.2f, () => f.root != null && f.stage == 1, 1.5f);
+                }
                 return;
             case 1:   // 고개를 돌려 나를 본다 (몸은 그대로)
                 f.t += dt;

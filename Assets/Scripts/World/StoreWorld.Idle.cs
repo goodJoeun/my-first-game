@@ -59,6 +59,7 @@ public partial class StoreWorld
         var far = spots[0];
         foreach (var s in spots) if (Flat(eye, s) > Flat(eye, far)) far = s;
         ScareSound(far, GoodsThud(), 0.9f, 3f, 30f);
+        Gaze(far, 0.9f);
         LastScareNote = "lure @" + far.ToString("F1");
         return true;
     }
@@ -107,7 +108,9 @@ public partial class StoreWorld
         }
         yield return new WaitForSeconds(0.9f);
         ScareSound(eye + dir * 0.4f, BreathClip(), 0.5f, 0.35f, 5f).spatialBlend = 0.85f;
-        yield return new WaitForSeconds(2.2f);
+        yield return new WaitForSeconds(0.5f);
+        Gaze(eye + dir * 2.5f - Vector3.up * 0.15f, 1.2f);   // 돌아본다: 아무도 없다
+        yield return new WaitForSeconds(1.7f);
     }
 
     IEnumerator KnockAgain(int times)

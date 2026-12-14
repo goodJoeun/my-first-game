@@ -734,7 +734,7 @@ public partial class GameController : MonoBehaviour
     {
         bool overlay = notesOpen || phoneOpen || eatOpen || menu != Menu.None;
         bool walking = world != null && world.FreeWalking && (phase == Phase.Patrol || phase == Phase.Errand || phase == Phase.Commute);
-        bool look = (walking || Caught) && !overlay && Application.isFocused && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt);   // 붙잡힌 동안도 커서는 숨긴다 (고개는 돌아가지 않는다)
+        bool look = (walking || Caught || GazeLocked && phase == Phase.Patrol) && !overlay && Application.isFocused && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt);   // 붙잡힌 동안도 커서는 숨긴다 (고개는 돌아가지 않는다)
         if (world != null) world.MouseLook = look;
         var want = look ? CursorLockMode.Locked : CursorLockMode.None;
         if (Cursor.lockState != want) Cursor.lockState = want;
@@ -762,8 +762,9 @@ public partial class GameController : MonoBehaviour
         if (phase == Phase.Patrol && world != null)
         {
             bool caught = Caught;   // 붙잡혀 얼굴을 보는 중: 고개도 걸음도 내 것이 아니다 (GameController.Threat.cs)
-            world.SetPatrolInput(!notesOpen && !ChoreBusy && !eatOpen && !caught);
-            if (!caught && !notesOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.E)) ReportAnomaly();
+            UpdateWitness();   // 일어나는 일을 끝까지 본다 (GameController.Witness.cs)
+            world.SetPatrolInput(!notesOpen && !ChoreBusy && !eatOpen && !caught && !GazeLocked);
+            if (!caught && !notesOpen && !ChoreBusy && !eatOpen && !GazeLocked && Input.GetKeyDown(KeyCode.E)) ReportAnomaly();
             if (!caught && !notesOpen && !phoneOpen && !ChoreBusy && !eatOpen && Input.GetKeyDown(KeyCode.R)) { Ui.Click(); AskReturn(); if (phase != Phase.Patrol) return; }   // 커서 없이 돌아가기
             if (!caught) UpdateChores();
             UpdateThreats();   // 시간이 다 되면 여기서 순찰이 끝난다

@@ -81,11 +81,14 @@ public partial class StoreWorld
         var mon = cctvMonitor.bounds.center;
         var hiss = ScareSound(mon, StaticClip(), 0.55f, 1.5f, 22f, true);
         // 안 보는 동안 계속 지직거린다. 앞에서 0.4초 보면 화면이 걷힌다
-        float end = Time.time + 45f, seen = 0f;
+        float end = Time.time + 80f, seen = 0f;
         bool looked = false;
+        Gaze(mon, 1f);   // 소리가 나는 계산대 쪽으로. 화면은 안쪽에서 봐야 보인다
         while (Time.time < end)
         {
             CctvNoiseNow(0.85f);
+            if (cctvMonitor != null && Camera.main != null && Vector3.Dot(Camera.main.transform.position - mon, -cctvMonitor.transform.forward) > 0.05f)
+                Seek(mon, 2.6f, 0.7f, () => clerkHeld, 14f);
             seen = MonitorWatched() ? seen + Time.deltaTime : 0f;
             if (seen > 0.4f) { looked = true; break; }
             yield return null;
@@ -100,6 +103,7 @@ public partial class StoreWorld
         if (hiss != null) hiss.volume = 0.1f;
         // 화면 속 나는 내 자리에 서 있다가, 나를 따라 하지 않는다
         clerkHeld = true;
+        Gaze(mon, 1f, () => clerkHeld, 14f);   // 화면 속 내가 하는 짓을 끝까지 본다
         SetSpeed(clerk, 0f);
         var walk = clerk.GetComponentInChildren<ProceduralWalk>();
         var lens = cctvCamera.transform.position;
@@ -218,13 +222,15 @@ public partial class StoreWorld
     IEnumerator TagDoorRun(int level)
     {
         ScareSound(TagAt + Vector3.up * 0.05f, TagSlideClip(), 0.9f, 1.5f, 18f);
-        float end = Time.time + 45f, seen = 0f, seenAt = -1f;
+        Gaze(TagAt, 0.9f);   // 소리가 난 쪽
+        float end = Time.time + 80f, seen = 0f, seenAt = -1f;
         bool noted = false;
         while (Time.time < end && tagCard != null)
         {
             var cam = Camera.main;
             if (cam == null) break;
             float d = Flat(cam.transform.position, TagAt);
+            Seek(TagAt + Vector3.up * 0.04f, 3.2f, 1f, () => tagCard != null, 8f, 0.2f);
             bool look = d < 4.5f && ScareSeen(TagAt + Vector3.up * 0.04f);
             if (!noted)
             {
@@ -237,7 +243,7 @@ public partial class StoreWorld
                     LastScareNote = "tag_door_seen d=" + d.ToString("F1");
                 }
             }
-            else if ((d < 1.5f && Time.time - seenAt > 1.8f) || Time.time - seenAt > 5f) break;   // 주우려고 다가가거나 한참 보고 있으면 (글을 읽을 틈은 준다)
+            else if ((d < 1.5f && Time.time - seenAt > 1.8f) || Time.time - seenAt > 3.2f) break;   // 주우려고 다가가거나 한참 보고 있으면 (글을 읽을 틈은 준다)
             yield return null;
         }
         if (tagCard == null) yield break;
@@ -262,6 +268,7 @@ public partial class StoreWorld
         }
         if (tagCard != null) Destroy(tagCard);
         tagCard = null;
+        Gaze(level >= 2 ? StoreLayout.StorageDoor : TagAt, 0.8f, ScareGoing, 4f);
         if (level >= 2)
         {
             yield return new WaitForSeconds(0.6f);
@@ -354,13 +361,14 @@ public partial class StoreWorld
         float z = -(BusW / 2f + 0.012f), y = (BusBand0 + BusBand1) / 2f, h = BusBand1 - BusBand0;
 
         // 보는가 (45m 안, 가리지 않고 화면 안에서 1초)
-        float end = Time.time + 40f, seen = 0f;
-        bool looked = false;
+        float end = Time.time + 70f, seen = 0f;
+        bool looked = false, shown = false;
         while (Time.time < end && bus != null)
         {
             var cam = Camera.main;
             if (cam == null) break;
             var mid = bus.position + new Vector3(0f, 1.9f, -BusW / 2f - 0.2f);
+            Seek(mid, 40f, 1.2f, () => !shown, 8f);
             bool look = Flat(cam.transform.position, mid) < 45f && ScareSeen(mid);
             seen = look ? seen + Time.deltaTime : 0f;
             if (seen > 1.0f) { looked = true; break; }
@@ -398,8 +406,10 @@ public partial class StoreWorld
                 : Lang.T("버스 창가마다 이쪽을 보는 사람들. 내 앞 창엔 내가 앉아 있었다.");
             LastScareNote = "out_bus_seen L" + level + " pane=" + mine;
             yield return new WaitForSeconds(1.1f);
+            shown = true;
         }
         else LastScareNote = "out_bus unseen";
+        LetGo();   // 떠나는 것은 안 봐도 된다
 
         // 불 꺼진 채 문 닫는 소리를 내고 떠난다
         if (bus == null) yield break;

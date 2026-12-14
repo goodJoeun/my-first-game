@@ -117,7 +117,7 @@ public partial class GameController
     {
         if (phase != Phase.Patrol || world == null) return;
         if (caughtBy != null) { UpdateCaught(); return; }   // 붙잡혔다: 얼굴 → 암전 → 계산대 (시간도 벨도 멈춘다)
-        if (!notesOpen) patrolElapsed += Time.deltaTime;
+        if (!notesOpen && !GazeLocked) patrolElapsed += Time.deltaTime;   // 고개가 잡혀 있는 동안은 시간이 가지 않는다
 
         // 등 뒤의 형체: 나타나기, 붙잡기
         if (stalkerAt > 0f && patrolElapsed >= stalkerAt)

@@ -21,6 +21,7 @@ public partial class StoreWorld
     {
         float front = StoreLayout.FrontZ + 0.07f;
         var door = new Vector3(0f, 1.3f, front);
+        Gaze(door, 1.2f);
         // 출입문 유리를 똑똑똑 … 한 번 더, 이번엔 양옆 유리에서도
         Muffle(ScareSound(door, GlassKnockClip(), 1f, 3f, 30f));
         yield return new WaitForSeconds(GlassKnockClip().length + 0.55f);
@@ -103,6 +104,14 @@ public partial class StoreWorld
                 if (OnScreen(cam, p, -0.08f, -0.08f)) return true;
             }
         return false;
+    }
+
+    // 전단을 아직 안 봤다: 유리가 트여 보이면 그쪽을 보게 한다 (GameController.Witness.cs)
+    public void SeekMyPosters()
+    {
+        if (InWalkIn) return;
+        foreach (float x in MyPosterXs)
+            if (Seek(new Vector3(x, 1.45f, StoreLayout.FrontZ - 0.25f), 7.5f, 2.2f)) return;
     }
 
     public bool MyPostersInSight()

@@ -30,7 +30,7 @@ public partial class GameController
         {
             if (setPiece != "" && setPieceStage == 1) return true;
             if (GameTime.Now - setPiecePhotoAt < PhotoShowSec) return true;
-            if (world != null && world.ScareShowing) return true;
+            if (world != null && (world.ScareShowing || world.GazeLocked)) return true;
             return false;
         }
     }
