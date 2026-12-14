@@ -78,7 +78,7 @@ public static class StoreSurfaces
         // 출입문에서 매장 안으로 들어오는 길과 통로: 사람이 많이 밟는 곳일수록 진하다.
         for (int i = 0; i < 7; i++)
             Floor(root, dirt, new Vector3(R(-0.8f, 0.8f), 0, R(8.2f, 9.8f)), R(1.2f, 2.0f), R(0, 360), R(0.35f, 0.55f));
-        foreach (float x in new[] { StoreLayout.LeftAisleX, 0f, StoreLayout.RightAisleX })
+        foreach (float x in StoreLayout.AisleXs)
             for (float z = 5f; z < 8.5f; z += R(1.2f, 1.8f))
                 Floor(root, dirt, new Vector3(x + R(-0.3f, 0.3f), 0, z), R(1.0f, 1.6f), R(0, 360), R(0.2f, 0.35f));
         // 계산대 뒤 점원 자리 (늘 서 있는 곳)
@@ -88,7 +88,7 @@ public static class StoreSurfaces
         for (int i = 0; i < 18; i++)
         {
             var p = new Vector3(R(-4.8f, 4.6f), 0, R(4.6f, 9.6f));
-            if (Mathf.Abs(p.x - 2.4f) < 0.45f || Mathf.Abs(p.x + 2.4f) < 0.45f) p.x += 0.9f;   // 곤돌라 밑은 피한다
+            if (p.z < StoreLayout.GondolaZ1 + 0.2f) p.x = StoreLayout.AisleAt(p.x) + R(-0.35f, 0.35f);   // 곤돌라 밑은 피한다
             Floor(root, scuff, p, R(0.3f, 0.6f), R(0, 360), R(0.4f, 0.7f));
         }
 

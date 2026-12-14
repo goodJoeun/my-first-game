@@ -256,10 +256,11 @@ public partial class StoreWorld
 
     // ------------------------------------------------------------ cctv_aisle (12-10, 사용자: "CCTV 로 얻는 공포도를 올려 줘")
 
-    // 가운데 통로를 따라 출입문 쪽에서 계산대 쪽으로 (CCTV 카메라에서 보이게 통로 오른쪽으로: 왼쪽 진열대에 다리가 가린다)
+    // 가운데 통로를 따라 출입문 쪽에서 계산대 쪽으로 (CCTV 카메라에서 보이게 통로 오른쪽으로: 왼쪽 진열대에 다리가 가린다).
+    // 12-14 곤돌라 4줄: 오른쪽 곤돌라 면이 x 1.1 이라 0.85 보다 바깥으로는 못 간다
     static readonly Vector3[] AislePath =
     {
-        new Vector3(0.9f, 0f, 8.4f), new Vector3(0.8f, 0f, 6.4f), new Vector3(0.6f, 0f, 4.4f), new Vector3(0.35f, 0f, 2.5f),
+        new Vector3(0.9f, 0f, 8.4f), new Vector3(0.82f, 0f, 6.4f), new Vector3(0.65f, 0f, 4.4f), new Vector3(0.35f, 0f, 2.5f),
         new Vector3(0.05f, 0f, StoreLayout.CounterSpot.z + 0.37f),   // 2단계만: 계산대 바로 앞 (손님이 서는 자리)
     };
 
@@ -350,7 +351,7 @@ public partial class StoreWorld
         for (int tries = 0; tries < 16 && !found; tries++)
         {
             float side = Random.value < 0.7f ? -1f : 1f;
-            spot = new Vector3(side * Random.Range(1.15f, 2.1f), 0f, StoreLayout.FrontZ + 0.35f);
+            spot = new Vector3(side * Random.Range(0.95f, 1.45f), 0f, StoreLayout.FrontZ + 0.35f);   // 12-14: 가운데 통로가 좁아져(곤돌라 면 x ±1.1) 이보다 바깥은 곤돌라 끝에 가린다
             found = new Vector2(spot.x - OutsideLayout.ParasolTable.x, spot.z - OutsideLayout.ParasolTable.z).magnitude > OutsideLayout.ParasolRadius + 0.3f;
             foreach (var o in dayObjects) if (o != null && Flat(o.transform.position, spot) < 1.3f) found = false;
             if (found && !InView(spot + Vector3.up * 1.6f)) found = false;

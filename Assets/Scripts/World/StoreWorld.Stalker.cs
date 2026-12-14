@@ -24,12 +24,12 @@ public partial class StoreWorld
     public bool StalkerActive { get { return stalker != null; } }
     public Vector3 StalkerPosition { get { return stalker != null ? stalker.position : Vector3.zero; } }
 
-    // 매장 통로 자리: 세로 통로 셋 × 6, 계산대 앞·출입문 앞 가로 통로, 워크인 안. 막힌 자리는 뺀다.
+    // 매장 통로 자리: 세로 통로 다섯 × 6, 계산대 앞·출입문 앞 가로 통로, 워크인 안. 막힌 자리는 뺀다.
     void BuildStalkerSpots()
     {
         stalkerSpots.Clear();
         var raw = new List<Vector3>();
-        float[] xs = { StoreLayout.LeftAisleX, 0f, StoreLayout.RightAisleX };
+        float[] xs = StoreLayout.AisleXs;
         float[] zs = { 2.0f, 3.4f, 4.8f, 6.2f, 7.6f, 9.0f };
         foreach (var x in xs) foreach (var z in zs) raw.Add(new Vector3(x, 0, z));
         raw.Add(new Vector3(-2.4f, 0, 1.9f)); raw.Add(new Vector3(2.4f, 0, 1.9f));

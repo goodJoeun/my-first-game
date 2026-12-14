@@ -215,7 +215,7 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
 카드	Card	2	2	Core/GameController.cs:47 UI/GameController.RegisterScreen.cs:129
 현금	Cash	2	2	Core/GameController.cs:48 UI/GameController.RegisterScreen.cs:129
 구겨진 현금	Crumpled cash	1	5	Core/GameController.cs:49
-새벽편의점 24	Dawn Mart 24	1	5	Core/GameController.cs:57
+NU24 새벽시장점	NU24 Dawn Market	1	5	Core/GameController.cs:58
 계산해 주기	Ring Up	2	5	Core/GameController.cs:61 PlayBot.cs:67
 거절하고 내보내기	Refuse and turn away	1	8	Core/GameController.cs:62
 비상벨 누르기	Press the panic button	1	6	Core/GameController.cs:63
@@ -2654,3 +2654,9 @@ CCTV로 보니까 음료 냉장고 쪽이 좀 이상한데. 순찰하면서 봐 
 발소리가 내 발소리에 맞춰 걷는다. 아주 조금 늦게.	The footsteps keep time with mine. Just a little behind.	1	20	story/home.days[5].lines[1]
 어젯밤에 네 가게 앞을 지나갔어	I walked past your store last night	1	13	story/home.days[5].mom[0]
 불이 다 꺼져 있던데. 너 거기서 일하는 거 맞니?	All the lights were off. Are you sure you work there?	1	18	story/home.days[5].mom[1]
+왼쪽 끝 통로	the far-left aisle	1	6	World/StoreWorld.Patrol.cs
+오른쪽 끝 통로	the far-right aisle	1	7	World/StoreWorld.Patrol.cs
+왼쪽 안쪽 곤돌라	left inner island	1	7	World/StoreWorld.Patrol.cs
+왼쪽 바깥 곤돌라	left outer island	1	7	World/StoreWorld.Patrol.cs
+오른쪽 안쪽 곤돌라	right inner island	1	8	World/StoreWorld.Patrol.cs
+오른쪽 바깥 곤돌라	right outer island	1	8	World/StoreWorld.Patrol.cs

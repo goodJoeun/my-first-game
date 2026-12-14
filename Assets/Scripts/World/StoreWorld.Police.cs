@@ -30,7 +30,7 @@ public partial class StoreWorld
     static System.Collections.Generic.List<RouteStep> PoliceRoute()
     {
         var route = new System.Collections.Generic.List<RouteStep>();
-        route.Add(new RouteStep { point = new Vector3(-1.2f, 0, Random.Range(4.0f, 4.6f)) });
+        route.Add(new RouteStep { point = new Vector3(-0.72f, 0, Random.Range(4.0f, 4.6f)) });   // 12-14: 왼쪽 안쪽 곤돌라 면(x -1.1) 앞
         return route;
     }
 

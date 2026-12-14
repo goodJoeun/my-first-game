@@ -471,7 +471,7 @@ public partial class StoreWorld
                 a.undo = () => { offLight = -1; SetLights(1f); };
                 if (lightTubes[i] != null)
                 {
-                    Target(kind, a, root, lightTubes[i].bounds.center, new Vector3(1.6f, 0.4f, 0.6f), Lang.T("형광등"));
+                    Target(kind, a, root, lightTubes[i].bounds.center, TubeBox(lightTubes[i]), Lang.T("형광등"));
                     where[kind] = Lang.F("{0} 천장", Area(lightTubes[i].bounds.center));
                 }
                 break;
@@ -559,7 +559,8 @@ public partial class StoreWorld
 
             case "standing_figure": // 손님이 없는데 통로에 누군가 서 있음 (자리·방향이 매번 다르다)
             {
-                var spots = new[] { new Vector3(lx, 0, 7.8f), new Vector3(rx, 0, 7.8f), new Vector3(lx, 0, 3.0f), new Vector3(rx, 0, 3.4f), new Vector3(-1.2f, 0, 8.9f) };
+                float li = StoreLayout.LeftInnerAisleX, ri = StoreLayout.RightInnerAisleX;   // 12-14: 곤돌라 사이 안쪽 통로도
+                var spots = new[] { new Vector3(lx, 0, 7.8f), new Vector3(rx, 0, 7.8f), new Vector3(lx, 0, 3.0f), new Vector3(rx, 0, 3.4f), new Vector3(-1.2f, 0, 8.9f), new Vector3(li, 0, 6.2f), new Vector3(ri, 0, 4.6f) };
                 var p = spots[PickSpot(kind, spots.Length, j => spots[j])];
                 var yaws = new[] { -90f, 90f, 180f, 0f };
                 Figure(root, p, Returning(kind) ? YawToStart(p) : yaws[Random.Range(0, yaws.Length)], new Color(0.18f, 0.2f, 0.24f), 0);   // 어제 놓쳤으면 계산대 쪽을 보고 있다
@@ -627,7 +628,7 @@ public partial class StoreWorld
 
             case "cctv_figure":     // CCTV 화면에만 보이는 사람 (실제 매장엔 없다). CCTV 에 비치는 자리 중 하나
             {
-                var spots = new[] { new Vector3(rx, 0, 7.6f), new Vector3(rx, 0, 4.2f), new Vector3(0.9f, 0, 6.5f), new Vector3(-0.6f, 0, 3.2f) };
+                var spots = new[] { new Vector3(rx, 0, 7.6f), new Vector3(StoreLayout.RightInnerAisleX, 0, 4.2f), new Vector3(0.6f, 0, 6.5f), new Vector3(-0.6f, 0, 3.2f) };
                 var p = Returning(kind) ? new Vector3(0.4f, 0, 1.1f) : spots[Random.Range(0, spots.Length)];   // 어제 놓쳤으면 계산대 바로 앞에 비친다
                 Figure(root, p, Returning(kind) ? YawToStart(p) : Random.Range(150f, 210f), new Color(0.1f, 0.1f, 0.12f), OnlyCctvLayer);
                 if (cctvMonitor != null) Target(kind, a, root, cctvMonitor.bounds.center, cctvMonitor.bounds.size + new Vector3(0.15f, 0.15f, 0.15f), Lang.T("CCTV 모니터"));
@@ -664,7 +665,7 @@ public partial class StoreWorld
 
             case "ceiling_stain":   // 천장에 검은 얼룩 (통로 위 어딘가)
             {
-                var xs = new[] { lx, rx, 0f };
+                var xs = StoreLayout.AisleXs;
                 bool back = Returning(kind);   // 어제 놓쳤으면 계산대 바로 앞 천장에, 더 크게 번져 있다
                 var p = back ? new Vector3(0f, StoreLayout.Height - 0.005f, 1.6f) : new Vector3(xs[Random.Range(0, xs.Length)], StoreLayout.Height - 0.005f, Random.Range(2.5f, 8.5f));
                 var stain = Part(PrimitiveType.Quad, root, p, back ? new Vector3(Random.Range(1.5f, 1.8f), Random.Range(1.1f, 1.3f), 1f) : new Vector3(Random.Range(0.8f, 1.5f), Random.Range(0.6f, 1.1f), 1f), itemMaterial, new Color(0.12f, 0.09f, 0.07f));
@@ -712,11 +713,21 @@ public partial class StoreWorld
         return where.TryGetValue(kind, out w) ? w : null;
     }
 
-    // 매장 위치를 말로: 왼쪽/가운데/오른쪽 통로, 계산대 쪽/출입문 쪽
+    // 매장 위치를 말로: 왼쪽 끝/왼쪽/가운데/오른쪽/오른쪽 끝 통로, 계산대 쪽/출입문 쪽
     static string Area(Vector3 p)
     {
-        string side = p.x < -1.9f ? Lang.T("왼쪽 통로") : p.x > 1.9f ? Lang.T("오른쪽 통로") : Lang.T("가운데 통로");
-        return side + (p.z < StoreLayout.MidZ + 1f ? Lang.T(" 계산대 쪽") : Lang.T(" 출입문 쪽"));
+        return AisleName(p.x) + (p.z < StoreLayout.MidZ + 1f ? Lang.T(" 계산대 쪽") : Lang.T(" 출입문 쪽"));
+    }
+
+    // 12-14 곤돌라 4줄: 통로 다섯 (벽 진열대 앞 = 왼쪽 끝, 냉장고 앞 = 오른쪽 끝)
+    static string AisleName(float x)
+    {
+        float a = StoreLayout.AisleAt(x);
+        if (a == StoreLayout.LeftAisleX) return Lang.T("왼쪽 끝 통로");
+        if (a == StoreLayout.LeftInnerAisleX) return Lang.T("왼쪽 통로");
+        if (a == StoreLayout.RightInnerAisleX) return Lang.T("오른쪽 통로");
+        if (a == StoreLayout.RightAisleX) return Lang.T("오른쪽 끝 통로");
+        return Lang.T("가운데 통로");
     }
 
     // 진열대 한 면을 고른다 (같은 순찰에서 두 이상현상이 같은 면을 쓰지 않게)
@@ -767,9 +778,13 @@ public partial class StoreWorld
         if (i < 0) return Lang.T("진열대");
         var c = StoreLayout.ShelfCenters[i];
         float f = parts[1] == "N" ? -1f : 1f;
-        float faceX = c.x + f * 1.2f;   // 이 면이 바라보는 통로
-        string aisle = faceX < -1.9f ? Lang.T("왼쪽 통로") : faceX > 1.9f ? Lang.T("오른쪽 통로") : Lang.T("가운데 통로");
-        string shelf = parts[0].StartsWith("Shelf_L") ? Lang.T("왼쪽 벽") : (c.x < 0 ? Lang.T("왼쪽 곤돌라") : Lang.T("오른쪽 곤돌라"));
+        float faceX = c.x + f * (StoreLayout.ShelfDepths[i] / 2f + 0.4f);   // 이 면이 바라보는 통로
+        string aisle = AisleName(faceX);
+        // 가운데 통로 양옆(C1·C2)이 안쪽, 그 바깥 줄(C3·C4)이 바깥쪽 곤돌라
+        bool inner = Mathf.Abs(c.x) < 2.5f;
+        string shelf = parts[0].StartsWith("Shelf_L") ? Lang.T("왼쪽 벽")
+            : c.x < 0 ? (inner ? Lang.T("왼쪽 안쪽 곤돌라") : Lang.T("왼쪽 바깥 곤돌라"))
+            : (inner ? Lang.T("오른쪽 안쪽 곤돌라") : Lang.T("오른쪽 바깥 곤돌라"));
         string row = c.z < StoreLayout.MidZ + 1f ? Lang.T("계산대 쪽") : Lang.T("출입문 쪽");
         return Lang.F("{0}에 면한 {1} 진열대 ({2})", aisle, shelf, row);
     }
@@ -782,6 +797,14 @@ public partial class StoreWorld
         if (a.undo != null) a.undo();
         foreach (var c in a.targets) targetInfo.Remove(c);
         foreach (var go in a.spawned) if (go != null) Destroy(go);
+    }
+
+    // 천장 등 하나를 신고하는 표적 크기: 확산판보다 조금 넓게. 12-13 개편으로 등이 통로를 따라 긴 라인 LED(0.06 x 1.9m)가 되어
+    // 예전 사각 매입등에 맞춘 1.6 x 0.6 고정 크기로는 등 끝을 겨누면 빗나갔다. 계산대 등은 x 로 길다.
+    static Vector3 TubeBox(Renderer tube)
+    {
+        var s = tube.bounds.size;
+        return new Vector3(Mathf.Max(0.6f, s.x + 0.3f), 0.4f, Mathf.Max(0.6f, s.z + 0.3f));
     }
 
     // 신고 판정 영역 (눈에 보이지 않는 트리거). label 은 조준 보조에 보여 줄 물체 이름.

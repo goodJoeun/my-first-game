@@ -150,8 +150,11 @@ public partial class StoreWorld
 
     IEnumerator WalkAway(GameObject c, float pace)
     {
-        if (c != null) yield return Walk(c.transform, new Vector3(4.1f, 0f, 3.4f), pace, false, new Vector3(4.0f, 0f, 7f));
-        if (c != null) yield return Walk(c.transform, new Vector3(4.0f, 0f, 8.4f), pace, false);
+        // 냉장고 앞 통로로 (12-14 곤돌라 4줄: 바깥 곤돌라 끝 행사 매대를 돌아 진열대와 계산대 사이 길로 먼저 간다)
+        float rx = StoreLayout.RightAisleX;
+        if (c != null) yield return Walk(c.transform, new Vector3(rx, 0f, 2.2f), pace, false, new Vector3(rx, 0f, 7f));
+        if (c != null) yield return Walk(c.transform, new Vector3(rx, 0f, 3.4f), pace, false, new Vector3(rx, 0f, 7f));
+        if (c != null) yield return Walk(c.transform, new Vector3(rx, 0f, 8.4f), pace, false);
     }
 
     // 불이 한 번 나갔다 들어오는 사이 없어진다. closer: 그 사이 한순간 코앞

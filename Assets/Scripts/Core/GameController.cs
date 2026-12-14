@@ -55,7 +55,7 @@ public partial class GameController : MonoBehaviour
     static string Who(Record r) { return r.time + " " + r.ev.label; }
 
     // 매장 이름: 간판(Tools/story/store_sign.py)·영수증·인수인계·송장·포스기 화면·통장 입금 (PLAN_POLISH 4-5). 게임 제목 "새벽 3시 편의점"과 다르다.
-    public static string StoreName { get { return Lang.T("새벽편의점 24"); } }
+    public static string StoreName { get { return Lang.T("NU24 새벽시장점"); } }   // 12-13 개편: 체인 이름 NU24 + 지점(버스 정류장 '새벽시장 입구' 앞). 그림 쪽은 Tools/store/brand.py
 
     static readonly Dictionary<string, string> ChoiceLabels = new Dictionary<string, string>
     {

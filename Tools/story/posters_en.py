@@ -1,6 +1,6 @@
 # 실종 전단의 영어판 (PLAN_RELEASE 4-4, 12-09). 게임이 영어일 때 Lang.Res 가 <이름>_en 을 쓴다.
 # 사진은 한국어 전단(posters.py 결과)에서 그대로 오려 붙인다 (얼굴 사진 폴더가 없어도 된다). 종이·얼룩·접힌 자국은 posters.py 와 같은 씨앗으로 같게.
-# 글은 en.json·Docs/lang/GLOSSARY.md 의 이름과 같다 (Dawn Mart 24, Dawn Market, Yoon Seo-yeon, Seo Ha-eun).
+# 글은 en.json·Docs/lang/GLOSSARY.md 의 이름과 같다 (NU24, Dawn Market, Yoon Seo-yeon, Seo Ha-eun).
 # 사용: D:/sdgen/.venv/Scripts/python.exe Tools/story/posters_en.py   (게임 폴더에서)
 #   → Assets/Resources/Posters/missing_0_en.png …, missing_senior_en.png, missing_yoon_3_en.png …, missing_me_4_en.png …
 import os
@@ -9,8 +9,10 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets", "Resources", "Posters")
 W, H = 512, 724
-BOLD, REG = "C:/Windows/Fonts/malgunbd.ttf", "C:/Windows/Fonts/malgun.ttf"
-F = lambda size, bold=False: ImageFont.truetype(BOLD if bold else REG, size)
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store"))
+import brand
+F = lambda size, bold=False: brand.font(size, bold)
 PX, PY, PW, PH = (W - 236) // 2, 116, 236, 282          # posters.py 의 사진 자리
 
 # posters.py 의 PEOPLE·SENIOR·YOON·ME 를 옮긴 것: (파일, 씨앗, 이름, 성별·나이, 실종 일시, 장소, 인상착의)
@@ -18,12 +20,12 @@ PEOPLE = [
     ("missing_0", 100, "Jung Min-su", "M, 34", "Sep 28, around 2 AM", "Near the bus stop at the Dawn Market entrance", "175 cm, navy suit, black briefcase"),
     ("missing_1", 101, "Lee Su-jin", "F, 27", "Oct 6, around 1 AM", "Near the bus stop at the Dawn Market entrance", "163 cm, beige trench coat"),
     ("missing_2", 102, "Oh Jeong-ho", "M, 52", "Oct 13, around 4 AM", "Dawn Market alley", "168 cm, brown quilted vest, gray trousers"),
-    ("missing_3", 103, "Kim Yu-na", "F, 19", "Oct 19, around 3 AM", "Crosswalk outside Dawn Mart 24", "158 cm, light-blue hoodie, white sneakers"),
-    ("missing_4", 104, "Han Dong-uk", "M, 41", "Oct 25, around 2 AM", "Near Dawn Mart 24", "172 cm, gray work jacket"),
-    ("missing_senior", 200, "Seo Ha-eun", "F, 23", "Oct 29, around midnight", "Dawn Mart 24 (never made it home after her shift)", "160 cm, green vest, white shirt, black trousers"),
+    ("missing_3", 103, "Kim Yu-na", "F, 19", "Oct 19, around 3 AM", "Crosswalk outside NU24", "158 cm, light-blue hoodie, white sneakers"),
+    ("missing_4", 104, "Han Dong-uk", "M, 41", "Oct 25, around 2 AM", "Near NU24", "172 cm, gray work jacket"),
+    ("missing_senior", 200, "Seo Ha-eun", "F, 23", "Oct 29, around midnight", "NU24 (never made it home after her shift)", "160 cm, green vest, white shirt, black trousers"),
 ]
-PEOPLE += [("missing_yoon_%d" % d, 300 + d, "Yoon Seo-yeon", "F, 29", "Early hours of Oct %d" % (26 + d), "Dawn Mart 24 (never made it home after stopping by)", "162 cm, light-blue hospital jacket, hospital ID badge") for d in (3, 4)]
-PEOPLE += [("missing_me_%d" % d, 400 + d, None, "M, 24", ("Early hours of Oct %d" % (26 + d)) if d <= 5 else ("Early hours of Nov %d" % (d - 5)), "Dawn Mart 24 (during the night shift)", "176 cm, green store vest, white shirt, navy trousers, name tag") for d in (4, 5, 6, 7)]
+PEOPLE += [("missing_yoon_%d" % d, 300 + d, "Yoon Seo-yeon", "F, 29", "Early hours of Oct %d" % (26 + d), "NU24 (never made it home after stopping by)", "162 cm, light-blue hospital jacket, hospital ID badge") for d in (3, 4)]
+PEOPLE += [("missing_me_%d" % d, 400 + d, None, "M, 24", ("Early hours of Oct %d" % (26 + d)) if d <= 5 else ("Early hours of Nov %d" % (d - 5)), "NU24 (during the night shift)", "176 cm, green store vest, white shirt, navy trousers, name tag") for d in (4, 5, 6, 7)]
 
 
 def paper(rng):
@@ -105,5 +107,8 @@ def poster(name, seed, person, who, when, where, look):
 
 
 if __name__ == "__main__":
+    # 인자로 "store" 를 주면 매장 이름이 든 전단만 (12-13 매장 이름을 바꿀 때)
+    only_store = sys.argv[1:] == ["store"]
     for p in PEOPLE:
-        print(poster(*p))
+        if not only_store or brand.NAME in p[5]:
+            print(poster(*p))

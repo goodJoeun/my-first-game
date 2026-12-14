@@ -809,8 +809,8 @@
    "en": "Crumpled cash"
   },
   {
-   "ko": "새벽편의점 24",
-   "en": "Dawn Mart 24"
+   "ko": "NU24 새벽시장점",
+   "en": "NU24 Dawn Market"
   },
   {
    "ko": "계산해 주기",
@@ -2895,6 +2895,30 @@
   {
    "ko": "오른쪽 곤돌라",
    "en": "right island"
+  },
+  {
+   "ko": "왼쪽 끝 통로",
+   "en": "the far-left aisle"
+  },
+  {
+   "ko": "오른쪽 끝 통로",
+   "en": "the far-right aisle"
+  },
+  {
+   "ko": "왼쪽 안쪽 곤돌라",
+   "en": "left inner island"
+  },
+  {
+   "ko": "왼쪽 바깥 곤돌라",
+   "en": "left outer island"
+  },
+  {
+   "ko": "오른쪽 안쪽 곤돌라",
+   "en": "right inner island"
+  },
+  {
+   "ko": "오른쪽 바깥 곤돌라",
+   "en": "right outer island"
   },
   {
    "ko": "계산대 쪽",
