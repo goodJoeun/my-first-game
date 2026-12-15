@@ -13,6 +13,9 @@ Shader "Night/Character"
         [NoScaleOffset] _NormalMap("Normal (RGB, linear)", 2D) = "gray" {}
         [NoScaleOffset] _MaskMap("Mask", 2D) = "black" {}
         _Bump("Normal strength", Range(0, 2)) = 1
+        _ClothFold("Cloth folds", Range(0, 2)) = 0.35
+        _ClothWeave("Cloth weave", Range(0, 2)) = 0.7
+        _ClothAO("Cloth crease shade", Range(0, 1)) = 0.6
         _HasMaps("Has maps", Float) = 0
         _Blink("Blink", Range(0, 1)) = 0
         [NoScaleOffset] _LidMap("Closed eyes", 2D) = "white" {}
@@ -80,6 +83,7 @@ Shader "Night/Character"
             #define LID_AC 0.0200
             #define LID_BC 0.0082
             float _Over, _Wet;   // 덧칠(얼룩·피·분장, Tools/portraits/dress.py)과 젖은 정도. 손님마다 StoreWorld.Dress 가 켠다
+            float _ClothFold, _ClothWeave, _ClothAO;
             float _Bump, _HasMaps, _Blink, _Gloss;   // _Gloss: 윤기 배율 (어두운 형체는 낮춰 마네킹처럼 번들거리지 않게, StoreWorld.Patrol.Figure)
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; float3 rest : TEXCOORD1; };
@@ -184,7 +188,7 @@ Shader "Night/Character"
                 if (_Fade > 0.001) clip(frac(52.9829189 * frac(dot(i.positionCS.xy, float2(0.06711056, 0.00583715)))) - _Fade * 1.001);
                 half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 half4 m = lerp(half4(0, 1, 0, 0), SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv), _HasMaps);
-                half skin = saturate(m.r * 2 - 1), cloth = saturate(1 - m.r * 2), hair = 1 - skin - cloth, ao = lerp(1, m.g, 0.85);
+                half skin = saturate(m.r * 2 - 1), cloth = saturate(1 - m.r * 2), hair = 1 - skin - cloth, ao = lerp(1, m.g, lerp(0.85, _ClothAO, cloth));
                 // 덧칠: 밑의 밝기를 따라 물든다 (흰 셔츠의 얼룩은 밝고, 어두운 바지의 피는 검붉다)
                 half4 over = SAMPLE_TEXTURE2D(_OverMap, sampler_OverMap, i.uv);
                 base.rgb = lerp(base.rgb, over.rgb * (0.35 + 0.9 * Luminance(base.rgb)), over.a * _Over);
@@ -281,7 +285,10 @@ Shader "Night/Character"
                 albedo *= 1 - 0.45 * hair * _Wet - 0.38 * wetCloth;
 
                 half3 nts = SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.uv).rgb * 2 - 1;
-                nts.xy *= _Bump * _HasMaps * (1 + 0.5 * cloth) * (1 - 0.8 * lid) * (1 - 0.85 * max(grinW, mouthIn));   // 옮긴 그림 밑의 요철은 원래 자리 것이라 지운다
+                // 옷: 큰 주름은 줄이고 천의 잔결은 남긴다. 12-15 전에는 옷만 1.5배로 키워 젖은 찰흙처럼 구겨져 보였다
+                half2 fold = SAMPLE_TEXTURE2D_BIAS(_NormalMap, sampler_NormalMap, i.uv, 3).rg * 2 - 1;
+                nts.xy = lerp(nts.xy, fold * _ClothFold + (nts.xy - fold) * _ClothWeave, cloth);
+                nts.xy *= _Bump * _HasMaps * (1 - 0.8 * lid) * (1 - 0.85 * max(grinW, mouthIn));   // 옮긴 그림 밑의 요철은 원래 자리 것이라 지운다
                 nts.z = max(nts.z, 0.2);
                 float3 bitangent = i.tangentWS.w * cross(i.normalWS, i.tangentWS.xyz);
                 half3 n = normalize(i.tangentWS.xyz * nts.x + bitangent * nts.y + i.normalWS * nts.z);

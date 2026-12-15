@@ -122,7 +122,11 @@ Shader "Night/Hair"
                 half side = saturate(nl * 0.7 + 0.3);
                 // 검은 머리는 바탕색이 거의 0 이라 윤기가 바탕색에 묻히면 옆·뒤에서 새까만 덩어리(가발)로만 보였다 (12-11):
                 // 윤기 띠는 바탕색과 상관없이 조금 밝게. 젖은 머리의 곱은 그만큼 줄였다 (흰 점이 반짝이처럼 튀었다)
-                return light.color * atten * (albedo * saturate(nl * 0.62 + 0.38) + (s1 * half3(0.125, 0.130, 0.140) + s2 * (albedo * 0.8 + half3(0.058, 0.058, 0.062))) * (1 + 0.5 * _Wet) * side * (0.6 + 0.8 * strand));
+                // 바탕색과 상관없는 윤기는 계산대처럼 센 빛 바로 밑에서 머리 앞면 전체로 번져, 검은 머리가 회색 비니처럼 보였다 (12-14·12-15):
+                // 닿는 빛이 셀수록 줄인다. 제곱이라 어두운 매장 안의 옆·뒤는 거의 그대로다. 바탕색을 따르는 윤기는 그대로라 흰머리·갈색 머리 색은 남는다
+                half lit = Luminance(light.color) * light.distanceAttenuation / 0.9, dim = 1 / (1 + lit * lit);
+                half3 sheen = s1 * dim * half3(0.125, 0.130, 0.140) + s2 * (albedo * 0.8 + dim * half3(0.058, 0.058, 0.062));
+                return light.color * atten * (albedo * saturate(nl * 0.62 + 0.38) + sheen * (1 + 0.5 * _Wet) * side * (0.6 + 0.8 * strand));
             }
 
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
