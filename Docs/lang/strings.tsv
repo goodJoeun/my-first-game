@@ -434,7 +434,7 @@ F  일하기	F  Work	1	3	UI/GameController.ChoreScreen.cs:25
 먹는다	Eat It	1	3	UI/GameController.ChoreScreen.cs:109
 버린다	Throw It Out	1	3	UI/GameController.ChoreScreen.cs:110
 {0}일차 · 출근길	Day {0} · Commute	1	5	UI/GameController.CommuteScreen.cs:19
-점장	Manager	5	2	UI/GameController.CommuteScreen.cs:23 UI/GameController.CommuteScreen.cs:44 UI/GameController.EndingsScreen.cs:158 World/StoreWorld.Endings.cs:385 events/D7_F2_manager_fake.label
+점장	Manager	5	2	UI/GameController.CommuteScreen.cs:23 UI/GameController.CommuteScreen.cs:44 UI/GameController.EndingsScreen.cs:158 World/StoreWorld.Endings.cs:387 events/D7_F2_manager_fake.label
 다음	Next	3	2	UI/GameController.CommuteScreen.cs:23 UI/GameController.HandoverScreen.cs:15 UI/GameController.Screens.cs:1245
 매장으로 들어가기	Go Inside	1	8	UI/GameController.CommuteScreen.cs:25
 걷기	Walk	3	2	UI/GameController.CommuteScreen.cs:62 UI/GameController.Screens.cs:1103 UI/GameController.Screens.cs:1182
@@ -743,24 +743,24 @@ E 를 눌러 창고에서 꺼내기	Press E to take it from the stockroom	1	10	U
 (이쪽으로 걸어온다)	(walks toward you)	1	8	World/StoreWorld.CommuteWander.cs:63
 불이 저쪽부터 꺼진다. 들어가자.	The lights are going out, one by one. Let's get inside.	1	13	World/StoreWorld.CommuteWander.cs:71
 (멈춰 선다) 노트는 계산대에 둘게요. 꼭 읽어요.	(stops) I'll leave the notebook on the counter. Do read it.	1	18	World/StoreWorld.CommuteWander.cs:183
-…빈 문에서 차임이 울렸다. 젖은 발자국이 계산대 앞까지 와서 벨을 눌렀다.	…The chime rang at an empty door. Wet footprints came up to the counter and rang the bell.	1	29	World/StoreWorld.CounterPiece.cs:148
-…젖은 발자국이 계산대 앞에서 멈췄다. CCTV 속 그 자리엔 누가 서 있었다.	…Wet footprints stopped at the counter. On the CCTV, someone stood right there.	1	26	World/StoreWorld.CounterPiece.cs:176
-…젖은 발자국이 계산대 앞에서 멈췄다. 바로 앞에서 숨소리가 났다.	…Wet footprints stopped at the counter. Something breathed right in front of me.	1	26	World/StoreWorld.CounterPiece.cs:177
-…CCTV 속, 누가 내 어깨 뒤에 얼굴을 대고 있었다. 귓가에 숨이 닿았다.	…On the CCTV, someone had its face at my shoulder. I felt breath on my ear.	1	24	World/StoreWorld.CounterPiece.cs:249
-…CCTV가 한참 지직거렸다. 그리고 바로 뒤에서 숨소리가 났다.	…The CCTV crackled for a long time. Then breathing, right behind me.	1	22	World/StoreWorld.CounterPiece.cs:250
-…CCTV 속 내 바로 뒤에 누가 서 있었다. 모니터를 보자 없었다.	…On the CCTV, someone stood right behind me. When I looked at the monitor, it was gone.	1	21	World/StoreWorld.CounterPiece.cs:252
-…CCTV 모니터가 한참 지직거리다 그쳤다.	…The CCTV monitor crackled for a long time, then went quiet.	1	14	World/StoreWorld.CounterPiece.cs:253
-…CCTV 속 누가 안 볼 때마다 다가왔다. 고개를 들자, 눈앞에 있었다.	…On the CCTV, someone came closer whenever I looked away. I looked up, and it was right there.	1	23	World/StoreWorld.CounterPiece.cs:329
-…CCTV 속 누가 안 볼 때마다 다가와 계산대 앞에 섰다. 눈앞엔 숨소리뿐이다.	…On the CCTV, someone came closer whenever I looked away, up to the counter. In front of me, only breathing.	1	27	World/StoreWorld.CounterPiece.cs:330
-…CCTV가 몇 번 지직거렸다. 그리고 계산대 앞에서 숨소리가 났다.	…The CCTV crackled a few times. Then breathing, right at the counter.	1	23	World/StoreWorld.CounterPiece.cs:331
-…CCTV 속 통로의 누가 눈을 뗄 때마다 가까워졌다. 눈앞의 통로는 비어 있다.	…On the CCTV, someone in the aisle came closer whenever I looked away. The real aisle is empty.	1	27	World/StoreWorld.CounterPiece.cs:333
-…CCTV 속 통로 끝에 누가 서 있었다. 계속 보고 있으니 지직, 사라졌다.	…On the CCTV, someone stood at the end of the aisle. I kept watching, and with a crackle it was gone.	1	24	World/StoreWorld.CounterPiece.cs:335
-…CCTV가 몇 번 지직거렸다. 통로에 무언가 서 있었던 것 같다.	…The CCTV crackled a few times. Something may have been standing in the aisle.	1	21	World/StoreWorld.CounterPiece.cs:337
+…빈 문에서 차임이 울렸다. 젖은 발자국이 계산대 앞까지 와서 벨을 눌렀다.	…The chime rang at an empty door. Wet footprints came up to the counter and rang the bell.	1	29	World/StoreWorld.CounterPiece.cs:149
+…젖은 발자국이 계산대 앞에서 멈췄다. CCTV 속 그 자리엔 누가 서 있었다.	…Wet footprints stopped at the counter. On the CCTV, someone stood right there.	1	26	World/StoreWorld.CounterPiece.cs:177
+…젖은 발자국이 계산대 앞에서 멈췄다. 바로 앞에서 숨소리가 났다.	…Wet footprints stopped at the counter. Something breathed right in front of me.	1	26	World/StoreWorld.CounterPiece.cs:178
+…CCTV 속, 누가 내 어깨 뒤에 얼굴을 대고 있었다. 귓가에 숨이 닿았다.	…On the CCTV, someone had its face at my shoulder. I felt breath on my ear.	1	24	World/StoreWorld.CounterPiece.cs:250
+…CCTV가 한참 지직거렸다. 그리고 바로 뒤에서 숨소리가 났다.	…The CCTV crackled for a long time. Then breathing, right behind me.	1	22	World/StoreWorld.CounterPiece.cs:251
+…CCTV 속 내 바로 뒤에 누가 서 있었다. 모니터를 보자 없었다.	…On the CCTV, someone stood right behind me. When I looked at the monitor, it was gone.	1	21	World/StoreWorld.CounterPiece.cs:253
+…CCTV 모니터가 한참 지직거리다 그쳤다.	…The CCTV monitor crackled for a long time, then went quiet.	1	14	World/StoreWorld.CounterPiece.cs:254
+…CCTV 속 누가 안 볼 때마다 다가왔다. 고개를 들자, 눈앞에 있었다.	…On the CCTV, someone came closer whenever I looked away. I looked up, and it was right there.	1	23	World/StoreWorld.CounterPiece.cs:330
+…CCTV 속 누가 안 볼 때마다 다가와 계산대 앞에 섰다. 눈앞엔 숨소리뿐이다.	…On the CCTV, someone came closer whenever I looked away, up to the counter. In front of me, only breathing.	1	27	World/StoreWorld.CounterPiece.cs:331
+…CCTV가 몇 번 지직거렸다. 그리고 계산대 앞에서 숨소리가 났다.	…The CCTV crackled a few times. Then breathing, right at the counter.	1	23	World/StoreWorld.CounterPiece.cs:332
+…CCTV 속 통로의 누가 눈을 뗄 때마다 가까워졌다. 눈앞의 통로는 비어 있다.	…On the CCTV, someone in the aisle came closer whenever I looked away. The real aisle is empty.	1	27	World/StoreWorld.CounterPiece.cs:334
+…CCTV 속 통로 끝에 누가 서 있었다. 계속 보고 있으니 지직, 사라졌다.	…On the CCTV, someone stood at the end of the aisle. I kept watching, and with a crackle it was gone.	1	24	World/StoreWorld.CounterPiece.cs:336
+…CCTV가 몇 번 지직거렸다. 통로에 무언가 서 있었던 것 같다.	…The CCTV crackled a few times. Something may have been standing in the aisle.	1	21	World/StoreWorld.CounterPiece.cs:338
 통로에 서 있던 것이 없어졌다.	Whatever was standing in the aisle is gone.	1	12	World/StoreWorld.Creeper.cs:223
-한참 마주 보자 불이 깜빡이고, 통로엔 아무도 없었다.	I held its stare until the lights blinked. The aisle was empty.	1	21	World/StoreWorld.Creeper.cs:314
+한참 마주 보자 불이 깜빡이고, 통로엔 아무도 없었다.	I held its stare until the lights blinked. The aisle was empty.	1	21	World/StoreWorld.Creeper.cs:315
 영업 정지	Business Suspended	1	4	World/StoreWorld.Endings.cs:241
 구청 처분에 따라 당분간 영업을 정지합니다.	By order of the district office, this store is closed until further notice.	1	18	World/StoreWorld.Endings.cs:241
-야간 수칙	Night Rules	1	4	World/StoreWorld.Endings.cs:374
+야간 수칙	Night Rules	1	4	World/StoreWorld.Endings.cs:376
 쓰레기봉투가 발치까지 두 번 튀어 왔다. 묶은 매듭은 그대로다.	The trash bag lunged twice, right up to my feet. It's still tied shut.	1	25	World/StoreWorld.Jump.cs:155
 쓰레기봉투가 나를 향해 튀었다. 쥐였을 거다. …쥐치고는 컸다.	A trash bag lunged at me. Must have been a rat. ...A big one.	1	24	World/StoreWorld.Jump.cs:156
 전조등이 꺼지기 직전, 차와 나 사이에 누가 서 있었다.	Just before the headlights died, someone was standing between me and the car.	1	21	World/StoreWorld.Jump.cs:348
