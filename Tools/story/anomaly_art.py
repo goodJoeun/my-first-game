@@ -5,6 +5,7 @@
 #   python anomaly_art.py gen [이름 ...]      그리기 (이미 있으면 건너뜀)
 #   python anomaly_art.py export               PICKS 로 내보내기
 #   python anomaly_art.py export_win           12-10 창 그림 셋(WIN_PICKS)만 내보내기
+#   python anomaly_art.py export_creeper       12-16 다가오는 것의 얼굴(CREEPER_PICK)만 내보내기
 import os, sys, json
 import numpy as np
 from PIL import Image, ImageFilter
@@ -128,6 +129,19 @@ ART = {
           "seen from below outside, high iso noise, muted colors",
         p2="person silhouette behind sheer curtain in lit window at night, backlit, candid realistic photo",
         neg="face visible, bright daylight, studio lighting, movie poster, brick wall, building exterior, multiple windows"),
+    # 12-16 평가: 매장에서 다가오는 것(StoreWorld.Creeper)이 붙잡는 순간 흰 점 둘 달린 검은 실루엣뿐이었다.
+    # 들이닥친 얼굴: 잿빛으로 야윈 얼굴이 코앞에서 고개를 꺾고 본다 (새카만 머리 앞에 붙인다, 가장자리는 어둠으로)
+    "creeper_face": dict(w=1024, h=1024, seeds=[201, 202, 203, 204, 205, 206],
+        p="extreme close-up horror photo, a gaunt grey-skinned face inches from the camera, head tilted sideways, "
+          "wide unblinking eyes with tiny pupils staring straight at the camera, cracked lips slightly open, pitch black background",
+        p2="face filling the frame, sunken cheeks, waxy grey skin, dim flickering light from above, realistic photograph, film grain, high iso noise",
+        neg="smile, makeup, beautiful, model, glowing eyes, studio lighting, colorful, fangs, zombie makeup, mask, cartoon, hands"),
+    # 위 것은 평범한 인물 사진(따뜻한 빛·회색 바탕)이 나왔다. 빛은 위에서 한 줄기, 바탕은 새카맣게, 살아 있지 않은 얼굴로
+    "creeper_face2": dict(w=1024, h=1024, seeds=[211, 212, 213, 214, 215, 216, 217, 218],
+        p="low key horror photo in total darkness, an emaciated corpse-like face lit only by a harsh cold light from directly above, "
+          "skull visible under thin grey skin, deep black eye sockets, wide staring eyes with tiny pupils, head tilted, staring at the camera",
+        p2="pitch black background, face emerging from darkness, sunken cheeks, dry cracked lips, no hair visible, realistic photograph, film grain, desaturated",
+        neg="smile, makeup, beautiful, model, portrait lighting, warm light, grey background, studio backdrop, glowing eyes, colorful, fangs, mask, cartoon, hands, blood"),
 }
 
 # 고른 씨앗 (gen 뒤 그림을 보고 정한다)
@@ -299,11 +313,38 @@ def export_win():
     tone(src("window_watcher"), 0.9, 1.0, 1.0, (1.0, 0.86, 0.66)).save(os.path.join(OUT, "window_watcher.png"))
 
 
+# 12-16 다가오는 것의 들이닥친 얼굴 (StoreWorld.Catch.cs, 0.3m 카드): 얼굴 둘레만 남기고 가장자리는 투명하게 (새카만 머리 위에 얹는다).
+# 잿빛으로 색을 빼고, 눈두덩은 더 깊게.
+CREEPER_PICK = dict(src="creeper_face2_211", center=(0.49, 0.46), size=0.78, face=(0.27, 0.36))
+
+
+def export_creeper():
+    c = CREEPER_PICK
+    im = Image.open(os.path.join(RAW, c["src"] + ".png")).convert("RGB")
+    W, H = im.size
+    s = c["size"] * W
+    box = (int(c["center"][0] * W - s / 2), int(c["center"][1] * H - s / 2), int(c["center"][0] * W + s / 2), int(c["center"][1] * H + s / 2))
+    a = np.asarray(im.crop(box).resize((512, 512), Image.LANCZOS)).astype(np.float32) / 255.0
+    l = a[..., 0] * 0.3 + a[..., 1] * 0.59 + a[..., 2] * 0.11
+    a = a * 0.35 + l[..., None] * np.array([0.92, 0.95, 0.9]) * 0.65   # 잿빛
+    # 그림이 어둡다 (불빛 없는 Sprites/Default 라 톤매핑 뒤 새카만 머리와 구분이 안 됐다): 밝은 쪽을 0.95 로 끌어올리고 중간도 조금 밝게
+    a = np.clip(a / max(1e-3, np.percentile(a, 99.5)) * 0.95, 0, 1) ** 0.8
+    h, w = l.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.sqrt(((xx - 0.5 * w) / (c["face"][0] * w)) ** 2 + ((yy - 0.5 * h) / (c["face"][1] * h)) ** 2)
+    alpha = np.clip((1.25 - r) / 0.45, 0, 1) ** 1.5
+    out = Image.fromarray((np.dstack([a, alpha]) * 255).astype(np.uint8), "RGBA")
+    out.save(os.path.join(OUT, "creeper_face.png"))
+    print("exported creeper_face")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "gen"
     if cmd == "gen":
         gen(sys.argv[2:] or list(ART))
     elif cmd == "export_win":
         export_win()
+    elif cmd == "export_creeper":
+        export_creeper()
     else:
         export()

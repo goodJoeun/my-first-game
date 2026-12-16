@@ -297,7 +297,7 @@ public partial class StoreWorld
         if (creeperHiss != null) Destroy(creeperHiss.gameObject);
         audioSource.PlayOneShot(JumpHitClip(), 1f);
         audioSource.PlayOneShot(LungeShriekClip(), 0.55f);
-        BeginCatchScene(fig, behind);
+        BeginCatchScene(fig, behind, CreeperStyle(Day));   // 날마다 다른 모습 (StoreWorld.Catch.cs)
         while (CatchScenePlaying) yield return null;
         EndCatchScene();
         creeperBackAt = -1f;
