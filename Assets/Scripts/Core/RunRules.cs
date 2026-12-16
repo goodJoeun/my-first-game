@@ -176,6 +176,12 @@ public static class RunRules
     public const int StalkerFromDay = 5, StalkerChance = 40, StalkerRisk = 1;
     public const string StalkerKind = "stalker";
     // 위험도에 따라 매장이 변한다 (StoreWorld.Watchers.cs): 창밖에 선 새카만 사람 수. 형광등은 건드리지 않는다.
+    // 밤이 깊어 갈수록 (12-16 재평가: 다 맞히는 사람은 7일 내내 위험도 0~1 이라 창밖 사람·김·냉장고 소리를 한 번도 못 봤다).
+    // 위험 체감 효과(창밖 사람·김·냉장고 소리·비네트…)만 그날의 바닥값까지는 나온다. 위험도 숫자·배드 엔딩은 그대로다.
+    // 바닥은 6 까지라 7~ 의 냉장고 불 깜빡임·화면 가장자리 어둠과 9 의 심장 소리·색 빠짐은 실제 위험도로만 나온다.
+    static readonly int[] NightFeel = { 0, 0, 0, 0, 3, 4, 5, 6 };   // 날짜(1~7)별
+    public static int RiskFeel(int risk, int day) { return System.Math.Max(risk, NightFeel[System.Math.Min(System.Math.Max(day, 0), NightFeel.Length - 1)]); }
+
     public static int RiskWatchers(int risk) { return risk >= 9 ? 4 : risk >= 7 ? 3 : risk >= 5 ? 2 : risk >= 3 ? 1 : 0; }
     // 창밖 사람은 한자리에 오래 있지 않는다: 이만큼 보다가 떠나고(보이지 않을 때), 잠시 뒤 다른 자리로 다시 온다 (StoreWorld.Watchers.cs)
     public const float WatcherStayMin = 25f, WatcherStayMax = 70f, WatcherAwayMin = 8f, WatcherAwayMax = 22f;

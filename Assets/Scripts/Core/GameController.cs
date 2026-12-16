@@ -761,7 +761,7 @@ public partial class GameController : MonoBehaviour
         UpdateComplaints();  // 고객센터 민원 알림 (GameController.Complaint.cs)
         UpdateIdle();        // 아무것도 하지 않고 그냥 둔다 (GameController.Idle.cs)
         // 위험도에 따라 창밖에 선 사람·냉장고 소리 (StoreWorld.Watchers.cs). 계산대 일을 하는 동안만.
-        if (world != null) world.SetRiskAmbience(state.risk, phase == Phase.Briefing || phase == Phase.Event || phase == Phase.Reaction || phase == Phase.Errand || phase == Phase.Wake);
+        if (world != null) world.SetRiskAmbience(RunRules.RiskFeel(state.risk, state.day), phase == Phase.Briefing || phase == Phase.Event || phase == Phase.Reaction || phase == Phase.Errand || phase == Phase.Wake);
         if (phase == Phase.Wake) { UpdateWake(); return; }
         if (phase == Phase.Commute) { UpdateCommute(); return; }
         if (phase == Phase.Errand) { UpdateQueue(); UpdateErrand(); return; }
