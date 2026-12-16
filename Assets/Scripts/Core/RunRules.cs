@@ -90,6 +90,24 @@ public static class RunRules
         return kinds;
     }
     public const int MissedAnomalyRisk = 1;      // 놓친 이상현상 하나당 위험도
+    // 사람을 잘못 내보냄 (12-16 평가: 급여를 뺀 뒤로 사람 거절·벨은 위험도가 그대로라 "애매하면 거절·벨"이 가장 안전했다).
+    // 사람을 돌려보내면 +HumanRefuseRisk, 사람에게 벨을 누르면 +HumanAlarmRisk. 그 밤 안에 고객센터 민원 알림이 온다 (GameController.Complaint.cs).
+    // 괴물은 계산 +3, 거절 +1(내일 문밖에 온다), 벨 −1 이라 이제 어느 쪽으로 틀려도 그 밤에 값을 치른다.
+    // RiskCheck (12-16, 2000회차): 위험도 10 에 한 번이라도 닿는 회차 — 꼼꼼(손님 90%) 5.8→13.2%, 보통(80%) 65.7→88.2%.
+    //  벨 +2 로 두면 꼼꼼 20.7%·보통 93.8% 라 너무 가팔라 둘 다 +1.
+    public const int HumanRefuseRisk = 1, HumanAlarmRisk = 1;
+    public static bool MisjudgedHuman(EventData e, string choice, Outcome o)
+    {
+        return o != null && !o.correct && e != null && e.truth == "human" && !IsVisitor(e) && (choice == "refuse" || choice == "alarm");
+    }
+    // 손님·전화 하나를 고른 값의 위험도 (데이터의 risk + 사람을 잘못 내보낸 값). 게임·DataCheck·RiskCheck 가 같이 쓴다.
+    public static int ChoiceRisk(EventData e, string choice, Outcome o)
+    {
+        if (o == null) return 0;
+        int r = o.risk;
+        if (MisjudgedHuman(e, choice, o)) r += choice == "alarm" ? HumanAlarmRisk : HumanRefuseRisk;
+        return r;
+    }
     // 잡무 (PLAN_NEXT 4단계, Data/chores). 날마다 순찰 잡무 둘, 고른 잡무마다 이상 변형이 있을 확률
     public const int ChoresPerDay = 2;
     // 회차에 한 번은 꼭 맡는 잡무 (12-10): 새 공간(워크인 냉장고, 창고)이라 회차마다 한 번은 들어가 보게 한다.

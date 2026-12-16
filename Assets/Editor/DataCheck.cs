@@ -1450,7 +1450,7 @@ public static class DataCheck
 
                 var o = e.outcomes != null ? e.outcomes.Get(choice) : null;
                 if (o == null) continue;
-                risk = Mathf.Clamp(risk + o.risk, 0, 10);
+                risk = Mathf.Clamp(risk + RunRules.ChoiceRisk(e, choice, o), 0, 10);
                 RunTracker.Apply(s, e, choice, o);
                 if (risk >= 10) { over = true; return s; }
             }

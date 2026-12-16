@@ -189,6 +189,7 @@ public partial class GameController : MonoBehaviour
         PoliceStartDay();      // 5일차 경찰 (GameController.Police.cs). 물류 입고 다음, 줄보다 먼저
         PlanQueue();   // 대기 줄 (GameController.Queue.cs)
         MessengerStartDay();   // 점장 메신저 (GameController.Messenger.cs)
+        ComplaintStartDay();   // 사람을 잘못 내보낸 민원 알림 (GameController.Complaint.cs)
         ChoresStartDay();      // 잡무 (GameController.Chores.cs)
         ThreatsStartDay();     // 순찰 위협 (GameController.Threat.cs)
         PatrolJudgeStartDay(); // '이상 없음' 보고·다시 나오는 이상현상 (GameController.PatrolJudge.cs)
@@ -396,7 +397,8 @@ public partial class GameController : MonoBehaviour
         rackOpen = false;
         billsOpen = false;
 
-        AddRisk(o.risk, currentTime + " " + current.label + " — " + (neglecting ? LeftAlone : Label(current, choice)));
+        AddRisk(RunRules.ChoiceRisk(current, choice, o), currentTime + " " + current.label + " — " + (neglecting ? LeftAlone : Label(current, choice)));
+        ComplaintOnChoice(choice, o);   // 사람을 잘못 내보냈다: 잠시 뒤 고객센터 민원 알림 (GameController.Complaint.cs)
         // 여러 날에 나올 수 있는 이벤트는 플래그에 {day} 를 써서 그 날의 플래그로 남긴다.
         if (o.flags != null) foreach (var f in o.flags) state.Add(f.Replace("{day}", state.day.ToString()));
         AddFollowup(current, choice);
@@ -661,7 +663,7 @@ public partial class GameController : MonoBehaviour
         if (wrong.Count == 0) sb.AppendLine(Lang.T("놓친 판단이 없습니다."));
         foreach (var r in wrong)
         {
-            sb.AppendLine(Lang.F("[{0}]  선택: {1}", Who(r), r.idle ? LeftAlone : Label(r.ev, r.choice)));
+            sb.AppendLine(Lang.F("[{0}]  선택: {1}", Who(r), r.idle ? LeftAlone : Label(r.ev, r.choice)) + ComplaintNote(r));
             if (r.ev.replay != null && !string.IsNullOrEmpty(r.ev.replay.text))
                 sb.AppendLine("  \"" + r.ev.replay.text + "\"");
         }
@@ -756,6 +758,7 @@ public partial class GameController : MonoBehaviour
         UpdateCursor();
         if (GameTime.Paused) return;   // 일시정지 (UI/GameController.PauseScreen.cs): 입력도 시간도 멈춘다
         UpdateMessenger();   // 점장 메신저 (모든 단계)
+        UpdateComplaints();  // 고객센터 민원 알림 (GameController.Complaint.cs)
         UpdateIdle();        // 아무것도 하지 않고 그냥 둔다 (GameController.Idle.cs)
         // 위험도에 따라 창밖에 선 사람·냉장고 소리 (StoreWorld.Watchers.cs). 계산대 일을 하는 동안만.
         if (world != null) world.SetRiskAmbience(state.risk, phase == Phase.Briefing || phase == Phase.Event || phase == Phase.Reaction || phase == Phase.Errand || phase == Phase.Wake);

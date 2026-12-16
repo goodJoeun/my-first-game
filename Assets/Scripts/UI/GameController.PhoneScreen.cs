@@ -37,9 +37,10 @@ public partial class GameController
             GUI.color = new Color(1f, 1f, 1f, keep.a * a);
             r.y -= (1f - Ui.Appear(since, 0.25f)) * 10f;
             Ui.Panel(r, 8f);
-            Ui.Box(new Rect(r.x, r.y, 4, r.height), Ui.Accent, new Vector4(8f, 0f, 0f, 8f));
+            var tint = toastAlert ? Ui.Danger : Ui.Accent;
+            Ui.Box(new Rect(r.x, r.y, 4, r.height), tint, new Vector4(8f, 0f, 0f, 8f));
             var from = Ui.St(13, true, TextAnchor.MiddleLeft, false, false);
-            Ui.Label(new Rect(r.x + 16, r.y + 5, 200, 18), toastFrom, from, Ui.Accent);
+            Ui.Label(new Rect(r.x + 16, r.y + 5, 200, 18), toastFrom, from, tint);
             Ui.Label(new Rect(r.x + 16 + Ui.Width(toastFrom, from) + 8, r.y + 5, 120, 18), currentTime, Ui.St(12, false, TextAnchor.MiddleLeft, false, false), Ui.Mute);
             var st = Ui.St(15, false, TextAnchor.MiddleLeft, false, false);
             Ui.Label(new Rect(r.x + 16, r.y + 23, r.width - 70, 22), Fit(toastText, st, r.width - 70), st, Ui.Text);

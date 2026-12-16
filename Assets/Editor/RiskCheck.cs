@@ -255,7 +255,7 @@ public static class RiskCheck
         bool over = false;
         if (oc != null)
         {
-            over |= add(source, oc.risk);
+            over |= add(source, RunRules.ChoiceRisk(e, choice, oc));
             RunTracker.Apply(st, e, choice, oc);
         }
         // 괴물의 부탁: 판단을 틀리는 만큼 들어준다

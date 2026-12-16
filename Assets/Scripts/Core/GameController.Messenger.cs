@@ -49,6 +49,7 @@ public partial class GameController
     float phoneLook;
     int msgUnread;
     string toastFrom, toastText;
+    bool toastAlert;   // 빨간 띠 알림 (고객센터 민원, GameController.Complaint.cs)
     float toastAt = -99f;
 
     // 손님을 보는 동안(계산대 앞에 오고 있을 때 포함)과 반응을 보는 동안만 휴대폰을 꺼낸다.
@@ -238,6 +239,7 @@ public partial class GameController
     {
         toastFrom = from;
         toastText = text;
+        toastAlert = false;
         toastAt = GameTime.Now;
         if (buzz) Ui.Buzz();
     }

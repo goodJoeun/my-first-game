@@ -11259,6 +11259,38 @@
   {
    "ko": "유리 안쪽의 내가 따라왔다. 돌아보니 등 뒤에도 내가 있었다.",
    "en": "The me behind the glass followed along. When I turned around, I was behind me too."
+  },
+  {
+   "ko": "{0} 방문 고객: 계산대에서 이유 없이 판매를 거절당했어요.",
+   "en": "Customer at {0}: I was refused service at the counter for no reason."
+  },
+  {
+   "ko": "{0} 방문 고객: 직원이 물건을 안 찍어 주고 나가라고 했어요.",
+   "en": "Customer at {0}: The clerk wouldn't ring me up and told me to leave."
+  },
+  {
+   "ko": "{0} 방문 고객: 아무 잘못도 안 했는데 쫓겨났습니다.",
+   "en": "Customer at {0}: I was thrown out without doing anything wrong."
+  },
+  {
+   "ko": "{0} 방문 고객: 직원이 저를 보고 비상벨을 눌렀어요. 너무 무서웠어요.",
+   "en": "Customer at {0}: The clerk looked at me and hit the alarm. I was terrified."
+  },
+  {
+   "ko": "{0} 방문 고객: 계산하다 갑자기 벨이 울려서 뛰쳐나왔습니다.",
+   "en": "Customer at {0}: An alarm went off while I was paying, so I ran out."
+  },
+  {
+   "ko": "{0} 방문 고객: 한참 기다렸는데 직원이 쳐다보기만 했어요.",
+   "en": "Customer at {0}: I waited forever and the clerk just stared at me."
+  },
+  {
+   "ko": "고객센터 민원",
+   "en": "Customer complaint"
+  },
+  {
+   "ko": "  (사람이었다 · 민원 접수 · 위험도 +{0})",
+   "en": "  (It was a person · complaint filed · risk +{0})"
   }
  ]
 }
