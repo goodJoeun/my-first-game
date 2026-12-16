@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 // 엔딩마다 장면 하나 (PLAN_STEAM 6-5, 12-08). 엔딩 글 앞에 EndingSceneSec 동안 게임 안 장면을 보여 주고, 글이 뜬 뒤에도 카메라는 천천히 움직인다.
 // 지금 있는 매장·바깥·인물로 만든다 (그림 방향이 같게). 화면에 덧그리는 것(휴대폰)은 GameController.DrawEnding 이 그린다.
@@ -36,13 +37,15 @@ public partial class StoreWorld
     public bool EndingSceneOn { get { return endingOn; } }
 
     // 아침 빛 (MorningLook). 엔딩이 끝나면 되돌린다
-    static readonly Color MorningSky = new Color(0.6f, 0.66f, 0.74f);
-    static readonly Color MorningAmbient = new Color(0.4f, 0.42f, 0.47f);
-    static readonly Color MorningSun = new Color(1f, 0.86f, 0.68f);
+    // 12-16 평가: "아침인데 회색빛" → 하늘을 맑은 하늘색으로, 해를 더 밝고 따뜻하게, 주변광을 조금 더
+    static readonly Color MorningSky = new Color(0.7f, 0.8f, 0.92f);
+    static readonly Color MorningAmbient = new Color(0.52f, 0.52f, 0.54f);
+    static readonly Color MorningSun = new Color(1f, 0.82f, 0.6f);
     static readonly Color MorningGlass = new Color(0.72f, 0.8f, 0.9f, 0.14f);   // 밤 유리보다 옅고 맑게
-    const float MorningSunIntensity = 1.45f, MorningSunPitch = 15f, MorningSunYaw = 202f;   // 매장 앞(+z)에서 안쪽(−z)으로, 조금 왼쪽으로
+    const float MorningSunIntensity = 2.1f, MorningSunPitch = 17f, MorningSunYaw = 202f;   // 매장 앞(+z)에서 안쪽(−z)으로, 조금 왼쪽으로
     bool morningLook;
     Light endSun;
+    Volume morningGrade;
     CameraClearFlags savedClear;
     Color savedBg, savedAmbient, savedMFogColor;
     bool savedMFog;
@@ -105,6 +108,30 @@ public partial class StoreWorld
         ClerkShadow(true);
         HandsetOff(false);
         MorningLook(false);
+        CloseDoorLeaves(false);
+    }
+
+    // 출입문 문짝 둘 (StoreExtras: 경첩 x ±0.73, 바깥으로 활짝 열어 받쳐 둔 채 짓는다). 닫으면 문간을 가로질러 가운데서 만난다
+    const float DoorLeafZ = 0.12f;
+    readonly List<Transform> closedLeaves = new List<Transform>();
+    readonly List<Quaternion> closedLeavesWas = new List<Quaternion>();
+
+    void CloseDoorLeaves(bool close)
+    {
+        if (!close)
+        {
+            for (int i = 0; i < closedLeaves.Count; i++) if (closedLeaves[i] != null) closedLeaves[i].rotation = closedLeavesWas[i];
+            closedLeaves.Clear(); closedLeavesWas.Clear();
+            return;
+        }
+        if (storeRoot == null || closedLeaves.Count > 0) return;
+        foreach (Transform t in storeRoot)
+        {
+            if (t.name != "Door_Leaf") continue;
+            float sx = Mathf.Sign(t.position.x);
+            closedLeaves.Add(t); closedLeavesWas.Add(t.rotation);
+            t.rotation = Quaternion.Euler(0f, -sx * 90f, 0f);   // 문짝은 경첩에서 +z(바깥)로 뻗어 있다: 가운데(−sx) 쪽으로 돌린다
+        }
     }
 
     void MorningLook(bool on)
@@ -156,6 +183,17 @@ public partial class StoreWorld
                     if (!glass && !across) continue;
                     morningGlass.Add(r); morningGlassWas.Add(r.shadowCastingMode); r.shadowCastingMode = ShadowCastingMode.Off;
                 }
+            // 밤 화면 색(채도 −30·푸른 그림자, NightLook)이 아침 해까지 잿빛으로 눌렀다: 엔딩 동안만 따뜻하고 조금 밝게 되돌린다
+            if (morningGrade == null)
+                morningGrade = RiskVolume("MorningGrade", pf =>
+                {
+                    var ca = pf.Add<ColorAdjustments>(true);
+                    ca.saturation.Override(28f);
+                    ca.postExposure.Override(0.35f);
+                    ca.colorFilter.Override(new Color(1f, 0.96f, 0.9f));
+                    pf.Add<Vignette>(true).intensity.Override(0.12f);
+                });
+            morningGrade.weight = 1f;
             var go = new GameObject("Ending_Sun");
             go.transform.SetParent(transform, false);
             go.transform.rotation = Quaternion.Euler(MorningSunPitch, MorningSunYaw, 0f);
@@ -171,6 +209,7 @@ public partial class StoreWorld
         }
         if (endSun != null) Destroy(endSun.gameObject);
         endSun = null;
+        if (morningGrade != null) morningGrade.weight = 0f;
         RenderSettings.ambientLight = savedAmbient;
         RenderSettings.fog = savedMFog; RenderSettings.fogMode = savedMFogMode; RenderSettings.fogColor = savedMFogColor;
         RenderSettings.fogStartDistance = savedMFogStart; RenderSettings.fogEndDistance = savedMFogEnd; RenderSettings.fogDensity = savedMFogDensity;
@@ -197,7 +236,9 @@ public partial class StoreWorld
         {
             case "suspension":
                 StoreLightsFromOutside(0f);
-                PaperSign(new Vector3(-0.38f, 1.42f, StoreLayout.FrontZ + 0.075f), Lang.T("영업 정지"), Lang.T("구청 처분에 따라 당분간 영업을 정지합니다."));
+                // 문을 닫고 닫힌 왼쪽 문짝 유리에 종이를 붙인다 (12-16 평가: 늘 열려 있는 문 사이 빈 곳에 종이가 떠 있었다)
+                CloseDoorLeaves(true);
+                PaperSign(new Vector3(-0.36f, 1.42f, StoreLayout.FrontZ + DoorLeafZ + 0.012f), Lang.T("영업 정지"), Lang.T("구청 처분에 따라 당분간 영업을 정지합니다."));
                 from = new Vector3(0.9f, 1.62f, StoreLayout.FrontZ + 3.6f); to = new Vector3(0.35f, 1.58f, StoreLayout.FrontZ + 2.1f);
                 at = new Vector3(-0.3f, 1.35f, StoreLayout.FrontZ);
                 break;
