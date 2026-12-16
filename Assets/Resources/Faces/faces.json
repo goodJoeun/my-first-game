@@ -193,6 +193,18 @@
    "glasses": false
   },
   {
+   "id": "f_23_glasses",
+   "right_eye": [
+    0.405,
+    0.4138
+   ],
+   "left_eye": [
+    0.595,
+    0.4138
+   ],
+   "glasses": true
+  },
+  {
    "id": "f_24",
    "right_eye": [
     0.4044,

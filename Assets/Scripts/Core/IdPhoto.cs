@@ -71,7 +71,7 @@ public static class IdPhoto
 
     // ------------------------------------------------------------ 실사 얼굴 사진
 
-    // Resources/Faces/{appearance.face}.png (신분증에 머리를 따로 적은 이벤트는 {face}_{card.hair} 먼저) 가 있으면
+    // Resources/Faces/{appearance.face}.png (신분증에 머리를 따로 적은 이벤트는 {face}_{card.hair} 먼저, 안경 쓴 손님은 {face}_glasses 먼저) 가 있으면
     // 그 사진에 신분증의 점·흉터(card.marks)와 안경을 그려 넣는다. 사진이 없으면 null.
     // 단서 자리는 Faces/faces.json 의 눈 좌표(0~1, 사진 왼쪽 위 기준)에서 눈 사이 거리로 어림한다.
     // 사진 파일은 점·흉터 없이 만들어 둔다. 손님마다 이벤트마다 단서가 달라서다.
@@ -149,6 +149,12 @@ public static class IdPhoto
             used = face + "_" + e.card.hair;
             src = Resources.Load<Texture2D>("Faces/" + used);
         }
+        // 안경 쓴 손님: 안경을 씌워 다시 그린 사진 (Tools/portraits/addglasses.py, 12-16). 선으로 덧그린 네모 테가 어색했다
+        if (src == null && glasses)
+        {
+            used = face + "_glasses";
+            src = Resources.Load<Texture2D>("Faces/" + used);
+        }
         if (src == null) { used = face; src = Resources.Load<Texture2D>("Faces/" + face); }
         if (src == null || !src.isReadable) return null;
         FaceSpot s;
@@ -218,20 +224,34 @@ public static class IdPhoto
         }
     }
 
+    // 안경 사진({face}_glasses)이 없을 때만: 3D 손님과 같은 가는 둥근 테 (12-16, 각진 네모 테·옆으로 뻗은 다리가 덧그린 선처럼 보였다).
+    // 다리는 앞에서 거의 안 보이므로 테 끝에서 짧게만. 테 아래 살에 옅은 그림자.
     static void DrawGlasses(Color[] px, Vector2 L, Vector2 R, float d)
     {
-        var c = new Color(0.07f, 0.07f, 0.08f);
-        float w = 0.42f * d, h = 0.24f * d, t = 0.045f * d;
+        var c = new Color(0.06f, 0.06f, 0.07f);
+        float rx = 0.40f * d, ry = 0.32f * d, t = 0.032f * d;
+        var down = new Vector2(0, -0.04f * d);
+        var inner = Mathf.Sign(R.x - L.x);   // 사진의 L 에서 R 쪽
+        const int seg = 28;
         foreach (var e in new[] { L, R })
         {
-            var a = e + new Vector2(-w, h); var b = e + new Vector2(w, h);
-            var p = e + new Vector2(w, -h); var q = e + new Vector2(-w, -h);
-            Stroke(px, a, b, t, c, 1); Stroke(px, b, p, t, c, 1); Stroke(px, p, q, t, c, 1); Stroke(px, q, a, t, c, 1);
+            var o = e + down;
+            float side = e == L ? -inner : inner;   // 얼굴 바깥쪽
+            for (int k = 0; k < seg; k++)
+            {
+                float a0 = k * Mathf.PI * 2 / seg, a1 = (k + 1) * Mathf.PI * 2 / seg;
+                var p0 = o + new Vector2(Mathf.Cos(a0) * rx, Mathf.Sin(a0) * ry);
+                var p1 = o + new Vector2(Mathf.Cos(a1) * rx, Mathf.Sin(a1) * ry);
+                Stroke(px, p0 + new Vector2(0.02f * d, -0.05f * d), p1 + new Vector2(0.02f * d, -0.05f * d), t * 1.6f, new Color(0, 0, 0), 0.10f);   // 그림자
+                Stroke(px, p0, p1, Mathf.Sin(a0) > 0.3f ? t * 1.15f : t, c, 0.85f);   // 윗테가 조금 굵다
+            }
+            Stroke(px, o + new Vector2(side * rx, 0.18f * ry), o + new Vector2(side * (rx + 0.16f * d), 0.24f * ry), t, c, 0.8f);   // 경첩·다리 시작
         }
-        var inner = Mathf.Sign(R.x - L.x);   // 사진의 L 에서 R 쪽
-        Stroke(px, L + new Vector2(inner * w, h * 0.4f), R - new Vector2(inner * w, -h * 0.4f), t, c, 1);   // 코걸이
-        Stroke(px, L - new Vector2(inner * w, -h * 0.6f), L - new Vector2(inner * (w + 0.25f * d), -h * 0.8f), t, c, 1);   // 다리
-        Stroke(px, R + new Vector2(inner * w, h * 0.6f), R + new Vector2(inner * (w + 0.25f * d), h * 0.8f), t, c, 1);
+        // 코걸이: 두 테 안쪽 윗부분을 잇는 낮은 아치
+        var b0 = L + down + new Vector2(inner * rx * 0.97f, 0.25f * ry);
+        var b1 = R + down - new Vector2(inner * rx * 0.97f, -0.25f * ry);
+        var mid = (b0 + b1) / 2 + new Vector2(0, 0.10f * d);
+        Stroke(px, b0, mid, t, c, 0.85f); Stroke(px, mid, b1, t, c, 0.85f);
     }
 
     // 가장자리가 부드러운 점
