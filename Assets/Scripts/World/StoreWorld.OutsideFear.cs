@@ -577,7 +577,7 @@ public partial class StoreWorld
                 if (front > 1f && d <= 7.5f && OnScreen(cam, f.home + Vector3.up * 0.2f, 0.1f, 0.05f, 0.3f))
                 {
                     f.stage = 1; f.t = 0f;
-                    ScareSound(f.home + Vector3.up * 1.2f, ShutterRattleClip(), 1f, 3f, 40f);
+                    ScareSound(f.home + Vector3.up * 1.2f, ShutterRattleClip(), 0.7f, 3f, 40f);   // 1 이면 찢어졌다 (12-16 재평가)
                 }
                 return;
             case 1:   // 얼굴이 어둠으로 물러나고 셔터가 덜컹거린다

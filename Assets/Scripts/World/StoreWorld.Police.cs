@@ -64,7 +64,7 @@ public partial class StoreWorld
         yield return new WaitForSeconds(0.6f);
         if (c == null) yield break;
         // 어깨의 무전기가 지직거린다 (여자 목소리는 글로만: GameController.PoliceReaction)
-        var radio = ScareSound(c.transform.position + Vector3.up * 1.45f, StaticClip(), 0.6f, 1f, 14f);
+        var radio = ScareSound(c.transform.position + Vector3.up * 1.45f, StaticClip(), 0.6f, 1f, 14f, false, false);   // 무전기: 놀람이 아니라 바탕을 죽이지 않는다
         radio.transform.SetParent(c.transform, true);
         yield return new WaitForSeconds(1.8f);
         if (c == null) yield break;

@@ -255,8 +255,15 @@ public partial class StoreWorld
         return cam != null && OnScreen(cam, p, -0.05f, -0.05f) && LineClear(cam.transform.position, p, 0.2f);
     }
 
-    AudioSource ScareSound(Vector3 at, AudioClip clip, float volume, float minD, float maxD, bool loop = false)
+    // 놀람 소리. 12-16 재평가 녹음에서 놀람 88번 가운데 22번이 바탕보다 4dB 도 안 올랐다: 몇 m 떨어진 데서 나면
+    // minDistance(1~1.5m)부터 로그로 줄어 거의 안 들렸다(바깥 쓰레기 더미 10m 면 −16dB). 들으라고 낸 소리(minD 1 이상)는
+    // 매장 안 ScareMinD·바깥 ScareMinDOut 까지는 줄지 않게 한다. 센 소리(volume 0.5~)는 바탕 소리를 잠깐 죽인다(Hush).
+    const float ScareMinD = 2.4f, ScareMinDOut = 4.5f;
+
+    AudioSource ScareSound(Vector3 at, AudioClip clip, float volume, float minD, float maxD, bool loop = false, bool hush = true)
     {
+        if (minD >= 1f) minD = Mathf.Max(minD, outsideMode ? ScareMinDOut : ScareMinD);
+        if (hush && volume >= 0.5f && clip != null) Hush(loop ? 4f : clip.length + 1f);
         var go = new GameObject("Scare_Sound");
         go.transform.position = at;
         var s = Mix.Route(go.AddComponent<AudioSource>(), Mix.Kind.Sfx);
@@ -273,6 +280,25 @@ public partial class StoreWorld
         if (!loop) Destroy(go, clip.length / 0.94f + 0.2f);
         else scareProps.Add(go);
         return s;
+    }
+
+    // 소리를 gain 배로 키운 사본 (AudioSource.volume 은 1 이 끝이라). 넘치는 봉우리는 tanh 로 눌러 담는다.
+    // 녹음본은 Decompress On Load 라 읽을 수 있다. 못 읽으면 원본 그대로.
+    static readonly Dictionary<string, AudioClip> loudClips = new Dictionary<string, AudioClip>();
+    static AudioClip Loud(AudioClip clip, float gain)
+    {
+        if (clip == null || gain <= 1f) return clip;
+        string key = clip.name + "*" + gain.ToString("0.00");
+        AudioClip c;
+        if (loudClips.TryGetValue(key, out c) && c != null) return c;
+        if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
+        var d = new float[clip.samples * clip.channels];
+        if (!clip.GetData(d, 0)) return clip;
+        for (int i = 0; i < d.Length; i++) { float v = d[i] * gain; d[i] = v > 0.8f || v < -0.8f ? Mathf.Sign(v) * (0.8f + 0.2f * (float)System.Math.Tanh((Mathf.Abs(v) - 0.8f) / 0.2f)) : v; }
+        c = AudioClip.Create(key, clip.samples, clip.channels, clip.frequency, false);
+        c.SetData(d, 0);
+        loudClips[key] = c;
+        return c;
     }
 
     // 배경 소리의 높이 (StoreWorld.Music 이 쓴다): 늘어지며 낮아졌다가 천천히 돌아온다
@@ -499,7 +525,7 @@ public partial class StoreWorld
         if (Physics.Raycast(start + Vector3.up * 1f, Vector3.down, out g, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && g.collider != walker) y = g.point.y;
         can.position = new Vector3(start.x, y + r, start.z);
         can.rotation = Quaternion.FromToRotation(Vector3.up, Vector3.Cross(Vector3.up, dir).normalized);
-        ScareSound(can.position, CanHit(), 0.55f, 1.4f, 18f);   // 무언가 걷어찬 듯
+        ScareSound(can.position, CanHit(), 0.85f, 1.4f, 18f);   // 무언가 걷어찬 듯
         var at = can.position;
         Gaze(() => { if (can != null) at = can.position; return at; }, 1.6f, ScareGoing, 4.5f);
         yield return RollCan(can, r, dir, Random.Range(2.0f, 2.5f), 0.36f, true, vol);
@@ -509,9 +535,9 @@ public partial class StoreWorld
     {
         var at = pile + new Vector3(0, 0.45f, 0);
         Gaze(at, 1f, ScareGoing);
-        ScareSound(at, Rustle(0), 0.85f, 1.5f, 20f);
+        ScareSound(at, Loud(Rustle(0), 1.8f), 1f, 1.5f, 20f);   // 4~16m 밖이라 +2.4dB 였다 (12-16 재평가)
         yield return new WaitForSeconds(0.55f);
-        ScareSound(at, Rustle(3), 0.7f, 1.5f, 20f);
+        ScareSound(at, Loud(Rustle(3), 1.6f), 1f, 1.5f, 20f);
         yield return new WaitForSeconds(0.25f);
         var to = new Vector3(eye.x, 0, eye.z) - new Vector3(pile.x, 0, pile.z);
         var dir = (to.normalized + new Vector3(Random.Range(-0.3f, 0.3f), 0, Random.Range(-0.3f, 0.3f))).normalized;

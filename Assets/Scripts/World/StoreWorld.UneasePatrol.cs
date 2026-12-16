@@ -308,7 +308,7 @@ public partial class StoreWorld
             at.y = rows[i].bounds.center.y;
             uneaseMoved.Add(new KeyValuePair<Transform, Vector3>(t, t.position));
             var from = t.position;
-            var s = ScareSound(at, FreezerSlideClip(), 0.5f, 1.2f, 12f);
+            var s = ScareSound(at, Loud(FreezerSlideClip(), 1.6f), 1f, 1.2f, 12f);   // 0.5 일 때 +3.8dB 로 묻혔다 (12-16 재평가)
             s.pitch = Random.Range(1.2f, 1.35f);
             // 두 번에 나눠 민다: 조금, 쉬고, 마저
             foreach (float to in new[] { 0.022f, 0.06f })
@@ -321,7 +321,7 @@ public partial class StoreWorld
                 }
                 yield return new WaitForSeconds(0.16f);
             }
-            ScareSound(at, Clink(), 0.35f, 1f, 9f).pitch = Random.Range(0.9f, 1.15f);
+            ScareSound(at, Clink(), 0.7f, 1f, 9f).pitch = Random.Range(0.9f, 1.15f);
             yield return new WaitForSeconds(level >= 2 ? Random.Range(0.25f, 0.5f) : Random.Range(0.7f, 1.1f));
         }
         uneaseNote = Lang.T("냉장고 음료가 안쪽에서 한 줄씩 밀려 나왔다. 워크인엔 아무도 없다.");

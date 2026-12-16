@@ -230,9 +230,9 @@ public partial class StoreWorld
         Gaze(at + Vector3.up * 0.3f, 1.2f, ScareGoing, 5f);
         for (int i = 0; i < n; i++)
         {
-            var s = ScareSound(at, DoorKnock1(), 1f, 1.5f, 14f);
+            var s = ScareSound(at, Loud(DoorKnock1(), 2.2f), 1f, 1.5f, 14f);   // 12-16 재평가: +3.7dB 로 묻혔다 (650Hz 밑만 남겨 먹먹했다)
             s.pitch = Random.Range(0.62f, 0.7f);
-            Dull(s, 650f);
+            Dull(s, 1000f);
             if (i == 1) Dull(ScareSound(at + Vector3.up * 0.25f, Rustle(0), 0.5f, 1.2f, 10f), 2200f);   // 얼음 봉지가 밀린다
             yield return new WaitForSeconds(i == n - 2 ? Random.Range(0.85f, 1.1f) : Random.Range(0.42f, 0.55f));
         }
@@ -299,7 +299,7 @@ public partial class StoreWorld
         Gaze(at, 1.4f, ScareGoing, 5f);
         for (int i = 0; i < 3; i++)
         {
-            ScareSound(at, ParcelKnockClip(), 0.95f, 1.5f, 14f).pitch = Random.Range(0.95f, 1.08f);
+            ScareSound(at, Loud(ParcelKnockClip(), 2.4f), 1f, 1.5f, 14f).pitch = Random.Range(0.95f, 1.08f);   // 창고 형광등 소리보다 작았다 (12-16 재평가)
             if (top != null) StartCoroutine(Jolt(top, 0.16f, 2.2f));
             yield return new WaitForSeconds(i == 1 ? 0.62f : 0.4f);
         }

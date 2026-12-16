@@ -540,7 +540,7 @@ public partial class StoreWorld
         {
             float room = RoadAhead(bus.position, -1f, BusL / 2f, BusW / 2f);   // 앞을 막아서면 선다
             v = Mathf.Min(BrakeFor(room, v, 9.5f), v + 1.7f * Time.deltaTime);
-            if (room < 12f && Time.time > honkAt) { honkAt = Time.time + 5f; ScareSound(bus.position + new Vector3(-5f, 1f, 0f), HornClip(), 0.9f, 5f, 60f).pitch = 0.78f; }
+            if (room < 12f && Time.time > honkAt) { honkAt = Time.time + 5f; ScareSound(bus.position + new Vector3(-5f, 1f, 0f), HornClip(), 0.9f, 5f, 60f, false, false).pitch = 0.78f; }
             bus.position += Vector3.left * Mathf.Min(v * Time.deltaTime, Mathf.Max(0f, room - 0.35f));
             src.pitch = 0.8f + v * 0.045f;
             foreach (Transform wheel in bus)   // 굴러가는 쪽으로 (윗부분이 앞으로)

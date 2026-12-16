@@ -65,8 +65,28 @@ public partial class StoreWorld
         if (musicB != null) { musicB.Stop(); musicB.volume = 0f; }
     }
 
+    // ------------------------------------------------------------ 놀람 앞뒤의 정적
+
+    // 놀람이 시작될 때(시선을 붙잡을 때·센 놀람 소리를 낼 때) 배경 음악과 기계·바깥 소리를 0.3초 만에 HushFloor 로 줄이고,
+    // hold 초 뒤 2.5초에 걸쳐 돌아온다 (Mix.SetHush). 12-16 재평가: 정적이 한 번도 없었고, 놀람 22번이 바탕에 묻혔다.
+    const float HushFloor = 0.1f, HushDown = 0.3f, HushUp = 2.5f, HushMax = 7f;
+    float hushUntil = -1f, hushLevel = 1f;
+
+    public void Hush(float hold)
+    {
+        hushUntil = Mathf.Max(hushUntil, Time.time + Mathf.Min(hold, HushMax));
+    }
+
+    void UpdateHush()
+    {
+        bool on = Time.time < hushUntil;
+        hushLevel = Mathf.MoveTowards(hushLevel, on ? HushFloor : 1f, Time.deltaTime * (1f - HushFloor) / (on ? HushDown : HushUp));
+        Mix.SetHush(hushLevel);
+    }
+
     void UpdateMusic()
     {
+        UpdateHush();
         if (musicA == null) return;
         duckWant = customer != null && CustomerArrived ? 0.2f : 1f;   // 손님이 계산대 앞에 서 있는 동안 잦아든다 (모든 손님 똑같이)
         duck = Mathf.MoveTowards(duck, duckWant, Time.deltaTime / (duckWant < duck ? 1.6f : 3.5f));

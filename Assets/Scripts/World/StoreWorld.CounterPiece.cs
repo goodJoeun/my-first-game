@@ -118,6 +118,7 @@ public partial class StoreWorld
         root.SetParent(storeRoot, true);
         scareProps.Add(root.gameObject);
         if (chime != null) audioSource.PlayOneShot(chime, 0.5f);   // 문은 그대로인데 차임만
+        Hush(7f);   // 차임 뒤 조용한 데로 발소리만 다가온다
         yield return new WaitForSeconds(1.3f);
         var from = new Vector3(0.18f, 0f, StoreLayout.FrontZ - 0.55f);
         var to = new Vector3(0.05f, 0f, StoreLayout.CounterSpot.z + 0.32f);   // 계산대 바로 앞 (계산대에 가려 마지막 몇 걸음은 안 보인다)

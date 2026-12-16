@@ -765,7 +765,7 @@ public partial class StoreWorld
 
     void RevealCrackSound(RevealRig r, float pitch)
     {
-        var s = ScareSound(r.head.position, BoneCrackClip(), 0.95f, 1f, 12f);
+        var s = ScareSound(r.head.position, BoneCrackClip(), 0.7f, 1f, 12f);   // 0.95 면 +33dB 로 찢어졌다 (12-16 재평가)
         s.pitch = pitch * Random.Range(0.96f, 1.04f);
     }
 

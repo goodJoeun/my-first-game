@@ -58,9 +58,23 @@ public static class Mix
         Load();
         if (mixer == null) return;
         mixer.SetFloat("Master", Db(GameSettings.Master));
-        mixer.SetFloat("Music", Db(GameSettings.Music));
+        mixer.SetFloat("Music", Db(GameSettings.Music * hush));
         mixer.SetFloat("Sfx", Db(GameSettings.Sfx));
-        mixer.SetFloat("Amb", Db(GameSettings.Amb));
+        mixer.SetFloat("Amb", Db(GameSettings.Amb * hush));
+    }
+
+    // 놀람 앞뒤의 정적 (12-16 재평가: 83분 동안 −50dB 밑으로 내려간 때가 한 번도 없었다). 배경 음악과 기계·바깥 소리(Music·Amb)를
+    // 이 배로 줄인다. 효과음은 그대로라 놀람 소리가 빈 데서 난다 (StoreWorld.Hush 가 매 프레임 넣는다).
+    static float hush = 1f;
+    public static void SetHush(float h)
+    {
+        h = Mathf.Clamp01(h);
+        if (Mathf.Abs(h - hush) < 0.002f) return;
+        hush = h;
+        Load();
+        if (mixer == null) return;
+        mixer.SetFloat("Music", Db(GameSettings.Music * hush));
+        mixer.SetFloat("Amb", Db(GameSettings.Amb * hush));
     }
 
     static float Db(float v) { return v <= 0.0001f ? -80f : Mathf.Max(-80f, 20f * Mathf.Log10(v)); }

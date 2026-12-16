@@ -64,7 +64,7 @@ public partial class StoreWorld
     }
 
     // 심장이 내려앉는 소리: 방향 없이 크게 (놀라는 순간에만)
-    void JumpHit(float volume) { audioSource.PlayOneShot(JumpHitClip(), volume); }
+    void JumpHit(float volume) { audioSource.PlayOneShot(JumpHitClip(), volume); Hush(2.5f); }
 
     // ------------------------------------------------------------ 쓰레기봉투가 튄다
 
@@ -283,13 +283,13 @@ public partial class StoreWorld
         jumpCarAt = car.position;
         var hood = new Vector3(b.max.x - 0.5f, 0.8f, b.center.z);
         // 시동 모터 소리 0.5초 (무슨 소리인지 알아차리는 순간)
-        var crank = ScareSound(hood, CarStartClip(), 1f, 4f, 45f);
+        var crank = ScareSound(hood, CarStartClip(), 0.75f, 4f, 45f);   // 경적과 겹쳐 찢어졌다 (12-16 재평가)
         crank.pitch = 1f;
         yield return new WaitForSeconds(0.5f);
         // 걸렸다: 전조등·경적·떨림이 한꺼번에
         CarLamps(car, true);
         CarBeam(car, true, 13f);
-        var horn = ScareSound(hood, HornClip(), 1f, 5f, 60f, true);
+        var horn = ScareSound(hood, HornClip(), 0.7f, 5f, 60f, true);
         horn.pitch = 0.94f;
         JumpHit(0.8f);
         Gaze(() => hood + Vector3.up * 0.2f, 1.6f, () => !scareLetGo, 9f);
@@ -566,8 +566,8 @@ public partial class StoreWorld
             fig.position = new Vector3(to.x, y, to.z) - away * 0.85f;
             yield return null;
         }
-        ScareSound(to + Vector3.up * 0.2f, BodyFallClip(), 1f, 4f, 40f);
-        JumpHit(1f);
+        ScareSound(to + Vector3.up * 0.2f, BodyFallClip(), 0.75f, 4f, 40f);   // 회차에서 가장 큰 소리였다 (12-16 재평가)
+        JumpHit(0.75f);
         LastScareNote = "out_window_fall";
         yield return new WaitForSeconds(1.5f);
         // 고개만 홱 든다

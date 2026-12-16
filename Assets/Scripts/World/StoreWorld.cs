@@ -107,6 +107,8 @@ public partial class StoreWorld : MonoBehaviour
         CacheBakedLight();
 
         audioSource = Mix.Route(gameObject.AddComponent<AudioSource>(), Mix.Kind.Sfx);
+        var listener = FindAnyObjectByType<AudioListener>();   // 마지막 소리가 찢어지지 않게 (Core/MasterLimiter.cs)
+        if (listener != null && listener.GetComponent<MasterLimiter>() == null) listener.gameObject.AddComponent<MasterLimiter>();
         chime = Sound("chime") ?? Tone("chime", new[] { 880f, 660f }, 0.35f, false);
         ring = Sound("ring") ?? Tone("ring", new[] { 440f, 480f, 440f, 480f }, 0.12f, false);
         alarm = Sound("alarm") ?? Tone("alarm", new[] { 950f, 700f, 950f, 700f, 950f, 700f }, 0.15f, true);

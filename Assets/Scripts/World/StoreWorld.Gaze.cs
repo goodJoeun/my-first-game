@@ -23,6 +23,7 @@ public partial class StoreWorld
     void Gaze(System.Func<Vector3> at, float hold, System.Func<bool> keep = null, float max = 8f)
     {
         if (!patrolling) return;
+        Hush(hold + 1.5f);   // 무서운 일을 보여 주는 동안 바탕 소리를 죽인다 (StoreWorld.Music.cs)
         if (gazeAt == null) gazeYawV = gazePitchV = 0f;
         gazeAt = witnessAt = at;
         gazeHold = hold;
