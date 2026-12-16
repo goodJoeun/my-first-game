@@ -114,6 +114,93 @@ public partial class StoreWorld
         }
     }
 
+    // ------------------------------------------------------------ 수레를 민 채 돌기 (12-16)
+    // 수레는 기사 앞 1m 남짓(TruckHold)에 붙어 있어, 선 자리에서 돌면 수레가 반지름 1m 넘는 반원을 쓸고 지나간다.
+    // 예전에는 늘 짧은 쪽으로 돌아, 계산대 앞에서 문 쪽으로 돌아설 때 왼쪽 가운데 곤돌라 끝 행사 매대와 진열대를 뚫었다
+    // (사용자: "수레 끌고 오는 택배 아저씨가 수레 끌 때, 매대를 통과"). 두 쪽을 8° 마다 미리 쓸어 보고 덜 걸리는 쪽으로 돈다.
+
+    // 지금 t 가 밀고 있는 수레 (없으면 null)
+    Transform HauledTruck(Transform t)
+    {
+        if (t == null || truckHauler != t) return null;
+        return t.Find("HandTruck");
+    }
+
+    IEnumerator FaceHauling(Transform t, Transform tr, Vector3 target)
+    {
+        var dir = target - t.position;
+        dir.y = 0;
+        if (dir.sqrMagnitude < 0.0001f) yield break;
+        float delta = Mathf.DeltaAngle(t.eulerAngles.y, Quaternion.LookRotation(dir).eulerAngles.y);
+        if (Mathf.Abs(delta) > 20f)
+        {
+            var box = TruckLocalBox(tr);
+            float other = delta - Mathf.Sign(delta) * 360f;
+            if (SweepHits(t, tr, box, other) < SweepHits(t, tr, box, delta)) delta = other;
+        }
+        // FaceSlow 처럼 발을 떼며 돌되, 짐 실은 수레를 돌리므로 조금 느리게. 정한 쪽으로만 돈다 (RotateTowards 는 짧은 쪽으로 간다)
+        float done = 0f, turned = 0f;
+        for (float left = 4f; left > 0f && t != null; left -= Time.deltaTime)
+        {
+            float rest = Mathf.Abs(delta - done);
+            if (rest < 1f) break;
+            turned += Time.deltaTime;
+            SetSpeed(t, rest > 28f ? 0.42f : 0f);
+            float rate = Mathf.Min(230f, 60f + turned * 900f) * Mathf.Clamp(rest / 32f, 0.2f, 1f);
+            float step = Mathf.Min(rest, rate * Time.deltaTime) * Mathf.Sign(delta);
+            t.rotation = Quaternion.Euler(0, step, 0) * t.rotation;
+            done += step;
+            yield return null;
+        }
+        if (t != null) { SetSpeed(t, 0f); walkPace.Remove(t); walkVel.Remove(t); }
+    }
+
+    // 수레(실은 상자 포함)를 감싸는 상자, 수레 공간. 3cm 줄여 스치는 것은 세지 않는다
+    static Bounds TruckLocalBox(Transform tr)
+    {
+        var b = new Bounds();
+        bool any = false;
+        foreach (var mf in tr.GetComponentsInChildren<MeshFilter>())
+        {
+            if (mf.sharedMesh == null) continue;
+            var mb = mf.sharedMesh.bounds;
+            for (int k = 0; k < 8; k++)
+            {
+                var c = mb.center + Vector3.Scale(mb.extents, new Vector3((k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1));
+                var p = tr.InverseTransformPoint(mf.transform.TransformPoint(c));
+                if (!any) { b = new Bounds(p, Vector3.zero); any = true; }
+                else b.Encapsulate(p);
+            }
+        }
+        b.Expand(-0.06f);
+        return b;
+    }
+
+    static readonly Collider[] sweepHits = new Collider[24];
+
+    // 기사가 turn 도 돌았을 때 수레가 매장·거리 물체에 닿는 표본 수 (8° 마다)
+    int SweepHits(Transform driver, Transform tr, Bounds box, float turn)
+    {
+        int n = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(turn) / 8f)), hits = 0;
+        var pivot = driver.position;
+        var center = tr.TransformPoint(box.center);
+        var half = Vector3.Scale(box.extents, tr.lossyScale);
+        for (int i = 1; i <= n; i++)
+        {
+            var rel = Quaternion.Euler(0, turn * i / n, 0);
+            int k = Physics.OverlapBoxNonAlloc(pivot + rel * (center - pivot), half, sweepHits, rel * tr.rotation, ~0, QueryTriggerInteraction.Ignore);
+            for (int j = 0; j < k; j++)
+            {
+                var h = sweepHits[j];
+                if (h == null || h.transform.IsChildOf(driver) || h.name == "Door_Blocker") continue;
+                if (h.bounds.max.y < 0.08f) continue;   // 바닥·문턱·깔개는 바퀴가 그 위로 지나간다
+                hits++;
+                break;
+            }
+        }
+        return hits;
+    }
+
     // 두 손으로 수레 손잡이를 쥔다 (grip false: 놓는다)
     void GripTruck(GameObject driver, bool grip)
     {

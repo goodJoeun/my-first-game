@@ -521,8 +521,16 @@ public partial class StoreWorld : MonoBehaviour
     //          걸어오는 사이에 차례가 되면(BeginEvent 가 줄 손님을 계산대 손님으로 올리면) 그대로 계산대로 온다.
     IEnumerator Enter(EventData e, GameObject c, bool toQueue)
     {
-        var approach = ApproachRoute();
+        bool hauling = RunRules.IsDelivery(e);   // 손수레를 민 물류 기사 (StoreWorld.Delivery.cs)
+        var approach = ApproachRoute(hauling);
         c.transform.position = approach[0];
+        if (hauling)
+        {
+            // 수레가 처음부터 가는 쪽 앞에 있게 (처음 돌아서며 1m 앞의 수레가 둘레를 쓸지 않게)
+            var way0 = approach[1] - approach[0];
+            way0.y = 0;
+            if (way0.sqrMagnitude > 0.01f) c.transform.rotation = Quaternion.LookRotation(way0);
+        }
         var carryIn = e.items != null && System.Array.Exists(e.items, i => i.id == "parcel") ? MakeGoods(e.items) : null;
         if (carryIn != null) BringIn(c, carryIn);   // 택배는 밖에서 들고 온다
         GiveProp(e, c);                             // 헬멧·우산·동물 상자 (StoreWorld.Props.cs)
@@ -536,6 +544,9 @@ public partial class StoreWorld : MonoBehaviour
         float side = approach[approach.Count - 2].x - door.x;
         side = Mathf.Abs(side) > 0.2f ? Mathf.Sign(side) : (Random.value < 0.5f ? -1f : 1f);
         var beside = door + new Vector3(side * 0.95f, 0, 0.45f);
+        // 수레를 민 기사는 문 옆이 아니라 문 한가운데 앞에 줄을 맞춘 다음 곧장 들어온다. 옆에서 돌아 들어오면 1m 앞의 수레가
+        // 바깥으로 열어 둔 문짝을 뚫고 지나갔다 (12-16 사용자: "수레 끌 때 매대를 통과", 봇 deliv -truckprobe)
+        if (hauling) beside = door + new Vector3(0, 0, 1.25f);
         for (int i = 1; i < approach.Count - 1; i++)
         {
             yield return Walk(c.transform, approach[i], walkOutside, false, i < approach.Count - 2 ? approach[i + 1] : beside);
@@ -549,6 +560,15 @@ public partial class StoreWorld : MonoBehaviour
             yield return new WaitForSeconds(runs ? Random.Range(0.05f, 0.25f) : QuickShopping ? Random.Range(0.1f, 0.45f) : Random.Range(0.2f, 1.0f));   // 문 앞에서 잠깐 (뛰어온 사람은 곧장 들어온다)
         }
         for (float waited = 0; waited < 8f && LeaverNear(door, 2.6f); waited += Time.deltaTime) yield return null;
+        // 손수레를 밀고 나갈 기사가 매장 안에 있으면 나갈 때까지 문 밖에서 기다린다 (문간에서 마주치면 수레가 문틀을 뚫었다, 12-16).
+        // 기사는 문을 나가 왼쪽으로 돈다 (ApproachRoute leftOnly): 왼쪽에서 온 사람은 그 길에서 비켜 유리 앞에서 기다린다
+        if (HaulerInside() && side < 0f)
+        {
+            yield return Walk(c.transform, door + new Vector3(-1.6f, 0, 0.2f), Mathf.Min(walkOutside, 1.3f), false);
+            if (Gone(c)) yield break;
+            yield return FaceSlow(c.transform, door);
+        }
+        for (float waited = 0; waited < 16f && HaulerInside(); waited += Time.deltaTime) yield return null;
         if (Gone(c)) yield break;
         yield return Walk(c.transform, door, runs ? 2.8f : walkOutside, false, door + Vector3.back * 2f);   // 문으로 돌아 들어간다
         if (Gone(c)) yield break;
@@ -651,6 +671,7 @@ public partial class StoreWorld : MonoBehaviour
         float swaySeed = Random.value * 100f;
         int stepIndex = 0;
         var aside = Vector3.zero;   // 옆으로 비켜 가는 빠르기 (m/s)
+        bool hauling = truckHauler != null && truckHauler == t;   // 손수레를 민 기사 (StoreWorld.Delivery.cs)
         while (d < dist)
         {
             if (t == null) yield break;
@@ -677,7 +698,9 @@ public partial class StoreWorld : MonoBehaviour
             var step = path[seg + 1] - path[seg];
             step.y = 0;
             if (step.sqrMagnitude > 0.000001f) dir = step.normalized;
-            Turn(t, dir * Mathf.Max(0.3f, pace) + aside);   // 비켜 가는 쪽으로 몸을 돌린다
+            // 비켜 가는 쪽으로 몸을 돌린다. 수레를 민 기사는 길 쪽을 본 채 옆으로만 비킨다: 몸을 틀면 1m 앞의 수레가
+            // 크게 돌아 문틀·유리를 뚫었다 (12-16, 서명하자마자 들어오는 다음 손님을 비키다가)
+            Turn(t, hauling ? dir : dir * Mathf.Max(0.3f, pace) + aside);
             walkVel[t] = dir * pace + aside;                 // 다른 손님이 마주 오는지 보고 미리 비키게 (Avoid)
             // 좌우 흔들림: 구간 처음과 끝에서는 0 이라 서는 자리는 그대로다
             float sway = (Mathf.PerlinNoise(swaySeed, d * 0.45f) - 0.5f) * 2f * SwayWidth * Mathf.Clamp01(Mathf.Min(d, dist - d) / 0.9f);
@@ -687,6 +710,11 @@ public partial class StoreWorld : MonoBehaviour
             offset += off;
             p += off;
             float door = DoorSqueeze(p);   // 문간에서는 어깨가 문틀에 닿지 않게 가운데로
+            if (hauling)
+            {
+                float lead = DoorSqueeze(p + t.forward * TruckHold.z);   // 앞의 수레가 먼저 문을 지난다: 수레도 가운데로
+                if (Mathf.Abs(lead) > Mathf.Abs(door)) door = lead;
+            }
             offset.x += door;
             p.x += door;
             // 기본 도형은 위아래로 살짝 흔들어 걷는 느낌을 낸다 (모델은 애니메이션이 한다)
@@ -969,6 +997,13 @@ public partial class StoreWorld : MonoBehaviour
         return props.TryGetValue(t, out p) && !p.down && p.t != null && p.clear >= 0.2f;
     }
 
+    // 서명이 끝나 수레를 가지러 가거나 밀고 나가는 기사가 아직 문 안쪽에 있는지
+    bool HaulerInside()
+    {
+        if (truckDriver != null && leavers.Contains(truckDriver)) return true;
+        return truckHauler != null && leavers.Contains(truckHauler.gameObject) && truckHauler.position.z < StoreLayout.FrontZ + 2.4f;
+    }
+
     // 나가는 손님이 이 근처에 있는지 (들어오는 손님이 문 옆에서 기다릴 때)
     bool LeaverNear(Vector3 p, float r)
     {
@@ -978,15 +1013,19 @@ public partial class StoreWorld : MonoBehaviour
     }
 
     // 매장 밖에서 문 앞(doorOutside)까지 오는 길. 첫 점은 계산대에서 유리 너머로 보이지 않는 곳이다 (인도 양 끝 x ±9 밖, 길 건너편 어둠).
-    List<Vector3> ApproachRoute()
+    // hauling: 손수레를 민 물류 기사. 수레(폭 52cm)가 기사 앞 1m 에 있어 걷는 줄을 고깔(z 12.98~)과 파라솔 둘레(~11.9) 사이로 좁히고,
+    //          길을 건너지 않는다 (차도에 내려선 기사 앞의 수레가 연석을 뚫는다). leftOnly: 왼쪽 인도 끝으로만
+    //          (나가는 길: 오른쪽 끝은 골목 어귀 상자 더미 x 9.5~ 앞에서 멈춰 수레가 더미에 박혔다).
+    List<Vector3> ApproachRoute(bool hauling = false, bool leftOnly = false)
     {
         var route = new List<Vector3>();
         var door = doorOutside.position;
-        float lane = Random.Range(12.2f, 12.85f);   // 인도 위 걷는 줄 (유리 쪽은 파라솔 탁자와 의자, 길 쪽은 가로등)
+        float lane = hauling ? Random.Range(12.3f, 12.45f) : Random.Range(12.2f, 12.85f);   // 인도 위 걷는 줄 (유리 쪽은 파라솔 탁자와 의자, 길 쪽은 가로등)
         float roll = Random.value;
         // 1~4일차는 길을 건너오지 않고, 유리 끝(계산대에서 보이는 끝은 x 7.6 안팎)을 막 벗어난 곳에서 걸어온다 (PLAN_POLISH 3-4)
         float from0 = QuickShopping ? 7.95f : 9f, from1 = QuickShopping ? 8.6f : 10.5f;
         if (QuickShopping) roll *= 0.8f;
+        if (hauling) roll = Random.value * (leftOnly ? 0.4f : 0.8f);
         const float Pile = 9.15f;   // 오른쪽은 골목 어귀에 쌓인 상자·봉투(x 9.5 ~ 11.1) 앞까지만
         if (roll < 0.4f)
         {
@@ -1013,9 +1052,9 @@ public partial class StoreWorld : MonoBehaviour
     }
 
     // 문 앞에서 길로 사라지는 길 (ApproachRoute 를 거꾸로 고른다)
-    List<Vector3> ExitRoute()
+    List<Vector3> ExitRoute(bool hauling = false)
     {
-        var route = ApproachRoute();
+        var route = ApproachRoute(hauling, hauling);
         route.RemoveAt(route.Count - 1);
         route.Reverse();
         return route;
@@ -1024,7 +1063,7 @@ public partial class StoreWorld : MonoBehaviour
     // 문을 나가 길을 따라 멀어진 다음 지운다. viaDoor 가 아니면 문 앞을 거치지 않고 바로 길로. 젖은 발자국(prints)은 문을 나서면 멈춘다
     IEnumerator WalkOut(GameObject c, float speed, Coroutine prints = null, bool viaDoor = true)
     {
-        var exit = ExitRoute();
+        var exit = ExitRoute(c != null && truckHauler == c.transform);   // 수레를 민 기사는 왼쪽 끝으로 (ApproachRoute)
         if (viaDoor && c != null) yield return Walk(c.transform, doorOutside.position, speed, false, exit.Count > 0 ? exit[0] : (Vector3?)null);
         if (prints != null) StopCoroutine(prints);   // 젖은 발자국은 매장 안에만
         for (int i = 0; i < exit.Count && c != null; i++)
@@ -1269,6 +1308,9 @@ public partial class StoreWorld : MonoBehaviour
     // 제자리에서 몸을 돌린다
     IEnumerator FaceSlow(Transform t, Vector3 target)
     {
+        // 손수레를 민 기사는 수레가 덜 걸리는 쪽으로 돈다: 짧은 쪽이 아닐 수 있다 (StoreWorld.Delivery.cs FaceHauling)
+        var hauled = HauledTruck(t);
+        if (hauled != null) { yield return FaceHauling(t, hauled, target); yield break; }
         // 발을 조금씩 떼며 돈다 (선 채로 팽이처럼 돌지 않게). 처음과 끝은 천천히.
         float turned = 0f;
         for (float left = 1.8f; left > 0f && t != null; left -= Time.deltaTime)
