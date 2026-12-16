@@ -13,7 +13,17 @@ public partial class GameController
 
         // 배경
         Ui.Box(new Rect(0, 0, W, H), room ? new Color(0.045f, 0.035f, 0.03f, 1f) : new Color(0.035f, 0.045f, 0.07f, 1f));
-        if (room) Ui.FadeUp(new Rect(0, H * 0.3f, W, H * 0.7f), new Color(0.55f, 0.3f, 0.1f, 0.12f));   // 스탠드 불빛
+        var bg = HomeBackdrop(d);
+        if (bg != null)
+        {
+            // 사진: 천천히 다가간다 (20초에 6%). 처음 1.2초에 어둠에서 떠오르고, 글·휴대폰이 읽히게 어둡게 덮는다
+            float z = 1f + 0.06f * Mathf.Clamp01(t / 20f), img = bg.width / (float)bg.height, scr = W / H;
+            float uw = (scr >= img ? 1f : scr / img) / z, uh = (scr >= img ? img / scr : 1f) / z;   // 화면을 꽉 채우게 자른다
+            Ui.ImageUV(new Rect(0, 0, W, H), bg, new Rect((1f - uw) * 0.5f, (1f - uh) * 0.55f, uw, uh), new Color(1f, 1f, 1f, Mathf.Clamp01(t / 1.2f)));
+            Ui.Box(new Rect(0, 0, W, H), new Color(0f, 0f, 0f, 0.32f));
+            Ui.FadeRight(new Rect(0, 0, W * 0.55f, H), new Color(0f, 0f, 0f, 0.5f));   // 속말 쪽
+        }
+        else if (room) Ui.FadeUp(new Rect(0, H * 0.3f, W, H * 0.7f), new Color(0.55f, 0.3f, 0.1f, 0.12f));   // 스탠드 불빛
         else Ui.FadeDown(new Rect(0, 0, W, H * 0.6f), new Color(0.25f, 0.34f, 0.5f, 0.28f));   // 새벽빛
         Ui.FadeUp(new Rect(0, H - 140, W, 140), new Color(0f, 0f, 0f, 0.6f));
 
@@ -51,6 +61,19 @@ public partial class GameController
         bool done = t >= HomeTotal;
         float hx = Ui.Hint(40, HintY, Lang.T("Enter · 클릭"), done ? Lang.T("계속") : Lang.T("넘기기"));
         if (!done) Ui.Hint(hx, HintY, "Esc", Lang.T("건너뛰기"));
+    }
+
+    // 배경 사진 (Resources/Home, Tools/story/home_art.py. 12-16 평가: "집 장면이 글과 휴대폰뿐").
+    // 길: 퇴근길 / 발소리가 따라오는 날은 돌아본 길. 방: 원룸 / 문밖에서 발소리가 멈춘 날은 도어스코프 속 복도
+    readonly System.Collections.Generic.Dictionary<string, Texture2D> homeArt = new System.Collections.Generic.Dictionary<string, Texture2D>();
+
+    Texture2D HomeBackdrop(HomeDay d)
+    {
+        bool room = d.place == "room";
+        string name = room ? (d.steps == "door" ? "home_door" : "home_room") : (d.steps == "follow" ? "home_back" : "home_road");
+        Texture2D tex;
+        if (!homeArt.TryGetValue(name, out tex)) homeArt[name] = tex = Resources.Load<Texture2D>("Home/" + name);
+        return tex;
     }
 
     void DrawHomePhone(Rect r, float t)
