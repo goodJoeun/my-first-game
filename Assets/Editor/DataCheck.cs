@@ -1435,7 +1435,7 @@ public static class DataCheck
 
                 switch (target)
                 {
-                    case "suspension": if (e.minor && minorsSold < 1) { choice = "sell"; minorsSold++; } break;
+                    case "suspension": if (e.minor && RunRules.HasRestricted(e) && minorsSold < RunRules.SuspensionSales) { choice = "sell"; minorsSold++; } break;
                     case "takeover": if (RunRules.IsMonster(e) && monstersSold < RunRules.TakeoverServed) { choice = "sell"; monstersSold++; } break;
                     case "fired": if (plainHuman && humansRefused < RunRules.FiredMisjudged) { choice = "refuse"; humansRefused++; } break;
                     case "receiver": if (e.suspicious && callsAnswered < RunRules.ReceiverCalls) { choice = "answer"; callsAnswered++; } break;

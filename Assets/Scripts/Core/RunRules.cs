@@ -24,7 +24,12 @@ public static class RunRules
 
     // 엔딩 문턱값
     public const int TakeoverServed = 3;
-    public const int FiredMisjudged = 3;
+    // 해고: 사람을 잘못 내보낸 수. 3 이던 때(12-16 평가)는 손님 판단을 90% 맞히는 사람도 회차 48% 가 해고였다
+    // (사람 손님이 회차에 30명 남짓이라 10% 면 평균 3명). 5 면 90% 는 12%, 80% 는 49% (RiskCheck 'misjudged humans' 줄).
+    public const int FiredMisjudged = 5;
+    // 영업 정지: 미성년자에게 제한 품목을 판 수. 첫 번째 뒤에 점장이 "한 번만 더 그러면 가게 문 닫아요"라고 하는데
+    // 한 번에 정지였다(80% 플레이어의 20%). 글대로 두 번째에 (D2/D3_99_settle manager_texts).
+    public const int SuspensionSales = 2;
     public const int ReceiverCalls = 2;
 
     public static readonly string[] Regulars = { "park", "yoon", "choi" };
@@ -638,7 +643,7 @@ public static class RunRules
     // 7일차 정산이 끝난 뒤 우선순위대로 하나를 고른다.
     public static string Judge(GameState s)
     {
-        if (s.minor_restricted_sale) return "suspension";
+        if (s.minor_restricted_sales >= SuspensionSales) return "suspension";
         if (s.monster_served_count >= TakeoverServed) return "takeover";
         if (s.misjudged_human_count >= FiredMisjudged) return "fired";
         if (s.suspicious_calls_answered >= ReceiverCalls) return "receiver";
@@ -680,7 +685,7 @@ public static class RunTracker
             s.misjudged_human_count++;
         }
 
-        if (e.minor && choice == "sell" && RunRules.HasRestricted(e)) s.minor_restricted_sale = true;
+        if (e.minor && choice == "sell" && RunRules.HasRestricted(e)) { s.minor_restricted_sale = true; s.minor_restricted_sales++; }
 
         if (RunRules.IsRegular(e.npc))
         {

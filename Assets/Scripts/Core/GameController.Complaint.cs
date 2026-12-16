@@ -7,11 +7,13 @@ using UnityEngine;
 //  - 위험도가 오른다 (RunRules.HumanRefuseRisk / HumanAlarmRisk, RunRules.ChoiceRisk),
 //  - 다음 손님을 보는 동안 휴대폰에 본사 고객센터의 민원 알림이 온다 (그 손님이 사람이었다는 것이 거기서 드러난다).
 // 점장 메신저(문자 데이터)와는 따로 간다: 점장이 답이 없는 4일차~에도 민원은 온다.
+// 알림 제목에 회차 누적 건수를 붙이고, 해고 바로 앞(RunRules.FiredMisjudged − 1)에는 본사 경고가 한 번 더 온다:
+// 해고 엔딩이 7일차 끝에 갑자기 나오지 않게 (12-16 재평가).
 public partial class GameController
 {
     const float ComplaintMinSec = 9f, ComplaintMaxSec = 16f;   // 내보낸 뒤 알림까지 (반응을 다 읽고 다음 손님이 오는 무렵)
 
-    struct Complaint { public float at; public string text; }
+    struct Complaint { public float at; public string title, text; }
     readonly List<Complaint> complaints = new List<Complaint>();
     int complaintsToday;
 
@@ -40,11 +42,21 @@ public partial class GameController
         var pool = neglecting ? NeglectComplaints : choice == "alarm" ? AlarmComplaints : RefuseComplaints;
         int h = (state.rackSeed ^ (state.day * 131) ^ complaintsToday * 7919) & 0x7fffffff;
         complaintsToday++;
+        int total = state.misjudged_human_count + 1;   // RunTracker.Apply 가 이 뒤에 센다
+        float at = Time.time + Random.Range(ComplaintMinSec, ComplaintMaxSec);
         complaints.Add(new Complaint
         {
-            at = Time.time + Random.Range(ComplaintMinSec, ComplaintMaxSec),
+            at = at,
+            title = Lang.F("고객센터 민원 · 누적 {0}건", total),
             text = Lang.F(pool[h % pool.Length], currentTime),
         });
+        if (total == RunRules.FiredMisjudged - 1)
+            complaints.Add(new Complaint
+            {
+                at = at + 1f,
+                title = Lang.T("본사 운영팀"),
+                text = Lang.T("야간 근무자 앞 민원이 계속 쌓이고 있습니다. 한 건 더 접수되면 계약을 다시 검토합니다."),
+            });
     }
 
     // Update 에서 (UpdateMessenger 뒤): 때가 된 민원을 알림으로. 다른 알림이 떠 있으면 끝날 때까지 기다린다.
@@ -55,7 +67,7 @@ public partial class GameController
         var c = complaints[0];
         if (Time.time < c.at) return;
         complaints.RemoveAt(0);
-        Toast(Lang.T("고객센터 민원"), c.text, true);
+        Toast(c.title, c.text, true);
         toastAlert = true;
         Debug.Log("[complaint] D" + state.day + " " + c.text);
     }

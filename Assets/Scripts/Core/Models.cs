@@ -547,7 +547,8 @@ public class GameState
     public int monster_served_count;
     public int misjudged_human_count;
     public int suspicious_calls_answered;
-    public bool minor_restricted_sale;
+    public bool minor_restricted_sale;   // 한 번이라도 (엔딩은 minor_restricted_sales 로 센다)
+    public int minor_restricted_sales;
     public int regulars_met;
     public int regulars_wrong;
     public string yoon_gift;       // 진짜 윤 간호사에게 마지막으로 건넨 것 (핫팩·캔커피). 5일차 경찰이 꺼낸다

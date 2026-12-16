@@ -11285,8 +11285,16 @@
    "en": "Customer at {0}: I waited forever and the clerk just stared at me."
   },
   {
-   "ko": "고객센터 민원",
-   "en": "Customer complaint"
+   "ko": "고객센터 민원 · 누적 {0}건",
+   "en": "Customer complaint · {0} total"
+  },
+  {
+   "ko": "본사 운영팀",
+   "en": "Head office operations"
+  },
+  {
+   "ko": "야간 근무자 앞 민원이 계속 쌓이고 있습니다. 한 건 더 접수되면 계약을 다시 검토합니다.",
+   "en": "Complaints about the night clerk keep piling up. One more, and we will review your contract."
   },
   {
    "ko": "  (사람이었다 · 민원 접수 · 위험도 +{0})",

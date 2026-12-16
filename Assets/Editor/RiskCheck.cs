@@ -94,6 +94,8 @@ public static class RiskCheck
         var src = new Dictionary<string, double>();
         foreach (var s in Sources) src[s] = 0;
         var endings = new Dictionary<string, int>();
+        var misHist = new int[9];   // 사람을 잘못 내보낸 수 (해고 문턱 FiredMisjudged 를 정할 때 본다)
+        var humans = new List<int>();
         int totalRetries = 0;
 
         for (int seed = 0; seed < Seeds; seed++)
@@ -150,6 +152,8 @@ public static class RiskCheck
             finals.Add(risk);
             peaks.Add(peak);
             foreach (var kv in runSrc) src[kv.Key] += kv.Value;
+            misHist[Mathf.Min(st.misjudged_human_count, 8)]++;
+            humans.Add(st.customers_met - st.monsters_met);
             string end = gaveUp ? "stuck" : RunRules.Judge(st);
             int c; endings.TryGetValue(end, out c); endings[end] = c + 1;
         }
@@ -165,6 +169,7 @@ public static class RiskCheck
             100.0 * reached8 / Seeds, 100.0 * twoCatchRuns / Seeds));
         Debug.Log("RISK sources profile=" + pf.name + " (회차 평균, 다시 한 날은 마지막 것만): "
             + string.Join(" ", Sources.Where(s => System.Math.Abs(src[s]) > 0.0005).Select(s => s + "=" + (src[s] / Seeds).ToString("+0.00;-0.00")).ToArray()));
+        Debug.Log("RISK misjudged humans profile=" + pf.name + " (사람 손님 평균 " + humans.Average().ToString("0.0") + "명) 0..8+=" + string.Join("/", misHist.Select(x => (100.0 * x / Seeds).ToString("0.0")).ToArray()));
         Debug.Log("RISK endings profile=" + pf.name + ": " + string.Join(" ", endings.OrderByDescending(kv => kv.Value).Select(kv => kv.Key + "=" + (100.0 * kv.Value / Seeds).ToString("0.0") + "%").ToArray()));
     }
 
