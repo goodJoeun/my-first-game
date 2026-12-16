@@ -418,8 +418,9 @@ public static class StoreGoods
             shelf.SetParent(store);
             var faces = two ? new[] { 1, -1 } : new[] { c.x < 0 ? 1 : -1 };
             float backX = two ? c.x : c.x - faces[0] * (dep / 2 - 0.015f);
-            SceneBuilder.Box(shelf, "Shelf_BackPanel", new Vector3(backX, hgt / 2, c.z), new Vector3(0.03f, hgt, len), white);
-            SceneBuilder.Box(shelf, "Shelf_Kick", new Vector3(c.x, 0.05f, c.z), new Vector3(dep, 0.10f, len), dark);
+            // 12-16 끝판·옆판의 바깥 면과 한 평면에서 겹치면 카메라가 움직일 때 두 면이 번갈아 비쳐 번쩍인다(z-fighting): 3mm 안으로 줄인다.
+            SceneBuilder.Box(shelf, "Shelf_BackPanel", new Vector3(backX, hgt / 2, c.z), new Vector3(0.03f, hgt, len - 0.006f), white);
+            SceneBuilder.Box(shelf, "Shelf_Kick", new Vector3(c.x, 0.05f, c.z), new Vector3(dep, 0.10f, len - 0.006f), dark);
             foreach (float e in new[] { -1f, 1f }) SceneBuilder.Box(shelf, "Shelf_End", new Vector3(c.x, hgt / 2, c.z + e * (len / 2 - 0.012f)), new Vector3(dep - 0.01f, hgt, 0.024f), white);
             // 900mm 마다 기둥
             for (float z = c.z - len / 2 + 0.9f; z < c.z + len / 2 - 0.3f; z += 0.9f) SceneBuilder.Box(shelf, "Shelf_Post", new Vector3(backX, hgt / 2, z), new Vector3(0.05f, hgt, 0.02f), steel);
@@ -509,13 +510,14 @@ public static class StoreGoods
         var fridge = new GameObject("Fridge").transform;
         fridge.SetParent(store);
         // 뒤판이 없다: 뒤는 워크인 냉장고 (StoreWalkIn). 안에서 상품을 채우고, 상품 사이로 매장이 보인다.
-        SceneBuilder.Box(fridge, "Fridge_Bottom", new Vector3((ff + wallX) / 2 + 0.01f, 0.08f, fc.z), new Vector3(wallX - ff, 0.16f, fl), dark);
-        SceneBuilder.Box(fridge, "Fridge_Top", new Vector3((ff + wallX) / 2, 2.03f, fc.z), new Vector3(wallX - ff, 0.06f, fl), dark);
+        // 받침·윗판·간판 상자는 양 끝판(Fridge_End) 바깥 면보다 3mm 짧게 (같은 평면이면 z-fighting, 12-16)
+        SceneBuilder.Box(fridge, "Fridge_Bottom", new Vector3((ff + wallX) / 2 + 0.01f, 0.08f, fc.z), new Vector3(wallX - ff, 0.16f, fl - 0.006f), dark);
+        SceneBuilder.Box(fridge, "Fridge_Top", new Vector3((ff + wallX) / 2, 2.03f, fc.z), new Vector3(wallX - ff, 0.06f, fl - 0.006f), dark);
         foreach (float z in new[] { z0 + 0.02f, z1 - 0.02f }) SceneBuilder.Box(fridge, "Fridge_End", new Vector3((ff + wallX) / 2, 1.05f, z), new Vector3(wallX - ff, 2.1f, 0.04f), dark);
         // 환기구
         for (int k = 0; k < 4; k++) SceneBuilder.Box(fridge, "Fridge_Vent", new Vector3(ff - 0.004f, 0.045f + k * 0.028f, fc.z), new Vector3(0.012f, 0.012f, fl - 0.3f), black);
         // 위 간판 상자 (불이 들어온다). 12-13 개편: 브랜드 남보라 상자에 같은 색 구역 간판 (Tools/store/brand_signs.py)
-        SceneBuilder.Box(fridge, "Fridge_Canopy", new Vector3(ff + 0.10f, 2.20f, fc.z), new Vector3(0.24f, 0.28f, fl), SceneBuilder.Mat("Fridge_Canopy", new Color(0.16f, 0.14f, 0.42f), 0.45f));
+        SceneBuilder.Box(fridge, "Fridge_Canopy", new Vector3(ff + 0.10f, 2.20f, fc.z), new Vector3(0.24f, 0.28f, fl - 0.006f), SceneBuilder.Mat("Fridge_Canopy", new Color(0.16f, 0.14f, 0.42f), 0.45f));
         int[] doorSign = { 9, 10, 8, 7, 6, 5 };                       // 계산대 쪽부터: 맥주, 소주·막걸리, 우유, 커피, 탄산·주스, 생수
         string[][] stock =
         {
@@ -600,7 +602,7 @@ public static class StoreGoods
             mr.shadowCastingMode = ShadowCastingMode.Off;
         }
         // 머리 광고판 (라이트 박스)과 그 밑의 LED 띠
-        SceneBuilder.Box(counter, "Cigarette_Header", new Vector3(0, 2.36f, -1.80f), new Vector3(3.06f, 0.24f, 0.30f), dark);
+        SceneBuilder.Box(counter, "Cigarette_Header", new Vector3(0, 2.36f, -1.80f), new Vector3(3.054f, 0.24f, 0.30f), dark);   // 양옆 기둥 바깥 면보다 3mm 안 (z-fighting, 12-16)
         Sign(counter, "Cigarette_Sign", new Vector3(0, 2.36f, -1.648f), Vector3.left, Vector3.up, 2.98f, 0.21f, 1664, 1740, 0, 1);
         counter.Find("Cigarette_Sign").GetComponent<Renderer>().sharedMaterial = lit;
         var led = SceneBuilder.Box(counter, "Cigarette_Led", new Vector3(0, 2.232f, -1.69f), new Vector3(2.9f, 0.012f, 0.03f), glow);
@@ -679,8 +681,9 @@ public static class StoreGoods
             var t = new GameObject("Shelf_EndCap_" + side).transform;
             t.SetParent(store);
             float w = StoreLayout.EndCapWidth, d = StoreLayout.EndCapDepth, front = at.z - d, h = 1.40f;
-            SceneBuilder.Box(t, "Shelf_End_Back", new Vector3(at.x, h / 2, at.z - 0.012f), new Vector3(w, h, 0.022f), white);
-            SceneBuilder.Box(t, "Shelf_End_Kick", new Vector3(at.x, 0.05f, at.z - d / 2), new Vector3(w, 0.10f, d - 0.02f), dark);
+            // 뒤판·발판은 양옆 기둥(Shelf_End_Post) 바깥 면보다 3mm 안 (같은 평면이면 z-fighting, 12-16)
+            SceneBuilder.Box(t, "Shelf_End_Back", new Vector3(at.x, h / 2, at.z - 0.012f), new Vector3(w - 0.006f, h, 0.022f), white);
+            SceneBuilder.Box(t, "Shelf_End_Kick", new Vector3(at.x, 0.05f, at.z - d / 2), new Vector3(w - 0.006f, 0.10f, d - 0.02f), dark);
             foreach (float e in new[] { -1f, 1f })
             {
                 SceneBuilder.Box(t, "Shelf_End_Post", new Vector3(at.x + e * (w / 2 - 0.012f), h / 2, at.z - 0.02f), new Vector3(0.024f, h + 0.02f, 0.034f), steel);
@@ -780,10 +783,11 @@ public static class StoreGoods
         var t = new GameObject("FreshCase").transform;
         t.SetParent(store);
         float x = -5.68f, z = 1.95f, len = 0.94f;
-        SceneBuilder.Box(t, "Fresh_Base", new Vector3(x, 0.2f, z), new Vector3(0.6f, 0.4f, len), dark);
-        SceneBuilder.Box(t, "Fresh_Back", new Vector3(x - 0.27f, 0.95f, z), new Vector3(0.04f, 1.5f, len), white);
+        // 받침·뒤판·윗판은 옆판(Fresh_Side) 바깥 면보다 3mm 짧게 (같은 평면이면 z-fighting, 12-16)
+        SceneBuilder.Box(t, "Fresh_Base", new Vector3(x, 0.2f, z), new Vector3(0.6f, 0.4f, len - 0.006f), dark);
+        SceneBuilder.Box(t, "Fresh_Back", new Vector3(x - 0.27f, 0.95f, z), new Vector3(0.04f, 1.5f, len - 0.006f), white);
         foreach (float e in new[] { -1f, 1f }) SceneBuilder.Box(t, "Fresh_Side", new Vector3(x - 0.03f, 0.92f, z + e * (len / 2 - 0.015f)), new Vector3(0.5f, 1.44f, 0.03f), white);
-        SceneBuilder.Box(t, "Fresh_Top", new Vector3(x - 0.06f, 1.66f, z), new Vector3(0.46f, 0.08f, len), dark);
+        SceneBuilder.Box(t, "Fresh_Top", new Vector3(x - 0.06f, 1.66f, z), new Vector3(0.46f, 0.08f, len - 0.006f), dark);
         SceneBuilder.Box(t, "Fresh_Led", new Vector3(x + 0.12f, 1.61f, z), new Vector3(0.03f, 0.02f, len - 0.1f), glow).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         var right = Vector3.Cross(Vector3.up, Vector3.left);
         Sign(t, "Fresh_Sign", new Vector3(x + 0.175f, 1.75f, z), right, Vector3.up, len - 0.04f, 0.12f, 11 * 80, 12 * 80, 0.1f, 0.9f);

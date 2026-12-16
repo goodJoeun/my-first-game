@@ -156,6 +156,10 @@ public static class RenderSetup
         SetFloat(fso, "m_Settings.DirectLightingStrength", 0.5f);
         var samples = fso.FindProperty("m_Settings.Samples");
         if (samples != null) samples.enumValueIndex = 0;   // High (12 표본)
+        // 12-16 번쩍임: 기본 BlueNoise 는 잡음 무늬를 매 프레임 바꾼다(TAA 로 평균 내라고). 이 게임은 TAA 를 안 써서
+        // 벽·바닥 구석과 물건 가장자리의 그늘이 매 프레임 떨렸다 → 무늬가 화면에 고정되는 InterleavedGradient.
+        var method = fso.FindProperty("m_Settings.AOMethod");
+        if (method != null) method.enumValueIndex = 1; else Debug.LogWarning("RENDERSETUP 설정 없음: m_Settings.AOMethod");
         fso.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(feature);
     }

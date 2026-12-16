@@ -29,11 +29,14 @@ public static class StoreWalkIn
         var dark = SceneBuilder.Mat("Fixture_Dark", new Color(0.18f, 0.19f, 0.2f), 0.4f);
 
         // --- 껍데기: 바닥, 천장, 바깥쪽 벽, 양 끝 벽
-        SceneBuilder.Box(root, "WalkIn_ShellFloor", new Vector3(cx, -0.05f, cz), new Vector3(w, 0.1f, len), floor);
-        SceneBuilder.Box(root, "WalkIn_ShellCeiling", new Vector3(cx, h + 0.05f, cz), new Vector3(w, 0.1f, len), panel);
+        // 12-16 z-fighting: 매장 쪽 끝(x0)은 매장 오른쪽 벽 안쪽 면과 같은 평면이라 벽에 판넬 띠가 번쩍였다 → 4mm 벽 속으로.
+        // 바닥 윗면은 골목 바닥(Alley_Ground, 윗면 y 0)과 겹쳐 워크인 바닥이 번쩍였다 → 2mm 위로.
+        const float into = 0.004f;
+        SceneBuilder.Box(root, "WalkIn_ShellFloor", new Vector3(cx + into / 2f, -0.048f, cz), new Vector3(w - into, 0.1f, len), floor);
+        SceneBuilder.Box(root, "WalkIn_ShellCeiling", new Vector3(cx + into / 2f, h + 0.05f, cz), new Vector3(w - into, 0.1f, len), panel);
         SceneBuilder.Box(root, "WalkIn_ShellWall", new Vector3(x1 + 0.05f, h / 2f, cz), new Vector3(0.1f, h + 0.2f, len + 0.2f), panel);
         foreach (float z in new[] { z0 - 0.05f, z1 + 0.05f })
-            SceneBuilder.Box(root, "WalkIn_ShellWall", new Vector3(cx + 0.05f, h / 2f, z), new Vector3(w + 0.1f, h + 0.2f, 0.1f), panel);
+            SceneBuilder.Box(root, "WalkIn_ShellWall", new Vector3(cx + 0.05f + into / 2f, h / 2f, z), new Vector3(w + 0.1f - into, h + 0.2f, 0.1f), panel);
         // 단열 판넬 이음매 (세로로 1m 마다, 천장은 가로로)
         for (float z = z0 + 1.0f; z < z1 - 0.3f; z += 1.0f)
         {
@@ -92,8 +95,9 @@ public static class StoreWalkIn
 
         // --- 문간: 철 문틀, 활짝 열린 단열문(매장 쪽 벽에 붙음), 비닐 커튼
         float dz0 = StoreLayout.WalkInDoorZ0, dz1 = StoreLayout.WalkInDoorZ1, dh = 2.08f;
-        foreach (float z in new[] { dz0 - 0.03f, dz1 + 0.03f })
-            SceneBuilder.Box(root, "WalkIn_DoorFrame", new Vector3(x0 + 0.05f, dh / 2f, z), new Vector3(0.16f, dh, 0.06f), steel);
+        // 문틀 기둥은 문간 쪽으로 3mm 더 나와 매장 벽의 문간 면을 덮는다 (같은 평면이면 z-fighting, 12-16)
+        foreach (float z in new[] { dz0 - 0.0285f, dz1 + 0.0285f })
+            SceneBuilder.Box(root, "WalkIn_DoorFrame", new Vector3(x0 + 0.05f, dh / 2f, z), new Vector3(0.16f, dh, 0.063f), steel);
         SceneBuilder.Box(root, "WalkIn_DoorFrame", new Vector3(x0 + 0.05f, dh + 0.03f, (dz0 + dz1) / 2f), new Vector3(0.16f, 0.06f, dz1 - dz0 + 0.12f), steel);
         var leaf = new GameObject("WalkIn_Door").transform;
         leaf.SetParent(root, false);
