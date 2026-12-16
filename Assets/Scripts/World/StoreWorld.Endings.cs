@@ -257,8 +257,10 @@ public partial class StoreWorld
                 break;
             case "manager":
                 ManagerProps();
-                from = new Vector3(0.55f, 1.62f, 1.55f); to = new Vector3(0.22f, 1.34f, 0.98f);
-                at = new Vector3(0.02f, 0.98f, 0.2f);
+                // 12-16 재평가: 계산대 구석을 멀리서 비스듬히 내려다봐 노트와 명찰이 작고(글이 안 읽혔다) 화면이 어두운 구석 같았다.
+                // 노트와 명찰을 가까이, 거의 위에서 (손님 쪽에서 계산대 위를 내려다본다)
+                from = new Vector3(0.42f, 1.42f, 0.98f); to = new Vector3(0.2f, 1.27f, 0.72f);
+                at = new Vector3(0.05f, 0.97f, 0.16f);
                 break;
             case "regulars":
                 ShowYoonPoster();
@@ -374,15 +376,15 @@ public partial class StoreWorld
         WorldText(labelAt + Vector3.up * 0.002f, bookRot * flatUp, Lang.T("야간 수칙"), 0.022f, new Color(0.1f, 0.1f, 0.1f), 0f, true);
 
         var tagRot = Quaternion.Euler(0f, 12f, 0f);
-        var tagAt = top + new Vector3(0.2f, 0.004f, -0.02f);
+        var tagAt = top + new Vector3(0.175f, 0.004f, 0.03f);
         var tag = GameObject.CreatePrimitive(PrimitiveType.Cube);
         tag.name = "Ending_NameTag";
         Destroy(tag.GetComponent<Collider>());
         tag.transform.SetParent(endingRoot.transform, false);
         tag.transform.SetPositionAndRotation(tagAt, tagRot);
-        tag.transform.localScale = new Vector3(0.075f, 0.008f, 0.024f);
+        tag.transform.localScale = new Vector3(0.1f, 0.008f, 0.032f);
         tag.GetComponent<Renderer>().sharedMaterial = Flat(new Color(0.95f, 0.95f, 0.93f));
-        WorldText(tagAt + Vector3.up * 0.0045f, tagRot * flatUp, Lang.T("점장"), 0.014f, new Color(0.12f, 0.12f, 0.14f), 0f, true);
+        WorldText(tagAt + Vector3.up * 0.0045f, tagRot * flatUp, Lang.T("점장"), 0.02f, new Color(0.12f, 0.12f, 0.14f), 0f, true);
     }
 
     // 3D 글자 (TextMesh, 게임 글꼴). 세계 좌표에 놓는다. size = 한 줄 높이(m). width > 0 이면 그 폭(m)에서 줄을 바꾼다
