@@ -182,6 +182,7 @@ public static class FearCheck
                     if (hasOut && u.outside != "") { DropOneScare(today, "outside"); add("unease:" + u.outside.Replace(':', '@'), "outside"); }
                     if (jumps == null) jumps = JumpRules.Plan(seed, plan, (dp, outdoor) => PatrolKinds(repo, dp, outdoor), unease);
                     if (hasStore && jumps[day].inside != "") { DropOneScare(today, "store"); add("jump:" + jumps[day].inside.Replace(':', '@'), "store"); }
+                    if (hasStore && jumps[day].extra != "") { DropOneScare(today, "store"); add("jump:" + jumps[day].extra.Replace(':', '@'), "store"); }
                     if (hasOut && jumps[day].outside != "") { DropOneScare(today, "outside"); add("jump:" + jumps[day].outside.Replace(':', '@'), "outside"); }
                 }
                 if (p != null)
@@ -385,6 +386,14 @@ public static class FearCheck
             case "cpiece:cctv_behind@2": return 9;                           // 어깨 바로 뒤, 귓가 숨소리 2·2·2·1·2·0
             case "cpiece:desk_rise@1": return 9;                             // 긁는 소리, 긴 정적, 눈앞에서 벌떡 2·2·2·0·2·1 (12-15)
             case "cpiece:desk_rise@2": return 10;                            // + 깜깜해졌다 더 가까이
+            case "cpiece:cctv_turn@1": return 6;                             // CCTV 속 등 돌린 것이 돌아서서 계산대까지 걸어온다 2·1·2·0·1·0 (12-16)
+            case "cpiece:cctv_turn@2": return 7;                             // + 앞을 보면 한순간 진짜로 2·2·2·0·1·0
+            case "cpiece:under_hand@1": return 6;                            // 발끝을 톡톡, 내려다보면 하얀 손 2·1·2·0·1·0
+            case "cpiece:under_hand@2": return 8;                            // + 발목을 잡아당긴다 2·2·2·0·2·0
+            case "cpiece:twin_queue@1": return 5;                            // 손님 뒤 줄에 똑같은 사람 2·0·2·0·1·0
+            case "cpiece:twin_queue@2": return 7;                            // + 손님 어깨 바로 뒤에 붙어 있다 2·1·2·0·2·0
+            case "cpiece:repeat_visit@1": return 4;                          // 같은 손님이 또 와서 똑같이 묻는다 1·0·2·0·1·0
+            case "cpiece:repeat_visit@2": return 6;                          // + 세 번째엔 나가지 않는다 2·1·2·0·1·0
             case "cpiece:cctv_aisle@1": return 6;                            // CCTV 속 통로, 안 볼 때마다 다가와 3m 2·1·2·0·1·0 (12-10)
             case "cpiece:cctv_aisle@2": return 7;                            // 계산대 바로 앞, 앞을 보면 한순간 진짜로 2·2·2·0·1·0                              // 문 유리 밖의 나 → 깜빡, 계산대 바로 앞 2·2·2·2·0·0
             // 불쾌한 일상 (12-13): 형체도 큰 소리도 없이 그럴 리 없는 평범한 일. 대가는 없다
@@ -407,6 +416,17 @@ public static class FearCheck
             // 바깥 놀람
             // 깜짝 놀라는 일 (12-15, JumpRules)
             case "jump:creeper@1": case "jump:creeper@2": return 10;         // 눈을 뗄 때마다 가까이, 등 뒤까지 오면 얼굴 2·2·2·0·2·2
+            case "jump:neck_turn@1": return 7;                               // 등 돌린 것이 목만 돌려 웃는다 2·1·2·0·1·1
+            case "jump:neck_turn@2": return 9;                               // + 깜빡이면 코앞 2·2·2·0·1·2
+            case "jump:rush_prints@1": return 6;                             // 발자국이 달려와 코앞에서 멈춘다 1·2·2·0·1·0
+            case "jump:rush_prints@2": return 7;                             // + 내 둘레를 돌아 등 뒤 1·2·2·0·2·0
+            case "jump:freeze_behind@1": case "jump:freeze_behind@2": return 10;   // 몸이 굳어 돌아보고, 앞에 얼굴 2·2·2·0·2·2
+            case "jump:glass_lag@1": return 7;                               // 유리 속 내가 늦게 따라오다 웃는다 2·1·2·0·1·1
+            case "jump:glass_lag@2": return 8;                               // + 유리 바로 앞에서 두드린다 2·2·2·0·1·1
+            case "jump:phone_front@1": return 6;                             // 앞에서 찍힌 내 얼굴 사진 2·0·2·1·1·0
+            case "jump:phone_front@2": return 7;                             // + 코앞에서 한 장 더, 숨소리 2·1·2·1·1·0
+            case "jump:silent_knob@1": return 5;                             // 소리 없이 내려가는 손잡이 1·0·2·1·1·0
+            case "jump:silent_knob@2": return 7;                             // + 한참 쥐고 있다가 쾅 1·2·2·1·1·0
             case "jump:cooler_burst@1": return 6;                            // 눈앞 냉장고 문이 터지듯 열린다 1·2·2·0·1·0
             case "jump:cooler_burst@2": return 7;
             case "jump:out_bag_lunge@1": return 6;                           // 봉투가 나에게 튄다 1·2·2·0·1·0
@@ -482,8 +502,12 @@ public static class FearCheck
         { "unease:out_cooler_wave", "불쾌한 일상 · 유리 너머 차례로 여닫히는 냉장고 문" }, { "unease:out_chair_turn", "불쾌한 일상 · 볼 때마다 나를 향한 파라솔 의자" },
         { "unease:out_trash_breath", "불쾌한 일상 · 숨 쉬는 쓰레기봉투" },
         { "cpiece:cctv_aisle", "계산대 연출 · CCTV 속 통로의 사람이 안 볼 때마다 다가온다" },
+        { "cpiece:cctv_turn", "계산대 연출 · CCTV 속 등 돌린 것이 돌아서서 걸어온다" },
+        { "cpiece:under_hand", "계산대 연출 · 계산대 밑 하얀 손" }, { "cpiece:twin_queue", "계산대 연출 · 손님 뒤 줄에 똑같은 사람" }, { "cpiece:repeat_visit", "계산대 연출 · 같은 손님이 또 와서 똑같이 묻는다" },
         { "cpiece:door_steps", "계산대 연출 · 아무도 없이 계산대 앞까지 오는 젖은 발자국" }, { "cpiece:cctv_behind", "계산대 연출 · CCTV 속 내 바로 뒤" }, { "cpiece:desk_rise", "계산대 연출 · 계산대 밑에서 벌떡 일어서는 것" },
         { "jump:creeper", "깜짝 · 눈을 뗄 때마다 다가오는 것" }, { "jump:cooler_burst", "깜짝 · 안에서 걷어차이는 냉장고 문" }, { "jump:out_bag_lunge", "깜짝 · 튀어 오는 쓰레기봉투" },
+        { "jump:neck_turn", "깜짝 · 등 돌린 채 목만 돌려 웃는 것" }, { "jump:rush_prints", "깜짝 · 달려오는 맨발 자국" }, { "jump:freeze_behind", "깜짝 · 굳은 몸으로 돌아봤다 앞을 보면" },
+        { "jump:glass_lag", "깜짝 · 늦게 따라오는 유리 속 나" }, { "jump:phone_front", "깜짝 · 앞에서 찍힌 내 얼굴 사진" }, { "jump:silent_knob", "깜짝 · 소리 없이 내려가는 창고 문 손잡이" },
         { "jump:out_car_start", "깜짝 · 시동 걸리는 뒷마당 차" }, { "jump:out_door_bang", "깜짝 · 안에서 치는 뒷문" },
         { "set:counter_me", "연출 · 빈 계산대 바코드 소리 (2 깜빡일 때 계산대 안의 나, 3 다가온다)" }, { "set:ice_knock", "연출 · 냉동고 안에서 두드림" },
         { "set:parcel_me", "연출 · 내 이름이 적힌 택배, 상자 안 두드림" }, { "set:out_store_me", "연출 · 불이 깜빡일 때 유리 안쪽의 나" },

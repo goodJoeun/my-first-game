@@ -139,7 +139,7 @@ public partial class StoreWorld
     // out_figure: 서 있는 사람 (Figure) 에 움직임을 붙인다
     void FearRunner(string kind, Anomaly a, Transform root, Vector3 at, float yaw)
     {
-        var fig = Figure(root, at, yaw, FigureDark, 0);
+        var fig = Figure(root, at, yaw, FigureDark, 0, true, RunnerFace());   // 오늘 계산대에 올 수 있는 그 사람의 몸 (StoreWorld.RunnerVisit.cs)
         Target(kind, a, fig, at + new Vector3(0, 0.95f, 0), new Vector3(0.8f, 1.9f, 0.8f), Lang.T("사람"));
         var f = new Fear { kind = kind, root = fig, walk = fig.GetComponentInChildren<ProceduralWalk>(), home = at, yaw = yaw };
         if (f.walk != null)
@@ -402,7 +402,7 @@ public partial class StoreWorld
                 f.t += dt;
                 Drive(f, 0f, me, 1.6f);
                 if (f.t < 0.8f) return;
-                if (fast && RunnerPathClear(f.root.position, me)) { f.stage = 2; f.speed = 0f; }
+                if (fast && RunnerPathClear(f.root.position, me)) { f.stage = 2; f.speed = 0f; RunnerRan = true; }
                 else f.stage = fast ? 4 : 5;
                 f.t = 0f;
                 return;
@@ -444,7 +444,7 @@ public partial class StoreWorld
             case 4:   // 길이 막혔거나 멀다: 서서 노려본다
                 FaceMe(f, me, 120f);
                 Drive(f, 0f, me);
-                if (d <= RunRules.RunnerSeeDist && RunnerPathClear(f.root.position, me) && ScareSeen(chest)) { f.stage = 2; f.speed = 0f; }
+                if (d <= RunRules.RunnerSeeDist && RunnerPathClear(f.root.position, me) && ScareSeen(chest)) { f.stage = 2; f.speed = 0f; RunnerRan = true; }
                 return;
             case 5:   // (RunnerFromDay 전) 고개로 따라 보다가, 가까이 오면 몇 걸음 다가오고 선다
                 if (f.hops == 0 && d < 9f && ScareSeen(chest)) { f.hops = 1; f.t = 0f; }

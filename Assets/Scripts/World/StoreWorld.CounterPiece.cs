@@ -10,6 +10,9 @@ using static SynthClips;
 //  desk_rise   계산대 밑에서 긁고 똑똑 두드리는 소리. 한참 조용하다가 바로 앞에서 벌떡 일어선다 (2: 깜깜해졌다 켜지면 계산대 위로 더 가까이). 12-15, 유리 밖의 나 대신
 //  cctv_aisle  CCTV 화면 속 가운데 통로 끝에 누가 서 있다. 모니터를 안 볼 때마다 한 칸씩 다가온다 (눈앞의 통로는 비어 있다)
 //              (2: 끝내 계산대 바로 앞까지. 모니터에서 눈을 떼 앞을 보면 한순간 눈앞에 서 있다) 12-10
+//  cctv_turn   CCTV 가 지직거리다 화면 속, 내 앞 통로에 등을 돌린 새카만 것이 서 있다. 모니터로 보고 있으면 천천히 돌아서서
+//              내 쪽으로 걸어온다 (보든 안 보든 멈추지 않는다). 눈앞에는 아무도 없고 발 끄는 소리만 가까워진다. 계산대 앞에 서면 지직, 없다
+//              (2: 그때 고개를 들어 앞을 보면 한순간 진짜로 서 있다) 12-16 사용자
 public partial class StoreWorld
 {
     public bool CounterPieceRunning { get; private set; }
@@ -31,6 +34,23 @@ public partial class StoreWorld
                 run = CctvBehind(level);
                 break;
             case "desk_rise": run = DeskRise(level); break;   // StoreWorld.Jump.cs
+            case "cctv_turn":
+                if (cctvMonitor == null || BellGhostOn) return false;
+                run = CctvTurn(level);
+                break;
+            case "runner_visit":
+                if (UneaseVisitor == null) return false;
+                run = RunnerVisit(level);   // StoreWorld.RunnerVisit.cs
+                break;
+            case "under_hand": run = UnderHand(level); break;   // StoreWorld.CounterMore.cs
+            case "twin_queue":
+                if (UneaseVisitor == null) return false;
+                run = TwinQueue(level);
+                break;
+            case "repeat_visit":
+                if (UneaseVisitor == null) return false;
+                run = RepeatVisit(level);
+                break;
             case "cctv_aisle":
                 if (cctvMonitor == null || BellGhostOn) return false;
                 run = CctvAisle(level);
@@ -55,10 +75,14 @@ public partial class StoreWorld
         counterPieceRun = null;
         if (CounterPieceRunning) { SetLights(1f); RestoreCctvFeed(); }
         CounterPieceRunning = false;
+        CounterPieceSay = null;
+        CounterMoreEnd();   // under_hand 가 늘린 시점 한계 (StoreWorld.CounterMore.cs)
     }
 
     void CounterPieceFinish(string note)
     {
+        CounterPieceSay = null;
+        CounterMoreEnd();
         counterPieceNote = note;
         CounterPieceRunning = false;
         counterPieceRun = null;
@@ -336,6 +360,97 @@ public partial class StoreWorld
             note = Lang.T("…CCTV 속 통로 끝에 누가 서 있었다. 계속 보고 있으니 지직, 사라졌다.");
         else
             note = Lang.T("…CCTV가 몇 번 지직거렸다. 통로에 무언가 서 있었던 것 같다.");
+        CounterPieceFinish(note);
+    }
+
+    // ------------------------------------------------------------ cctv_turn (12-16 사용자: "CCTV가 치지직 거리다가 검은 형체가 보이는데,
+    // 내 앞에서 천천히 돌아서 내쪽으로 걸어오게 한다")
+
+    static readonly Vector3 TurnFrom = new Vector3(0.55f, 0f, 3.7f);
+    static readonly Vector3 TurnTo = new Vector3(0.08f, 0f, StoreLayout.CounterSpot.z + 0.37f);   // 계산대 바로 앞 (손님이 서는 자리)
+
+    IEnumerator CctvTurn(int level)
+    {
+        for (float w = 0f; w < 8f && LeaverInside(0.5f); w += Time.deltaTime) yield return null;
+        yield return new WaitForSeconds(1.2f);
+        var cam = Camera.main;
+        var mon = cctvMonitor.bounds.center;
+        var hiss = ScareSound(mon, StaticClip(), 0.3f, 0.5f, 7f, true);
+        yield return CctvStatic(0.9f, hiss);
+        var ghost = CctvGhost(TurnFrom, 0f);   // 등을 이쪽으로 (문 쪽을 보고 서 있다)
+        var walk = ghost.GetComponentInChildren<ProceduralWalk>(true);
+        LastScareNote = "counter_cctv_turn@" + level;
+        // 모니터를 볼 때까지: 가끔 지직 (보러 오라고). 끝내 안 보면 그래도 돌아선다
+        float seen = 0f, nextBurst = Time.time + 2.5f;
+        bool sawAny = false;
+        for (float end = Time.time + 14f; Time.time < end && ghost != null && cam != null;)
+        {
+            seen = MonitorLooked(cam, mon) ? seen + Time.deltaTime : 0f;
+            if (seen > 1.1f) { sawAny = true; break; }
+            if (Time.time > nextBurst) { yield return CctvStatic(0.15f, hiss); nextBurst = Time.time + Random.Range(2.5f, 3.5f); continue; }
+            yield return null;
+        }
+        if (ghost == null) { CounterPieceAbort(); yield break; }
+        // 천천히 돌아선다 (발을 끌며 제자리에서)
+        LastScareNote = "counter_cctv_turn_turning@" + level;
+        float yaw0 = ghost.eulerAngles.y, toYaw = Mathf.Atan2(TurnTo.x - TurnFrom.x, TurnTo.z - TurnFrom.z) * Mathf.Rad2Deg;
+        const float turnSec = 3.4f;
+        float nextShuffle = 0f;
+        for (float t = 0f; t < turnSec && ghost != null; t += Time.deltaTime)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t / turnSec);
+            ghost.rotation = Quaternion.Euler(0f, Mathf.LerpAngle(yaw0, toYaw, k), 0f);
+            if (t >= nextShuffle) { PlayFoot("shuffle", TurnFrom, 0.22f); nextShuffle = t + 0.9f; }
+            if (MonitorLooked(cam, mon)) sawAny = true;
+            yield return null;
+        }
+        // 내 쪽으로 걸어온다. 멈추지 않는다
+        LastScareNote = "counter_cctv_turn_walk@" + level;
+        bool foot = false;
+        if (walk != null) walk.FootDown += l => { foot = true; };
+        var dir = FlatDir(TurnTo - TurnFrom);
+        float len = Flat(TurnTo, TurnFrom), went = 0f;
+        nextBurst = Time.time + Random.Range(1.6f, 2.4f);
+        while (went < len && ghost != null)
+        {
+            float dt = Time.deltaTime, v = 0.42f;
+            went = Mathf.Min(len, went + v * dt);
+            ghost.position = TurnFrom + dir * went;
+            if (walk != null) { walk.speed = v; walk.Step(dt, Time.time); }
+            if (foot) { foot = false; PlayFoot("shuffle", ghost.position, Mathf.Lerp(0.25f, 0.6f, went / len)); }   // 눈앞의 빈 바닥에서
+            if (MonitorLooked(cam, mon)) sawAny = true;
+            if (Time.time > nextBurst) { CctvNoiseNow(0.9f); if (Time.time > nextBurst + 0.12f) { ShowCctvFeed(); nextBurst = Time.time + Random.Range(1.6f, 2.4f); } }
+            yield return null;
+        }
+        ShowCctvFeed();
+        if (walk != null) { walk.speed = 0f; walk.Step(0.02f, Time.time); }
+        LastScareNote = "counter_cctv_turn_end@" + level;
+        ScareSound(TurnTo + Vector3.up * 1.55f, BreathClip(), 0.7f, 0.5f, 5f);
+        // 계산대 앞에 서서 나를 본다. 모니터를 보든 앞을 보든: 한참 있다가 지직, 없다 (2: 앞을 보면 한순간 진짜로)
+        bool flash = false;
+        var front = TurnTo + Vector3.up * 1.5f;
+        for (float w = 0f; w < 5f && cam != null; w += Time.deltaTime)
+        {
+            if (level >= 2 && !MonitorLooked(cam, mon) && Vector3.Angle(cam.transform.forward, front - cam.transform.position) < 24f) { flash = true; break; }
+            yield return null;
+        }
+        if (flash)
+        {
+            var real = Figure(storeRoot, TurnTo, toYaw, FigureDark, 0);
+            foreach (var c in real.GetComponentsInChildren<Collider>()) Destroy(c);
+            scareProps.Add(real.gameObject);
+            LastScareNote = "counter_cctv_turn_real@" + level;
+            audioSource.PlayOneShot(JumpHitClip(), 0.6f);
+            yield return new WaitForSeconds(0.3f);
+            if (real != null) Destroy(real.gameObject);
+        }
+        yield return CctvStatic(0.4f, hiss);
+        ClearCctvGhost(ghost);
+        if (hiss != null) Destroy(hiss.gameObject);
+        string note;
+        if (flash) note = Lang.T("…CCTV 속 등을 돌린 것이 돌아서서 걸어왔다. 고개를 들자, 눈앞에 있었다.");
+        else if (sawAny) note = Lang.T("…CCTV 속 등을 돌린 것이 천천히 돌아서서 계산대까지 걸어왔다. 눈앞엔 아무도 없다.");
+        else note = Lang.T("…CCTV가 한참 지직거렸다. 계산대 앞까지 발 끄는 소리가 다가왔다.");
         CounterPieceFinish(note);
     }
 }

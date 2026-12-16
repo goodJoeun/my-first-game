@@ -27,7 +27,7 @@ public partial class StoreWorld
     // 다가오는 동안(물러가 있는 동안도) 다른 놀람·연출은 쉰다
     public bool CreeperActive { get { return creeper != null || creeperBackAt > 0f || creeperRun != null; } }
     public bool CreeperAimed { get { return creeper != null && creeperRun == null && CreeperInFront(); } }
-    public bool CreeperHolds { get { return creeperRun != null; } }   // 얼굴이 들이닥친 동안: 고개·걸음은 내 것이 아니다
+    public bool CreeperHolds { get { return creeperRun != null || freezeHold; } }   // 몸이 굳은 동안도 (StoreWorld.JumpMore.cs)   // 얼굴이 들이닥친 동안: 고개·걸음은 내 것이 아니다
     public Vector3 CreeperAt { get { return creeper != null ? creeper.position : Vector3.zero; } }
     public bool TakeCreeperCatch() { bool c = creeperCaught; creeperCaught = false; return c; }
 

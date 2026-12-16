@@ -892,14 +892,15 @@ public partial class StoreWorld
     }
 
     // dark = false: 어둡게 칠하지 않고 손님 모델 그대로 (12-11 점장 문자 때 CCTV 속 사람: 검은 형체가 아니라 진짜 사람처럼)
-    Transform Figure(Transform parent, Vector3 pos, float yaw, Color clothes, int layer, bool dark = true)
+    Transform Figure(Transform parent, Vector3 pos, float yaw, Color clothes, int layer, bool dark = true, string face = null)
     {
         var f = new GameObject("Figure").transform;
         f.SetParent(parent, false);
         f.position = pos;
         f.rotation = Quaternion.Euler(0, yaw, 0);
         // 손님 모델 하나를 어둡게 세운다. 숨도 쉬지 않고 눈도 깜빡이지 않는다.
-        var model = CharacterModels.Template(FigureFaces[Random.Range(0, FigureFaces.Length)], customerMaterial);
+        var model = face != null ? CharacterModels.Template(face, customerMaterial) : null;   // 정해 준 얼굴 (달려오던 것이 뒤에 손님으로 온다, StoreWorld.RunnerVisit.cs)
+        if (model == null) model = CharacterModels.Template(FigureFaces[Random.Range(0, FigureFaces.Length)], customerMaterial);
         if (model != null)
         {
             var m = SpawnModel(model, f);

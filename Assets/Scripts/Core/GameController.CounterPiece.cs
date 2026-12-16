@@ -13,6 +13,7 @@ public partial class GameController
     float counterPieceSince;
     int counterScareReaction = -1;   // 계산대 놀람이 난 손님 차례 (같은 손님 뒤에 연출까지 겹치지 않게)
     string counterPieceForce;        // 봇·검사용: "kind:level" 을 넣으면 오늘 것 대신 이것을, 다음 손님 뒤에 곧바로 (리플렉션으로 넣는다)
+    bool runnerVisit;                // 오늘 바깥에서 달려온 것이 있었다: 오늘 연출이 끝났거나 없으면 다음 손님 뒤에 그것이 손님으로 (StoreWorld.RunnerVisit.cs)
     const float CounterPieceMaxSec = 80f;   // 손님이 들어왔다 나가는 것까지 (불쾌한 일상 point_fall 이 가장 길다, 45초 안팎)
 
     bool CounterPieceOn { get { return counterPieceStage == 1 || counterPieceStage == 2; } }
@@ -23,6 +24,7 @@ public partial class GameController
         counterPieceStage = 0;
         counterScareReaction = -1;
         counterPiece = "";
+        runnerVisit = false;
         counterPieceLevel = 1;
         var plan = RunRules.CounterPiecePlan(state.rackSeed);
         string today = state.day > 0 && state.day < plan.Length ? plan[state.day] : "";
@@ -67,6 +69,12 @@ public partial class GameController
     // AfterReaction 에서: true 면 연출을 시작했다 (다음 손님은 연출이 끝난 뒤에)
     bool CounterPieceBegin()
     {
+        if (runnerVisit && string.IsNullOrEmpty(counterPieceForce) && (counterPiece == "" || counterPieceStage == 3))
+        {
+            // 오늘 연출이 없거나 끝난 뒤, 다음 손님을 보내고 곧바로
+            runnerVisit = false;
+            counterPieceForce = "runner_visit:" + (state.day >= RunRules.SetPieceLevel2FromDay ? 2 : 1);
+        }
         if (!string.IsNullOrEmpty(counterPieceForce))
         {
             counterPiece = "";
@@ -92,7 +100,7 @@ public partial class GameController
     void UpdateCounterPiece()
     {
         if (counterPieceStage != 1 || world == null) return;
-        if (world.CounterPieceRunning && Time.time - counterPieceSince < CounterPieceMaxSec) return;
+        if (world.CounterPieceRunning && Time.time - counterPieceSince < CounterPieceMaxSec * (counterPiece == "repeat_visit" ? 1.5f : 1f)) return;   // 같은 손님이 세 번 들어왔다 나간다
         if (world.CounterPieceRunning) world.EndScares();   // 너무 오래 걸린다: 거둔다
         string note = world.TakeCounterPieceNote();
         if (world.CounterPieceAborted)

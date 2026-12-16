@@ -7,6 +7,9 @@ public partial class GameController
 {
     JumpRules.Day jumpToday = new JumpRules.Day();
     string jumpLeft = "";        // 이번 순찰에 아직 안 한 것 ("kind:level")
+    string jumpExtra = "";       // 매장 덧 (JumpRules.InsideExtra): 이번 순찰에 아직 안 한 것
+    float jumpExtraAt;
+    bool jumpExtraNow;           // 봇이 시켰다: 다른 놀람이 끝나기를 기다리지 않는다
     string jumpForce;            // 봇·검사용: 순찰 중 이것을 곧바로
     float jumpTryAt;
     int jumpChores;              // 이번 순찰에서 마친 잡무 단계 (다가오는 것은 하나를 마친 뒤부터)
@@ -17,7 +20,8 @@ public partial class GameController
         var days = JumpRules.Plan(state.rackSeed, state.plan, PatrolKinds, UneaseRules.Plan(state.rackSeed, state.plan, PatrolKinds));
         jumpToday = state.day > 0 && state.day < days.Length ? days[state.day] : new JumpRules.Day();
         jumpLeft = "";
-        Debug.Log("[jump] D" + state.day + " inside=" + jumpToday.inside + " outside=" + jumpToday.outside);
+        jumpExtra = "";
+        Debug.Log("[jump] D" + state.day + " inside=" + jumpToday.inside + " outside=" + jumpToday.outside + " extra=" + jumpToday.extra);
     }
 
     // BeginPatrol 에서 (UneaseBeginPatrol 다음)
@@ -26,6 +30,12 @@ public partial class GameController
         jumpLeft = patrolOutside ? jumpToday.outside : jumpToday.inside;
         jumpTryAt = JumpRules.PatrolFirstSec;
         jumpChores = 0;
+        jumpExtra = patrolOutside ? "" : jumpToday.extra;
+        jumpExtraAt = JumpRules.ExtraFirstSec + Random.Range(0f, 25f);
+        if (jumpExtra != "" && JumpRules.ExtraClash(UneaseRules.Kind(jumpExtra), jumpLeft, patrolActive.Keys)) jumpExtra = "";
+        // 같은 것을 쓰는 매장 연출이 있는 날: 휴대폰 사진(photo_me)·창고 문 두드림(tag_door)
+        string xk = UneaseRules.Kind(jumpExtra);
+        if (xk == "phone_front" && setPiece == "photo_me" || xk == "silent_knob" && setPiece == "tag_door") jumpExtra = "";
         if (jumpLeft == "") return;
         // 전날 놓친 이상현상이 더해졌을 수 있다
         string kind = UneaseRules.Kind(jumpLeft);
@@ -49,7 +59,9 @@ public partial class GameController
         var note = world.TakeJumpNote();
         if (note != null) PatrolNote(note);
         bool forced = !string.IsNullOrEmpty(jumpForce);
+        if (forced && JumpRules.IsExtra(jumpForce)) { jumpExtra = jumpForce; jumpForce = null; jumpExtraAt = 0f; jumpExtraNow = true; forced = false; }
         if (forced) { jumpLeft = jumpForce; jumpForce = null; jumpTryAt = 0f; jumpChores = 1; }
+        UpdateJumpExtra();
         if (jumpLeft == "" || (patrolElapsed < jumpTryAt && !forced)) return;
         jumpTryAt = patrolElapsed + 0.1f;
         if (ChoreBusy || !SetPieceCalm || (setPiece != "" && setPieceStage == 1)) return;
@@ -63,6 +75,31 @@ public partial class GameController
         else if (!world.Jump(kind, UneaseRules.Level(jumpLeft))) return;
         Debug.Log("[jump] D" + state.day + " " + jumpLeft + " t=" + patrolElapsed.ToString("F0") + " " + world.LastScareNote);
         jumpLeft = "";
+        JumpDid();
+    }
+
+    // 매장 덧: 잡무 중이 아닐 때, 다른 놀람과 띄워서, 다가오는 것이 없을 때
+    int extraPhotoSeq;
+
+    void UpdateJumpExtra()
+    {
+        // phone_front: 사진이 오면 photo_me 와 같은 휴대폰 화면으로 띄운다 (GameController.SetPiece DrawSetPiecePhoto)
+        if (world.ExtraPhotoSeq != extraPhotoSeq && world.ExtraPhoto != null)
+        {
+            extraPhotoSeq = world.ExtraPhotoSeq;
+            if (setPiecePhoto != null && setPiecePhoto != world.ExtraPhoto) Destroy(setPiecePhoto);
+            setPiecePhoto = world.ExtraPhoto;
+            setPiecePhotoAt = GameTime.Now;
+        }
+        if (jumpExtra == "" || patrolElapsed < jumpExtraAt) return;
+        jumpExtraAt = patrolElapsed + 0.15f;
+        if (ChoreBusy || notesOpen || !SetPieceCalm || (setPiece != "" && setPieceStage == 1) || world.CreeperActive || world.ScareShowing || GazeLocked) return;
+        if (!jumpExtraNow && patrolElapsed < scareQuietUntil) return;
+        if (PatrolLeft < 25f && !jumpExtraNow) { jumpExtra = ""; return; }
+        if (!world.Jump(UneaseRules.Kind(jumpExtra), UneaseRules.Level(jumpExtra))) return;
+        Debug.Log("[jump] D" + state.day + " extra " + jumpExtra + " t=" + patrolElapsed.ToString("F0") + " " + world.LastScareNote);
+        jumpExtra = "";
+        jumpExtraNow = false;
         JumpDid();
     }
 

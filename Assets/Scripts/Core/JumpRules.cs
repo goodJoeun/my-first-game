@@ -12,16 +12,28 @@ using System.Collections.Generic;
 //   creeper        잡무를 하나 마치고 고개를 들면 먼 통로에 팔이 긴 것이 서 있다. 보는 동안엔 가만히, 눈을 떼면(일하는 동안도) 가까워진다.
 //                  한참 마주 보면 물러갔다가 다시 온다. 신고서를 쓰느라 눈을 떼도 가까워진다. 등 뒤까지 오면 얼굴을 들이댄다 (순찰 시간을 잃는다)
 //   cooler_burst   냉장고 앞에 서면 문이 안에서 걷어찬 듯 열리며 캔이 쏟아져 나온다 (2: 매장 불까지 한순간 나간다)
+//  매장 덧 (InsideExtra, 12-16 사용자 6가지 가운데 셋 + 비슷한 것 셋. 2일차~ 하루 하나, 위의 매장 것과 따로. StoreWorld.JumpMore.cs·JumpMore2.cs)
+//   neck_turn      통로 끝에 등을 돌린 새카만 것이 서 있다. 보고 있으면 몸은 그대로인 채 목만 우두둑 180도 돌아가 나를 보고 씨익 웃는다
+//                  (2: 불이 깜빡이면 그 모습 그대로 바로 앞에 와 있다)
+//   rush_prints    발소리가 우다다 나며 맨발 자국이 엄청 빠르게 찍히며 나에게 달려와 코앞에서 멈춘다 (2: 멈췄다가 내 둘레를 한 바퀴 돌아 등 뒤에서 멈춘다)
+//   freeze_behind  등 뒤에서 숨소리. 돌아보려는데 몸이 안 움직인다. 겨우 돌아보면 아무도 없다. 숨을 돌리고 앞을 보면 바로 앞에 있다
+//                  (2: 앞으로 돌아서는 것도 천천히밖에 안 돼, 그것이 화면 안으로 들어온다)
+//   glass_lag      냉장고 유리에 비친 내가 반 박자 늦게 따라오다 혼자 내 등 뒤를 보고, 돌아봤다 다시 보면 나를 보고 웃는다 (2: 유리 바로 앞까지 와서 두드린다)
+//   phone_front    휴대폰에 모르는 번호의 사진: 지금 내 얼굴, 바로 앞에서 찍었다 (2: 한 장 더, 코에 닿을 만큼 가까이서. 코앞에서 숨소리)
+//   silent_knob    매장 소리가 잦아들고, 창고 문 손잡이가 소리 없이 끝까지 내려갔다가 놓인다 (2: 한 번 더, 한참 그대로 있다가 쾅)
 public static class JumpRules
 {
     public static readonly string[] Inside = { "creeper:2", "cooler_burst:2" };
     public static readonly string[] Outside = { "out_bag_lunge:3", "out_car_start:3", "out_door_bang:3" };
+    public static readonly string[] InsideExtra = { "neck_turn:3", "rush_prints:2", "freeze_behind:3", "glass_lag:3", "phone_front:2", "silent_knob:2" };
+    public const float ExtraFirstSec = 30f;        // 덧 놀람은 순찰 시작 뒤 이만큼 지나서부터
+    public static bool IsExtra(string s) { string k = UneaseRules.Kind(s); foreach (var e in InsideExtra) if (UneaseRules.Kind(e) == k) return true; return false; }
     public const int Level2FromDay = 5;
     public const int CreeperDays = 3;              // 한 회차에 다가오는 것이 나오는 날 (넣을 수 있는 날이 모자라면 적다)
     public const float CreeperLoseSec = 20f;       // 붙잡히면 흘러가 버리는 순찰 시간
     public const float PatrolFirstSec = 12f;
 
-    public class Day { public string inside = "", outside = ""; }
+    public class Day { public string inside = "", outside = "", extra = ""; }
 
     // 그날 잡무의 단계 수 (워크인·창고 안 일은 빼고: 거기서는 다가올 통로가 없다)
     static int OpenSteps(DayPlan p)
@@ -99,6 +111,28 @@ public static class JumpRules
             used[best] = (used.ContainsKey(best) ? used[best] : 0) + 1;
             days[d].outside = best + ":" + System.Math.Max(Level(d), System.Math.Min(2, used[best]));
         }
+
+        // 매장 덧: 매장 순찰이 있는 날마다 하나. 안 나온 것부터, 어제 것은 피하고, 다시 나오면 한 단계 위 (늦은 날은 처음이어도 2).
+        // 다른 놀이에 쓰는 rng 와 따로 (위의 배치를 바꾸지 않게)
+        var xr = new System.Random(unchecked(seed * 6007 + 911));
+        var xlv = new Dictionary<string, int>();
+        string xlast = null;
+        for (int d = 2; d <= 7; d++)
+        {
+            var p = plan.Find(x => x.day == d);
+            if (p == null || !Has(p, RunRules.PatrolToken)) { xlast = null; continue; }
+            var all = RunRules.ScareKinds(InsideExtra, d).FindAll(k => k != xlast && !ExtraClash(k, days[d].inside, kindsOf != null ? kindsOf(p, false) : null));
+            if (all.Count == 0) { xlast = null; continue; }
+            var fresh = all.FindAll(k => !xlv.ContainsKey(k));
+            var pool = fresh.Count > 0 ? fresh : all;
+            string pick = pool[xr.Next(pool.Count)];
+            int prev;
+            xlv.TryGetValue(pick, out prev);
+            int lv = System.Math.Min(2, System.Math.Max(prev + 1, Level(d)));
+            xlv[pick] = lv;
+            days[d].extra = pick + ":" + lv;
+            xlast = pick;
+        }
         return days;
     }
 
@@ -120,6 +154,18 @@ public static class JumpRules
             }
         if (unease != null && unease[p.day].Inside("bell_prank") != null) return false;
         return RunRules.PatrolThreat(seed, p.day, ks, p.chores, p.empty_store) == "";
+    }
+
+    // 매장 덧이 그날의 다른 것과 헷갈리지 않게: 목이 도는 것은 다가오는 것·서 있는 사람과, 발자국은 바닥 발자국 이상현상과 같은 날에 없다
+    public static bool ExtraClash(string kind, string inside, ICollection<string> kinds)
+    {
+        string main = UneaseRules.Kind(inside);
+        if (kind == "neck_turn") return main == "creeper" || kinds != null && (kinds.Contains("standing_figure") || kinds.Contains("walkin_watcher"));
+        if (kind == "rush_prints") return kinds != null && (kinds.Contains("wet_footprints") || kinds.Contains("unseen_steps") || kinds.Contains("mop_prints"));
+        if (kind == "freeze_behind") return main == "creeper";
+        if (kind == "silent_knob") return kinds != null && (kinds.Contains("storage_door_open") || kinds.Contains("storage_knock"));
+        if (kind == "glass_lag") return kinds != null && (kinds.Contains("fridge_open") || kinds.Contains("cooler_wave"));
+        return false;
     }
 
     // 같은 자리를 쓰는 이상현상·연출·불쾌한 일상

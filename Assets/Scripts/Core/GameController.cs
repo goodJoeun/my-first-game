@@ -602,6 +602,7 @@ public partial class GameController : MonoBehaviour
         PatrolNoteClear();   // 순찰이 끝나면 못 띄운 글은 버린다
         ChoresEndPatrol();   // 못 한 잡무 (GameController.Chores.cs)
         var missed = world.EndPatrol();
+        if (world.TakeRunnerRan() && patrolOutside) runnerVisit = true;   // 달려온 것이 손님으로 온다 (StoreWorld.RunnerVisit.cs)
         Dip();
         BlindEndPatrol();    // 기록만 되는 신고를 마친다
         int missedBefore = patrolMissed.Count;   // 하루에 순찰이 둘이라 목록에는 앞 순찰에서 놓친 것도 들어 있다

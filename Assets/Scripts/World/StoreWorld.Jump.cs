@@ -35,6 +35,8 @@ public partial class StoreWorld
             case "out_car_start": return CarStart(cam, level);
             case "out_door_bang": return DoorBang(cam, level);
             case "cooler_burst": return CoolerBurst(cam, level);
+            case "neck_turn": case "rush_prints": case "freeze_behind":
+            case "glass_lag": case "phone_front": case "silent_knob": return JumpMore(kind, level, cam);   // StoreWorld.JumpMore.cs
         }
         return false;
     }
@@ -43,6 +45,7 @@ public partial class StoreWorld
     void EndJump()
     {
         EndCreeper();
+        EndJumpMore();
         if (jumpBag != null) jumpBag.SetPositionAndRotation(jumpBagAt, jumpBagRot);
         jumpBag = null;
         foreach (var kv in jumpLamps) if (kv.Key != null) kv.Key.sharedMaterial = kv.Value;

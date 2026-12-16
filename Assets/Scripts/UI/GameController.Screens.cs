@@ -1220,6 +1220,11 @@ public partial class GameController
         }
     }
 
+    string pieceSayShown;
+    float pieceSayAt;
+    Vector2 pieceSayScroll;
+    readonly List<string> pieceSayLines = new List<string>();
+
     void DrawReaction(float W, float H)
     {
         if (reactionLines.Count != 1 || reactionLines[0] != reaction) { reactionLines.Clear(); reactionLines.Add(reaction ?? "…"); }
@@ -1236,7 +1241,15 @@ public partial class GameController
         }
         if (counterPieceStage == 1)   // 계산대 연출 중: 대화창을 내린다 (GameController.CounterPiece.cs)
         {
-            if ((counterPiece == "cctv_behind" || counterPiece == "cctv_aisle" || counterPiece == "door_steps" && counterPieceLevel >= 2) && world.CctvScreenCenter(out _)) Ui.Hint(40, HintY, "C", Lang.T("CCTV 보기"));
+            if ((counterPiece == "cctv_behind" || counterPiece == "cctv_aisle" || counterPiece == "cctv_turn" || counterPiece == "door_steps" && counterPieceLevel >= 2) && world.CctvScreenCenter(out _)) Ui.Hint(40, HintY, "C", Lang.T("CCTV 보기"));
+            // 연출 속 손님이 말을 건다 (달려오던 것, StoreWorld.RunnerVisit.cs): 단추 없이 말만
+            var say = world.CounterPieceSay;
+            if (say != null)
+            {
+                if (say != pieceSayShown) { pieceSayShown = say; pieceSayAt = GameTime.Now; pieceSayLines.Clear(); pieceSayLines.Add(say); }
+                DialogueBox(new Rect(40, DialogY, WideDialogW(W), DialogH), Lang.T("손님"), pieceSayLines, pieceSayAt, ref pieceSayScroll, false, false);
+            }
+            else pieceSayShown = null;
             return;
         }
         var dbox = new Rect(40, DialogY, WideDialogW(W), DialogH);

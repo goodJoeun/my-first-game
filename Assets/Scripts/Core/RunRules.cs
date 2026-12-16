@@ -231,7 +231,13 @@ public static class RunRules
     //                계산대 앞 통로 끝까지 와서 한참 보면 없다 (눈앞의 통로는 내내 비어 있다. 빈 통로에서 발 끄는 소리만) 12-10
     //              2 끝내 계산대 바로 앞(손님 자리)까지. 모니터에서 눈을 떼 앞을 보면 한순간 진짜로 눈앞에 서 있다
     // 7일치를 회차 씨앗으로 한 번에 정한다 (CounterPiecePlan): 안 나온 것부터, 어제 것은 피하고, 다시 나오면 한 단계 위 (늦은 날은 처음이어도 2).
-    public static readonly string[] CounterPieces = { "door_steps:1", "cctv_behind:3", "desk_rise:3", "cctv_aisle:3" };
+    //  cctv_turn   1 CCTV 가 지직거리다 화면 속 내 앞 통로에 등을 돌린 새카만 것. 모니터로 보면 천천히 돌아서서 계산대까지 걸어온다 (멈추지 않는다)
+    //              2 계산대 앞에 서면, 앞을 볼 때 한순간 진짜로 서 있다 (12-16 사용자)
+    //  runner_visit (배치에 없다) 바깥에서 나에게 달려온 것이 있던 날, 계산대로 돌아와 그것이 손님으로 와서 묻는다 (StoreWorld.RunnerVisit.cs)
+    //  under_hand  1 발끝을 톡톡, 내려다보면 하얀 손이 계산대 밑으로 / 2 + 발목을 잡아당긴다 (StoreWorld.CounterMore.cs)
+    //  twin_queue  1 지갑을 찾는 손님 뒤 줄에 똑같은 사람, 눈을 떼면 없다 / 2 + 손님 어깨 바로 뒤에 붙어 있다
+    //  repeat_visit 1 같은 손님이 두 번 와서 똑같이 묻는다, 고개가 더 꺾여 / 2 세 번, 마지막엔 나가지 않는다
+    public static readonly string[] CounterPieces = { "door_steps:1", "cctv_behind:3", "desk_rise:3", "cctv_aisle:3", "cctv_turn:3", "under_hand:2", "twin_queue:3", "repeat_visit:2" };
     public const int CounterPieceMaxLevel = 2;
     public const int CounterPieceRestDay = 2;
 
