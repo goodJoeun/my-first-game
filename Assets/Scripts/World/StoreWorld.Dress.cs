@@ -5,17 +5,20 @@ using UnityEngine;
 //   stain / blood / zombie   손님별 덧칠 지도 Resources/Characters/{얼굴}_ov_{이름}.png (Tools/portraits/dress.py) 를 셰이더의 _OverMap 에 건다
 //   wet                      머리카락과 어깨가 젖어 어둡고 번들거린다 (_Wet)
 //   ghost                    머리부터 어깨·가슴까지 덮는 흰 천. 눈구멍 두 개.
+//   cape                     흡혈귀 분장의 검은 망토: 뒷머리를 두르는 높이 세운 붉은 깃, 어깨에서 엉덩이까지 (12-16 평가: 글엔 망토인데 흰 티셔츠뿐)
 // 같은 얼굴 모델을 여러 이벤트가 함께 쓰므로 재질은 건드리지 않고 손님마다 MaterialPropertyBlock 으로 켠다
 // (눈 깜빡임도 같은 블록에 값을 더해 쓴다: ProceduralWalk.Blink).
 public partial class StoreWorld
 {
     static readonly Color SheetColor = new Color(0.80f, 0.80f, 0.78f), SheetHole = new Color(0.02f, 0.02f, 0.025f);
+    static readonly Color CapeOut = new Color(0.045f, 0.04f, 0.048f), CapeIn = new Color(0.42f, 0.035f, 0.05f);
 
     void Dress(EventData e, GameObject model)
     {
         string dress = e != null && e.appearance != null ? e.appearance.dress : null;
         if (string.IsNullOrEmpty(dress) || model == null) return;
         if (dress == "ghost") { AddSheet(model.transform); return; }
+        if (dress == "cape") { AddCape(model.transform); return; }
 
         foreach (var r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
         {
@@ -107,5 +110,83 @@ public partial class StoreWorld
             hole.transform.localRotation = Quaternion.Euler(0, s * 14f, s * -6f);
             hole.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
+    }
+
+    // 흡혈귀 망토. 가슴 뼈에 붙인다 (고개를 돌려도 깃은 그대로, 걸으면 몸통과 같이). 바깥은 검고 안은 붉다.
+    // 고리마다 (높이, 좌우 반지름, 앞뒤 반지름, 뒤에서부터 덮는 각도): FaceAnchor 기준 m (AddSheet 와 같은 자).
+    // 앞은 트여 있고(안은 물건·흰 티셔츠가 보인다), 아래로 갈수록 넓어 팔을 흔들어도 손이 자락을 뚫지 않는다 (손 x≈0.24, 뒤로 0.15).
+    void AddCape(Transform model)
+    {
+        Transform anchor = FindDeep(model, "FaceAnchor"), chest = FindDeep(model, "Chest");
+        if (anchor == null || chest == null) return;
+        var collar = new[] { new Vector4(-0.17f, 0.105f, 0.100f, 100f), new Vector4(-0.08f, 0.125f, 0.130f, 96f), new Vector4(-0.005f, 0.170f, 0.160f, 90f) };   // 귀 밑까지만 (더 높으면 뒤에서 머리가 가려 판자 같았다)
+        var cloak = new[]
+        {
+            new Vector4(-0.17f, 0.110f, 0.105f, 150f), new Vector4(-0.215f, 0.190f, 0.140f, 150f), new Vector4(-0.265f, 0.255f, 0.170f, 142f),
+            new Vector4(-0.36f, 0.292f, 0.200f, 128f), new Vector4(-0.52f, 0.318f, 0.230f, 116f), new Vector4(-0.72f, 0.335f, 0.252f, 110f),
+            new Vector4(-0.93f, 0.350f, 0.268f, 106f),
+        };
+        var toChest = chest.worldToLocalMatrix * anchor.localToWorldMatrix;
+        foreach (var part in new[] { collar, cloak })
+        {
+            var mesh = CapeMesh(part, toChest, part == cloak);
+            CapeSide(chest, mesh, false, CapeOut);
+            CapeSide(chest, mesh, true, CapeIn);
+        }
+    }
+
+    static Mesh CapeMesh(Vector4[] rings, Matrix4x4 toChest, bool folds)
+    {
+        const int seg = 40;
+        var v = new List<Vector3>(); var t = new List<int>();
+        for (int i = 0; i < rings.Length; i++)
+        {
+            float down = folds ? Mathf.InverseLerp(-0.3f, -0.93f, rings[i].x) : 0f;   // 아래로 갈수록 주름이 깊다
+            for (int j = 0; j <= seg; j++)
+            {
+                float a = Mathf.Lerp(-rings[i].w, rings[i].w, j / (float)seg) * Mathf.Deg2Rad;   // 0 이 등 한가운데
+                float fold = 1f + down * (0.055f * Mathf.Sin(a * 7f + 0.4f) + 0.025f * Mathf.Sin(a * 15f + 1.9f));
+                float y = rings[i].x;
+                if (folds && i == rings.Length - 1) y += 0.018f * Mathf.Sin(a * 7f + 1.2f) + 0.05f * Mathf.Abs(a) / Mathf.PI;   // 자락 끝: 앞쪽이 조금 짧다
+                v.Add(toChest.MultiplyPoint3x4(new Vector3(rings[i].y * Mathf.Sin(a) * fold, y, -rings[i].z * Mathf.Cos(a) * fold)));
+            }
+        }
+        int row = seg + 1;
+        bool up = rings[rings.Length - 1].x > rings[0].x;   // 깃은 아래에서 위로, 자락은 위에서 아래로 고리를 늘어놓았다: 바깥 면이 바깥을 보게 감는 쪽을 맞춘다
+        for (int i = 0; i + 1 < rings.Length; i++)
+            for (int j = 0; j < seg; j++)
+            {
+                int a = i * row + j, b = a + 1, c = a + row, d = c + 1;
+                if (up) { t.Add(a); t.Add(c); t.Add(b); t.Add(b); t.Add(c); t.Add(d); }
+                else { t.Add(a); t.Add(b); t.Add(c); t.Add(b); t.Add(d); t.Add(c); }
+            }
+        var mesh = new Mesh { name = "Cape" };
+        mesh.SetVertices(v); mesh.SetTriangles(t, 0);
+        mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    // 한 면: inner 면 삼각형을 뒤집은 사본 (안쪽 붉은 면)
+    void CapeSide(Transform chest, Mesh mesh, bool inner, Color color)
+    {
+        if (inner)
+        {
+            var t = mesh.triangles;
+            for (int i = 0; i < t.Length; i += 3) { int x = t[i + 1]; t[i + 1] = t[i + 2]; t[i + 2] = x; }
+            // 손님 재질이 양면이면 같은 자리의 두 면이 다툰다: 안쪽 면을 몸 쪽으로 4mm 들인다
+            var n = mesh.normals; var p = mesh.vertices;
+            for (int i = 0; i < n.Length; i++) { n[i] = -n[i]; p[i] += n[i] * 0.004f; }
+            mesh = new Mesh { name = "CapeIn", vertices = p, normals = n, triangles = t };
+            mesh.RecalculateBounds();
+        }
+        var go = new GameObject(inner ? "CapeIn" : "Cape");
+        go.transform.SetParent(chest, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var r = go.AddComponent<MeshRenderer>();
+        r.sharedMaterial = customerMaterial;
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_Color", customerMaterial.color * color);
+        block.SetColor("_BaseColor", customerMaterial.color * color);
+        r.SetPropertyBlock(block);
     }
 }

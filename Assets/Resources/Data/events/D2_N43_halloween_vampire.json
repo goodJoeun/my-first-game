@@ -13,9 +13,9 @@
     "sex": "m",
     "age": 22,
     "marks": ["mole_right_brow"],
-    "fx": []
+    "fx": [], "dress": "cape"
   },
-  "look": ["창백한 얼굴 분장에 가짜 송곳니. 검은 망토.", "망토 아래로 대학교 과잠이 보인다."],
+  "look": ["검은 망토에 높이 세운 붉은 깃. 입술 사이로 가짜 송곳니.", "망토 아래로 흰 티셔츠와 청바지가 보인다."],
   "items": [
     { "id": "tomatojuice", "name": "토마토주스", "qty": 2 },
     { "id": "beer", "name": "캔맥주", "qty": 2, "restricted": true }
@@ -26,7 +26,7 @@
     "enter": "(송곳니 때문에 발음이 샌다) 안녕하세여… 파티 끝나고 왔어여.",
     "pay": "(카드를 댄다) 토마토주스는 컨셉이에여. 피 같잖아여.",
     "ask_id": "신분증여? (송곳니를 빼고) 여기요. 스물둘이에요.",
-    "stare_3s": "분장 잘됐죠? 세 시간 걸렸어요.",
+    "stare_3s": "망토 멋있죠? 직접 만들었어요.",
     "idle_10s": "저 친구들 기다려요~",
     "on_sell": "감사합니다! 해피 할로윈!",
     "on_refuse": "에이, 분장인데…",
@@ -34,7 +34,7 @@
   },
   "clues": [
     { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },
-    { "kind": "id", "target": "id_photo", "rule": "R02", "visibility": 2, "text": "신분증: 분장 아래 얼굴과 사진 속 점 위치가 같다. 2004년생." }
+    { "kind": "id", "target": "id_photo", "rule": "R02", "visibility": 2, "text": "신분증: 눈썹 위 점이 사진과 같은 자리다. 2004년생." }
   ],
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
@@ -42,6 +42,6 @@
     "refuse": { "flags": ["D{day}_halloween_refused"] },
     "alarm": { "flags": ["D{day}_police_called"] }
   },
-  "replay": { "text": "창백한 얼굴은 분장이었습니다. 그림자가 있었고, 신분증도 멀쩡한 스물두 살 대학생이었습니다." },
+  "replay": { "text": "망토와 송곳니는 분장이었습니다. 그림자가 있었고, 신분증도 멀쩡한 스물두 살 대학생이었습니다." },
   "direction": { "bgm": "normal", "idle_10s_fx": "" }
 }

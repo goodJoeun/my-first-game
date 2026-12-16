@@ -4,7 +4,7 @@ ko	en	uses	chars	where
 오천원	₩5,000	1	3	Core/Banknotes.cs:85
 천원	₩1,000	1	2	Core/Banknotes.cs:86
 오백원	₩500	1	3	Core/Banknotes.cs:87
-{0}원	₩{0}	2	1	Core/Banknotes.cs:88 Core/GameController.cs:803
+{0}원	₩{0}	2	1	Core/Banknotes.cs:88 Core/GameController.cs:868
 가	Ga	1	1	Core/Banknotes.cs:100
 나	Na	1	1	Core/Banknotes.cs:100
 다	Da	1	1	Core/Banknotes.cs:100
@@ -15,27 +15,60 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
 매장을 돌며 왼쪽 위 목록의 잡무도 하자.	I walk the store and do the chores on the list at the top left.	1	16	Core/GameController.Chores.cs:105
 …매장 쪽에서 출입문 차임이 울렸다.	…The door chime rang out in the store.	1	14	Core/GameController.Chores.cs:144
 계산대 앞엔 아무도 없다. 바닥도 말라 있다.	No one at the counter. The floor is dry.	1	17	Core/GameController.Chores.cs:150
-워크인에서 차임을 듣고도 늦게 돌아왔다	Heard the chime in the walk-in cooler but got back late	2	17	Core/GameController.Chores.cs:156 PlayBot.cs:68
+워크인에서 차임을 듣고도 늦게 돌아왔다	Heard the chime in the walk-in cooler but got back late	1	17	Core/GameController.Chores.cs:156
 너무 늦었다. 아까 차임은 누구였을까.	Too late. Who set off that chime?	1	15	Core/GameController.Chores.cs:157
 등 뒤에서 창고 문이 닫혔다. 누가 바깥에서 두 번 두드렸다.	The stockroom door shut behind me. Someone knocked twice from outside.	1	23	Core/GameController.Chores.cs:166
 먼저 해야 한다: {0}.	Need to do this first: {0}.	1	6	Core/GameController.Chores.cs:188
-했다: {0}.{1}	Done: {0}.{1}	1	2	Core/GameController.Chores.cs:221
- ({0} 끝)	 ({0} complete)	1	1	Core/GameController.Chores.cs:221
-매장 앞쪽에서 누가 출입문 유리를 두드렸었다.	Someone had knocked on the front door glass.	1	19	Core/GameController.Chores.cs:260
-출입문 유리에 실종 전단이 빽빽하다. 전부 내 얼굴이다.	The door glass is covered in missing-person flyers. Every one of them is my face.	1	22	Core/GameController.Chores.cs:266
-폐기 삼각김밥을 바구니에 도로 넣었다.	I put the expired triangle kimbap back in the basket.	1	16	Core/GameController.Chores.cs:294
-유통기한이 10년 전인 삼각김밥을 먹었다	Ate a triangle kimbap that expired ten years ago	2	16	Core/GameController.Chores.cs:297 PlayBot.cs:68
-한 입 베어 물었다. 유통기한이 10년 전이다.	I take a bite. It expired ten years ago.	1	16	Core/GameController.Chores.cs:298
-폐기 삼각김밥으로 저녁을 때웠다.	Dinner is an expired triangle kimbap.	1	14	Core/GameController.Chores.cs:300
-{0}. 10. {1}.  23:00 까지	10/{1}/{0}  23:00	1	2	Core/GameController.Chores.cs:307
+했다: {0}.{1}	Done: {0}.{1}	1	2	Core/GameController.Chores.cs:222
+ ({0} 끝)	 ({0} complete)	1	1	Core/GameController.Chores.cs:222
+매장 앞쪽에서 누가 출입문 유리를 두드렸었다.	Someone had knocked on the front door glass.	1	19	Core/GameController.Chores.cs:261
+출입문 유리에 실종 전단이 빽빽하다. 전부 내 얼굴이다.	The door glass is covered in missing-person flyers. Every one of them is my face.	1	22	Core/GameController.Chores.cs:267
+폐기 삼각김밥을 바구니에 도로 넣었다.	I put the expired triangle kimbap back in the basket.	1	16	Core/GameController.Chores.cs:295
+유통기한이 10년 전인 삼각김밥을 먹었다	Ate a triangle kimbap that expired ten years ago	1	16	Core/GameController.Chores.cs:298
+한 입 베어 물었다. 유통기한이 10년 전이다.	I take a bite. It expired ten years ago.	1	16	Core/GameController.Chores.cs:299
+폐기 삼각김밥으로 저녁을 때웠다.	Dinner is an expired triangle kimbap.	1	14	Core/GameController.Chores.cs:301
+{0}. 10. {1}.  23:00 까지	10/{1}/{0}  23:00	1	2	Core/GameController.Chores.cs:308
+(길을 건너와 앞에 선다) 신입 알바님이죠? 점장이에요. 여기서 헤매고 있었네요.	(crosses the street to you) You're the new hire, right? I'm the manager. Got lost, did you?	1	31	Core/GameController.Commute.cs:73
+\n점장이 계산대에 노트를 두고 갔다. ‘적힌 대로만 하면 돼요.’	\nThe manager left a notebook on the counter. 'Just do what it says.'	1	23	Core/GameController.Commute.cs:107
+{0} 방문 고객: 계산대에서 이유 없이 판매를 거절당했어요.	Customer at {0}: I was refused service at the counter for no reason.	1	22	Core/GameController.Complaint.cs:20
+{0} 방문 고객: 직원이 물건을 안 찍어 주고 나가라고 했어요.	Customer at {0}: The clerk wouldn't ring me up and told me to leave.	1	22	Core/GameController.Complaint.cs:21
+{0} 방문 고객: 아무 잘못도 안 했는데 쫓겨났습니다.	Customer at {0}: I was thrown out without doing anything wrong.	1	19	Core/GameController.Complaint.cs:22
+{0} 방문 고객: 직원이 저를 보고 비상벨을 눌렀어요. 너무 무서웠어요.	Customer at {0}: The clerk looked at me and hit the alarm. I was terrified.	1	26	Core/GameController.Complaint.cs:26
+{0} 방문 고객: 계산하다 갑자기 벨이 울려서 뛰쳐나왔습니다.	Customer at {0}: An alarm went off while I was paying, so I ran out.	1	23	Core/GameController.Complaint.cs:27
+{0} 방문 고객: 한참 기다렸는데 직원이 쳐다보기만 했어요.	Customer at {0}: I waited forever and the clerk just stared at me.	1	22	Core/GameController.Complaint.cs:31
+고객센터 민원	Customer complaint	1	6	Core/GameController.Complaint.cs:58
+  (사람이었다 · 민원 접수 · 위험도 +{0})	  (It was a person · complaint filed · risk +{0})	1	12	Core/GameController.Complaint.cs:67
 (상자 {0}개. 송장과 맞는다.)	({0} boxes. Matches the invoice.)	1	9	Core/GameController.Delivery.cs:80
 (상자 {0}개. 송장에는 {1}상자뿐이다.)	({0} boxes. The invoice only lists {1}.)	1	12	Core/GameController.Delivery.cs:81
 검수 서명하기	Sign for the delivery	1	6	Core/GameController.Delivery.cs:89
 서명 거부 · 돌려보내기	Refuse to sign · Send it back	1	9	Core/GameController.Delivery.cs:90
-휴대폰	Phone	2	3	Core/GameController.Messenger.cs:135 UI/GameController.PhoneScreen.cs:52
-점장님께 보낼 문자가 있다.	I have a text to send to the manager.	1	11	Core/GameController.Messenger.cs:135
-점장님	Manager	2	3	Core/GameController.Messenger.cs:143 UI/GameController.PhoneScreen.cs:77
-문자에 답함: {0}	Replied to a text: {0}	2	5	Core/GameController.Messenger.cs:176 PlayBot.cs:68
+아무것도 하지 않음	Did nothing	1	8	Core/GameController.Idle.cs:24
+(헛기침을 한다.)	(Clears their throat.)	1	6	Core/GameController.Idle.cs:26
+(손끝으로 계산대를 톡톡 두드린다.)	(Taps the counter with a fingertip.)	1	14	Core/GameController.Idle.cs:26
+(벽시계를 올려다보고, 다시 이쪽을 본다.)	(Looks up at the wall clock, then back at me.)	1	16	Core/GameController.Idle.cs:26
+저기요. …계산 안 해 주세요?	Excuse me. …Aren't you going to ring me up?	1	10	Core/GameController.Idle.cs:27
+…저 아까부터 여기 있었는데요.	…I've been standing here a while.	1	12	Core/GameController.Idle.cs:27
+저기… 안 되는 거예요?	Um… is something wrong?	1	8	Core/GameController.Idle.cs:27
+(출입문 쪽을 한 번 돌아본다.)	(Glances back at the door.)	1	11	Core/GameController.Idle.cs:28
+(한참 이쪽만 본다.)	(Just looks at me for a long while.)	1	7	Core/GameController.Idle.cs:28
+…됐어요. 그냥 갈게요.	…Never mind. I'll just go.	1	8	Core/GameController.Idle.cs:29
+…다음에 올게요.	…I'll come back another time.	1	6	Core/GameController.Idle.cs:29
+(한참 기다리다, 물건을 두고 돌아선다.)	(Waits a long while, then leaves the items and turns away.)	1	15	Core/GameController.Idle.cs:30
+(말없이 돌아선다. 물건은 그대로 남았다.)	(Turns away without a word. The items stay on the counter.)	1	16	Core/GameController.Idle.cs:30
+…저, 다음 집도 가야 해서요.	…I've got another stop after this.	1	10	Core/GameController.Idle.cs:106
+(한참 기다리다, 말없이 돌아선다.)	(Waits a long while, then turns away without a word.)	1	13	Core/GameController.Idle.cs:113
+(똑. 똑. 똑.)	(Knock. Knock. Knock.)	1	3	Core/GameController.Idle.cs:124
+(똑똑똑똑. 손바닥이 유리에 붙어 있다.)	(Knock-knock-knock-knock. A palm is pressed to the glass.)	1	15	Core/GameController.Idle.cs:124
+(경찰이 펜을 든 채 대답을 기다린다.)	(The officer waits for an answer, pen in hand.)	1	14	Core/GameController.Idle.cs:137
+(경찰이 명함을 이쪽으로 조금 더 민다.)	(The officer slides the card a little closer to me.)	1	15	Core/GameController.Idle.cs:137
+(점검 알림이 다시 울린다. 순찰 시간이다.)	(The check alert goes off again. Time for the patrol.)	1	16	Core/GameController.Idle.cs:172
+(알림이 그치지 않는다. 나가 봐야 한다.)	(The alert won't stop. I have to go look.)	1	15	Core/GameController.Idle.cs:172
+정신을 차리니 바닥에 주저앉아 있었다. 시간이 꽤 지났다.	I came to on the floor. A lot of time had passed.	1	23	Core/GameController.Jump.cs:47
+적으려고 고개를 숙였다 들었다. …더 가까이 있다.	I looked down to write it up, then looked back. ...It's closer.	1	19	Core/GameController.Jump.cs:92
+휴대폰	Phone	2	3	Core/GameController.Messenger.cs:225 UI/GameController.PhoneScreen.cs:53
+점장님께 보낼 문자가 있다.	I have a text to send to the manager.	1	11	Core/GameController.Messenger.cs:225
+점장님	Manager	2	3	Core/GameController.Messenger.cs:234 UI/GameController.PhoneScreen.cs:78
+문자에 답함: {0}	Replied to a text: {0}	1	5	Core/GameController.Messenger.cs:268
  오늘부터 신고는 기록만 남고, 결과는 아침에 안다.	 From tonight, reports are only logged. I'll learn the results in the morning.	1	20	Core/GameController.PatrolJudge.cs:72
  신고는 기록만 남는다.	 Reports only get logged.	1	9	Core/GameController.PatrolJudge.cs:73
 그쪽	That spot	1	2	Core/GameController.PatrolJudge.cs:79
@@ -55,133 +88,150 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
 {0}, 매장 점검 시간. …방금 CCTV 속 안쪽 통로가 지직거렸다.	{0}, time for the store check. …The CCTV feed of the back aisle just crackled.	1	19	Core/GameController.PatrolLead.cs:58
 {0}, 매장 점검 시간. …매장 안쪽에서 툭, 무언가 떨어졌다.	{0}, time for the store check. …Something dropped at the back of the store.	1	20	Core/GameController.PatrolLead.cs:63
 {0}, 본사가 정한 매장 점검 시간이다. 한 바퀴 돌고 오자.	{0}, the store check time set by head office. Time for a lap.	1	20	Core/GameController.PatrolLead.cs:66
+문 앞밖에 안 봤다. 그래도 돌아가려면 R 을 한 번 더.	I only looked by the door. Press R again to go back anyway.	1	19	Core/GameController.PatrolSkip.cs:52
+아직 둘러보지 않았다. 그래도 돌아가려면 R 을 한 번 더.	I haven't looked around yet. Press R again to go back anyway.	1	21	Core/GameController.PatrolSkip.cs:53
+부딪쳤는데 꿈쩍도 하지 않았다. 차가웠다.	I bumped into it. It didn't budge. It was cold.	1	17	Core/GameController.PatrolSkip.cs:77
+저쪽에서 무언가 넘어지는 소리가 났다.	Something fell over, somewhere over there.	1	16	Core/GameController.PatrolSkip.cs:87
+저쪽에서 무언가 떨어지는 소리가 났다.	Something dropped, somewhere over there.	1	16	Core/GameController.PatrolSkip.cs:87
+발소리가 내 바로 뒤까지 왔다가 멎었다.	Footsteps came right up behind me, then stopped.	1	16	Core/GameController.PatrolSkip.cs:94
+\n어제 남긴 일이 다 끝나 있다: {0}. 누가 했는지는 모른다.	\nYesterday's leftover chores are all done: {0}. I don't know who did them.	1	20	Core/GameController.PatrolSkip.cs:155
+\n어제 남긴 일이 그대로 있다: {0}.	\nYesterday's leftover chores are still here: {0}.	1	11	Core/GameController.PatrolSkip.cs:156
+  둘러보지 않고 돌아온 순찰 {0}번	  Patrols where I came straight back: {0}	1	12	Core/GameController.PatrolSkip.cs:162
+  남긴 잡무: {0}	  Chores left undone: {0}	1	4	Core/GameController.PatrolSkip.cs:163
 \n(그녀가 나간 뒤, 누가 유리 앞을 지나 그녀 쪽으로 따라간다.)	\n(After she leaves, someone passes the glass and follows her.)	1	23	Core/GameController.Police.cs:109
 늦은 시간에 죄송합니다. 새벽시장 지구대 경위 강태준입니다.	Sorry to bother you so late. I'm Inspector Kang Tae-jun, Dawn Market Police Box.	1	25	Core/GameController.Police.cs:176
 (병원 출입증 사진을 계산대에 내려놓는다. …윤 간호사다.)	(He sets a hospital ID photo on the counter. …It's Nurse Yoon.)	1	22	Core/GameController.Police.cs:178
 이분 아시죠? 길 건너 병원 응급실 간호사, 윤서연 씨.	You know her, right? Yoon Seo-yeon, an ER nurse at the hospital across the street.	1	20	Core/GameController.Police.cs:179
 네. 자주 오시는 분이에요.	Yes. She comes in a lot.	1	10	Core/GameController.Police.cs:180
 …잘 모르겠는데요.	…I'm not sure.	1	7	Core/GameController.Police.cs:180
-(경찰이 고개를 끄덕인다.) 퇴근길에 꼭 여기 들렀다더라고요. 이 시간에요.	(The officer nods.) They say she always stopped here on her way home. Around this time.	1	29	Core/GameController.Police.cs:231
-(경찰이 잠깐 나를 본다.)	(The officer looks at me for a moment.)	1	9	Core/GameController.Police.cs:232
-…병원 사람들 말로는 거의 매일 여기 들렀다던데요. 꼭 이 시간에요.	…People at the hospital say she stopped here almost every day. Always around this time.	1	26	Core/GameController.Police.cs:232
-{0}부터 연락이 안 됩니다. 병원에서 실종 신고가 들어왔어요.	No one's reached her since {0}. The hospital reported her missing.	1	23	Core/GameController.Police.cs:233
-마지막으로 보신 게 언제예요?	When did you last see her?	1	12	Core/GameController.Police.cs:235
-{0} ({1}일차)	{0} (Day {1})	1	2	Core/GameController.Police.cs:240
-아까요. 오늘 밤에.	Earlier. Tonight.	1	7	Core/GameController.Police.cs:243
-기억이 안 나요.	I don't remember.	1	6	Core/GameController.Police.cs:245
-(수첩에 무언가 적는다.)	(He writes something in his notebook.)	5	9	Core/GameController.Police.cs:258 Core/GameController.Police.cs:280 Core/GameController.Police.cs:285 Core/GameController.Police.cs:323 Core/GameController.Police.cs:329
-…거의 매일 보던 사람인데요.	…You saw her almost every day.	1	11	Core/GameController.Police.cs:258
-마지막은 {0}{1}{2}	The last time was {0}{1}{2}	1	4	Core/GameController.Police.cs:259
-이에요.	.	3	3	Core/GameController.Police.cs:259 Core/GameController.Police.cs:285 Core/GameController.Police.cs:323
-예요.	.	3	2	Core/GameController.Police.cs:259 Core/GameController.Police.cs:285 Core/GameController.Police.cs:323
- 카드 내역이 거기서 끝나요.	 Her card history ends there.	1	11	Core/GameController.Police.cs:259
- 동료한테 보낸 문자가 마지막이고요.	 The last we have is a text she sent a coworker.	1	15	Core/GameController.Police.cs:259
-(경찰이 수첩을 넘긴다.) 맞아요. 카드 내역도 {0}, 여기서 끝나요.	(The officer flips a page in his notebook.) Right. Her card history ends {0} too—right here.	1	23	Core/GameController.Police.cs:263
-(경찰이 수첩을 넘긴다.) 맞아요. 결제는 없지만요.	(The officer flips a page in his notebook.) Right. No payment, though.	1	19	Core/GameController.Police.cs:264
-그날 동료한테 '편의점 들렀다 갈게'라고 문자를 보냈어요.	That night she texted a coworker: 'Stopping by the convenience store.'	1	23	Core/GameController.Police.cs:264
-(경찰의 펜이 멈춘다.)	(The officer's pen stops.)	2	8	Core/GameController.Police.cs:269 Core/GameController.Police.cs:278
-{0} …그럴 리가 없어요.	You saw her {0} …That can't be.	1	7	Core/GameController.Police.cs:270
-이요?	?	2	2	Core/GameController.Police.cs:270 Core/GameController.Police.cs:278
-요?	?	2	1	Core/GameController.Police.cs:270 Core/GameController.Police.cs:278
-윤서연 씨 휴대폰은 {0}부터 꺼져 있어요. 집에도 안 들어왔고요.	Yoon Seo-yeon's phone has been off since {0}. She hasn't been home, either.	1	24	Core/GameController.Police.cs:271
-(경찰이 나를 똑바로 본다.)	(The officer looks straight at me.)	1	10	Core/GameController.Police.cs:272
-…그날 여기 온 사람이, 윤서연 씨였어요?	…The person who came in here that night—was that Yoon Seo-yeon?	1	15	Core/GameController.Police.cs:273
-(경찰이 수첩으로 눈을 내린다.) …그건 다시 여쭐게요.	(He drops his eyes to his notebook.) …I'll come back to that.	1	20	Core/GameController.Police.cs:274
-{0} 그분 휴대폰은 {1}부터 꺼져 있어요.	You saw her {0} Her phone's been off since {1}.	1	13	Core/GameController.Police.cs:278
-(경찰이 출입문 쪽을 돌아본다. 아무도 없다.)	(The officer glances back at the door. No one's there.)	1	17	Core/GameController.Police.cs:279
-…착각하셨겠죠. 그날은 이 가게에 그분 기록이 없어요.	…You must be mistaken. There's no record of her at this store that night.	1	21	Core/GameController.Police.cs:280
-(경찰이 수첩을 넘긴다.) 그 뒤로도 한 번 더 왔어요. {0}에요.	(The officer flips a page in his notebook.) She came in again after that. That was {0}.	1	21	Core/GameController.Police.cs:283
-그날은 이 가게 기록이 없는데요.	We don't have anything from this store that night.	1	13	Core/GameController.Police.cs:285
-마지막은 {0}{1}	The last time was {0}{1}	1	4	Core/GameController.Police.cs:285
-{0} 뭘 들고 왔는지 기억나세요?	Do you remember what she brought to the counter {0}?	1	11	Core/GameController.Police.cs:289
-그날은 안 팔았어요.	I didn't sell her anything that night.	1	8	Core/GameController.Police.cs:309
-(경찰이 수첩을 넘긴다.) 카드 내역하고 똑같네요. {0}.	(The officer flips a page in his notebook.) Same as her card history: {0}.	1	19	Core/GameController.Police.cs:321
-그게 그분이 마지막으로 산 거예요.	That's the last thing she ever bought.	1	14	Core/GameController.Police.cs:321
-(경찰이 고개를 든다.) 판 기록이 있는데요. {0}.	(The officer looks up.) There's a record of the sale: {0}.	1	16	Core/GameController.Police.cs:322
-…계산해 준 게 그쪽 맞죠?	…You're the one who rang her up, right?	1	9	Core/GameController.Police.cs:322
-(경찰이 수첩을 본다.) 아뇨. 카드 내역엔 {0}{1}	(The officer checks his notebook.) No. Her card history says {0}{1}	1	15	Core/GameController.Police.cs:323
-(경찰이 고개를 끄덕인다.) 결제 기록이 없더라고요.	(The officer nods.) There was no payment on record.	1	20	Core/GameController.Police.cs:327
-…왜 안 파셨어요?	…Why didn't you sell to her?	1	6	Core/GameController.Police.cs:327
-(대답을 기다리지 않는다.) 그분을 마지막으로 본 사람이 여기 알바생이에요.	(He doesn't wait for an answer.) The last person to see her was the clerk here.	1	30	Core/GameController.Police.cs:328
-(경찰이 수첩을 본다.) 그날 결제 기록은 없는데요.	(The officer checks his notebook.) There's no payment from that night.	1	19	Core/GameController.Police.cs:329
-그걸 들고 오긴 했어요? …계산은 안 해 주셨고요.	She brought that to the counter? …And you didn't ring her up.	1	18	Core/GameController.Police.cs:329
-근데 이상한 게 하나 있어요.	But there's one strange thing.	1	11	Core/GameController.Police.cs:339
-{0}, 입구 카메라에 그분이 들어오는 건 찍혔는데—	The entrance camera caught her coming in {0}, but—	1	18	Core/GameController.Police.cs:340
-나가는 게 없어요.	Nothing of her going out.	1	7	Core/GameController.Police.cs:341
-길 건너 약국 카메라에도, 정류장 카메라에도요.	Not on the pharmacy camera across the street, not on the bus stop camera either.	1	19	Core/GameController.Police.cs:342
-(경찰의 눈이 계산대 옆, 창고 문에 가 멈춘다. 한참 본다.)	(The officer's eyes stop on the stockroom door beside the counter. He looks at it for a long time.)	1	21	Core/GameController.Police.cs:344
-(경찰이 휴대폰을 꺼내 사진 한 장을 보여 준다. 메모장 화면이다.)	(The officer takes out his phone and shows me a picture. It's a notes app screen.)	1	25	Core/GameController.Police.cs:347
-그분 휴대폰 메모장에 마지막으로 적힌 거예요.	This is the last thing written in the notes app on her phone.	1	19	Core/GameController.Police.cs:348
-'편의점 알바생이 {0} 줬다. 내일 또 가야지.'	'The clerk at the convenience store gave me {0}. Going back tomorrow.'	1	15	Core/GameController.Police.cs:349
-(경찰이 나를 본다.) …친하셨나 봐요.	(The officer looks at me.) …You two must have been close.	1	13	Core/GameController.Police.cs:350
-그 뒤로… 그분, 다시 온 적 있어요?	After that… has she ever come back?	1	12	Core/GameController.Police.cs:352
-아뇨. 그 뒤로는 못 봤어요.	No. I haven't seen her since.	1	10	Core/GameController.Police.cs:353
-…왔었어요.	…She came back.	1	4	Core/GameController.Police.cs:353
-(경찰의 얼굴이 굳는다.)	(The officer's face goes stiff.)	1	9	Core/GameController.Police.cs:362
-…그분 휴대폰은 {0}부터 꺼져 있어요.	…Her phone's been off since {0}.	1	13	Core/GameController.Police.cs:363
-그 사람, 손은 봤어요? …발밑은요?	That person—did you see their hands? …And under their feet?	1	12	Core/GameController.Police.cs:364
-(경찰이 수첩을 덮는다.) 피곤하신가 봐요. 기록엔 없어요.	(The officer closes his notebook.) You must be tired. There's nothing on record.	1	22	Core/GameController.Police.cs:365
-(경찰이 나를 잠깐 본다.)	(The officer gives me a brief look.)	1	9	Core/GameController.Police.cs:366
-…그래요.	…I see.	3	3	Core/GameController.Police.cs:366 Core/GameController.Police.cs:367 events/D6_N68_silent_boots.request.refused
-혹시라도 그분이 오면—	If she does come in—	1	9	Core/GameController.Police.cs:374
-(경찰이 말을 멈춘다.)	(The officer stops himself.)	1	8	Core/GameController.Police.cs:375
-…그분처럼 보이는 사람이 오면, 문 열어 주지 마시고 바로 연락 주세요.	…If someone who looks like her comes by, don't open the door. Call me right away.	1	27	Core/GameController.Police.cs:376
-(명함을 올려놓는다. 볼펜으로 휴대폰 번호가 적혀 있다.)	(He sets down a business card. A cell number is written on it in ballpoint.)	1	22	Core/GameController.Police.cs:377
-실종 전단 하나, 문에 붙여도 되죠?	Mind if I put a missing-person flyer up on the door?	1	13	Core/GameController.Police.cs:378
-(경찰이 문 옆 유리에 전단을 붙인다. 무전기에서 여자 목소리: '…문 좀 열어 줄래요?')	(The officer puts the flyer up by the door. A woman's voice on his radio: '…Will you open the door?')	1	31	Core/GameController.Police.cs:384
-명함 받고 배웅하기	Take the card, see him out	1	8	Core/GameController.Police.cs:387
-오늘 밤	tonight	1	3	Core/GameController.Police.cs:397
-어젯밤	last night	1	3	Core/GameController.Police.cs:398
-그저께 밤	the night before last	1	4	Core/GameController.Police.cs:399
-사흘 전 밤	three nights ago	1	4	Core/GameController.Police.cs:400
-나흘 전 밤	four nights ago	1	4	Core/GameController.Police.cs:401
-{0}일 전 밤	{0} nights ago	1	3	Core/GameController.Police.cs:403
-윤서연 (여, 29세)	Yoon Seo-yeon (F, 29)	1	5	Core/GameController.Police.cs:431
-(뒤를 힐끔 돌아보고) 저기… 뒤에 기다리시는데, 빨리 좀 해 주세요.	(Glances back) Um… people are waiting behind me. Could you hurry it up?	1	25	Core/GameController.Queue.cs:23
-(뒤를 돌아본다) …아, 죄송해요. 빨리 할게요. 빨리요.	(Looks back) …Oh, sorry. I'll be quick. Real quick.	1	19	Core/GameController.Queue.cs:24
-(뒤에 선 사람을 의식하며) 아직 멀었어요?	(Aware of the person behind them) Is this going to take much longer?	1	16	Core/GameController.Queue.cs:25
-(뒤에 선 손님이 헛기침을 하고 발을 구른다.)	(The customer waiting in line clears their throat and taps a foot.)	1	17	Core/GameController.Queue.cs:101
-(뒤의 손님이 한숨을 쉬고, 물건을 내려놓고 나가 버린다.)	(The customer in line sighs, sets their things down and walks out.)	1	22	Core/GameController.Queue.cs:114
-증정	Free	1	2	Core/GameController.Register.cs:112
-전자레인지 돌리기	Heat in the microwave	1	8	Core/GameController.Request.cs:47
-창고에서 꺼내 오기	Get it from the stockroom	1	8	Core/GameController.Request.cs:48
-화장실 열쇠 찾기	Find the restroom key	1	7	Core/GameController.Request.cs:49
-충전기 찾아 주기	Find them a charger	1	7	Core/GameController.Request.cs:50
-교통카드 충전하기	Top up transit card	1	8	Core/GameController.Request.cs:51
-들어주기	Help out	1	4	Core/GameController.Request.cs:53
-(부탁을 거절했다.)	(I turned down the request.)	1	7	Core/GameController.Request.cs:93
-{0} {1} — 사람이 아닌 것의 부탁을 들어주었다	{0} {1} — did a favor for something that was not a person	1	15	Core/GameController.Request.cs:128
-(돌아보니 손님이 계산대 안쪽, 바로 옆에 서 있다.)	(I turn around. The customer is standing behind the counter, right next to me.)	1	19	Core/GameController.Request.cs:136
-(형광등이 깜빡이자, 손님은 계산대 앞 제자리에 서 있다.)	(The fluorescent lights flicker, and the customer is back in place in front of the counter.)	1	22	Core/GameController.Request.cs:151
-교통카드 충전	Transit card top-up	1	6	Core/GameController.Request.cs:187
-충전	Top up	2	2	Core/GameController.Request.cs:187 UI/GameController.RegisterScreen.cs:173
-교통카드 충전  {0}	Transit card top-up  {0}	1	6	Core/GameController.Request.cs:188
-…그 금액 아닌데요.	…That's not the amount I said.	1	7	Core/GameController.Request.cs:191
+(나는 대답하지 않았다.)	(I didn't answer.)	1	9	Core/GameController.Police.cs:233
+(수첩에 무언가 적는다.)	(He writes something in his notebook.)	6	9	Core/GameController.Police.cs:238 Core/GameController.Police.cs:273 Core/GameController.Police.cs:295 Core/GameController.Police.cs:300 Core/GameController.Police.cs:338 Core/GameController.Police.cs:344
+(경찰이 고개를 끄덕인다.) 퇴근길에 꼭 여기 들렀다더라고요. 이 시간에요.	(The officer nods.) They say she always stopped here on her way home. Around this time.	1	29	Core/GameController.Police.cs:246
+(경찰이 잠깐 나를 본다.)	(The officer looks at me for a moment.)	1	9	Core/GameController.Police.cs:247
+…병원 사람들 말로는 거의 매일 여기 들렀다던데요. 꼭 이 시간에요.	…People at the hospital say she stopped here almost every day. Always around this time.	1	26	Core/GameController.Police.cs:247
+{0}부터 연락이 안 됩니다. 병원에서 실종 신고가 들어왔어요.	No one's reached her since {0}. The hospital reported her missing.	1	23	Core/GameController.Police.cs:248
+마지막으로 보신 게 언제예요?	When did you last see her?	1	12	Core/GameController.Police.cs:250
+{0} ({1}일차)	{0} (Day {1})	1	2	Core/GameController.Police.cs:255
+아까요. 오늘 밤에.	Earlier. Tonight.	1	7	Core/GameController.Police.cs:258
+기억이 안 나요.	I don't remember.	1	6	Core/GameController.Police.cs:260
+…거의 매일 보던 사람인데요.	…You saw her almost every day.	1	11	Core/GameController.Police.cs:273
+마지막은 {0}{1}{2}	The last time was {0}{1}{2}	1	4	Core/GameController.Police.cs:274
+이에요.	.	3	3	Core/GameController.Police.cs:274 Core/GameController.Police.cs:300 Core/GameController.Police.cs:338
+예요.	.	3	2	Core/GameController.Police.cs:274 Core/GameController.Police.cs:300 Core/GameController.Police.cs:338
+ 카드 내역이 거기서 끝나요.	 Her card history ends there.	1	11	Core/GameController.Police.cs:274
+ 동료한테 보낸 문자가 마지막이고요.	 The last we have is a text she sent a coworker.	1	15	Core/GameController.Police.cs:274
+(경찰이 수첩을 넘긴다.) 맞아요. 카드 내역도 {0}, 여기서 끝나요.	(The officer flips a page in his notebook.) Right. Her card history ends {0} too—right here.	1	23	Core/GameController.Police.cs:278
+(경찰이 수첩을 넘긴다.) 맞아요. 결제는 없지만요.	(The officer flips a page in his notebook.) Right. No payment, though.	1	19	Core/GameController.Police.cs:279
+그날 동료한테 '편의점 들렀다 갈게'라고 문자를 보냈어요.	That night she texted a coworker: 'Stopping by the convenience store.'	1	23	Core/GameController.Police.cs:279
+(경찰의 펜이 멈춘다.)	(The officer's pen stops.)	2	8	Core/GameController.Police.cs:284 Core/GameController.Police.cs:293
+{0} …그럴 리가 없어요.	You saw her {0} …That can't be.	1	7	Core/GameController.Police.cs:285
+이요?	?	2	2	Core/GameController.Police.cs:285 Core/GameController.Police.cs:293
+요?	?	2	1	Core/GameController.Police.cs:285 Core/GameController.Police.cs:293
+윤서연 씨 휴대폰은 {0}부터 꺼져 있어요. 집에도 안 들어왔고요.	Yoon Seo-yeon's phone has been off since {0}. She hasn't been home, either.	1	24	Core/GameController.Police.cs:286
+(경찰이 나를 똑바로 본다.)	(The officer looks straight at me.)	1	10	Core/GameController.Police.cs:287
+…그날 여기 온 사람이, 윤서연 씨였어요?	…The person who came in here that night—was that Yoon Seo-yeon?	1	15	Core/GameController.Police.cs:288
+(경찰이 수첩으로 눈을 내린다.) …그건 다시 여쭐게요.	(He drops his eyes to his notebook.) …I'll come back to that.	1	20	Core/GameController.Police.cs:289
+{0} 그분 휴대폰은 {1}부터 꺼져 있어요.	You saw her {0} Her phone's been off since {1}.	1	13	Core/GameController.Police.cs:293
+(경찰이 출입문 쪽을 돌아본다. 아무도 없다.)	(The officer glances back at the door. No one's there.)	1	17	Core/GameController.Police.cs:294
+…착각하셨겠죠. 그날은 이 가게에 그분 기록이 없어요.	…You must be mistaken. There's no record of her at this store that night.	1	21	Core/GameController.Police.cs:295
+(경찰이 수첩을 넘긴다.) 그 뒤로도 한 번 더 왔어요. {0}에요.	(The officer flips a page in his notebook.) She came in again after that. That was {0}.	1	21	Core/GameController.Police.cs:298
+그날은 이 가게 기록이 없는데요.	We don't have anything from this store that night.	1	13	Core/GameController.Police.cs:300
+마지막은 {0}{1}	The last time was {0}{1}	1	4	Core/GameController.Police.cs:300
+{0} 뭘 들고 왔는지 기억나세요?	Do you remember what she brought to the counter {0}?	1	11	Core/GameController.Police.cs:304
+그날은 안 팔았어요.	I didn't sell her anything that night.	1	8	Core/GameController.Police.cs:324
+(경찰이 수첩을 넘긴다.) 카드 내역하고 똑같네요. {0}.	(The officer flips a page in his notebook.) Same as her card history: {0}.	1	19	Core/GameController.Police.cs:336
+그게 그분이 마지막으로 산 거예요.	That's the last thing she ever bought.	1	14	Core/GameController.Police.cs:336
+(경찰이 고개를 든다.) 판 기록이 있는데요. {0}.	(The officer looks up.) There's a record of the sale: {0}.	1	16	Core/GameController.Police.cs:337
+…계산해 준 게 그쪽 맞죠?	…You're the one who rang her up, right?	1	9	Core/GameController.Police.cs:337
+(경찰이 수첩을 본다.) 아뇨. 카드 내역엔 {0}{1}	(The officer checks his notebook.) No. Her card history says {0}{1}	1	15	Core/GameController.Police.cs:338
+(경찰이 고개를 끄덕인다.) 결제 기록이 없더라고요.	(The officer nods.) There was no payment on record.	1	20	Core/GameController.Police.cs:342
+…왜 안 파셨어요?	…Why didn't you sell to her?	1	6	Core/GameController.Police.cs:342
+(대답을 기다리지 않는다.) 그분을 마지막으로 본 사람이 여기 알바생이에요.	(He doesn't wait for an answer.) The last person to see her was the clerk here.	1	30	Core/GameController.Police.cs:343
+(경찰이 수첩을 본다.) 그날 결제 기록은 없는데요.	(The officer checks his notebook.) There's no payment from that night.	1	19	Core/GameController.Police.cs:344
+그걸 들고 오긴 했어요? …계산은 안 해 주셨고요.	She brought that to the counter? …And you didn't ring her up.	1	18	Core/GameController.Police.cs:344
+근데 이상한 게 하나 있어요.	But there's one strange thing.	1	11	Core/GameController.Police.cs:354
+{0}, 입구 카메라에 그분이 들어오는 건 찍혔는데—	The entrance camera caught her coming in {0}, but—	1	18	Core/GameController.Police.cs:355
+나가는 게 없어요.	Nothing of her going out.	1	7	Core/GameController.Police.cs:356
+길 건너 약국 카메라에도, 정류장 카메라에도요.	Not on the pharmacy camera across the street, not on the bus stop camera either.	1	19	Core/GameController.Police.cs:357
+(경찰의 눈이 계산대 옆, 창고 문에 가 멈춘다. 한참 본다.)	(The officer's eyes stop on the stockroom door beside the counter. He looks at it for a long time.)	1	21	Core/GameController.Police.cs:359
+(경찰이 휴대폰을 꺼내 사진 한 장을 보여 준다. 메모장 화면이다.)	(The officer takes out his phone and shows me a picture. It's a notes app screen.)	1	25	Core/GameController.Police.cs:362
+그분 휴대폰 메모장에 마지막으로 적힌 거예요.	This is the last thing written in the notes app on her phone.	1	19	Core/GameController.Police.cs:363
+'편의점 알바생이 {0} 줬다. 내일 또 가야지.'	'The clerk at the convenience store gave me {0}. Going back tomorrow.'	1	15	Core/GameController.Police.cs:364
+(경찰이 나를 본다.) …친하셨나 봐요.	(The officer looks at me.) …You two must have been close.	1	13	Core/GameController.Police.cs:365
+그 뒤로… 그분, 다시 온 적 있어요?	After that… has she ever come back?	1	12	Core/GameController.Police.cs:367
+아뇨. 그 뒤로는 못 봤어요.	No. I haven't seen her since.	1	10	Core/GameController.Police.cs:368
+…왔었어요.	…She came back.	1	4	Core/GameController.Police.cs:368
+(경찰의 얼굴이 굳는다.)	(The officer's face goes stiff.)	1	9	Core/GameController.Police.cs:377
+…그분 휴대폰은 {0}부터 꺼져 있어요.	…Her phone's been off since {0}.	1	13	Core/GameController.Police.cs:378
+그 사람, 손은 봤어요? …발밑은요?	That person—did you see their hands? …And under their feet?	1	12	Core/GameController.Police.cs:379
+(경찰이 수첩을 덮는다.) 피곤하신가 봐요. 기록엔 없어요.	(The officer closes his notebook.) You must be tired. There's nothing on record.	1	22	Core/GameController.Police.cs:380
+(경찰이 나를 잠깐 본다.)	(The officer gives me a brief look.)	1	9	Core/GameController.Police.cs:381
+…그래요.	…I see.	3	3	Core/GameController.Police.cs:381 Core/GameController.Police.cs:382 events/D6_N68_silent_boots.request.refused
+혹시라도 그분이 오면—	If she does come in—	1	9	Core/GameController.Police.cs:389
+(경찰이 말을 멈춘다.)	(The officer stops himself.)	1	8	Core/GameController.Police.cs:390
+…그분처럼 보이는 사람이 오면, 문 열어 주지 마시고 바로 연락 주세요.	…If someone who looks like her comes by, don't open the door. Call me right away.	1	27	Core/GameController.Police.cs:391
+(명함을 올려놓는다. 볼펜으로 휴대폰 번호가 적혀 있다.)	(He sets down a business card. A cell number is written on it in ballpoint.)	1	22	Core/GameController.Police.cs:392
+실종 전단 하나, 문에 붙여도 되죠?	Mind if I put a missing-person flyer up on the door?	1	13	Core/GameController.Police.cs:393
+(경찰이 문 옆 유리에 전단을 붙인다. 무전기에서 여자 목소리: '…문 좀 열어 줄래요?')	(The officer puts the flyer up by the door. A woman's voice on his radio: '…Will you open the door?')	1	31	Core/GameController.Police.cs:399
+명함 받고 배웅하기	Take the card, see him out	1	8	Core/GameController.Police.cs:402
+오늘 밤	tonight	1	3	Core/GameController.Police.cs:412
+어젯밤	last night	1	3	Core/GameController.Police.cs:413
+그저께 밤	the night before last	1	4	Core/GameController.Police.cs:414
+사흘 전 밤	three nights ago	1	4	Core/GameController.Police.cs:415
+나흘 전 밤	four nights ago	1	4	Core/GameController.Police.cs:416
+{0}일 전 밤	{0} nights ago	1	3	Core/GameController.Police.cs:418
+새벽시장 종합병원	Dawn Market General Hospital	1	8	Core/GameController.Police.cs:455
+윤서연	Yoon Seo-yeon	2	3	Core/GameController.Police.cs:461 Core/IdCards.cs:13
+응급실 · 간호사	Emergency Room · Nurse	1	6	Core/GameController.Police.cs:462
+(뒤를 힐끔 돌아보고) 저기… 뒤에 기다리시는데, 빨리 좀 해 주세요.	(Glances back) Um… people are waiting behind me. Could you hurry it up?	1	25	Core/GameController.Queue.cs:25
+(뒤를 돌아본다) …아, 죄송해요. 빨리 할게요. 빨리요.	(Looks back) …Oh, sorry. I'll be quick. Real quick.	1	19	Core/GameController.Queue.cs:26
+(뒤에 선 사람을 의식하며) 아직 멀었어요?	(Aware of the person behind them) Is this going to take much longer?	1	16	Core/GameController.Queue.cs:27
+(뒤에 선 손님이 헛기침을 하고 발을 구른다.)	(The customer waiting in line clears their throat and taps a foot.)	1	17	Core/GameController.Queue.cs:118
+(뒤의 손님이 한숨을 쉬고, 물건을 내려놓고 나가 버린다.)	(The customer in line sighs, sets their things down and walks out.)	1	22	Core/GameController.Queue.cs:131
+증정	Free	1	2	Core/GameController.Register.cs:114
+전자레인지 돌리기	Heat in the microwave	1	8	Core/GameController.Request.cs:48
+창고에서 꺼내 오기	Get it from the stockroom	1	8	Core/GameController.Request.cs:49
+화장실 열쇠 찾기	Find the restroom key	1	7	Core/GameController.Request.cs:50
+충전기 찾아 주기	Find them a charger	1	7	Core/GameController.Request.cs:51
+교통카드 충전하기	Top up transit card	1	8	Core/GameController.Request.cs:52
+들어주기	Help out	1	4	Core/GameController.Request.cs:54
+(부탁을 거절했다.)	(I turned down the request.)	1	7	Core/GameController.Request.cs:95
+(빈손으로 돌아왔다.)	(I came back empty-handed.)	1	8	Core/GameController.Request.cs:112
+(부르는 소리에 계산대로 돌아왔다.)	(I went back to the counter when they called.)	1	14	Core/GameController.Request.cs:116
+계산대 쪽에서 부른다. “저기요, 아직이에요?”	A voice from the counter: "Hello? Are you still looking?"	1	17	Core/GameController.Request.cs:132
+계산대 쪽에서 부른다. “…그냥 계산해 주세요.”	A voice from the counter: "...Just ring me up, please."	1	17	Core/GameController.Request.cs:132
+{0} {1} — 사람이 아닌 것의 부탁을 들어주었다	{0} {1} — did a favor for something that was not a person	1	15	Core/GameController.Request.cs:164
+(돌아보니 손님이 계산대 안쪽, 바로 옆에 서 있다.)	(I turn around. The customer is standing behind the counter, right next to me.)	1	19	Core/GameController.Request.cs:172
+(형광등이 깜빡이자, 손님은 계산대 앞 제자리에 서 있다.)	(The fluorescent lights flicker, and the customer is back in place in front of the counter.)	1	22	Core/GameController.Request.cs:187
+교통카드 충전	Transit card top-up	1	6	Core/GameController.Request.cs:223
+충전	Top up	2	2	Core/GameController.Request.cs:223 UI/GameController.RegisterScreen.cs:183
+교통카드 충전  {0}	Transit card top-up  {0}	1	6	Core/GameController.Request.cs:224
+…그 금액 아닌데요.	…That's not the amount I said.	1	7	Core/GameController.Request.cs:227
 하은	Ha-eun	3	2	Core/GameController.Senior.cs:25 Core/IdCards.cs:17 events/D6_F1_haeun.label
-계산대 쪽에서 바코드 찍는 소리가 났었다. 계산대엔 아무도 없었다.	Something beeped at the register. There was no one at the counter.	1	27	Core/GameController.SetPiece.cs:137
-냉동고 안쪽에서 누가 두드렸다. 안에는 얼음뿐이다.	Someone knocked from inside the freezer. There's nothing in there but ice.	1	21	Core/GameController.SetPiece.cs:160
-냉동고 뚜껑이 안에서 밀려 올라왔었다.	The freezer lid had been pushed up from inside.	1	16	Core/GameController.SetPiece.cs:172
-송장의 받는 사람은 나다. 보낸 날짜는 내일이다.	The label is addressed to me. Ship date: tomorrow.	1	19	Core/GameController.SetPiece.cs:183
-내 이름이 적힌 상자 안에서 누가 두드렸다.	Something knocked inside the box with my name on it.	1	17	Core/GameController.SetPiece.cs:196
-들어 올린 상자 안에서 손톱이 긁었다.	Nails scratched inside the box as I lifted it.	1	15	Core/GameController.SetPiece.cs:207
-모르는 번호가 보낸 내 뒷모습. 바로 뒤에 누가 서 있었다.	A photo of my back from an unknown number. Someone stood right behind me.	1	22	Core/GameController.SetPiece.cs:230
-모르는 번호가 보낸 사진. 방금 일하던 내 뒷모습이었다.	A photo from an unknown number: my back, while I was working just now.	1	22	Core/GameController.SetPiece.cs:231
-계산대 쪽 CCTV 모니터가 지직거렸다.	The CCTV monitor at the counter crackled.	1	13	Core/GameController.SetPiece.cs:253
-창고 문 쪽에서 플라스틱 긁히는 소리가 났었다.	Plastic had scraped on the floor by the storage door.	1	19	Core/GameController.SetPiece.cs:266
-불 꺼진 버스가 정류장에 섰다 갔다. 이 시간엔 버스가 없다.	A dark bus stopped at the stop, then left. No buses run at this hour.	1	23	Core/GameController.SetPiece.cs:276
-골목 벽의 방범 카메라가 나를 따라 돌았다.	The security camera on the alley wall turned to follow me.	1	17	Core/GameController.SetPiece.cs:294
-비어 있는 매장의 번호로 전화가 걸려 왔었다.	A call came from the store's number. The store is empty.	1	18	Core/GameController.SetPiece.cs:309
-매장 번호로 온 문자: '밖에 추워요. 들어와요.'	A text from the store's number: 'It's cold out. Come inside.'	1	17	Core/GameController.SetPiece.cs:319
-부재중 전화 1통. 이 매장 번호였다.	One missed call. It was this store's number.	1	13	Core/GameController.SetPiece.cs:320
-매장 쪽에서 유리를 문지르는 소리가 났었다.	Something had squeaked across glass, over by the store.	1	18	Core/GameController.SetPiece.cs:356
-출입문 유리 안쪽에 손가락 글씨: '{0}'. 밖에서 읽히게 썼다.	Finger-writing on the inside of the door glass: '{0}'. Written to be read from outside.	1	21	Core/GameController.SetPiece.cs:362
-수신 전화	Incoming call	1	4	Core/GameController.SetPiece.cs:386
-매장 전화	Store phone	1	4	Core/GameController.SetPiece.cs:388
-전화	Phone	6	2	Core/GameController.SetPiece.cs:399 UI/GameController.HomeScreen.cs:70 events/D1_E1_call.label events/D2_E10_mom.label events/D2_E2_breath.label events/D2_E3_fake_manager.label
-부재중 전화 1통 · 매장 전화	1 missed call · Store phone	1	10	Core/GameController.SetPiece.cs:399
-밖에 추워요. 들어와요.	It's cold out there. Come inside.	1	9	Core/GameController.SetPiece.cs:401
-모르는 번호	Unknown number	1	5	Core/GameController.SetPiece.cs:420
-방금 · 사진 1장	Just now · 1 photo	1	5	Core/GameController.SetPiece.cs:421
+계산대 쪽에서 바코드 찍는 소리가 났었다. 계산대엔 아무도 없었다.	Something beeped at the register. There was no one at the counter.	1	27	Core/GameController.SetPiece.cs:140
+냉동고 안쪽에서 누가 두드렸다. 안에는 얼음뿐이다.	Someone knocked from inside the freezer. There's nothing in there but ice.	1	21	Core/GameController.SetPiece.cs:163
+냉동고 뚜껑이 안에서 밀려 올라왔었다.	The freezer lid had been pushed up from inside.	1	16	Core/GameController.SetPiece.cs:175
+송장의 받는 사람은 나다. 보낸 날짜는 내일이다.	The label is addressed to me. Ship date: tomorrow.	1	19	Core/GameController.SetPiece.cs:186
+내 이름이 적힌 상자 안에서 누가 두드렸다.	Something knocked inside the box with my name on it.	1	17	Core/GameController.SetPiece.cs:199
+들어 올린 상자 안에서 손톱이 긁었다.	Nails scratched inside the box as I lifted it.	1	15	Core/GameController.SetPiece.cs:210
+모르는 번호가 보낸 내 뒷모습. 바로 뒤에 누가 서 있었다.	A photo of my back from an unknown number. Someone stood right behind me.	1	22	Core/GameController.SetPiece.cs:233
+모르는 번호가 보낸 사진. 방금 일하던 내 뒷모습이었다.	A photo from an unknown number: my back, while I was working just now.	1	22	Core/GameController.SetPiece.cs:234
+계산대 쪽 CCTV 모니터가 지직거렸다.	The CCTV monitor at the counter crackled.	1	13	Core/GameController.SetPiece.cs:256
+창고 문 쪽에서 플라스틱 긁히는 소리가 났었다.	Plastic had scraped on the floor by the storage door.	1	19	Core/GameController.SetPiece.cs:269
+불 꺼진 버스가 정류장에 섰다 갔다. 이 시간엔 버스가 없다.	A dark bus stopped at the stop, then left. No buses run at this hour.	1	23	Core/GameController.SetPiece.cs:279
+골목 벽의 방범 카메라가 나를 따라 돌았다.	The security camera on the alley wall turned to follow me.	1	17	Core/GameController.SetPiece.cs:297
+비어 있는 매장의 번호로 전화가 걸려 왔었다.	A call came from the store's number. The store is empty.	1	18	Core/GameController.SetPiece.cs:312
+매장 번호로 온 문자: '밖에 추워요. 들어와요.'	A text from the store's number: 'It's cold out. Come inside.'	1	17	Core/GameController.SetPiece.cs:322
+부재중 전화 1통. 이 매장 번호였다.	One missed call. It was this store's number.	1	13	Core/GameController.SetPiece.cs:323
+매장 쪽에서 유리를 문지르는 소리가 났었다.	Something had squeaked across glass, over by the store.	1	18	Core/GameController.SetPiece.cs:359
+출입문 유리 안쪽에 손가락 글씨: '{0}'. 밖에서 읽히게 썼다.	Finger-writing on the inside of the door glass: '{0}'. Written to be read from outside.	1	21	Core/GameController.SetPiece.cs:365
+수신 전화	Incoming call	1	4	Core/GameController.SetPiece.cs:389
+매장 전화	Store phone	1	4	Core/GameController.SetPiece.cs:391
+전화	Phone	6	2	Core/GameController.SetPiece.cs:402 UI/GameController.HomeScreen.cs:71 events/D1_E1_call.label events/D2_E10_mom.label events/D2_E2_breath.label events/D2_E3_fake_manager.label
+부재중 전화 1통 · 매장 전화	1 missed call · Store phone	1	10	Core/GameController.SetPiece.cs:402
+밖에 추워요. 들어와요.	It's cold out there. Come inside.	1	9	Core/GameController.SetPiece.cs:404
+모르는 번호	Unknown number	1	5	Core/GameController.SetPiece.cs:423
+방금 · 사진 1장	Just now · 1 photo	1	5	Core/GameController.SetPiece.cs:424
 어디 다녀오세요?	Where are you coming from?	1	7	Core/GameController.Talk.cs:12
 밖에 비 와요?	Is it raining out?	1	5	Core/GameController.Talk.cs:12
 늘 이 시간에 오세요?	Do you always come in at this hour?	1	8	Core/GameController.Talk.cs:12
@@ -196,12 +246,12 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
 등 뒤의 형체	Figure behind me	1	5	Core/GameController.Threat.cs:130
 등을 돌릴 때마다 새카만 사람이 조금씩 다가오고 있었습니다.	Every time I turned my back, a pitch-black person crept a little closer.	1	25	Core/GameController.Threat.cs:130
 …계산대 쪽에서 호출벨이 울렸다. 누가 기다린다.	…The service bell rang at the counter. Someone is waiting.	1	19	Core/GameController.Threat.cs:157
-계산대 호출벨을 듣고도 늦게 돌아왔다	Heard the service bell but got back late	2	16	Core/GameController.Threat.cs:176 PlayBot.cs:67
+계산대 호출벨을 듣고도 늦게 돌아왔다	Heard the service bell but got back late	1	16	Core/GameController.Threat.cs:176
 벨 소리가 뚝 그쳤다. 계산대를 너무 오래 비웠다.	The bell stopped dead. I left the counter empty too long.	1	19	Core/GameController.Threat.cs:177
 곧 다음 손님이 올 시간이다. {0}초 안에 {1} 돌아가야 한다.	The next customer is due soon. I need to get {1} within {0} seconds.	1	20	Core/GameController.Threat.cs:186
-매장으로	back inside	2	4	Core/GameController.Threat.cs:186 UI/GameController.Screens.cs:1110
-계산대로	back to the counter	2	4	Core/GameController.Threat.cs:186 UI/GameController.Screens.cs:1110
-등 뒤에서 다가온 것에 붙잡혔다	Caught by the thing creeping up behind me	2	13	Core/GameController.Threat.cs:199 PlayBot.cs:68
+매장으로	back inside	2	4	Core/GameController.Threat.cs:186 UI/GameController.Screens.cs:1132
+계산대로	back to the counter	2	4	Core/GameController.Threat.cs:186 UI/GameController.Screens.cs:1132
+등 뒤에서 다가온 것에 붙잡혔다	Caught by the thing creeping up behind me	1	13	Core/GameController.Threat.cs:199
 바깥에서 달려든 것에 붙잡혔다	Caught by something that charged at me outside	1	13	Core/GameController.Threat.cs:199
 정신을 차리니 계산대 안이다. 어떻게 들어왔는지 모르겠다.\n시계가 {0}분 지나 있다.	I come to behind the counter. I don't know how I got inside.\nThe clock has skipped ahead {0} minutes.	1	32	Core/GameController.Threat.cs:262
 정신을 차리니 계산대 안이다.\n시계가 {0}분 지나 있다.	I come to behind the counter.\nThe clock has skipped ahead {0} minutes.	1	20	Core/GameController.Threat.cs:263
@@ -212,44 +262,51 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
   바깥에서 달려든 것에 덮침. 정신을 차리니 계산대 안, 순찰은 거기서 끝남  (위험도 +{0})	  Jumped by something that charged at me outside. Came to behind the counter; the patrol ended there  (Risk +{0})	1	32	Core/GameController.Threat.cs:291
 남은 시간  {0}:{1}	Time left  {0}:{1}	1	4	Core/GameController.Threat.cs:300
 남은 신고  {0}	Reports left  {0}	1	4	Core/GameController.Threat.cs:309
-카드	Card	2	2	Core/GameController.cs:47 UI/GameController.RegisterScreen.cs:129
-현금	Cash	2	2	Core/GameController.cs:48 UI/GameController.RegisterScreen.cs:129
-구겨진 현금	Crumpled cash	1	5	Core/GameController.cs:49
+계산대 앞엔 아무도 없다.	No one is at the counter.	1	10	Core/GameController.Unease.cs:240
+이번에도 아무도 없다. 누가 장난치나.	No one again. Is someone messing with me?	1	15	Core/GameController.Unease.cs:240
+호출벨이 또 울린다.	The call bell is ringing again.	1	8	Core/GameController.Unease.cs:255
+내가 보는 순간 벨이 뚝 그쳤다. 계산대 앞엔 아무도 없다.	The bell cut off the moment I looked. No one is at the counter.	1	22	Core/GameController.Unease.cs:263
+벨은 한참을 울리다 그쳤다. 기다리는 사람은 없었다.	The bell rang on and on, then quit. No one was waiting.	1	21	Core/GameController.Unease.cs:268
+계산대에서 호출벨이 울렸다.	The call bell rang at the counter.	1	12	Core/GameController.Unease.cs:287
+호출벨이 또 울렸다. 이번엔 두 번.	The call bell again. Twice this time.	1	13	Core/GameController.Unease.cs:287
+할 일이 남아서 아직 돌아가면 안 된다.	There's still something I have to do. I can't go back yet.	1	15	Core/GameController.Witness.cs:42
+카드	Card	2	2	Core/GameController.cs:48 UI/GameController.RegisterScreen.cs:139
+현금	Cash	2	2	Core/GameController.cs:49 UI/GameController.RegisterScreen.cs:139
+구겨진 현금	Crumpled cash	1	5	Core/GameController.cs:50
 NU24 새벽시장점	NU24 Dawn Market	1	5	Core/GameController.cs:58
-계산해 주기	Ring Up	2	5	Core/GameController.cs:61 PlayBot.cs:67
-거절하고 내보내기	Refuse and turn away	1	8	Core/GameController.cs:62
-비상벨 누르기	Press the panic button	1	6	Core/GameController.cs:63
-전화 받기	Answer the phone	1	4	Core/GameController.cs:64
-무시하기	Ignore	1	4	Core/GameController.cs:65
-\n어제 계산해 준 손님의 젖은 발자국. 들어온 자국뿐이다.	\nWet footprints from the customer I served yesterday. They only lead in.	1	22	Core/GameController.cs:448
-\n어제 돌려보낸 손님이 길 건너에 서 있다. 벨을 안 누른 것은 다시 온다.	\nThe customer I turned away yesterday stands across the street. What I don't ring the bell on comes back.	1	27	Core/GameController.cs:449
-손전등을 들고 인도와 골목, 뒷마당까지 돈다.	Flashlight in hand, I check the sidewalk, the alley and the back lot.	1	18	Core/GameController.cs:513
-매장을 한 바퀴 돌며 평소와 다른 것을 찾는다.	I walk a lap of the store, looking for anything out of place.	1	18	Core/GameController.cs:514
-너무 멀다. 가까이 가서 확인하자.	Too far. I need to get closer to check.	1	13	Core/GameController.cs:544
-신고는 한 순찰에 {0}번까지다. 더는 신고할 수 없다.	Only {0} reports per patrol. I can't report anything more.	1	19	Core/GameController.cs:545
-{0}: …아무 이상도 없다. 괜히 신고했다.	{0}: …Nothing wrong. I shouldn't have reported it.	1	13	Core/GameController.cs:550
-신고했다: {0}. 눈을 깜빡이자 아무도 없다.	Reported: {0}. I blink, and no one's there.	1	15	Core/GameController.cs:557
-신고했다: {0}. 다시 보니 원래대로 돌아와 있다.	Reported: {0}. When I look again, it's back to normal.	1	17	Core/GameController.cs:558
-순찰에서 놓침: {0}	Missed on patrol: {0}	3	6	Core/GameController.cs:581 PlayBot.cs:67 PlayBot.cs:68
-<b>CCTV 리플레이</b>	<b>CCTV Replay</b>	1	4	Core/GameController.cs:622
-놓친 판단이 없습니다.	No misjudgments.	1	9	Core/GameController.cs:623
-[{0}]  선택: {1}	[{0}]  Choice: {1}	1	2	Core/GameController.cs:626
-<b>점장 문자</b>	<b>Manager's Text</b>	1	4	Core/GameController.cs:638
-<b>단골 근황</b>	<b>Regulars Update</b>	1	4	Core/GameController.cs:643
-<b>순찰</b>	<b>Patrol</b>	1	2	Core/GameController.cs:648
-찾은 이상현상 {0}개, 놓친 이상현상 {1}개, 오인 신고 {2}번	Anomalies found: {0}, missed: {1}, false reports: {2}	1	19	Core/GameController.cs:649
-  놓침: "{0}"{1}  (위험도 +{2})	  Missed: "{0}"{1}  (Risk +{2})	1	5	Core/GameController.cs:654
-  워크인에서 차임을 듣고도 늦게 돌아옴  (위험도 +{0})	  Heard the chime in the walk-in cooler but got back late  (Risk +{0})	1	19	Core/GameController.cs:656
-위험도  {0} / {1}	Risk  {0} / {1}	2	3	Core/GameController.cs:662 UI/GameController.DemoScreen.cs:53
-{0}갑	{0} pack	1	1	Core/GameController.cs:847
-{0}번 {1}이요.	Number {0}, {1}.	1	3	Core/GameController.cs:848
-{0} 중에 {1} 갑으로 {2}이요. 이름이 기억이 안 나네.	{2} of {0}—the {1} one. Can't remember the name.	1	16	Core/GameController.cs:850
-{0} {1}이요.	{1} of {0}.	1	2	Core/GameController.cs:851
-({0} {1}갑을 꺼내 건넸다.)	(I take out {0} x{1} and hand it over.)	1	7	Core/GameController.cs:861
-아뇨, 그거 말고요. {0}	No, not that one. {0}	1	7	Core/GameController.cs:864
-지난번엔 {items} 샀죠.	You got {items} last time, right?	1	6	Core/GameController.cs:879
+계산해 주기	Ring Up	1	5	Core/GameController.cs:62
+거절하고 내보내기	Refuse and turn away	1	8	Core/GameController.cs:63
+비상벨 누르기	Press the panic button	1	6	Core/GameController.cs:64
+전화 받기	Answer the phone	1	4	Core/GameController.cs:65
+무시하기	Ignore	1	4	Core/GameController.cs:66
+\n어제 계산해 준 손님의 젖은 발자국. 들어온 자국뿐이다.	\nWet footprints from the customer I served yesterday. They only lead in.	1	22	Core/GameController.cs:478
+\n어제 돌려보낸 손님이 길 건너에 서 있다. 벨을 안 누른 것은 다시 온다.	\nThe customer I turned away yesterday stands across the street. What I don't ring the bell on comes back.	1	27	Core/GameController.cs:479
+손전등을 들고 인도와 골목, 뒷마당까지 돈다.	Flashlight in hand, I check the sidewalk, the alley and the back lot.	1	18	Core/GameController.cs:544
+매장을 한 바퀴 돌며 평소와 다른 것을 찾는다.	I walk a lap of the store, looking for anything out of place.	1	18	Core/GameController.cs:545
+너무 멀다. 가까이 가서 확인하자.	Too far. I need to get closer to check.	1	13	Core/GameController.cs:580
+신고는 한 순찰에 {0}번까지다. 더는 신고할 수 없다.	Only {0} reports per patrol. I can't report anything more.	1	19	Core/GameController.cs:581
+{0}: …아무 이상도 없다. 괜히 신고했다.	{0}: …Nothing wrong. I shouldn't have reported it.	1	13	Core/GameController.cs:586
+신고했다: {0}. 눈을 깜빡이자 아무도 없다.	Reported: {0}. I blink, and no one's there.	1	15	Core/GameController.cs:593
+신고했다: {0}. 다시 보니 원래대로 돌아와 있다.	Reported: {0}. When I look again, it's back to normal.	1	17	Core/GameController.cs:594
+순찰에서 놓침: {0}	Missed on patrol: {0}	1	6	Core/GameController.cs:620
+<b>CCTV 리플레이</b>	<b>CCTV Replay</b>	1	4	Core/GameController.cs:662
+놓친 판단이 없습니다.	No misjudgments.	1	9	Core/GameController.cs:663
+[{0}]  선택: {1}	[{0}]  Choice: {1}	1	2	Core/GameController.cs:666
+<b>점장 문자</b>	<b>Manager's Text</b>	1	4	Core/GameController.cs:678
+<b>단골 근황</b>	<b>Regulars Update</b>	1	4	Core/GameController.cs:683
+<b>순찰</b>	<b>Patrol</b>	1	2	Core/GameController.cs:688
+찾은 이상현상 {0}개, 놓친 이상현상 {1}개, 오인 신고 {2}번	Anomalies found: {0}, missed: {1}, false reports: {2}	1	19	Core/GameController.cs:689
+  놓침: "{0}"{1}  (위험도 +{2})	  Missed: "{0}"{1}  (Risk +{2})	1	5	Core/GameController.cs:694
+  워크인에서 차임을 듣고도 늦게 돌아옴  (위험도 +{0})	  Heard the chime in the walk-in cooler but got back late  (Risk +{0})	1	19	Core/GameController.cs:696
+위험도  {0} / {1}	Risk  {0} / {1}	2	3	Core/GameController.cs:703 UI/GameController.DemoScreen.cs:53
+{0}갑	{0} pack	1	1	Core/GameController.cs:912
+{0}번 {1}이요.	Number {0}, {1}.	1	3	Core/GameController.cs:913
+{0} 중에 {1} 갑으로 {2}이요. 이름이 기억이 안 나네.	{2} of {0}—the {1} one. Can't remember the name.	1	16	Core/GameController.cs:915
+{0} {1}이요.	{1} of {0}.	1	2	Core/GameController.cs:916
+({0} {1}갑을 꺼내 건넸다.)	(I take out {0} x{1} and hand it over.)	1	7	Core/GameController.cs:926
+아뇨, 그거 말고요. {0}	No, not that one. {0}	1	7	Core/GameController.cs:929
+지난번엔 {items} 샀죠.	You got {items} last time, right?	1	6	Core/GameController.cs:944
 박준호	Park Jun-ho	1	3	Core/IdCards.cs:13
-윤서연	Yoon Seo-yeon	1	3	Core/IdCards.cs:13
 최동석	Choi Dong-seok	1	3	Core/IdCards.cs:13
 김	Kim	1	1	Core/IdCards.cs:15
 이	Lee	1	1	Core/IdCards.cs:15
@@ -363,9 +420,9 @@ name|{0}{1}	{0} {1}	1	0	Core/IdCards.cs:63
 최 기사님(진짜) {0} < {1}	Mr. Choi (real) {0} < {1}	1	6	Core/RunPlanner.cs:977
 CCTV 에 비치지 않는 괴물 {0} < {1}	Monsters not on CCTV {0} < {1}	1	8	Core/RunPlanner.cs:978
 위장 단골 {0} (2~3 이어야 함)	Disguised regulars {0} (should be 2-3)	1	8	Core/RunPlanner.cs:979
-따뜻한 캔커피	a warm canned coffee	1	6	Core/RunRules.cs:696
-핫팩	a hand warmer	1	2	Core/RunRules.cs:697
-따뜻한 두유	warm soy milk	6	5	Core/RunRules.cs:698 events/D1_03_yoon.items[0].name events/D2_N28_yoon_shift.items[0].name events/D2_N29_yoon_missing.items[0].name events/D2_N30_yoon_soup.items[0].name events/D2_N31_yoon_blood.items[0].name
+따뜻한 캔커피	a warm canned coffee	1	6	Core/RunRules.cs:714
+핫팩	a hand warmer	1	2	Core/RunRules.cs:715
+따뜻한 두유	warm soy milk	6	5	Core/RunRules.cs:716 events/D1_03_yoon.items[0].name events/D2_N28_yoon_shift.items[0].name events/D2_N29_yoon_missing.items[0].name events/D2_N30_yoon_soup.items[0].name events/D2_N31_yoon_blood.items[0].name
 오늘 할 일	Today's Tasks	1	4	UI/GameController.ChoreScreen.cs:24
 F  일하기	F  Work	1	3	UI/GameController.ChoreScreen.cs:25
 폐기 삼각김밥	Expired Triangle Kimbap	1	6	UI/GameController.ChoreScreen.cs:99
@@ -375,35 +432,35 @@ F  일하기	F  Work	1	3	UI/GameController.ChoreScreen.cs:25
 먹는다	Eat It	1	3	UI/GameController.ChoreScreen.cs:109
 버린다	Throw It Out	1	3	UI/GameController.ChoreScreen.cs:110
 {0}일차 · 출근길	Day {0} · Commute	1	5	UI/GameController.CommuteScreen.cs:19
-점장	Manager	4	2	UI/GameController.CommuteScreen.cs:23 UI/GameController.EndingsScreen.cs:158 World/StoreWorld.Endings.cs:344 events/D7_F2_manager_fake.label
-다음	Next	3	2	UI/GameController.CommuteScreen.cs:23 UI/GameController.HandoverScreen.cs:15 UI/GameController.Screens.cs:1214
+점장	Manager	5	2	UI/GameController.CommuteScreen.cs:23 UI/GameController.CommuteScreen.cs:44 UI/GameController.EndingsScreen.cs:158 World/StoreWorld.Endings.cs:344 events/D7_F2_manager_fake.label
+다음	Next	3	2	UI/GameController.CommuteScreen.cs:23 UI/GameController.HandoverScreen.cs:15 UI/GameController.Screens.cs:1245
 매장으로 들어가기	Go Inside	1	8	UI/GameController.CommuteScreen.cs:25
-걷기	Walk	3	2	UI/GameController.CommuteScreen.cs:40 UI/GameController.Screens.cs:1081 UI/GameController.Screens.cs:1159
-빨리 걷기	Walk Fast	3	4	UI/GameController.CommuteScreen.cs:41 UI/GameController.Screens.cs:1082 UI/GameController.Screens.cs:1160
-마우스	Mouse	3	3	UI/GameController.CommuteScreen.cs:42 UI/GameController.Screens.cs:1083 UI/GameController.Screens.cs:1161
-둘러보기	Look Around	5	4	UI/GameController.CommuteScreen.cs:42 UI/GameController.HandoverScreen.cs:16 UI/GameController.Screens.cs:571 UI/GameController.Screens.cs:1083 UI/GameController.Screens.cs:1161
-건너뛰기	Skip	3	4	UI/GameController.CommuteScreen.cs:43 UI/GameController.HandoverScreen.cs:17 UI/GameController.HomeScreen.cs:52
-Enter · 클릭	Enter · Click	4	2	UI/GameController.CommuteScreen.cs:80 UI/GameController.EndingsScreen.cs:140 UI/GameController.HomeScreen.cs:51 UI/GameController.Screens.cs:1216
+걷기	Walk	3	2	UI/GameController.CommuteScreen.cs:62 UI/GameController.Screens.cs:1103 UI/GameController.Screens.cs:1182
+빨리 걷기	Walk Fast	3	4	UI/GameController.CommuteScreen.cs:63 UI/GameController.Screens.cs:1104 UI/GameController.Screens.cs:1183
+마우스	Mouse	3	3	UI/GameController.CommuteScreen.cs:64 UI/GameController.Screens.cs:1105 UI/GameController.Screens.cs:1184
+둘러보기	Look Around	5	4	UI/GameController.CommuteScreen.cs:64 UI/GameController.HandoverScreen.cs:16 UI/GameController.Screens.cs:594 UI/GameController.Screens.cs:1105 UI/GameController.Screens.cs:1184
+건너뛰기	Skip	4	4	UI/GameController.CommuteScreen.cs:65 UI/GameController.HandoverScreen.cs:17 UI/GameController.HomeScreen.cs:53 UI/GameController.Screens.cs:1232
+Enter · 클릭	Enter · Click	5	2	UI/GameController.CommuteScreen.cs:102 UI/GameController.EndingsScreen.cs:140 UI/GameController.HomeScreen.cs:52 UI/GameController.Screens.cs:1232 UI/GameController.Screens.cs:1247
 4일차부터 · 신고는 기록만 남는다. 맞았는지는 아침에야 안다	From Day 4 · Reports are only logged. You find out if you were right in the morning	1	24	UI/GameController.DemoScreen.cs:12
 5일차 · 단골 한 사람이 보이지 않는다. 경찰이 찾아온다	Day 5 · One of the regulars stops coming. The police come asking	1	21	UI/GameController.DemoScreen.cs:13
 7일차 · 마지막 밤, 마지막 손님	Day 7 · The last night, the last customer	1	11	UI/GameController.DemoScreen.cs:14
-{0}일차 근무 종료	End of Day {0}	2	6	UI/GameController.DemoScreen.cs:25 UI/GameController.Screens.cs:332
-여기까지 플레이 가능합니다	That's as far as you can play for now	2	12	UI/GameController.DemoScreen.cs:26 UI/GameController.Screens.cs:333
+{0}일차 근무 종료	End of Day {0}	2	6	UI/GameController.DemoScreen.cs:25 UI/GameController.Screens.cs:354
+여기까지 플레이 가능합니다	That's as far as you can play for now	2	12	UI/GameController.DemoScreen.cs:26 UI/GameController.Screens.cs:355
 정식판에서는 7일째 밤까지 이어집니다.	The full game continues to the seventh night.	1	16	UI/GameController.DemoScreen.cs:27
 찜하기 (Steam)	Wishlist on Steam	1	3	UI/GameController.DemoScreen.cs:60
-처음으로	Back to Title	6	4	UI/GameController.DemoScreen.cs:63 UI/GameController.PauseScreen.cs:155 UI/GameController.PauseScreen.cs:176 UI/GameController.Screens.cs:345 UI/GameController.Screens.cs:398 UI/GameController.Screens.cs:434
-엔딩 모음	Endings	2	4	UI/GameController.EndingsScreen.cs:34 UI/GameController.Screens.cs:291
+처음으로	Back to Title	6	4	UI/GameController.DemoScreen.cs:63 UI/GameController.PauseScreen.cs:155 UI/GameController.PauseScreen.cs:176 UI/GameController.Screens.cs:367 UI/GameController.Screens.cs:420 UI/GameController.Screens.cs:456
+엔딩 모음	Endings	2	4	UI/GameController.EndingsScreen.cs:34 UI/GameController.Screens.cs:313
 본 엔딩 {0} / {1}	Endings seen: {0} / {1}	1	3	UI/GameController.EndingsScreen.cs:38
 회차 {0}	Runs: {0}	1	2	UI/GameController.EndingsScreen.cs:38
 가장 멀리 간 날 {0}일차	Furthest: Day {0}	1	8	UI/GameController.EndingsScreen.cs:39
-닫기	Close	6	2	UI/GameController.EndingsScreen.cs:41 UI/GameController.EndingsScreen.cs:201 UI/GameController.Notes.cs:122 UI/GameController.PauseScreen.cs:206 UI/GameController.Screens.cs:578 UI/GameController.Screens.cs:890
-배드 엔딩	Bad Ending	4	4	UI/GameController.EndingsScreen.cs:58 UI/GameController.Screens.cs:373 UI/GameController.Screens.cs:374 UI/GameController.Screens.cs:376
-위험도가 한계에 닿았다. 형광등이 모두 꺼지고, 카운터 앞에 서 있는 것이 누구인지 이제야 알 것 같다.	Risk has hit its limit. Every fluorescent light goes out, and only now do I think I know who it is, standing at the counter.	2	40	UI/GameController.EndingsScreen.cs:59 UI/GameController.Screens.cs:377
+닫기	Close	6	2	UI/GameController.EndingsScreen.cs:41 UI/GameController.EndingsScreen.cs:201 UI/GameController.Notes.cs:122 UI/GameController.PauseScreen.cs:206 UI/GameController.Screens.cs:601 UI/GameController.Screens.cs:912
+배드 엔딩	Bad Ending	4	4	UI/GameController.EndingsScreen.cs:58 UI/GameController.Screens.cs:395 UI/GameController.Screens.cs:396 UI/GameController.Screens.cs:398
+위험도가 한계에 닿았다. 형광등이 모두 꺼지고, 카운터 앞에 서 있는 것이 누구인지 이제야 알 것 같다.	Risk has hit its limit. Every fluorescent light goes out, and only now do I think I know who it is, standing at the counter.	2	40	UI/GameController.EndingsScreen.cs:59 UI/GameController.Screens.cs:399
 위험도가 한계(10)에 닿으면.	When Risk hits its limit (10).	1	10	UI/GameController.EndingsScreen.cs:60
 위험도 10	Risk 10	1	3	UI/GameController.EndingsScreen.cs:61
 엔딩 {0}	Ending {0}	1	2	UI/GameController.EndingsScreen.cs:61
 처음 본 날 {0}  ·  {1}회차	First seen {0}  ·  Run {1}	1	6	UI/GameController.EndingsScreen.cs:74
-넘기기	Advance	2	3	UI/GameController.EndingsScreen.cs:140 UI/GameController.HomeScreen.cs:51
+넘기기	Advance	2	3	UI/GameController.EndingsScreen.cs:140 UI/GameController.HomeScreen.cs:52
 미안해요. 오늘부터 안 나와도 돼요.	I'm sorry. You don't need to come in anymore, starting today.	1	14	UI/GameController.EndingsScreen.cs:162
 새벽은행	Dawn Bank	1	4	UI/GameController.EndingsScreen.cs:166
 {0} 급여가 입금되었습니다	{0} pay has been deposited	1	10	UI/GameController.EndingsScreen.cs:166
@@ -426,23 +483,23 @@ AI 사용 안내	AI Use Disclosure	1	4	UI/GameController.EndingsScreen.cs:188
 게임을 하는 동안 AI 로 새로 만드는 것은 없습니다.	Nothing is generated by AI while you play.	1	19	UI/GameController.EndingsScreen.cs:190
 고마운 분들	Thanks	1	5	UI/GameController.EndingsScreen.cs:191
 플레이해 주셔서 고맙습니다.	Thank you for playing.	1	12	UI/GameController.EndingsScreen.cs:191
-크레딧	Credits	3	3	UI/GameController.EndingsScreen.cs:200 UI/GameController.Screens.cs:295 UI/GameController.Screens.cs:433
+크레딧	Credits	3	3	UI/GameController.EndingsScreen.cs:200 UI/GameController.Screens.cs:317 UI/GameController.Screens.cs:455
 하은 · 전 타임 알바	Ha-eun · Previous Shift	2	7	UI/GameController.HandoverScreen.cs:15 UI/GameController.HandoverScreen.cs:54
 인수인계 받기	Take the Handover	1	6	UI/GameController.HandoverScreen.cs:15
-마우스를 화면 끝으로	Mouse to edge	2	9	UI/GameController.HandoverScreen.cs:16 UI/GameController.Screens.cs:571
+마우스를 화면 끝으로	Mouse to edge	2	9	UI/GameController.HandoverScreen.cs:16 UI/GameController.Screens.cs:594
 인수인계	Handover	2	4	UI/GameController.HandoverScreen.cs:46 UI/GameController.HandoverScreen.cs:109
 {0}일차 · {1}	Day {0} · {1}	1	2	UI/GameController.HomeScreen.cs:21
 집	Home	1	1	UI/GameController.HomeScreen.cs:21
 퇴근길	Way Home	1	3	UI/GameController.HomeScreen.cs:21
-계속	Continue	2	2	UI/GameController.HomeScreen.cs:51 UI/GameController.PauseScreen.cs:140
-부재중 전화 {0}통 · 엄마	Missed calls: {0} · Mom	1	8	UI/GameController.HomeScreen.cs:70
-엄마	Mom	1	2	UI/GameController.HomeScreen.cs:84
+계속	Continue	2	2	UI/GameController.HomeScreen.cs:52 UI/GameController.PauseScreen.cs:140
+부재중 전화 {0}통 · 엄마	Missed calls: {0} · Mom	1	8	UI/GameController.HomeScreen.cs:71
+엄마	Mom	1	2	UI/GameController.HomeScreen.cs:85
 물류 입고 송장	Delivery Invoice	2	6	UI/GameController.InvoiceScreen.cs:42 UI/GameController.InvoiceScreen.cs:48
 합계 {0} 상자	Total {0} boxes	1	4	UI/GameController.InvoiceScreen.cs:43
 {0}  ·  야간 정기 배송	{0}  ·  Scheduled night delivery	1	6	UI/GameController.InvoiceScreen.cs:51
 품목	Item	1	2	UI/GameController.InvoiceScreen.cs:55
 상자	Boxes	1	2	UI/GameController.InvoiceScreen.cs:56
-합계	Total	2	2	UI/GameController.InvoiceScreen.cs:68 UI/GameController.RegisterScreen.cs:128
+합계	Total	2	2	UI/GameController.InvoiceScreen.cs:68 UI/GameController.RegisterScreen.cs:138
 {0} 상자	{0} boxes	1	2	UI/GameController.InvoiceScreen.cs:69
 검수자 서명	Checked by	1	5	UI/GameController.InvoiceScreen.cs:79
 기사가 상자를 계산대에 올리는 중	The driver is putting boxes on the counter	1	14	UI/GameController.InvoiceScreen.cs:85
@@ -477,8 +534,8 @@ AI 사용 안내	AI Use Disclosure	1	4	UI/GameController.EndingsScreen.cs:188
 기억할 것	Remember	1	4	UI/GameController.Notes.cs:178
 새로	NEW	1	2	UI/GameController.Notes.cs:448
 일시정지	Paused	1	4	UI/GameController.PauseScreen.cs:137
-설정	Settings	3	2	UI/GameController.PauseScreen.cs:142 UI/GameController.PauseScreen.cs:205 UI/GameController.Screens.cs:293
-수칙 노트	Rulebook	2	4	UI/GameController.PauseScreen.cs:146 UI/GameController.Screens.cs:254
+설정	Settings	3	2	UI/GameController.PauseScreen.cs:142 UI/GameController.PauseScreen.cs:205 UI/GameController.Screens.cs:315
+수칙 노트	Rulebook	2	4	UI/GameController.PauseScreen.cs:146 UI/GameController.Screens.cs:276
 시드 {0}  ·  {1}일차  ·  v{2}	Seed {0}  ·  Day {1}  ·  v{2}	1	4	UI/GameController.PauseScreen.cs:163
 처음 화면으로 갈까요?	Return to the title screen?	1	9	UI/GameController.PauseScreen.cs:172
 오늘 밤({0}일차)은 출근할 때 저장한 곳부터 다시 하게 됩니다.	Tonight (Day {0}) will restart from the save made when your shift began.	1	23	UI/GameController.PauseScreen.cs:174
@@ -522,130 +579,130 @@ quality|보통	Medium	1	2	UI/GameController.PauseScreen.cs:296
 확인	OK	1	2	UI/GameController.PauseScreen.cs:370
 기본값	Default	1	3	UI/GameController.PauseScreen.cs:371
 설정 › 화면에서 언제든 바꿀 수 있습니다.	You can change this anytime in Settings › Display.	1	16	UI/GameController.PauseScreen.cs:372
-점	M	1	1	UI/GameController.PhoneScreen.cs:76
-Esc 닫기	Esc to close	1	2	UI/GameController.PhoneScreen.cs:79
-답할 문자가 없다.	Nothing to reply to.	1	7	UI/GameController.PhoneScreen.cs:93
-보낼 문자	New message	1	4	UI/GameController.PhoneScreen.cs:96
-답장	Reply	1	2	UI/GameController.PhoneScreen.cs:96
-{0}일차	Day {0}	2	2	UI/GameController.PhoneScreen.cs:123 UI/GameController.Screens.cs:243
-새 문자가 없다.	No new messages.	1	6	UI/GameController.PhoneScreen.cs:141
-POS 01  ·  판매	POS 01  ·  SALE	1	2	UI/GameController.RegisterScreen.cs:91
-상품	Item	1	2	UI/GameController.RegisterScreen.cs:96
-수량	Qty	1	2	UI/GameController.RegisterScreen.cs:97
-금액	Amount	1	2	UI/GameController.RegisterScreen.cs:98
-찍은 상품이 없습니다	No items scanned	1	9	UI/GameController.RegisterScreen.cs:105
-남은 물건 {0}개  ·  계산대 위 물건을 눌러 찍으세요	Items left: {0}  ·  Click items on the counter to scan	1	18	UI/GameController.RegisterScreen.cs:137
-담배를 꺼내 건네면 계산대에 놓입니다	Hand over the cigarettes to put them on the counter	1	16	UI/GameController.RegisterScreen.cs:138
-모두 찍었습니다  ·  계산할 수 있습니다	All scanned  ·  Ready to ring up	1	15	UI/GameController.RegisterScreen.cs:139
-교통카드 충전 금액	Top-up amount	1	8	UI/GameController.RegisterScreen.cs:163
-0원	₩0	1	1	UI/GameController.RegisterScreen.cs:165
-+1천	+1k	1	1	UI/GameController.RegisterScreen.cs:169
-+5천	+5k	1	1	UI/GameController.RegisterScreen.cs:170
-+1만	+10k	1	1	UI/GameController.RegisterScreen.cs:171
-정정	Clear	1	2	UI/GameController.RegisterScreen.cs:172
-다음 물건 찍기	Scan Next Item	1	6	UI/GameController.RegisterScreen.cs:176
-포스기 쓰는 법 · 하은	How to Use the Register · Ha-eun	1	8	UI/GameController.RegisterScreen.cs:186
-① 계산대 위 물건을 하나씩 눌러 다 찍기	① Click each item on the counter to scan it	1	15	UI/GameController.RegisterScreen.cs:189
-② 수칙에 걸리는 손님이면 계산하지 말고 수칙대로	② If a rule applies, don't ring up. Follow the rule	1	20	UI/GameController.RegisterScreen.cs:190
-③ 다 됐으면 오른쪽 아래 「계산해 주기」	③ When done, press “Ring Up” (bottom right)	1	14	UI/GameController.RegisterScreen.cs:191
-세기	Count	1	2	UI/GameController.RegisterScreen.cs:218
-찍기	Scan	1	2	UI/GameController.RegisterScreen.cs:218
-근무를 시작하기 전에 수칙부터 읽으세요  ▶	Read the rules before you start your shift  ▶	1	17	UI/GameController.Screens.cs:256
-새벽 3시 편의점	3 AM Convenience Store	1	6	UI/GameController.Screens.cs:275
-체험판  ·  {0}일차까지	Demo  ·  Up to Day {0}	1	7	UI/GameController.Screens.cs:277
-야간 아르바이트  ·  7일	Part-Time Night Shift  ·  7 Days	1	8	UI/GameController.Screens.cs:277
-사람이 아닌 것을 가려내세요.	Spot what isn't human.	1	12	UI/GameController.Screens.cs:280
-새로 시작	New Game	1	4	UI/GameController.Screens.cs:285
-이어하기	Continue	1	4	UI/GameController.Screens.cs:288
-종료	Quit	1	2	UI/GameController.Screens.cs:297
-v{0}  ·  개발 중 빌드	v{0}  ·  Development build	1	5	UI/GameController.Screens.cs:299
-헤드폰을 쓰고 플레이하길 권합니다	Best played with headphones	1	15	UI/GameController.Screens.cs:301
-근무 종료	Shift Over	1	4	UI/GameController.Screens.cs:332
-하루가 끝났습니다	The day is over	1	8	UI/GameController.Screens.cs:333
-위험도	Risk	1	3	UI/GameController.Screens.cs:336
-다음 날은 아직 준비 중입니다.	The next day isn't ready yet.	1	12	UI/GameController.Screens.cs:341
-다음 날 출근	Next Shift	1	5	UI/GameController.Screens.cs:344
-오늘 위험도  {0} → {1}	Risk tonight  {0} → {1}	1	5	UI/GameController.Screens.cs:385
-… 앞의 {0}가지	… and {0} before that	1	4	UI/GameController.Screens.cs:387
-이 날 다시 시작	Retry This Day	1	6	UI/GameController.Screens.cs:397
-엔딩 {0} / {1}	Ending {0} / {1}	1	2	UI/GameController.Screens.cs:429
-수칙을 확인했다.	I've read the rules.	1	7	UI/GameController.Screens.cs:467
-수칙 노트를 먼저 읽어야 근무를 시작할 수 있다.	I have to read the rulebook before I can start my shift.	1	19	UI/GameController.Screens.cs:469
-근무 시작	Start Shift	1	4	UI/GameController.Screens.cs:472
-점장 메모	Note from the Manager	1	4	UI/GameController.Screens.cs:500
-라디오	Radio	1	3	UI/GameController.Screens.cs:520
-정면	Face Front	1	2	UI/GameController.Screens.cs:572
-CCTV 보기	View CCTV	2	2	UI/GameController.Screens.cs:573 UI/GameController.Screens.cs:1208
-계산대 보기	View Counter	2	5	UI/GameController.Screens.cs:574 UI/GameController.Screens.cs:623
-대답	Answer	1	2	UI/GameController.Screens.cs:575
-판단	Decide	1	2	UI/GameController.Screens.cs:576
-충전 금액	Top-up amount	1	4	UI/GameController.Screens.cs:577
-거절하기	Refuse	1	4	UI/GameController.Screens.cs:606
-그만두기	Never Mind	2	4	UI/GameController.Screens.cs:607 UI/GameController.Screens.cs:615
-정면 보기	Face Front	1	4	UI/GameController.Screens.cs:623
-신분증 요청	Ask for ID	1	5	UI/GameController.Screens.cs:627
-신분증 닫기	Close ID	1	5	UI/GameController.Screens.cs:627
-신분증 보기	View ID	1	5	UI/GameController.Screens.cs:627
-(신분증을 보여준다.)	(Shows their ID.)	1	8	UI/GameController.Screens.cs:633
-담배 건넴	Cigarettes Given	1	4	UI/GameController.Screens.cs:642
-진열장 닫기	Close Rack	1	5	UI/GameController.Screens.cs:642
-담배 꺼내기	Get Cigarettes	1	5	UI/GameController.Screens.cs:642
-지폐 닫기	Close Bills	1	4	UI/GameController.Screens.cs:652
-지폐 확인	Check Bills	1	4	UI/GameController.Screens.cs:652
-충전 중	Topping Up	1	3	UI/GameController.Screens.cs:661
-부탁 들어주기	Do the Favor	1	6	UI/GameController.Screens.cs:661
-부탁 거절함	Favor Refused	1	5	UI/GameController.Screens.cs:661
-부탁 들어줌	Favor Done	1	5	UI/GameController.Screens.cs:661
-말 걸었음	Talked	1	4	UI/GameController.Screens.cs:665
-말 걸기	Talk	1	3	UI/GameController.Screens.cs:665
-지난번에 뭐 사셨죠?	What did you get last time?	1	8	UI/GameController.Screens.cs:678
-계산 (담배 먼저)	Ring Up (cigarettes first)	1	6	UI/GameController.Screens.cs:713
-계산 (물건 먼저 찍기)	Ring Up (scan items first)	1	8	UI/GameController.Screens.cs:713
-서명 (상자 먼저 세기)	Sign (count boxes first)	1	8	UI/GameController.Screens.cs:713
-손님이 오고 있다…	A customer is coming…	1	7	UI/GameController.Screens.cs:781
-얼굴: {0}.	Face: {0}.	1	2	UI/GameController.Screens.cs:797
-구매	Buying	1	2	UI/GameController.Screens.cs:804
-결제	Payment	1	2	UI/GameController.Screens.cs:806
-관찰	Observations	1	2	UI/GameController.Screens.cs:870
-<b>담배 진열장</b>   손님이 찾는 담배를 눌러 꺼내세요	<b>Cigarette Rack</b>   Click the pack the customer wants	1	19	UI/GameController.Screens.cs:889
-생년월일  {0}	Date of Birth  {0}	1	4	UI/GameController.Screens.cs:941
-school|{0}장	Principal, {0}	1	1	UI/GameController.Screens.cs:944
-학교	SCHOOL	1	2	UI/GameController.Screens.cs:949
-장인	SEAL	1	2	UI/GameController.Screens.cs:949
-술·담배 판매: {0}년 12월 31일 이전 출생자만 ({1}년 기준)	Alcohol & tobacco: born on or before Dec 31, {0} only (as of {1})	1	17	UI/GameController.Screens.cs:972
-한국은행권	Bank of Korea Note	1	5	UI/GameController.Screens.cs:1008
-한국은행	Bank of Korea	1	4	UI/GameController.Screens.cs:1008
-받은 지폐 {0}장	Bills received: {0}	1	5	UI/GameController.Screens.cs:1012
-바깥 순찰	Outside Patrol	1	4	UI/GameController.Screens.cs:1061
-새벽 순찰	Night Patrol	1	4	UI/GameController.Screens.cs:1061
-이상 신고	Report Anomaly	1	4	UI/GameController.Screens.cs:1072
-커서	Cursor	1	2	UI/GameController.Screens.cs:1084
-바라보는 곳 신고	Report This Spot	1	7	UI/GameController.Screens.cs:1085
-이상 없음 보고	Report All Clear	1	6	UI/GameController.Screens.cs:1086
-돌아가기	Go Back	1	4	UI/GameController.Screens.cs:1086
-잡무	Chores	2	2	UI/GameController.Screens.cs:1087 rules/R12.title
-손전등	Flashlight	1	3	UI/GameController.Screens.cs:1088
-호출벨 — 계산대 앞으로  {0}초	Service bell — Back to the counter  {0}s	1	10	UI/GameController.Screens.cs:1099
-출입문 차임 — 계산대 앞으로  {0}초	Door chime — Back to the counter  {0}s	1	12	UI/GameController.Screens.cs:1100
-이상 없음 — {0}	All Clear — {0}	1	4	UI/GameController.Screens.cs:1110
-매장으로 돌아가기	Back to the Store	1	8	UI/GameController.Screens.cs:1111
-계산대로 돌아가기	Back to the Counter	1	8	UI/GameController.Screens.cs:1111
-꺼냈다. 계산대로 돌아가자. 손님이 기다린다.	Got it. Back to the counter. The customer is waiting.	1	18	UI/GameController.Screens.cs:1153
-창고 안을 뒤지는 중…	Searching the stockroom…	1	8	UI/GameController.Screens.cs:1154
-E 를 눌러 창고에서 꺼내기	Press E to take it from the stockroom	1	10	UI/GameController.Screens.cs:1155
-왼쪽 안쪽 창고 문까지 다녀오기	Go to the stockroom door at the back left	1	13	UI/GameController.Screens.cs:1156
-창고 다녀오기	Stockroom Run	1	6	UI/GameController.Screens.cs:1157
-창고에서 꺼내기	Take from Stockroom	1	7	UI/GameController.Screens.cs:1162
-전자레인지  0:{0}	Microwave  0:{0}	1	5	UI/GameController.Screens.cs:1176
-데우는 중… 손님은 등 뒤에 있다.	Heating… The customer is behind me.	1	12	UI/GameController.Screens.cs:1176
-화장실 열쇠	Restroom Key	1	5	UI/GameController.Screens.cs:1181
-충전기	Charger	1	3	UI/GameController.Screens.cs:1181
-계산대 밑 서랍을 뒤지는 중…	Searching the drawer under the counter…	1	11	UI/GameController.Screens.cs:1181
-순찰 시작	Start patrol	1	4	UI/GameController.Screens.cs:1214
-퇴근하면 자동으로 저장됩니다	Saves automatically when you clock out	1	13	UI/GameController.Screens.cs:1228
-퇴근하기	Clock Out	1	4	UI/GameController.Screens.cs:1229
-야간 근무 정산서	Night Shift Settlement	1	7	UI/GameController.Screens.cs:1263
-{0}일차  ·  {1}	Day {0}  ·  {1}	1	2	UI/GameController.Screens.cs:1264
+점	M	1	1	UI/GameController.PhoneScreen.cs:77
+Esc 닫기	Esc to close	1	2	UI/GameController.PhoneScreen.cs:80
+답할 문자가 없다.	Nothing to reply to.	1	7	UI/GameController.PhoneScreen.cs:94
+보낼 문자	New message	1	4	UI/GameController.PhoneScreen.cs:97
+답장	Reply	1	2	UI/GameController.PhoneScreen.cs:97
+{0}일차	Day {0}	2	2	UI/GameController.PhoneScreen.cs:124 UI/GameController.Screens.cs:265
+새 문자가 없다.	No new messages.	1	6	UI/GameController.PhoneScreen.cs:142
+POS 01  ·  판매	POS 01  ·  SALE	1	2	UI/GameController.RegisterScreen.cs:101
+상품	Item	1	2	UI/GameController.RegisterScreen.cs:106
+수량	Qty	1	2	UI/GameController.RegisterScreen.cs:107
+금액	Amount	1	2	UI/GameController.RegisterScreen.cs:108
+찍은 상품이 없습니다	No items scanned	1	9	UI/GameController.RegisterScreen.cs:115
+남은 물건 {0}개  ·  계산대 위 물건을 눌러 찍으세요	Items left: {0}  ·  Click items on the counter to scan	1	18	UI/GameController.RegisterScreen.cs:147
+담배를 꺼내 건네면 계산대에 놓입니다	Hand over the cigarettes to put them on the counter	1	16	UI/GameController.RegisterScreen.cs:148
+모두 찍었습니다  ·  계산할 수 있습니다	All scanned  ·  Ready to ring up	1	15	UI/GameController.RegisterScreen.cs:149
+교통카드 충전 금액	Top-up amount	1	8	UI/GameController.RegisterScreen.cs:173
+0원	₩0	1	1	UI/GameController.RegisterScreen.cs:175
++1천	+1k	1	1	UI/GameController.RegisterScreen.cs:179
++5천	+5k	1	1	UI/GameController.RegisterScreen.cs:180
++1만	+10k	1	1	UI/GameController.RegisterScreen.cs:181
+정정	Clear	1	2	UI/GameController.RegisterScreen.cs:182
+다음 물건 찍기	Scan Next Item	1	6	UI/GameController.RegisterScreen.cs:186
+포스기 쓰는 법 · 하은	How to Use the Register · Ha-eun	1	8	UI/GameController.RegisterScreen.cs:196
+① 계산대 위 물건을 하나씩 눌러 다 찍기	① Click each item on the counter to scan it	1	15	UI/GameController.RegisterScreen.cs:199
+② 수칙에 걸리는 손님이면 계산하지 말고 수칙대로	② If a rule applies, don't ring up. Follow the rule	1	20	UI/GameController.RegisterScreen.cs:200
+③ 다 됐으면 오른쪽 아래 「계산해 주기」	③ When done, press “Ring Up” (bottom right)	1	14	UI/GameController.RegisterScreen.cs:201
+세기	Count	1	2	UI/GameController.RegisterScreen.cs:228
+찍기	Scan	1	2	UI/GameController.RegisterScreen.cs:228
+근무를 시작하기 전에 수칙부터 읽으세요  ▶	Read the rules before you start your shift  ▶	1	17	UI/GameController.Screens.cs:278
+새벽 3시 편의점	3 AM Convenience Store	1	6	UI/GameController.Screens.cs:297
+체험판  ·  {0}일차까지	Demo  ·  Up to Day {0}	1	7	UI/GameController.Screens.cs:299
+야간 아르바이트  ·  7일	Part-Time Night Shift  ·  7 Days	1	8	UI/GameController.Screens.cs:299
+사람이 아닌 것을 가려내세요.	Spot what isn't human.	1	12	UI/GameController.Screens.cs:302
+새로 시작	New Game	1	4	UI/GameController.Screens.cs:307
+이어하기	Continue	1	4	UI/GameController.Screens.cs:310
+종료	Quit	1	2	UI/GameController.Screens.cs:319
+v{0}  ·  개발 중 빌드	v{0}  ·  Development build	1	5	UI/GameController.Screens.cs:321
+헤드폰을 쓰고 플레이하길 권합니다	Best played with headphones	1	15	UI/GameController.Screens.cs:323
+근무 종료	Shift Over	1	4	UI/GameController.Screens.cs:354
+하루가 끝났습니다	The day is over	1	8	UI/GameController.Screens.cs:355
+위험도	Risk	1	3	UI/GameController.Screens.cs:358
+다음 날은 아직 준비 중입니다.	The next day isn't ready yet.	1	12	UI/GameController.Screens.cs:363
+다음 날 출근	Next Shift	1	5	UI/GameController.Screens.cs:366
+오늘 위험도  {0} → {1}	Risk tonight  {0} → {1}	1	5	UI/GameController.Screens.cs:407
+… 앞의 {0}가지	… and {0} before that	1	4	UI/GameController.Screens.cs:409
+이 날 다시 시작	Retry This Day	1	6	UI/GameController.Screens.cs:419
+엔딩 {0} / {1}	Ending {0} / {1}	1	2	UI/GameController.Screens.cs:451
+수칙을 확인했다.	I've read the rules.	1	7	UI/GameController.Screens.cs:489
+수칙 노트를 먼저 읽어야 근무를 시작할 수 있다.	I have to read the rulebook before I can start my shift.	1	19	UI/GameController.Screens.cs:491
+근무 시작	Start Shift	1	4	UI/GameController.Screens.cs:494
+점장 메모	Note from the Manager	1	4	UI/GameController.Screens.cs:523
+라디오	Radio	1	3	UI/GameController.Screens.cs:543
+정면	Face Front	1	2	UI/GameController.Screens.cs:595
+CCTV 보기	View CCTV	2	2	UI/GameController.Screens.cs:596 UI/GameController.Screens.cs:1239
+계산대 보기	View Counter	2	5	UI/GameController.Screens.cs:597 UI/GameController.Screens.cs:645
+대답	Answer	1	2	UI/GameController.Screens.cs:598
+판단	Decide	1	2	UI/GameController.Screens.cs:599
+충전 금액	Top-up amount	1	4	UI/GameController.Screens.cs:600
+거절하기	Refuse	1	4	UI/GameController.Screens.cs:628
+그만두기	Never Mind	2	4	UI/GameController.Screens.cs:629 UI/GameController.Screens.cs:637
+정면 보기	Face Front	1	4	UI/GameController.Screens.cs:645
+신분증 요청	Ask for ID	1	5	UI/GameController.Screens.cs:649
+신분증 닫기	Close ID	1	5	UI/GameController.Screens.cs:649
+신분증 보기	View ID	1	5	UI/GameController.Screens.cs:649
+(신분증을 보여준다.)	(Shows their ID.)	1	8	UI/GameController.Screens.cs:655
+담배 건넴	Cigarettes Given	1	4	UI/GameController.Screens.cs:664
+진열장 닫기	Close Rack	1	5	UI/GameController.Screens.cs:664
+담배 꺼내기	Get Cigarettes	1	5	UI/GameController.Screens.cs:664
+지폐 닫기	Close Bills	1	4	UI/GameController.Screens.cs:674
+지폐 확인	Check Bills	1	4	UI/GameController.Screens.cs:674
+충전 중	Topping Up	1	3	UI/GameController.Screens.cs:683
+부탁 들어주기	Do the Favor	1	6	UI/GameController.Screens.cs:683
+부탁 거절함	Favor Refused	1	5	UI/GameController.Screens.cs:683
+부탁 들어줌	Favor Done	1	5	UI/GameController.Screens.cs:683
+말 걸었음	Talked	1	4	UI/GameController.Screens.cs:687
+말 걸기	Talk	1	3	UI/GameController.Screens.cs:687
+지난번에 뭐 사셨죠?	What did you get last time?	1	8	UI/GameController.Screens.cs:700
+계산 (담배 먼저)	Ring Up (cigarettes first)	1	6	UI/GameController.Screens.cs:735
+계산 (물건 먼저 찍기)	Ring Up (scan items first)	1	8	UI/GameController.Screens.cs:735
+서명 (상자 먼저 세기)	Sign (count boxes first)	1	8	UI/GameController.Screens.cs:735
+손님이 오고 있다…	A customer is coming…	1	7	UI/GameController.Screens.cs:803
+얼굴: {0}.	Face: {0}.	1	2	UI/GameController.Screens.cs:819
+구매	Buying	1	2	UI/GameController.Screens.cs:826
+결제	Payment	1	2	UI/GameController.Screens.cs:828
+관찰	Observations	1	2	UI/GameController.Screens.cs:892
+<b>담배 진열장</b>   손님이 찾는 담배를 눌러 꺼내세요	<b>Cigarette Rack</b>   Click the pack the customer wants	1	19	UI/GameController.Screens.cs:911
+생년월일  {0}	Date of Birth  {0}	1	4	UI/GameController.Screens.cs:963
+school|{0}장	Principal, {0}	1	1	UI/GameController.Screens.cs:966
+학교	SCHOOL	1	2	UI/GameController.Screens.cs:971
+장인	SEAL	1	2	UI/GameController.Screens.cs:971
+술·담배 판매: {0}년 12월 31일 이전 출생자만 ({1}년 기준)	Alcohol & tobacco: born on or before Dec 31, {0} only (as of {1})	1	17	UI/GameController.Screens.cs:994
+한국은행권	Bank of Korea Note	1	5	UI/GameController.Screens.cs:1030
+한국은행	Bank of Korea	1	4	UI/GameController.Screens.cs:1030
+받은 지폐 {0}장	Bills received: {0}	1	5	UI/GameController.Screens.cs:1034
+바깥 순찰	Outside Patrol	1	4	UI/GameController.Screens.cs:1083
+새벽 순찰	Night Patrol	1	4	UI/GameController.Screens.cs:1083
+이상 신고	Report Anomaly	1	4	UI/GameController.Screens.cs:1094
+커서	Cursor	1	2	UI/GameController.Screens.cs:1106
+바라보는 곳 신고	Report This Spot	1	7	UI/GameController.Screens.cs:1107
+이상 없음 보고	Report All Clear	1	6	UI/GameController.Screens.cs:1108
+돌아가기	Go Back	1	4	UI/GameController.Screens.cs:1108
+잡무	Chores	2	2	UI/GameController.Screens.cs:1109 rules/R12.title
+손전등	Flashlight	1	3	UI/GameController.Screens.cs:1110
+호출벨 — 계산대 앞으로  {0}초	Service bell — Back to the counter  {0}s	1	10	UI/GameController.Screens.cs:1121
+출입문 차임 — 계산대 앞으로  {0}초	Door chime — Back to the counter  {0}s	1	12	UI/GameController.Screens.cs:1122
+이상 없음 — {0}	All Clear — {0}	1	4	UI/GameController.Screens.cs:1132
+매장으로 돌아가기	Back to the Store	1	8	UI/GameController.Screens.cs:1133
+계산대로 돌아가기	Back to the Counter	1	8	UI/GameController.Screens.cs:1133
+꺼냈다. 계산대로 돌아가자. 손님이 기다린다.	Got it. Back to the counter. The customer is waiting.	1	18	UI/GameController.Screens.cs:1176
+창고 안을 뒤지는 중…	Searching the stockroom…	1	8	UI/GameController.Screens.cs:1177
+E 를 눌러 창고에서 꺼내기	Press E to take it from the stockroom	1	10	UI/GameController.Screens.cs:1178
+왼쪽 안쪽 창고 문까지 다녀오기	Go to the stockroom door at the back left	1	13	UI/GameController.Screens.cs:1179
+창고 다녀오기	Stockroom Run	1	6	UI/GameController.Screens.cs:1180
+창고에서 꺼내기	Take from Stockroom	1	7	UI/GameController.Screens.cs:1185
+전자레인지  0:{0}	Microwave  0:{0}	1	5	UI/GameController.Screens.cs:1199
+데우는 중… 손님은 등 뒤에 있다.	Heating… The customer is behind me.	1	12	UI/GameController.Screens.cs:1199
+화장실 열쇠	Restroom Key	1	5	UI/GameController.Screens.cs:1204
+충전기	Charger	1	3	UI/GameController.Screens.cs:1204
+계산대 밑 서랍을 뒤지는 중…	Searching the drawer under the counter…	1	11	UI/GameController.Screens.cs:1204
+순찰 시작	Start patrol	1	4	UI/GameController.Screens.cs:1245
+퇴근하면 자동으로 저장됩니다	Saves automatically when you clock out	1	13	UI/GameController.Screens.cs:1259
+퇴근하기	Clock Out	1	4	UI/GameController.Screens.cs:1260
+야간 근무 정산서	Night Shift Settlement	1	7	UI/GameController.Screens.cs:1294
+{0}일차  ·  {1}	Day {0}  ·  {1}	1	2	UI/GameController.Screens.cs:1295
 맑은 고딕 · 바탕 (Windows 글꼴)	Malgun Gothic · Batang (Windows fonts)	1	8	UI/NightUi.cs:36
 도로 위 맨홀	the manhole in the road	1	5	World/OutsideLayout.cs:30
 뒷마당 맨홀	the manhole in the back lot	1	5	World/OutsideLayout.cs:30
@@ -653,189 +710,228 @@ E 를 눌러 창고에서 꺼내기	Press E to take it from the stockroom	1	10	U
 길 건너편 가게 셔터	the shutter of the shop across the street	1	8	World/OutsideLayout.cs:34
 골목 가운데 쓰레기 더미	the trash pile in the middle of the alley	1	10	World/OutsideLayout.cs:60
 뒷마당 구석 쓰레기 더미	the trash pile in the corner of the back lot	1	10	World/OutsideLayout.cs:60
-매장 뒷마당	the back lot behind the store	1	5	World/OutsideLayout.cs:112
-매장 오른쪽 골목	the alley right of the store	1	7	World/OutsideLayout.cs:113
-길 건너편	the far side of the street	1	4	World/OutsideLayout.cs:114
-도로 위	the road	1	3	World/OutsideLayout.cs:115
-매장 왼쪽 인도	the sidewalk left of the store	1	6	World/OutsideLayout.cs:116
-매장 오른쪽 인도	the sidewalk right of the store	1	7	World/OutsideLayout.cs:116
-매장 앞 인도	the sidewalk in front of the store	1	5	World/OutsideLayout.cs:116
+매장 뒷마당	the back lot behind the store	1	5	World/OutsideLayout.cs:122
+매장 오른쪽 골목	the alley right of the store	1	7	World/OutsideLayout.cs:123
+길 건너편	the far side of the street	1	4	World/OutsideLayout.cs:124
+도로 위	the road	1	3	World/OutsideLayout.cs:125
+매장 왼쪽 인도	the sidewalk left of the store	1	6	World/OutsideLayout.cs:126
+매장 오른쪽 인도	the sidewalk right of the store	1	7	World/OutsideLayout.cs:126
+매장 앞 인도	the sidewalk in front of the store	1	5	World/OutsideLayout.cs:126
 (꿈쩍도 하지 않는다. 입만 귀밑까지 씨익 웃더니, 돌아서 걸어 나간다.)	(It doesn't flinch. Its mouth stretches into a grin up to its ears. Then it turns and walks out.)	1	27	World/StoreWorld.AlarmReveal.cs:75
 (놀라지도 않는다. 고개를 한 번 끄덕이고 걸어 나갔다.)	(It isn't startled at all. It nods once and walks out.)	1	21	World/StoreWorld.AlarmReveal.cs:76
 (손 하나 까딱하지 않았는데 호출벨이 울렸다. 불이 깜빡이자 없다.)	(It never moved a finger, but the counter bell rang. The lights flickered, and it was gone.)	1	26	World/StoreWorld.AlarmReveal.cs:77
-봉투	bag	1	2	World/StoreWorld.Bag.cs:78
+봉투	bag	1	2	World/StoreWorld.Bag.cs:234
 창고 문 열기	Open stockroom door	1	5	World/StoreWorld.Chores.cs:163
-도시락 냉장고	Lunch box fridge	2	6	World/StoreWorld.Chores.cs:325 World/StoreWorld.Patrol.cs:279
-왼쪽 벽 도시락 냉장고	the lunch box fridge on the left wall	1	9	World/StoreWorld.Chores.cs:326
-냉장고 너머 사람	Person behind the fridge	1	7	World/StoreWorld.Chores.cs:339
-워크인 냉장고 유리문 너머 ({0} 칸)	behind the walk-in cooler's glass doors ({0} section)	1	12	World/StoreWorld.Chores.cs:340
-맥주	beer	1	2	World/StoreWorld.Chores.cs:340
-우유	milk	4	2	World/StoreWorld.Chores.cs:340 events/D6_N11_echo_slip.items[0].name events/D6_N66_cctv_mother.items[0].name events/D6_N66_cctv_mother.request.item.name
-신발	Shoes	1	2	World/StoreWorld.Chores.cs:357
-창고 문 옆 분리수거 자루 옆 바닥	the floor by the recycling bags next to the stockroom door	1	13	World/StoreWorld.Chores.cs:358
-아이스크림 냉동고	Ice cream freezer	2	8	World/StoreWorld.Chores.cs:382 World/StoreWorld.Patrol.cs:278
-아이스크림 냉동고 유리 뚜껑 안쪽	the inside of the ice cream freezer's glass lid	1	14	World/StoreWorld.Chores.cs:383
-택배 상자	Parcel box	1	4	World/StoreWorld.Chores.cs:402
-{0} 통로 한가운데	the middle of {0}	1	6	World/StoreWorld.Chores.cs:403
-바닥	Floor	5	2	World/StoreWorld.Chores.cs:419 World/StoreWorld.Outside.cs:392 World/StoreWorld.Patrol.cs:296 World/StoreWorld.Patrol.cs:494 World/StoreWorld.UnseenSteps.cs:36
-출입문 앞 닦은 바닥	the freshly mopped floor in front of the door	1	8	World/StoreWorld.Chores.cs:421
-…빈 문에서 차임이 울렸다. 젖은 발자국이 계산대 앞까지 와서 벨을 눌렀다.	…The chime rang at an empty door. Wet footprints came up to the counter and rang the bell.	1	29	World/StoreWorld.CounterPiece.cs:145
-…젖은 발자국이 계산대 앞에서 멈췄다. CCTV 속 그 자리엔 누가 서 있었다.	…Wet footprints stopped at the counter. On the CCTV, someone stood right there.	1	26	World/StoreWorld.CounterPiece.cs:173
-…젖은 발자국이 계산대 앞에서 멈췄다. 바로 앞에서 숨소리가 났다.	…Wet footprints stopped at the counter. Something breathed right in front of me.	1	26	World/StoreWorld.CounterPiece.cs:174
-…CCTV 속, 누가 내 어깨 뒤에 얼굴을 대고 있었다. 귓가에 숨이 닿았다.	…On the CCTV, someone had its face at my shoulder. I felt breath on my ear.	1	24	World/StoreWorld.CounterPiece.cs:246
-…CCTV가 한참 지직거렸다. 그리고 바로 뒤에서 숨소리가 났다.	…The CCTV crackled for a long time. Then breathing, right behind me.	1	22	World/StoreWorld.CounterPiece.cs:247
-…CCTV 속 내 바로 뒤에 누가 서 있었다. 모니터를 보자 없었다.	…On the CCTV, someone stood right behind me. When I looked at the monitor, it was gone.	1	21	World/StoreWorld.CounterPiece.cs:249
-…CCTV 모니터가 한참 지직거리다 그쳤다.	…The CCTV monitor crackled for a long time, then went quiet.	1	14	World/StoreWorld.CounterPiece.cs:250
-…CCTV 속 누가 안 볼 때마다 다가왔다. 고개를 들자, 눈앞에 있었다.	…On the CCTV, someone came closer whenever I looked away. I looked up, and it was right there.	1	23	World/StoreWorld.CounterPiece.cs:325
-…CCTV 속 누가 안 볼 때마다 다가와 계산대 앞에 섰다. 눈앞엔 숨소리뿐이다.	…On the CCTV, someone came closer whenever I looked away, up to the counter. In front of me, only breathing.	1	27	World/StoreWorld.CounterPiece.cs:326
-…CCTV가 몇 번 지직거렸다. 그리고 계산대 앞에서 숨소리가 났다.	…The CCTV crackled a few times. Then breathing, right at the counter.	1	23	World/StoreWorld.CounterPiece.cs:327
-…CCTV 속 통로의 누가 눈을 뗄 때마다 가까워졌다. 눈앞의 통로는 비어 있다.	…On the CCTV, someone in the aisle came closer whenever I looked away. The real aisle is empty.	1	27	World/StoreWorld.CounterPiece.cs:329
-…CCTV 속 통로 끝에 누가 서 있었다. 계속 보고 있으니 지직, 사라졌다.	…On the CCTV, someone stood at the end of the aisle. I kept watching, and with a crackle it was gone.	1	24	World/StoreWorld.CounterPiece.cs:331
-…CCTV가 몇 번 지직거렸다. 통로에 무언가 서 있었던 것 같다.	…The CCTV crackled a few times. Something may have been standing in the aisle.	1	21	World/StoreWorld.CounterPiece.cs:333
-…불이 깜빡이자 문밖에 초록 조끼의 사람이 있었다. 다음엔 계산대 앞에. …나였다.	…In a flicker, someone in a green vest stood outside the door. The next, at the counter. …It was me.	1	31	World/StoreWorld.CounterPiece.cs:416
-…불이 깜빡이자 유리 밖에 초록 조끼의 사람이 서 있었다. …나였다.	…In a flicker, someone in a green vest stood outside the glass. …It was me.	1	25	World/StoreWorld.CounterPiece.cs:418
-…불이 한 번 깜빡였다. 유리 밖에 누가 서 있었던 것 같다.	…The lights flickered once. I think someone was standing outside the glass.	1	21	World/StoreWorld.CounterPiece.cs:419
+도시락 냉장고	Lunch box fridge	2	6	World/StoreWorld.Chores.cs:328 World/StoreWorld.Patrol.cs:370
+왼쪽 벽 도시락 냉장고	the lunch box fridge on the left wall	1	9	World/StoreWorld.Chores.cs:329
+냉장고 너머 사람	Person behind the fridge	1	7	World/StoreWorld.Chores.cs:342
+워크인 냉장고 유리문 너머 ({0} 칸)	behind the walk-in cooler's glass doors ({0} section)	1	12	World/StoreWorld.Chores.cs:343
+맥주	beer	1	2	World/StoreWorld.Chores.cs:343
+우유	milk	4	2	World/StoreWorld.Chores.cs:343 events/D6_N11_echo_slip.items[0].name events/D6_N66_cctv_mother.items[0].name events/D6_N66_cctv_mother.request.item.name
+신발	Shoes	1	2	World/StoreWorld.Chores.cs:360
+창고 문 옆 분리수거 자루 옆 바닥	the floor by the recycling bags next to the stockroom door	1	13	World/StoreWorld.Chores.cs:361
+아이스크림 냉동고	Ice cream freezer	2	8	World/StoreWorld.Chores.cs:385 World/StoreWorld.Patrol.cs:369
+아이스크림 냉동고 유리 뚜껑 안쪽	the inside of the ice cream freezer's glass lid	1	14	World/StoreWorld.Chores.cs:386
+택배 상자	Parcel box	1	4	World/StoreWorld.Chores.cs:405
+{0} 통로 한가운데	the middle of {0}	1	6	World/StoreWorld.Chores.cs:406
+바닥	Floor	5	2	World/StoreWorld.Chores.cs:422 World/StoreWorld.Outside.cs:418 World/StoreWorld.Patrol.cs:388 World/StoreWorld.Patrol.cs:604 World/StoreWorld.UnseenSteps.cs:38
+출입문 앞 닦은 바닥	the freshly mopped floor in front of the door	1	8	World/StoreWorld.Chores.cs:424
+(손을 흔든다) 알바님? 이쪽이에요.	(waves) Over here! You're the new hire, right?	1	13	World/StoreWorld.CommuteWander.cs:61
+(더 크게 손을 흔든다) 여기요! 편의점 앞이요.	(waves harder) Here! In front of the store.	1	17	World/StoreWorld.CommuteWander.cs:62
+(이쪽으로 걸어온다)	(walks toward you)	1	8	World/StoreWorld.CommuteWander.cs:63
+불이 저쪽부터 꺼진다. 들어가자.	The lights are going out, one by one. Let's get inside.	1	13	World/StoreWorld.CommuteWander.cs:71
+(멈춰 선다) 노트는 계산대에 둘게요. 꼭 읽어요.	(stops) I'll leave the notebook on the counter. Do read it.	1	18	World/StoreWorld.CommuteWander.cs:183
+…빈 문에서 차임이 울렸다. 젖은 발자국이 계산대 앞까지 와서 벨을 눌렀다.	…The chime rang at an empty door. Wet footprints came up to the counter and rang the bell.	1	29	World/StoreWorld.CounterPiece.cs:148
+…젖은 발자국이 계산대 앞에서 멈췄다. CCTV 속 그 자리엔 누가 서 있었다.	…Wet footprints stopped at the counter. On the CCTV, someone stood right there.	1	26	World/StoreWorld.CounterPiece.cs:176
+…젖은 발자국이 계산대 앞에서 멈췄다. 바로 앞에서 숨소리가 났다.	…Wet footprints stopped at the counter. Something breathed right in front of me.	1	26	World/StoreWorld.CounterPiece.cs:177
+…CCTV 속, 누가 내 어깨 뒤에 얼굴을 대고 있었다. 귓가에 숨이 닿았다.	…On the CCTV, someone had its face at my shoulder. I felt breath on my ear.	1	24	World/StoreWorld.CounterPiece.cs:249
+…CCTV가 한참 지직거렸다. 그리고 바로 뒤에서 숨소리가 났다.	…The CCTV crackled for a long time. Then breathing, right behind me.	1	22	World/StoreWorld.CounterPiece.cs:250
+…CCTV 속 내 바로 뒤에 누가 서 있었다. 모니터를 보자 없었다.	…On the CCTV, someone stood right behind me. When I looked at the monitor, it was gone.	1	21	World/StoreWorld.CounterPiece.cs:252
+…CCTV 모니터가 한참 지직거리다 그쳤다.	…The CCTV monitor crackled for a long time, then went quiet.	1	14	World/StoreWorld.CounterPiece.cs:253
+…CCTV 속 누가 안 볼 때마다 다가왔다. 고개를 들자, 눈앞에 있었다.	…On the CCTV, someone came closer whenever I looked away. I looked up, and it was right there.	1	23	World/StoreWorld.CounterPiece.cs:329
+…CCTV 속 누가 안 볼 때마다 다가와 계산대 앞에 섰다. 눈앞엔 숨소리뿐이다.	…On the CCTV, someone came closer whenever I looked away, up to the counter. In front of me, only breathing.	1	27	World/StoreWorld.CounterPiece.cs:330
+…CCTV가 몇 번 지직거렸다. 그리고 계산대 앞에서 숨소리가 났다.	…The CCTV crackled a few times. Then breathing, right at the counter.	1	23	World/StoreWorld.CounterPiece.cs:331
+…CCTV 속 통로의 누가 눈을 뗄 때마다 가까워졌다. 눈앞의 통로는 비어 있다.	…On the CCTV, someone in the aisle came closer whenever I looked away. The real aisle is empty.	1	27	World/StoreWorld.CounterPiece.cs:333
+…CCTV 속 통로 끝에 누가 서 있었다. 계속 보고 있으니 지직, 사라졌다.	…On the CCTV, someone stood at the end of the aisle. I kept watching, and with a crackle it was gone.	1	24	World/StoreWorld.CounterPiece.cs:335
+…CCTV가 몇 번 지직거렸다. 통로에 무언가 서 있었던 것 같다.	…The CCTV crackled a few times. Something may have been standing in the aisle.	1	21	World/StoreWorld.CounterPiece.cs:337
+통로에 서 있던 것이 없어졌다.	Whatever was standing in the aisle is gone.	1	12	World/StoreWorld.Creeper.cs:223
+한참 마주 보자 불이 깜빡이고, 통로엔 아무도 없었다.	I held its stare until the lights blinked. The aisle was empty.	1	21	World/StoreWorld.Creeper.cs:314
 영업 정지	Business Suspended	1	4	World/StoreWorld.Endings.cs:200
 구청 처분에 따라 당분간 영업을 정지합니다.	By order of the district office, this store is closed until further notice.	1	18	World/StoreWorld.Endings.cs:200
 야간 수칙	Night Rules	1	4	World/StoreWorld.Endings.cs:333
-유리창	Window	3	3	World/StoreWorld.MyPosters.cs:84 World/StoreWorld.Patrol.cs:291 World/StoreWorld.Patrol.cs:542
-출입문 양옆 유리창 ({0}장)	the windows on both sides of the door ({0} posters)	1	9	World/StoreWorld.MyPosters.cs:85
-매장 오른쪽 골목 안쪽	deep in the alley right of the store	1	9	World/StoreWorld.Outside.cs:196
-뒷마당 왼쪽 구석	the left corner of the back lot	1	7	World/StoreWorld.Outside.cs:197
-길 건너편 건물 앞	in front of the building across the street	1	7	World/StoreWorld.Outside.cs:198
-뒷마당에 세워 둔 차 옆	next to the car parked in the back lot	1	9	World/StoreWorld.Outside.cs:199
-매장 왼쪽 인도 끝	the far end of the sidewalk left of the store	1	7	World/StoreWorld.Outside.cs:200
-공중전화	Payphone	2	4	World/StoreWorld.Outside.cs:226 World/StoreWorld.Outside.cs:371
-매장 왼쪽 인도 공중전화 (벨이 울렸다)	the payphone on the sidewalk left of the store (it was ringing)	1	15	World/StoreWorld.Outside.cs:227
-가로등	Streetlight	2	3	World/StoreWorld.Outside.cs:249 World/StoreWorld.Outside.cs:363
-{0} 가로등	the streetlight on {0}	1	3	World/StoreWorld.Outside.cs:250
-맨홀	Manhole	2	2	World/StoreWorld.Outside.cs:268 World/StoreWorld.Outside.cs:373
-도로	Road	2	2	World/StoreWorld.Outside.cs:290 World/StoreWorld.Outside.cs:390
-도로 위 (길 건너편에서 이어지다 끊긴 맨발 자국)	the road (bare footprints from across the street that stop halfway)	1	19	World/StoreWorld.Outside.cs:292
-{0} (반쯤 열려 있었다)	{0} (it was half open)	1	7	World/StoreWorld.Outside.cs:300
-{0} 옆	next to {0}	1	1	World/StoreWorld.Outside.cs:310
-{0} 창문	a window on {0}	1	2	World/StoreWorld.Outside.cs:321
-길 건너 자판기에서 매장 앞 연석까지 (한 줄로 선 캔)	from the vending machine across the street to the curb in front of the store (cans in a line)	1	20	World/StoreWorld.Outside.cs:329
-길 건너 자판기 앞에서 도로 한가운데까지 (한 줄로 선 캔)	from the vending machine across the street to the middle of the road (cans in a line)	1	22	World/StoreWorld.Outside.cs:329
-매장 오른쪽 골목 안쪽 어둠	the dark deep in the alley right of the store	1	11	World/StoreWorld.Outside.cs:338
-뒷마당 왼쪽 구석 바닥	the ground in the left corner of the back lot	1	9	World/StoreWorld.Outside.cs:339
-뒷마당에 세워 둔 차 밑	under the car parked in the back lot	1	9	World/StoreWorld.Outside.cs:340
-골목 입구 전기함 옆	next to the utility box at the mouth of the alley	1	8	World/StoreWorld.Outside.cs:341
-매장 위 건물 2층	the 2nd floor above the store	1	6	World/StoreWorld.Outside.cs:354
-매장 위 건물 3층	the 3rd floor above the store	1	6	World/StoreWorld.Outside.cs:354
-오른쪽 옆 건물 2층	the 2nd floor of the building to the right	1	7	World/StoreWorld.Outside.cs:355
-골목 쪽 옆 건물 2층	the 2nd floor of the building across the alley	1	7	World/StoreWorld.Outside.cs:356
-길 건너편 건물 3층	the 3rd floor of the building across the street	1	7	World/StoreWorld.Outside.cs:357
-길 건너편 건물 2층	the 2nd floor of the building across the street	1	7	World/StoreWorld.Outside.cs:357
-자판기	Vending machine	1	3	World/StoreWorld.Outside.cs:364
-옆 가게 간판	Shop sign next door	1	5	World/StoreWorld.Outside.cs:365
-실외기	AC unit	1	3	World/StoreWorld.Outside.cs:366
-가스 배관	Gas pipe	1	4	World/StoreWorld.Outside.cs:367
-주차 금지 고깔	Traffic cone	1	6	World/StoreWorld.Outside.cs:368
-전봇대	Utility pole	1	3	World/StoreWorld.Outside.cs:369
-보안등	Security light	1	3	World/StoreWorld.Outside.cs:370
-셔터	Shutter	2	2	World/StoreWorld.Outside.cs:372 World/StoreWorld.OutsideFear.cs:235
-쓰레기봉투	Trash bags	1	5	World/StoreWorld.Outside.cs:374
-폐타이어	Old tire	1	4	World/StoreWorld.Outside.cs:375
-세워 둔 차	Parked car	1	4	World/StoreWorld.Outside.cs:376
-전기함	Utility box	1	3	World/StoreWorld.Outside.cs:377
-우유 상자	Milk crate	1	4	World/StoreWorld.Outside.cs:378
-골판지 상자	Cardboard box	1	5	World/StoreWorld.Outside.cs:379
-의자	Chair	1	2	World/StoreWorld.Outside.cs:380
-파라솔 탁자	Parasol table	1	5	World/StoreWorld.Outside.cs:381
-버스 정류장	Bus stop	1	5	World/StoreWorld.Outside.cs:382
-소화기	Fire extinguisher	1	3	World/StoreWorld.Outside.cs:383
-미끄럼 주의 표지판	Wet floor sign	1	8	World/StoreWorld.Outside.cs:384
-CCTV 카메라	CCTV camera	2	3	World/StoreWorld.Outside.cs:385 World/StoreWorld.Patrol.cs:301
-창문	Window	2	2	World/StoreWorld.Outside.cs:386 World/StoreWorld.OutsideFear.cs:171
-간판	Sign	1	2	World/StoreWorld.Outside.cs:387
-뒷문	Back door	1	2	World/StoreWorld.Outside.cs:388
-건물 벽	Building wall	1	3	World/StoreWorld.Outside.cs:389
-인도	Sidewalk	1	2	World/StoreWorld.Outside.cs:391
-사람	Person	6	2	World/StoreWorld.OutsideFear.cs:134 World/StoreWorld.OutsideFear.cs:272 World/StoreWorld.Patrol.cs:459 World/StoreWorld.Stalker.cs:96 World/StoreWorld.Storage.cs:343 World/StoreWorld.WalkIn.cs:118
-어둠 속	Darkness	1	3	World/StoreWorld.OutsideFear.cs:258
-형광등	Fluorescent light	3	3	World/StoreWorld.Patrol.cs:274 World/StoreWorld.Patrol.cs:382 World/StoreWorld.StalkerDim.cs:76
-냉장고	Fridge	2	3	World/StoreWorld.Patrol.cs:275 World/StoreWorld.Patrol.cs:403
-껌·사탕 진열대	Gum & candy rack	1	6	World/StoreWorld.Patrol.cs:276
-온수기·전자레인지	Hot water & microwave	1	8	World/StoreWorld.Patrol.cs:277
-신문 진열대	Newspaper rack	1	5	World/StoreWorld.Patrol.cs:280
-취식대	Eating counter	1	3	World/StoreWorld.Patrol.cs:281
-호빵 찜기	Bun steamer	1	4	World/StoreWorld.Patrol.cs:282
-원두커피 기계	Coffee machine	1	6	World/StoreWorld.Patrol.cs:283
-행사 안내판	Promo sign	1	5	World/StoreWorld.Patrol.cs:284
-현금인출기	ATM	1	5	World/StoreWorld.Patrol.cs:285
-우산꽂이	Umbrella stand	1	4	World/StoreWorld.Patrol.cs:286
-진열대	Shelf	3	3	World/StoreWorld.Patrol.cs:287 World/StoreWorld.Patrol.cs:652 World/StoreWorld.Patrol.cs:660
-계산대	Counter	2	3	World/StoreWorld.Patrol.cs:288 World/StoreWorld.Patrol.cs:448
-전화기	Phone	2	3	World/StoreWorld.Patrol.cs:289 World/StoreWorld.Patrol.cs:509
-CCTV 모니터	CCTV monitor	2	3	World/StoreWorld.Patrol.cs:290 World/StoreWorld.Patrol.cs:526
-출입문	Door	1	3	World/StoreWorld.Patrol.cs:292
-워크인 냉장고	Walk-in cooler	2	6	World/StoreWorld.Patrol.cs:293 chores/walkin.label
-냉장실 별채	Cooler annex	1	5	World/StoreWorld.Patrol.cs:294
-천장	Ceiling	2	2	World/StoreWorld.Patrol.cs:295 World/StoreWorld.Patrol.cs:565
-창고 문	Stockroom door	2	3	World/StoreWorld.Patrol.cs:297 World/StoreWorld.Patrol.cs:579
-창고	Stockroom	1	2	World/StoreWorld.Patrol.cs:298
-담배 진열장	Cigarette rack	1	5	World/StoreWorld.Patrol.cs:299
-벽시계	Wall clock	2	3	World/StoreWorld.Patrol.cs:300 World/StoreWorld.Patrol.cs:517
-벽	Wall	1	1	World/StoreWorld.Patrol.cs:302
-물건	Object	1	2	World/StoreWorld.Patrol.cs:306
-{0} 천장	the ceiling above {0}	2	2	World/StoreWorld.Patrol.cs:383 World/StoreWorld.Patrol.cs:566
-냉장고 {0}번째 칸 (계산대 쪽부터)	fridge section {0} (counting from the counter)	1	12	World/StoreWorld.Patrol.cs:404
-검은 우산	a black umbrella	1	4	World/StoreWorld.Patrol.cs:417
-검은 장갑 한 짝	a single black glove	1	6	World/StoreWorld.Patrol.cs:422
-낡은 인형	an old doll	1	4	World/StoreWorld.Patrol.cs:431
-젖은 모자	a wet hat	1	4	World/StoreWorld.Patrol.cs:444
-계산대 위 ({0})	on the counter ({0})	1	4	World/StoreWorld.Patrol.cs:449
-출입문에서 {0}까지	from the door to {0}	1	7	World/StoreWorld.Patrol.cs:496
-계산대 전화기	the counter phone	1	6	World/StoreWorld.Patrol.cs:510
-출입문 위 벽시계	the wall clock above the door	1	7	World/StoreWorld.Patrol.cs:518
-CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:527
-왼쪽 유리창	the left front window	1	5	World/StoreWorld.Patrol.cs:543
-오른쪽 유리창	the right front window	1	6	World/StoreWorld.Patrol.cs:543
-왼쪽 안쪽 창고 문	the stockroom door at the back left	1	7	World/StoreWorld.Patrol.cs:580
-왼쪽 통로	the left aisle	3	4	World/StoreWorld.Patrol.cs:611 World/StoreWorld.Patrol.cs:664 World/StoreWorld.UnseenSteps.cs:33
-오른쪽 통로	the right aisle	3	5	World/StoreWorld.Patrol.cs:611 World/StoreWorld.Patrol.cs:664 World/StoreWorld.UnseenSteps.cs:33
-가운데 통로	the middle aisle	2	5	World/StoreWorld.Patrol.cs:611 World/StoreWorld.Patrol.cs:664
- 계산대 쪽	, counter end	1	4	World/StoreWorld.Patrol.cs:612
- 출입문 쪽	, door end	1	4	World/StoreWorld.Patrol.cs:612
-왼쪽 벽	left wall	1	3	World/StoreWorld.Patrol.cs:665
-왼쪽 곤돌라	left island	1	5	World/StoreWorld.Patrol.cs:665
-오른쪽 곤돌라	right island	1	6	World/StoreWorld.Patrol.cs:665
-계산대 쪽	counter end	1	4	World/StoreWorld.Patrol.cs:666
-출입문 쪽	door end	1	4	World/StoreWorld.Patrol.cs:666
-{0}에 면한 {1} 진열대 ({2})	the {1} shelf facing {0} ({2})	1	6	World/StoreWorld.Patrol.cs:667
-담배	cigarettes	6	2	World/StoreWorld.PutDown.cs:350 events/D2_N03_idcard_feb30.items[0].name events/D2_N36_student_cig.items[0].name events/D2_N61_smoker_number.items[0].name events/D3_N39_hs_zombie.items[0].name events/D3_N62_smoker_lotto.items[0].name
+쓰레기봉투가 발치까지 두 번 튀어 왔다. 묶은 매듭은 그대로다.	The trash bag lunged twice, right up to my feet. It's still tied shut.	1	25	World/StoreWorld.Jump.cs:155
+쓰레기봉투가 나를 향해 튀었다. 쥐였을 거다. …쥐치고는 컸다.	A trash bag lunged at me. Must have been a rat. ...A big one.	1	24	World/StoreWorld.Jump.cs:156
+전조등이 꺼지기 직전, 차와 나 사이에 누가 서 있었다.	Just before the headlights died, someone was standing between me and the car.	1	21	World/StoreWorld.Jump.cs:348
+뒷마당 차에 혼자 시동이 걸렸다 꺼졌다. 운전석은 비어 있다.	The car out back started by itself, then died. The driver's seat is empty.	1	24	World/StoreWorld.Jump.cs:349
+뒷문이 혼자 열렸다 닫혔다. 늘 잠가 두는 문이다.	The back door opened and slammed by itself. We always keep it locked.	1	19	World/StoreWorld.Jump.cs:439
+잠긴 뒷문을 안에서 누가 쳤다. 매장엔 나뿐인데.	Someone pounded on the locked back door from inside. I'm the only one working.	1	19	World/StoreWorld.Jump.cs:440
+냉장고 문이 안에서 걷어찬 듯 열렸다. 유리 뒤는 음료 줄뿐이다.	The cooler door flew open as if kicked from inside. There's nothing behind it but drinks.	1	25	World/StoreWorld.Jump.cs:501
+위층 창에서 사람이 떨어졌다. …바닥엔 아무것도 없다.	Someone fell from the window upstairs. ...There's nothing on the ground.	1	21	World/StoreWorld.Jump.cs:590
+…계산대 밑에서 무언가 벌떡 일어섰다. 불이 들어오자 아무도 없다.	...Something shot up from under the counter. When the lights came back, no one was there.	1	26	World/StoreWorld.Jump.cs:689
+유리창	Window	3	3	World/StoreWorld.MyPosters.cs:85 World/StoreWorld.Patrol.cs:383 World/StoreWorld.Patrol.cs:652
+출입문 양옆 유리창 ({0}장)	the windows on both sides of the door ({0} posters)	1	9	World/StoreWorld.MyPosters.cs:86
+매장 오른쪽 골목 안쪽	deep in the alley right of the store	1	9	World/StoreWorld.Outside.cs:222
+뒷마당 왼쪽 구석	the left corner of the back lot	1	7	World/StoreWorld.Outside.cs:223
+길 건너편 건물 앞	in front of the building across the street	1	7	World/StoreWorld.Outside.cs:224
+뒷마당에 세워 둔 차 옆	next to the car parked in the back lot	1	9	World/StoreWorld.Outside.cs:225
+매장 왼쪽 인도 끝	the far end of the sidewalk left of the store	1	7	World/StoreWorld.Outside.cs:226
+공중전화	Payphone	2	4	World/StoreWorld.Outside.cs:252 World/StoreWorld.Outside.cs:397
+매장 왼쪽 인도 공중전화 (벨이 울렸다)	the payphone on the sidewalk left of the store (it was ringing)	1	15	World/StoreWorld.Outside.cs:253
+가로등	Streetlight	2	3	World/StoreWorld.Outside.cs:275 World/StoreWorld.Outside.cs:389
+{0} 가로등	the streetlight on {0}	1	3	World/StoreWorld.Outside.cs:276
+맨홀	Manhole	2	2	World/StoreWorld.Outside.cs:294 World/StoreWorld.Outside.cs:399
+도로	Road	2	2	World/StoreWorld.Outside.cs:316 World/StoreWorld.Outside.cs:416
+도로 위 (길 건너편에서 이어지다 끊긴 맨발 자국)	the road (bare footprints from across the street that stop halfway)	1	19	World/StoreWorld.Outside.cs:318
+{0} (반쯤 열려 있었다)	{0} (it was half open)	1	7	World/StoreWorld.Outside.cs:326
+{0} 옆	next to {0}	1	1	World/StoreWorld.Outside.cs:336
+{0} 창문	a window on {0}	1	2	World/StoreWorld.Outside.cs:347
+길 건너 자판기에서 매장 앞 연석까지 (한 줄로 선 캔)	from the vending machine across the street to the curb in front of the store (cans in a line)	1	20	World/StoreWorld.Outside.cs:355
+길 건너 자판기 앞에서 도로 한가운데까지 (한 줄로 선 캔)	from the vending machine across the street to the middle of the road (cans in a line)	1	22	World/StoreWorld.Outside.cs:355
+매장 오른쪽 골목 안쪽 어둠	the dark deep in the alley right of the store	1	11	World/StoreWorld.Outside.cs:364
+뒷마당 왼쪽 구석 바닥	the ground in the left corner of the back lot	1	9	World/StoreWorld.Outside.cs:365
+뒷마당에 세워 둔 차 밑	under the car parked in the back lot	1	9	World/StoreWorld.Outside.cs:366
+골목 입구 전기함 옆	next to the utility box at the mouth of the alley	1	8	World/StoreWorld.Outside.cs:367
+매장 위 건물 2층	the 2nd floor above the store	1	6	World/StoreWorld.Outside.cs:380
+매장 위 건물 3층	the 3rd floor above the store	1	6	World/StoreWorld.Outside.cs:380
+오른쪽 옆 건물 2층	the 2nd floor of the building to the right	1	7	World/StoreWorld.Outside.cs:381
+골목 쪽 옆 건물 2층	the 2nd floor of the building across the alley	1	7	World/StoreWorld.Outside.cs:382
+길 건너편 건물 3층	the 3rd floor of the building across the street	1	7	World/StoreWorld.Outside.cs:383
+길 건너편 건물 2층	the 2nd floor of the building across the street	1	7	World/StoreWorld.Outside.cs:383
+자판기	Vending machine	1	3	World/StoreWorld.Outside.cs:390
+옆 가게 간판	Shop sign next door	1	5	World/StoreWorld.Outside.cs:391
+실외기	AC unit	1	3	World/StoreWorld.Outside.cs:392
+가스 배관	Gas pipe	1	4	World/StoreWorld.Outside.cs:393
+주차 금지 고깔	Traffic cone	1	6	World/StoreWorld.Outside.cs:394
+전봇대	Utility pole	1	3	World/StoreWorld.Outside.cs:395
+보안등	Security light	1	3	World/StoreWorld.Outside.cs:396
+셔터	Shutter	2	2	World/StoreWorld.Outside.cs:398 World/StoreWorld.OutsideFear.cs:265
+쓰레기봉투	Trash bags	1	5	World/StoreWorld.Outside.cs:400
+폐타이어	Old tire	1	4	World/StoreWorld.Outside.cs:401
+세워 둔 차	Parked car	1	4	World/StoreWorld.Outside.cs:402
+전기함	Utility box	1	3	World/StoreWorld.Outside.cs:403
+우유 상자	Milk crate	1	4	World/StoreWorld.Outside.cs:404
+골판지 상자	Cardboard box	1	5	World/StoreWorld.Outside.cs:405
+의자	Chair	1	2	World/StoreWorld.Outside.cs:406
+파라솔 탁자	Parasol table	1	5	World/StoreWorld.Outside.cs:407
+버스 정류장	Bus stop	1	5	World/StoreWorld.Outside.cs:408
+소화기	Fire extinguisher	1	3	World/StoreWorld.Outside.cs:409
+미끄럼 주의 표지판	Wet floor sign	1	8	World/StoreWorld.Outside.cs:410
+CCTV 카메라	CCTV camera	2	3	World/StoreWorld.Outside.cs:411 World/StoreWorld.Patrol.cs:393
+창문	Window	2	2	World/StoreWorld.Outside.cs:412 World/StoreWorld.OutsideFear.cs:180
+간판	Sign	1	2	World/StoreWorld.Outside.cs:413
+뒷문	Back door	1	2	World/StoreWorld.Outside.cs:414
+건물 벽	Building wall	1	3	World/StoreWorld.Outside.cs:415
+인도	Sidewalk	1	2	World/StoreWorld.Outside.cs:417
+사람	Person	6	2	World/StoreWorld.OutsideFear.cs:143 World/StoreWorld.OutsideFear.cs:302 World/StoreWorld.Patrol.cs:569 World/StoreWorld.Stalker.cs:96 World/StoreWorld.Storage.cs:344 World/StoreWorld.WalkIn.cs:118
+어둠 속	Darkness	1	3	World/StoreWorld.OutsideFear.cs:288
+형광등	Fluorescent light	3	3	World/StoreWorld.Patrol.cs:365 World/StoreWorld.Patrol.cs:476 World/StoreWorld.StalkerDim.cs:76
+냉장고	Fridge	2	3	World/StoreWorld.Patrol.cs:366 World/StoreWorld.Patrol.cs:497
+껌·사탕 진열대	Gum & candy rack	1	6	World/StoreWorld.Patrol.cs:367
+온수기·전자레인지	Hot water & microwave	1	8	World/StoreWorld.Patrol.cs:368
+신문 진열대	Newspaper rack	1	5	World/StoreWorld.Patrol.cs:371
+취식대	Eating counter	1	3	World/StoreWorld.Patrol.cs:372
+호빵 찜기	Bun steamer	1	4	World/StoreWorld.Patrol.cs:373
+원두커피 기계	Coffee machine	1	6	World/StoreWorld.Patrol.cs:374
+행사 안내판	Promo sign	1	5	World/StoreWorld.Patrol.cs:375
+현금인출기	ATM	1	5	World/StoreWorld.Patrol.cs:376
+우산꽂이	Umbrella stand	1	4	World/StoreWorld.Patrol.cs:377
+진열대	Shelf	3	3	World/StoreWorld.Patrol.cs:378 World/StoreWorld.Patrol.cs:772 World/StoreWorld.Patrol.cs:780
+호출벨	Call bell	1	3	World/StoreWorld.Patrol.cs:379
+계산대	Counter	2	3	World/StoreWorld.Patrol.cs:380 World/StoreWorld.Patrol.cs:557
+전화기	Phone	2	3	World/StoreWorld.Patrol.cs:381 World/StoreWorld.Patrol.cs:619
+CCTV 모니터	CCTV monitor	2	3	World/StoreWorld.Patrol.cs:382 World/StoreWorld.Patrol.cs:636
+출입문	Door	1	3	World/StoreWorld.Patrol.cs:384
+워크인 냉장고	Walk-in cooler	2	6	World/StoreWorld.Patrol.cs:385 chores/walkin.label
+냉장실 별채	Cooler annex	1	5	World/StoreWorld.Patrol.cs:386
+천장	Ceiling	2	2	World/StoreWorld.Patrol.cs:387 World/StoreWorld.Patrol.cs:675
+창고 문	Stockroom door	2	3	World/StoreWorld.Patrol.cs:389 World/StoreWorld.Patrol.cs:689
+창고	Stockroom	1	2	World/StoreWorld.Patrol.cs:390
+담배 진열장	Cigarette rack	1	5	World/StoreWorld.Patrol.cs:391
+벽시계	Wall clock	2	3	World/StoreWorld.Patrol.cs:392 World/StoreWorld.Patrol.cs:627
+벽	Wall	1	1	World/StoreWorld.Patrol.cs:394
+물건	Object	1	2	World/StoreWorld.Patrol.cs:398
+{0} 천장	the ceiling above {0}	2	2	World/StoreWorld.Patrol.cs:477 World/StoreWorld.Patrol.cs:676
+냉장고 {0}번째 칸 (계산대 쪽부터)	fridge section {0} (counting from the counter)	1	12	World/StoreWorld.Patrol.cs:498
+검은 우산	a black umbrella	1	4	World/StoreWorld.Patrol.cs:522
+검은 장갑 한 짝	a single black glove	1	6	World/StoreWorld.Patrol.cs:527
+낡은 인형	an old doll	1	4	World/StoreWorld.Patrol.cs:536
+젖은 모자	a wet hat	1	4	World/StoreWorld.Patrol.cs:549
+계산대 위 ({0})	on the counter ({0})	1	4	World/StoreWorld.Patrol.cs:558
+출입문에서 {0}까지	from the door to {0}	1	7	World/StoreWorld.Patrol.cs:606
+계산대 전화기	the counter phone	1	6	World/StoreWorld.Patrol.cs:620
+출입문 위 벽시계	the wall clock above the door	1	7	World/StoreWorld.Patrol.cs:628
+CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:637
+왼쪽 유리창	the left front window	1	5	World/StoreWorld.Patrol.cs:653
+오른쪽 유리창	the right front window	1	6	World/StoreWorld.Patrol.cs:653
+왼쪽 안쪽 창고 문	the stockroom door at the back left	1	7	World/StoreWorld.Patrol.cs:690
+ 계산대 쪽	, counter end	1	4	World/StoreWorld.Patrol.cs:721
+ 출입문 쪽	, door end	1	4	World/StoreWorld.Patrol.cs:721
+왼쪽 끝 통로	the far-left aisle	1	5	World/StoreWorld.Patrol.cs:728
+왼쪽 통로	the left aisle	1	4	World/StoreWorld.Patrol.cs:729
+오른쪽 통로	the right aisle	1	5	World/StoreWorld.Patrol.cs:730
+오른쪽 끝 통로	the far-right aisle	1	6	World/StoreWorld.Patrol.cs:731
+가운데 통로	the middle aisle	1	5	World/StoreWorld.Patrol.cs:732
+왼쪽 벽	left wall	1	3	World/StoreWorld.Patrol.cs:787
+왼쪽 안쪽 곤돌라	left inner island	1	7	World/StoreWorld.Patrol.cs:788
+왼쪽 바깥 곤돌라	left outer island	1	7	World/StoreWorld.Patrol.cs:788
+오른쪽 안쪽 곤돌라	right inner island	1	8	World/StoreWorld.Patrol.cs:789
+오른쪽 바깥 곤돌라	right outer island	1	8	World/StoreWorld.Patrol.cs:789
+계산대 쪽	counter end	1	4	World/StoreWorld.Patrol.cs:790
+출입문 쪽	door end	1	4	World/StoreWorld.Patrol.cs:790
+{0}에 면한 {1} 진열대 ({2})	the {1} shelf facing {0} ({2})	1	6	World/StoreWorld.Patrol.cs:791
+담배	cigarettes	6	2	World/StoreWorld.PutDown.cs:387 events/D2_N03_idcard_feb30.items[0].name events/D2_N36_student_cig.items[0].name events/D2_N61_smoker_number.items[0].name events/D3_N39_hs_zombie.items[0].name events/D3_N62_smoker_lotto.items[0].name
 왜 나갔어	Why did you leave	1	4	World/StoreWorld.SetPiece.cs:40
 들어오지 마	Don't come in	1	5	World/StoreWorld.SetPiece.cs:40
 들어와	Come in	1	3	World/StoreWorld.SetPiece.cs:42
 아직	Not yet	1	2	World/StoreWorld.SetPiece.cs:42
-불이 켜질 때마다 내가 더 가까이 있었다. 마지막엔 눈앞에.	Each time the lights came on, I was closer. The last time, right before my eyes.	1	23	World/StoreWorld.SetPiece.cs:132
-불이 켜질 때마다 초록 조끼를 입은 내가 더 가까이 서 있었다.	Each time the lights came on, the me in the green vest stood closer.	1	24	World/StoreWorld.SetPiece.cs:133
-깜빡이는 불 사이로, 계산대 안에 내가 서 있었다.	Between flickers, I was standing behind the counter.	1	19	World/StoreWorld.SetPiece.cs:170
-매장 불이 깜빡이는 사이, 유리 안쪽에 내가 서 있었다.	While the store lights flickered, I stood just inside the glass.	1	21	World/StoreWorld.SetPiece.cs:360
-깜빡일 때마다 유리 안쪽의 내가 따라왔다. 그리고 등 뒤에서 숨소리.	With every flicker, the me inside the glass followed. Then breathing behind me.	1	27	World/StoreWorld.SetPiece.cs:371
-보는 앞에서 글자가 늘었다. '{0}'. 그리고 안에서 쾅, 쾅.	As I watched, the letters grew: '{0}'. Then, from inside: bang, bang.	1	19	World/StoreWorld.SetPiece.cs:487
-보는 앞에서 글자가 늘었다. '{0}'. 그리고 안에서 똑.	As I watched, the letters grew: '{0}'. Then one tap from inside.	1	18	World/StoreWorld.SetPiece.cs:492
+불이 켜질 때마다 내가 더 가까이 있었다. 마지막엔 눈앞에.	Each time the lights came on, I was closer. The last time, right before my eyes.	1	23	World/StoreWorld.SetPiece.cs:140
+불이 켜질 때마다 초록 조끼를 입은 내가 더 가까이 서 있었다.	Each time the lights came on, the me in the green vest stood closer.	1	24	World/StoreWorld.SetPiece.cs:141
+깜빡이는 불 사이로, 계산대 안에 내가 서 있었다.	Between flickers, I was standing behind the counter.	1	19	World/StoreWorld.SetPiece.cs:179
+매장 불이 깜빡이는 사이, 유리 안쪽에 내가 서 있었다.	While the store lights flickered, I stood just inside the glass.	1	21	World/StoreWorld.SetPiece.cs:388
+유리 안쪽의 내가 따라왔다. 돌아보니 등 뒤에도 내가 있었다.	The me behind the glass followed along. When I turned around, I was behind me too.	1	24	World/StoreWorld.SetPiece.cs:419
+보는 앞에서 글자가 늘었다. '{0}'. 그리고 안에서 쾅, 쾅.	As I watched, the letters grew: '{0}'. Then, from inside: bang, bang.	1	19	World/StoreWorld.SetPiece.cs:547
+보는 앞에서 글자가 늘었다. '{0}'. 그리고 안에서 똑.	As I watched, the letters grew: '{0}'. Then one tap from inside.	1	18	World/StoreWorld.SetPiece.cs:552
 화면 속 나는 나를 따라 하지 않았다. 튈 때마다 카메라 밑으로 다가왔다.	The me on screen stopped copying me. With each glitch it came closer to the camera.	1	28	World/StoreWorld.SetPieceMore.cs:158
 화면 속 나는 나를 따라 하지 않았다. 돌아서서 렌즈를 올려다봤다.	The me on the screen stopped copying me. It turned and looked up into the lens.	1	26	World/StoreWorld.SetPieceMore.cs:159
-창고 문 밑에 내 사원증이 밀려 나와 있다. 이름 칸이 긁혀 있다.	My staff ID is poking out under the storage door. The name has been scratched off.	1	24	World/StoreWorld.SetPieceMore.cs:240
-사원증이 문 밑으로 홱 끌려 들어갔다. 그리고 안에서 쿵, 쿵.	The ID was yanked back under the door. Then two thuds from inside.	1	23	World/StoreWorld.SetPieceMore.cs:279
-사원증이 문 밑으로 홱 끌려 들어갔다.	The ID was yanked back under the door.	1	15	World/StoreWorld.SetPieceMore.cs:281
-버스 불이 켜질 때마다 창가의 사람이 늘었다. 마지막엔 빈자리가 없었다.	Each time the bus lights flashed, more faces at the windows. The last time, every seat was full.	1	29	World/StoreWorld.SetPieceMore.cs:400
-버스 창가마다 이쪽을 보는 사람들. 내 앞 창엔 내가 앉아 있었다.	Faces at every bus window, watching me. In the one before me sat... me.	1	25	World/StoreWorld.SetPieceMore.cs:401
-방범 카메라가 내 걸음을 따라 돈다.	The security camera turns to follow my steps.	1	14	World/StoreWorld.SetPieceOutside.cs:104
-내가 멈췄는데도 카메라가 등 뒤 어둠 쪽으로 돌았다.	I stopped, but the camera kept turning, toward the dark behind me.	1	21	World/StoreWorld.SetPieceOutside.cs:119
-돌아본 순간, 그 어둠 속에 누가 서 있었다.	When I turned, someone was standing in that dark.	1	16	World/StoreWorld.SetPieceOutside.cs:149
-내 그림자 뒤의 그림자가 내 어깨에 손을 얹었다. 돌아보니 없다.	The shadow behind mine put a hand on my shoulder. I turned. No one.	1	25	World/StoreWorld.ShadowMe.cs:218
-내 그림자 뒤에 그림자가 하나 더 섰다. 돌아보니 없다.	A second shadow stood behind mine. I turned. No one.	1	21	World/StoreWorld.ShadowMe.cs:219
-창고 선반 뒤 구석	the corner behind the stockroom shelf	1	7	World/StoreWorld.Storage.cs:344
+창고 문 밑에 내 사원증이 밀려 나와 있다. 이름 칸이 긁혀 있다.	My staff ID is poking out under the storage door. The name has been scratched off.	1	24	World/StoreWorld.SetPieceMore.cs:242
+사원증이 문 밑으로 홱 끌려 들어갔다. 그리고 안에서 쿵, 쿵.	The ID was yanked back under the door. Then two thuds from inside.	1	23	World/StoreWorld.SetPieceMore.cs:282
+사원증이 문 밑으로 홱 끌려 들어갔다.	The ID was yanked back under the door.	1	15	World/StoreWorld.SetPieceMore.cs:284
+버스 불이 켜질 때마다 창가의 사람이 늘었다. 마지막엔 빈자리가 없었다.	Each time the bus lights flashed, more faces at the windows. The last time, every seat was full.	1	29	World/StoreWorld.SetPieceMore.cs:405
+버스 창가마다 이쪽을 보는 사람들. 내 앞 창엔 내가 앉아 있었다.	Faces at every bus window, watching me. In the one before me sat... me.	1	25	World/StoreWorld.SetPieceMore.cs:406
+방범 카메라가 내 걸음을 따라 돈다.	The security camera turns to follow my steps.	1	14	World/StoreWorld.SetPieceOutside.cs:132
+내가 멈췄는데도 카메라가 등 뒤 어둠 쪽으로 돌았다.	I stopped, but the camera kept turning, toward the dark behind me.	1	21	World/StoreWorld.SetPieceOutside.cs:149
+돌아본 순간, 그 어둠 속에 누가 서 있었다.	When I turned, someone was standing in that dark.	1	16	World/StoreWorld.SetPieceOutside.cs:181
+내 그림자 뒤의 그림자가 내 어깨에 손을 얹었다. 돌아보니 없다.	The shadow behind mine put a hand on my shoulder. I turned. No one.	1	25	World/StoreWorld.ShadowMe.cs:219
+내 그림자 뒤에 그림자가 하나 더 섰다. 돌아보니 없다.	A second shadow stood behind mine. I turned. No one.	1	21	World/StoreWorld.ShadowMe.cs:220
+창고 선반 뒤 구석	the corner behind the stockroom shelf	1	7	World/StoreWorld.Storage.cs:345
+…손님이 내 쪽을 가리키자 등 뒤 담배가 쏟아졌다. 돌아보니 전부 제자리다.	…They pointed my way and the cigarettes behind me came pouring down. I turned around. Every pack is in place.	1	29	World/StoreWorld.Unease.cs:166
+…손님이 가리키자 매대의 물건이 쏟아졌다. 다시 보니 전부 제자리다.	…They pointed, and the shelf emptied onto the floor. I looked again. Everything is back in place.	1	27	World/StoreWorld.Unease.cs:167
+…불이 문 쪽부터 꺼져 왔다. 내 앞에서 한 번 멈췄다가 지나갔다.	…The lights went out from the door toward me. They paused in front of me, then passed.	1	24	World/StoreWorld.Unease.cs:354
+…불이 문 쪽부터 한 줄씩 꺼졌다가 다시 켜졌다. 두꺼비집은 멀쩡하다.	…The lights went out row by row from the door, then came back. The breaker is fine.	1	27	World/StoreWorld.Unease.cs:355
+…손님은 내 옆 빈자리에 인사하고 나갔다. 나가는 발소리는 둘이었다.	…They bowed to the empty spot beside me and left. Two sets of footsteps walked out.	1	27	World/StoreWorld.Unease.cs:426
+…손님은 내 옆 빈자리를 보며 끄덕이다 인사하고 나갔다. 여긴 나뿐이다.	…They nodded along to the empty spot beside me, bowed, and left. I'm alone back here.	1	28	World/StoreWorld.Unease.cs:427
+방문 집계	VISITOR COUNT	1	4	World/StoreWorld.Unease.cs:480
+들어온 손님  {0}	Entered  {0}	1	5	World/StoreWorld.Unease.cs:480
+나간 손님  {0}	Left  {0}	1	4	World/StoreWorld.Unease.cs:480
+지금 매장 안  3	In store now  3	1	5	World/StoreWorld.Unease.cs:481
+…포스기가 혼자 집계표를 뽑았다. 지금 매장 안에 셋이라고 찍혀 있다.	…The register printed a visitor count by itself. It says three people are in the store now.	1	27	World/StoreWorld.Unease.cs:506
+…포스기가 혼자 집계표를 뽑았다. 들어온 손님 {0}명, 나간 손님 {1}명.	…The register printed a visitor count by itself. Entered: {0}. Left: {1}.	1	24	World/StoreWorld.Unease.cs:507
+등 뒤에 손님이 서 있다가 말없이 나갔다. 들어오는 차임은 없었다.	A customer was standing right behind me, then left without a word. The door never chimed.	1	26	World/StoreWorld.UneasePatrol.cs:146
+등 뒤에 손님이 서 있었다. 불이 깜빡이자 없었다.	A customer was standing right behind me. The light blinked and they were gone.	1	19	World/StoreWorld.UneasePatrol.cs:151
+냉장고 음료가 안쪽에서 한 줄씩 밀려 나왔다. 워크인엔 아무도 없다.	The drinks slid forward row by row, pushed from behind. No one is in the walk-in.	1	27	World/StoreWorld.UneasePatrol.cs:327
+취식대 의자가 혼자 빠졌다가 들어갔다. 누가 앉았다 간 것처럼.	A stool slid out and back in by itself. As if someone sat down, then left.	1	25	World/StoreWorld.UneasePatrol.cs:396
+매장 냉장고 문이 하나씩 열렸다가 하나씩 닫혔다. 안엔 아무도 없다.	The cooler doors opened one by one, then closed one by one. No one is inside.	1	27	World/StoreWorld.UneasePatrol.cs:510
+파라솔 의자 둘이 볼 때마다 나를 향해 있다. 바람은 없다.	Both patio chairs face me every time I look. There's no wind.	1	22	World/StoreWorld.UneasePatrol.cs:579
+파라솔 의자가 볼 때마다 나를 향해 있다. 바람은 없다.	A patio chair faces me every time I look. There's no wind.	1	21	World/StoreWorld.UneasePatrol.cs:580
+쓰레기봉투가 숨 쉬듯 부풀었다 꺼졌다. 다가가자 숨을 참았다.	A trash bag swelled and sank like it was breathing. When I got close, it held its breath.	1	25	World/StoreWorld.UneasePatrol.cs:648
+골목 쓰레기봉투가 숨 쉬듯 부풀었다 꺼졌다.	A trash bag in the alley swelled and sank like it was breathing.	1	18	World/StoreWorld.UneasePatrol.cs:649
 계산대 앞 손님 자리	the customer's spot at the counter	2	8	World/StoreWorld.UnseenSteps.cs:24 World/StoreWorld.WalkIn.cs:102
-길 건너 자판기에서 캔 떨어지는 소리가 한참 났었다.	Cans kept dropping in the vending machine across the street for a long while.	1	21	World/StoreWorld.Vend.cs:74
-자판기 앞에서 누가 버튼을 누르고 있었다. 깜빡하자 없었고, 캔이 굴러왔다.	Someone was pressing buttons at the vending machine. A flicker, and they were gone. A can rolled to my feet.	1	30	World/StoreWorld.Vend.cs:89
-자판기 앞에서 누가 버튼을 누르고 있었다. 깜빡하자 없었다.	Someone was pressing buttons at the vending machine. A flicker, and they were gone.	1	24	World/StoreWorld.Vend.cs:90
-자판기 앞의 사람이 깜빡일 때마다 다가왔다. 그리고 캔이 굴러왔다.	With each flicker, the person at the vending machine came closer. Then a can rolled to my feet.	1	27	World/StoreWorld.Vend.cs:120
-자판기 앞의 사람이 깜빡일 때마다 다가왔다. 마지막엔 없었다.	With each flicker, the person at the vending machine came closer. At the last, it was gone.	1	25	World/StoreWorld.Vend.cs:121
-캔	Cans	1	1	World/StoreWorld.Vend.cs:172
+길 건너 자판기에서 캔 떨어지는 소리가 한참 났었다.	Cans kept dropping in the vending machine across the street for a long while.	1	21	World/StoreWorld.Vend.cs:76
+자판기 앞에서 누가 버튼을 누르고 있었다. 깜빡하자 없었고, 캔이 굴러왔다.	Someone was pressing buttons at the vending machine. A flicker, and they were gone. A can rolled to my feet.	1	30	World/StoreWorld.Vend.cs:93
+자판기 앞에서 누가 버튼을 누르고 있었다. 깜빡하자 없었다.	Someone was pressing buttons at the vending machine. A flicker, and they were gone.	1	24	World/StoreWorld.Vend.cs:94
+자판기 앞의 사람이 깜빡일 때마다 다가왔다. 그리고 캔이 굴러왔다.	With each flicker, the person at the vending machine came closer. Then a can rolled to my feet.	1	27	World/StoreWorld.Vend.cs:124
+자판기 앞의 사람이 깜빡일 때마다 다가왔다. 마지막엔 없었다.	With each flicker, the person at the vending machine came closer. At the last, it was gone.	1	25	World/StoreWorld.Vend.cs:125
+캔	Cans	1	1	World/StoreWorld.Vend.cs:197
 워크인 냉장고 문 바로 앞	right in front of the walk-in cooler door	1	10	World/StoreWorld.WalkIn.cs:105
 첫 출근	First Shift	1	3	events/D1_00_briefing.label
 점장에게 받은 수칙 노트를 내려놓는다. 카운터 위에 포스트잇이 붙어 있다.	I set down the rulebook the manager gave me. There's a sticky note on the counter.	1	30	events/D1_00_briefing.narration
@@ -1211,19 +1307,19 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:527
 (경찰에게 끌려가며) 나 그냥 술 사러 온 거라고오—!	(Being hauled off by the police) I just came to buy a drinnnk—!	1	19	events/D2_N41_drunk_photo.dialogue.on_alarm
 신분증: 20년 전 사진이지만 왼쪽 눈썹 위 점이 똑같다. 날짜도 멀쩡하다.	ID: The photo is 20 years old, but the mole above the left eyebrow is the same. The date checks out too.	1	27	events/D2_N41_drunk_photo.clues[1].text
 사진이 오래됐을 뿐, 점 위치도 생년월일도 수칙에 어긋나지 않았습니다. 그림자도 있었습니다.	The photo was just old. Neither the mole nor the date of birth broke the rules. He had a shadow, too.	1	38	events/D2_N41_drunk_photo.replay.text
-창백한 얼굴 분장에 가짜 송곳니. 검은 망토.	Pale face makeup, fake fangs. A black cape.	1	17	events/D2_N43_halloween_vampire.look[0]
-망토 아래로 대학교 과잠이 보인다.	A college varsity jacket shows under the cape.	1	14	events/D2_N43_halloween_vampire.look[1]
+검은 망토에 높이 세운 붉은 깃. 입술 사이로 가짜 송곳니.	A black cape with a tall red collar. Fake fangs between his lips.	1	22	events/D2_N43_halloween_vampire.look[0]
+망토 아래로 흰 티셔츠와 청바지가 보인다.	A white T-shirt and jeans show under the cape.	1	17	events/D2_N43_halloween_vampire.look[1]
 토마토주스	tomato juice	1	5	events/D2_N43_halloween_vampire.items[0].name
 (송곳니 때문에 발음이 샌다) 안녕하세여… 파티 끝나고 왔어여.	(The fangs make him lisp.) Heyyy… Jutht came from a party.	1	24	events/D2_N43_halloween_vampire.dialogue.enter
 (카드를 댄다) 토마토주스는 컨셉이에여. 피 같잖아여.	(He taps his card.) The tomato juithe ith for the costume. Lookth like blood, right?	1	21	events/D2_N43_halloween_vampire.dialogue.pay
 신분증여? (송곳니를 빼고) 여기요. 스물둘이에요.	My ID? Thure. (He pops the fangs out.) Here you go. I'm twenty-two.	1	19	events/D2_N43_halloween_vampire.dialogue.ask_id
-분장 잘됐죠? 세 시간 걸렸어요.	Great makeup, right? Took three hours.	1	12	events/D2_N43_halloween_vampire.dialogue.stare_3s
+망토 멋있죠? 직접 만들었어요.	Cool cape, right? Made it myself.	1	12	events/D2_N43_halloween_vampire.dialogue.stare_3s
 저 친구들 기다려요~	My friends are waiting~	1	8	events/D2_N43_halloween_vampire.dialogue.idle_10s
 감사합니다! 해피 할로윈!	Thanks! Happy Halloween!	1	10	events/D2_N43_halloween_vampire.dialogue.on_sell
 에이, 분장인데…	Aw, come on, it's makeup…	1	6	events/D2_N43_halloween_vampire.dialogue.on_refuse
 (망토가 문에 끼인 채 허둥댄다) 분장이라고요, 분장!	(Flailing, his cape caught in the door) It's makeup! Makeup!	1	20	events/D2_N43_halloween_vampire.dialogue.on_alarm
-신분증: 분장 아래 얼굴과 사진 속 점 위치가 같다. 2004년생.	ID: Under the makeup, the mole is in the same place as in the photo. Born 2004.	1	21	events/D2_N43_halloween_vampire.clues[1].text
-창백한 얼굴은 분장이었습니다. 그림자가 있었고, 신분증도 멀쩡한 스물두 살 대학생이었습니다.	The pale face was makeup. He had a shadow, and his ID checked out: a 22-year-old college student.	1	39	events/D2_N43_halloween_vampire.replay.text
+신분증: 눈썹 위 점이 사진과 같은 자리다. 2004년생.	ID: The mole above his brow is in the same place as in the photo. Born 2004.	1	18	events/D2_N43_halloween_vampire.clues[1].text
+망토와 송곳니는 분장이었습니다. 그림자가 있었고, 신분증도 멀쩡한 스물두 살 대학생이었습니다.	The cape and fangs were a costume. He had a shadow, and his ID checked out: a 22-year-old college student.	1	40	events/D2_N43_halloween_vampire.replay.text
 검은 라이더 재킷 차림. 눈이 퉁퉁 부었다.	A black rider jacket. His eyes are red and swollen.	1	16	events/D2_N46_rider_tears.look[0]
 재킷이 젖어 있고 소매에 진흙이 묻었다.	The jacket is wet, and there's mud on the sleeves.	1	16	events/D2_N46_rider_tears.look[1]
 바나나우유	banana milk	2	5	events/D2_N46_rider_tears.items[0].name events/D6_F1_haeun.items[0].name
@@ -1635,19 +1731,19 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:527
 화장실 열쇠 좀 주세요. 화장실 열쇠요.	Could I have the restroom key, please? The restroom key.	1	15	events/D4_N10_echo_repeat.request.line
 고마워요. 고마워요.	Thank you. Thank you.	1	8	events/D4_N10_echo_repeat.request.done
 …화장실 열쇠요.	…The restroom key.	1	6	events/D4_N10_echo_repeat.request.refused
-소매가 손등을 덮는 큰 정장. 아버지 옷 같다.	An oversized suit, the sleeves down over his hands. Looks like his father's.	1	17	events/D4_N37_student_suit.look[0]
-구두 대신 흰 운동화를 신었다.	White sneakers instead of dress shoes.	1	12	events/D4_N37_student_suit.look[1]
+헐렁한 회색 후드티에 회색 츄리닝 바지.	A baggy gray hoodie and gray sweatpants.	1	16	events/D4_N37_student_suit.look[0]
+흰 운동화. 말투만 어른 흉내를 낸다.	White sneakers. Only his voice is trying to sound grown-up.	1	14	events/D4_N37_student_suit.look[1]
 오징어땅콩	squid peanuts	1	5	events/D4_N37_student_suit.items[1].name
 (어깨를 펴며) 소주 두 병이요.	(Squaring his shoulders) Two bottles of soju.	1	11	events/D4_N37_student_suit.dialogue.enter
 (카드를 내민다) 회식 끝나고 2차예요. 회사원이라서요.	(Holds out a card) Round two after the company dinner. I'm an office worker, see.	1	21	events/D4_N37_student_suit.dialogue.pay
 (머뭇거리다 내민다) …제 거 맞아요.	(Hesitates, then hands it over) …It's mine. Really.	1	13	events/D4_N37_student_suit.dialogue.ask_id
-왜요? 정장 처음 보세요?	What? Never seen a suit before?	1	9	events/D4_N37_student_suit.dialogue.stare_3s
+왜요? 회사원은 후드티 입으면 안 돼요?	What? Office workers can't wear hoodies?	1	15	events/D4_N37_student_suit.dialogue.stare_3s
 아, 빨리요. 형들이 기다려요.	Come on, hurry. The guys are waiting.	1	11	events/D4_N37_student_suit.dialogue.idle_10s
 감사합니다! 아 아니, 수고하세요.	Thank you! Uh— I mean, have a good one.	1	13	events/D4_N37_student_suit.dialogue.on_sell
 …아 진짜. 됐어요, 다음에 올게요.	…Ugh, seriously. Forget it, I'll come back some other time.	1	12	events/D4_N37_student_suit.dialogue.on_refuse
 (카드도 안 챙기고 도망친다) 왜 경찰을 불러요!	(Bolts without even grabbing his card) Why'd you call the cops?!	1	18	events/D4_N37_student_suit.dialogue.on_alarm
 신분증: 2009년생. 올해 만 17세다.	ID: born 2009. Seventeen this year.	1	10	events/D4_N37_student_suit.clues[0].text
-큰 정장 아래 신분증은 2009년생, 만 17세였습니다. 사람이지만 술을 팔면 안 되는 손님이었습니다.	Under the big suit, the ID said born 2009: seventeen. Human, but not someone you sell alcohol to.	1	36	events/D4_N37_student_suit.replay.text
+회사원이라던 후드티 손님의 신분증은 2009년생, 만 17세였습니다. 사람이지만 술을 팔면 안 되는 손님이었습니다.	The "office worker" in the hoodie had an ID that said born 2009: seventeen. Human, but not someone you sell alcohol to.	1	43	events/D4_N37_student_suit.replay.text
 양복 단추를 엇갈려 채웠다. 혀가 꼬였다.	Suit buttoned wrong. His speech is slurred.	1	16	events/D4_N42_drunk_banmal.look[0]
 계산대에 팔꿈치를 대고 기댄다.	He leans on the counter on his elbows.	1	13	events/D4_N42_drunk_banmal.look[1]
 어이 젊은이, 소주 어딨어?	Hey, young man, where's the soju at?	1	10	events/D4_N42_drunk_banmal.dialogue.enter
@@ -2371,9 +2467,11 @@ CCTV에 없는 손님	Customer Not on CCTV	1	5	npcs/cctv.label
 그 밖의 모든 경우.	Any other outcome.	1	7	endings/ordinary.hint
 꺼진 형광등	Fluorescent light out	1	5	anomalies/A01.label
 형광등 하나가 꺼져 있었습니다.	One of the fluorescent lights was out.	1	13	anomalies/A01.text
+열린 냉장고 문	Open fridge door	1	6	anomalies/A02.label
 냉장고 문 하나가 열린 채 찬 기운이 새어 나오고 있었습니다.	A fridge door was standing open, cold air seeping out.	1	24	anomalies/A02.text
 계산대 위 낯선 물건	Strange item on the counter	1	8	anomalies/A03.label
 계산대 위에 아무도 두고 간 적 없는 물건이 놓여 있었습니다.	There was an item on the counter that no one had left there.	1	24	anomalies/A03.text
+통로에 선 사람	Figure in the aisle	1	6	anomalies/A04.label
 손님이 없는데 통로에 누군가 서 있었습니다.	There were no customers, but someone was standing in the aisle.	1	18	anomalies/A04.text
 뒤돌아선 상품	Products turned around	1	6	anomalies/A05.label
 진열대 한 면의 상품이 전부 뒤로 돌아서 있었습니다.	Every product on one side of a shelf had been turned to face the back.	1	21	anomalies/A05.text
@@ -2407,8 +2505,8 @@ CCTV 속 사람	Figure on CCTV	1	3	anomalies/A09.label
 내려져 있던 셔터가 반쯤 올라가 있고, 그 밑으로 누군가 바닥에 누워 거꾸로 내다보고 있었습니다.	A shutter that had been down was raised halfway, and under it someone lay on the ground, peering out upside down.	1	39	anomalies/A19.text
 누워 있는 사람	Figure lying down	1	6	anomalies/A20.label
 쓰레기 더미 옆에 잿빛 사람이 반듯이 누워 있었습니다.	An ash-gray person was lying perfectly straight beside a pile of trash.	1	22	anomalies/A20.text
-창문의 얼굴	Face in the window	1	5	anomalies/A21.label
-불 꺼진 창문 안쪽에 하얀 사람이 서서 이쪽을 보고 있었습니다.	Inside a dark window, a white figure stood looking this way.	1	25	anomalies/A21.text
+불 켜진 창의 사람	Figure in a lit window	1	7	anomalies/A21.label
+비어 있어야 할 창에 불이 켜져 있고, 커튼 너머 누가 이쪽을 보고 있었습니다.	A window that should have been empty was lit, and someone behind the curtain was watching this way.	1	30	anomalies/A21.text
 어둠 속 눈	Eyes in the dark	1	4	anomalies/A22.label
 어둠 속에서 눈 한 쌍이 이쪽을 보고 있었습니다.	A pair of eyes was looking this way from the dark.	1	19	anomalies/A22.text
 혼자 찍히는 발자국	Footprints Walking Alone	1	8	anomalies/A23.label
@@ -2552,6 +2650,14 @@ CCTV 속 사람	Figure on CCTV	1	3	anomalies/A09.label
 그거 하나면 돼요. 오늘은.	That's all you need. For today.	1	10	chores/messenger.days[0].messages[1].answer
 네, 보고 있어요.	Yes, I'm watching.	1	6	chores/messenger.days[0].messages[1].replies[0].text
 손님 없을 때도 폰 말고 문 쪽 봐요. 거의 다 왔어요. 해 뜨면 퇴근이에요.	Even with no customers, watch the door, not your phone. Almost there. You're off when the sun comes up.	1	27	chores/messenger.days[0].messages[2].text
+바빠요? 문자 오면 답부터 해요.	Busy? When I text, answer first.	1	12	chores/messenger.days[0].messages[3].text
+알겠어요. 계속 봐요.	Fine. Keep watching.	1	8	chores/messenger.days[0].messages[3].answer
+죄송해요. 손님이 있었어요.	Sorry. I had a customer.	3	11	chores/messenger.days[0].messages[3].replies[0].text chores/messenger.days[1].messages[4].replies[0].text chores/messenger.days[2].messages[8].replies[0].text
+손님 왜 그냥 보내요? CCTV로 다 보여요.	Why'd you let them just leave? I can see it all on CCTV.	1	13	chores/messenger.days[0].messages[4].text
+세워 두지 마요. 판단은 빨리.	Don't keep them standing. Decide fast.	1	11	chores/messenger.days[0].messages[4].answer
+죄송합니다. 다음엔 바로 볼게요.	Sorry. I'll be quicker next time.	1	13	chores/messenger.days[0].messages[4].replies[0].text
+방금 그 사람, 놀라서 뛰어갔어요. 벨은 진짜일 때만 눌러요.	That person ran out terrified. Only press the alarm when it's real.	1	23	chores/messenger.days[0].messages[5].text
+오늘 왜 다 돌려보내요? 그림자 없는 손님만요.	Why are you turning everyone away? Only the ones with no shadow.	1	18	chores/messenger.days[0].messages[6].text
 폰 보지 마요. 손님 앞에서. 두 번 말 안 해요.	Off your phone. Not in front of customers. I won't say it twice.	1	16	chores/messenger.days[1].scold
 오늘부터 순찰도 돌아요. 끝나면 문자로 보고하고요.	Starting today you do patrols too. Text me a report when you're done.	1	21	chores/messenger.days[1].messages[0].text
 알겠습니다.	Understood.	1	5	chores/messenger.days[1].messages[0].replies[0].text
@@ -2560,6 +2666,20 @@ CCTV로 보니까 음료 냉장고 쪽이 좀 이상한데. 순찰하면서 봐 
 순찰 끝났습니다. 이상 없습니다.	Patrol done. All clear.	3	13	chores/messenger.days[1].messages[2].replies[0].text chores/messenger.days[2].messages[5].replies[0].text chores/messenger.days[3].messages[1].replies[0].text
 순찰 끝났습니다. 이상한 게 있어서 신고했어요.	Patrol done. Something was off, so I reported it.	2	19	chores/messenger.days[1].messages[2].replies[1].text chores/messenger.days[2].messages[5].replies[1].text
 줄 섰네요. 손님 오래 세워 두지 마요. 그냥 가 버려요.	There's a line. Don't keep them waiting. They'll just leave.	1	20	chores/messenger.days[1].messages[3].text
+문자 봤죠? 읽었으면 답을 해요.	You saw my text? Then answer it.	1	12	chores/messenger.days[1].messages[4].text
+네. 손님 먼저 보고, 그다음은 문자예요.	Okay. Customers first, then my texts.	1	15	chores/messenger.days[1].messages[4].answer
+순찰 보고가 없네요. 끝나면 꼭 문자해요.	No patrol report. Text me when you're done, always.	1	16	chores/messenger.days[1].messages[5].text
+다음엔 바로 해요.	Right away next time.	1	7	chores/messenger.days[1].messages[5].answer
+죄송합니다. 지금 막 끝났어요.	Sorry. I just finished.	2	12	chores/messenger.days[1].messages[5].replies[0].text chores/messenger.days[2].messages[9].replies[0].text
+벌써요? CCTV엔 계산대 앞에서만 왔다 갔다 하던데요.	Done already? On CCTV you never left the counter.	1	19	chores/messenger.days[1].messages[6].text
+안 보이는 데를 봐야죠. 꼭.	It's what you can't see that you check. Always.	1	10	chores/messenger.days[1].messages[6].answer
+죄송합니다. 다음엔 끝까지 돌게요.	Sorry. I'll do the full round next time.	1	14	chores/messenger.days[1].messages[6].replies[0].text
+여기서도 다 보여서요.	I can see everything from here.	1	9	chores/messenger.days[1].messages[6].replies[1].text
+손님이 그냥 나가던데요. 계산대에 있는 거 맞죠?	A customer just walked out. You are at the counter, right?	1	19	chores/messenger.days[1].messages[7].text
+그럼 앞을 봐야죠.	Then look in front of you.	1	7	chores/messenger.days[1].messages[7].answer
+네… 있었어요.	Yes… I was here.	1	5	chores/messenger.days[1].messages[7].replies[0].text
+벨 눌렀죠? 사람이었어요. 함부로 누르지 마요.	You pressed the alarm? That was a person. Don't just hit it.	1	18	chores/messenger.days[1].messages[8].text
+다 돌려보내면 어떡해요. 수칙에 걸리는 사람만요.	You can't turn everyone away. Only the ones who break the rules.	1	20	chores/messenger.days[1].messages[9].text
 단골들 얼굴이랑 말투 기억하죠? 오늘 이상한 사람 있으면 바로 말해요.	You remember the regulars' faces and how they talk? If anyone seems off today, tell me right away.	1	28	chores/messenger.days[2].messages[0].text
 믿을게요.	I'm counting on you.	1	4	chores/messenger.days[2].messages[0].answer
 네, 기억해요.	Yes, I remember.	1	5	chores/messenger.days[2].messages[0].replies[0].text
@@ -2575,18 +2695,42 @@ CCTV로 보니까 음료 냉장고 쪽이 좀 이상한데. 순찰하면서 봐 
 수고했어요.	Good work.	1	5	chores/messenger.days[2].messages[5].answer
 내일부터 며칠 연락이 잘 안 될 거예요. 수칙대로만 해요. 수칙대로만.	I'll be hard to reach for a few days starting tomorrow. Just follow the rules. Only the rules.	1	27	chores/messenger.days[2].messages[6].text
 무슨 일 있으세요?	Is something wrong?	1	7	chores/messenger.days[2].messages[6].replies[0].text
+어제 일 남겨 뒀던데요. 오늘은 다 해요.	You left chores undone yesterday. Finish them today.	1	15	chores/messenger.days[2].messages[7].text
+답이 늦네요. 무슨 일 있는 건 아니죠?	You're slow to answer. Nothing's wrong, right?	1	14	chores/messenger.days[2].messages[8].text
+다행이네요. 이상하면 바로 말해요.	Good. Tell me right away if something's off.	1	14	chores/messenger.days[2].messages[8].answer
+순찰 보고는요? 안 오면 걱정돼요.	Where's the patrol report? I worry when it doesn't come.	1	13	chores/messenger.days[2].messages[9].text
+알았어요. 다행이에요.	Okay. Good.	1	9	chores/messenger.days[2].messages[9].answer
+안 돌았죠? 안 본 데는 그대로 있어요.	You didn't go round, did you? Whatever you didn't check is still there.	1	14	chores/messenger.days[2].messages[10].text
+그러니까 보고 오라는 거예요.	That's why I told you to go and look.	1	12	chores/messenger.days[2].messages[10].answer
+…뭐가요?	…What is?	1	3	chores/messenger.days[2].messages[10].replies[0].text
+문 앞에서 그냥 들어왔네요. 골목은요?	You turned back at the door. What about the alley?	1	15	chores/messenger.days[2].messages[11].text
+없는 게 아니라 안 본 거예요.	It's not nothing. You just didn't look.	1	11	chores/messenger.days[2].messages[11].answer
+아무것도 없었어요.	There was nothing.	1	8	chores/messenger.days[2].messages[11].replies[0].text
+한참 서 있다 가던데요. 사람이든 아니든, 세워 두지 마요.	They stood there a long time. Person or not, don't keep them standing.	1	22	chores/messenger.days[2].messages[12].text
+방금 그분 사람이었어요. 본사에서 전화 왔어요.	That was a person. Head office just called me.	1	19	chores/messenger.days[2].messages[13].text
+무서우면 수칙을 봐요. 다 돌려보내지 말고.	If you're scared, read the rules. Don't turn everyone away.	1	17	chores/messenger.days[2].messages[14].text
 점장님, 출근했습니다.	Manager, I'm in.	1	9	chores/messenger.days[3].messages[0].replies[0].text
 순찰 끝났습니다. 이상한 게 있었어요.	Patrol done. There was something off.	1	15	chores/messenger.days[3].messages[1].replies[1].text
 점장님 괜찮으세요?	Manager, are you okay?	1	8	chores/messenger.days[3].messages[2].replies[0].text
 답장 좀 주세요.	Please write back.	1	6	chores/messenger.days[3].messages[2].replies[1].text
 폰 보지 마요. 앞을 봐요. 앞에 있잖아요.	Off your phone. Eyes front. It's right in front of you.	1	15	chores/messenger.days[4].scold
 창고 문 좀 열어 둬요. 물건 들어갈 거예요.	Leave the stockroom door open. Some things are coming in.	1	16	chores/messenger.days[4].messages[0].text
+네, 열어 둘게요.	Okay, I'll leave it open.	1	6	chores/messenger.days[4].messages[0].replies[0].text
 고마워요. 들어갈게요.	Thanks. Coming in.	1	9	chores/messenger.days[4].messages[0].replies[0].answer
 점장님 맞으세요?	Is this really you, Manager?	1	7	chores/messenger.days[4].messages[0].replies[1].text
 경찰한테 아무 말도 하지 마요.	Don't tell the police anything.	1	12	chores/messenger.days[4].messages[1].text
 지금 계산대 앞에 오는 사람, 나예요. 그냥 보내 줘요.	The one coming up to the counter right now is me. Just let me go.	1	20	chores/messenger.days[4].messages[2].text
 …점장님이세요?	…Manager, is that you?	1	6	chores/messenger.days[4].messages[2].replies[0].text
 뒤에 있어요.	Behind you.	1	5	chores/messenger.days[4].messages[3].text
+어제 못 한 일, 내가 해 놨어요.	The chores you left yesterday? I did them.	1	11	chores/messenger.days[4].messages[4].text
+…언제요?	…When?	1	3	chores/messenger.days[4].messages[4].replies[0].text
+알바님 계산대 볼 때요. 뒤에서.	While you watched the counter. Behind you.	1	12	chores/messenger.days[4].messages[4].replies[0].answer
+읽었죠. 다 보여요.	You read it. I can see.	1	7	chores/messenger.days[4].messages[5].text
+안 돌아도 돼요. 내가 보고 있어요.	You don't have to go round. I'm watching.	1	13	chores/messenger.days[4].messages[6].text
+왜 벌써 들어가요. 거의 다 왔는데.	Why go back in already? I was almost there.	1	13	chores/messenger.days[4].messages[7].text
+잘했어요. 가만히 있으면 돼요.	Good. Just stay still.	1	12	chores/messenger.days[4].messages[8].text
+잘하고 있어요. 사람도 다 내보내요.	You're doing well. Send the people out too.	1	14	chores/messenger.days[4].messages[9].text
+아무도 안 들이네요. 나도 안 들여 줄 거예요?	You're letting no one in. Won't you let me in either?	1	17	chores/messenger.days[4].messages[10].text
 폰 보지 마요. 보고 있어요.	Off your phone. I'm watching.	1	10	chores/messenger.days[5].scold
 오늘은 손님 받지 말고 문 잠가요. 안에서요.	No customers tonight. Lock the door. From the inside.	1	17	chores/messenger.days[5].messages[0].text
 네, 문 잠글게요.	Okay, I'll lock it.	1	6	chores/messenger.days[5].messages[0].replies[0].text
@@ -2597,10 +2741,22 @@ CCTV로 보니까 음료 냉장고 쪽이 좀 이상한데. 순찰하면서 봐 
 고마워요. 퇴근할 때 같이 가요.	Thanks. Let's go together when you get off.	1	12	chores/messenger.days[5].messages[1].replies[0].answer
 급여는 통장으로 받는데요.	My pay goes to my bank account, though.	1	11	chores/messenger.days[5].messages[1].replies[1].text
 밖이에요? 나도 밖이에요.	You're outside? I'm outside too.	1	10	chores/messenger.days[5].messages[2].text
+또 남겼네요. 괜찮아요. 내가 해요.	Left some again. It's okay. I'll do it.	1	13	chores/messenger.days[5].messages[3].text
+답 안 해도 돼요. 거기 있는 거 아니까.	You don't have to answer. I know you're there.	1	14	chores/messenger.days[5].messages[4].text
+뒤쪽은 안 봤죠. 보지 마요.	You didn't check the back. Don't.	1	10	chores/messenger.days[5].messages[5].text
+조금만 더 오지 그랬어요. 바로 앞이었는데.	You should have come a little further. I was right there.	1	17	chores/messenger.days[5].messages[6].text
+그냥 둬요. 어차피 또 와요.	Leave them. They'll come again anyway.	1	10	chores/messenger.days[5].messages[7].text
+벨 더 눌러요. 다 나갈 때까지.	Press it again. Until everyone's gone.	1	11	chores/messenger.days[5].messages[8].text
+다 보내요. 우리만 남게.	Send them all away. So it's just us.	1	9	chores/messenger.days[5].messages[9].text
 오늘 마지막 밤이죠. 새벽에 들를게요. 커피 사 갈게요.	Tonight's your last night, right? I'll stop by before dawn. I'll bring coffee.	1	21	chores/messenger.days[6].messages[0].text
 네, 기다릴게요.	Okay, I'll be waiting.	1	6	chores/messenger.days[6].messages[0].replies[0].text
 …진짜 점장님이세요?	…Is this really the manager?	1	8	chores/messenger.days[6].messages[0].replies[1].text
 거의 다 왔어요. 문 앞이에요.	Almost there. I'm at the door.	1	11	chores/messenger.days[6].messages[1].text
+남긴 일은 걱정 마요. 이제 내 일이니까.	Don't worry about the chores. They're mine now.	1	15	chores/messenger.days[6].messages[2].text
+괜찮아요. 가서 얘기해요.	It's fine. We'll talk when I'm there.	1	10	chores/messenger.days[6].messages[3].text
+오늘은 안 돌아도 돼요. 이따 같이 돌아요.	No need to patrol tonight. We'll go round together later.	1	16	chores/messenger.days[6].messages[4].text
+봤죠? 그래서 들어간 거죠?	You saw me, didn't you? That's why you went in?	1	10	chores/messenger.days[6].messages[5].text
+마지막 밤인데 다 보내네요. 나한텐 팔 거죠?	Last night, and you're turning them all away. You'll sell to me, right?	1	17	chores/messenger.days[6].messages[6].text
 (계산대 너머에서 선배가 수칙 노트를 가리킨다) 신입이지? 저 노트부터 읽어.	(From across the counter, Ha-eun points at the rule notebook.) You're the newbie, right? Read that notebook first.	1	30	chores/handover.days[0].lines[0]
 인수인계는 메모에 적어 놨어. 별거 없어.	The handover's on the memo. Nothing much.	1	16	chores/handover.days[0].lines[1]
 담배 진열장 아래 칸 비었음.\n폐기는 다음 순찰 때.	Cig rack bottom row empty.\nExpired stock next patrol.	1	19	chores/handover.days[0].memo
@@ -2619,12 +2775,14 @@ CCTV로 보니까 음료 냉장고 쪽이 좀 이상한데. 순찰하면서 봐 
 오늘 나 들를게.\n손님으로.	I'll stop by tonight.\nAs a customer.	1	10	chores/handover.days[5].memo
 전 타임 알바가 없다. 메모 글씨가 처음의 글씨로 돌아와 있다.	Ha-eun isn't here. The handwriting on the memo is back to the way it was at first.	1	24	chores/handover.days[6].absent
 마지막 밤이지?\n오는 사람 얼굴 잘 봐. 아는 얼굴일수록.	Your final night, right?\nLook hard at every face that comes in. Especially the ones you know.	1	21	chores/handover.days[6].memo
-첫 출근. 버스에서 내리니 길 건너편에 편의점 불빛이 보인다.	First shift. When I step off the bus, the store's lights are glowing across the street.	1	24	story/commute.days[0].caption
+첫 출근. 길 건너편에 편의점 불빛이 보인다.	First shift. Across the street, the store's lights are glowing.	1	17	story/commute.days[0].caption
+정류장 벽에 실종 전단이 붙어 있다. 둘은 바로 이 정류장에서 사라졌다.	Missing-person flyers on the bus stop wall. Two of them vanished at this very stop.	1	28	story/commute.days[0].intro
 (문 앞의 중년 남자가 손을 든다) 신입 알바님이죠? 점장이에요. 늦게 나와 줘서 고마워요.	(A middle-aged man by the door raises a hand) The new hire? I'm the manager. Thanks for coming out so late.	1	34	story/commute.days[0].lines[0]
 (손때 묻은 노트를 내민다) 수칙 노트예요. 적힌 대로만 하면 돼요.	(Holds out a well-thumbed notebook) The rulebook. Just do exactly what it says.	1	25	story/commute.days[0].lines[1]
 밤에는 내가 못 와요. 무슨 일 있으면 메신저로 해요. 답은 늦어도 꼭 할게요.	I can't come in at night. If anything happens, message me. I might be slow, but I'll always answer.	1	29	story/commute.days[0].lines[2]
 (손목시계를 본다) 그럼 수고해요. 아침에 봐요.	(Checks his watch) Well, hang in there. See you in the morning.	1	18	story/commute.days[0].lines[3]
-전단이 늘었다. 길에 아무도 없다.	More flyers than before. No one on the street.	1	13	story/commute.days[1].caption
+길에 아무도 없다. 편의점 불빛만 하얗다.	No one on the street. Only the store's lights, white and bright.	1	16	story/commute.days[1].caption
+전단이 늘었다. 새로 붙은 둘은 저 편의점 앞에서 사라졌다.	More flyers now. The two new ones vanished right outside that store.	1	23	story/commute.days[1].intro
 유리문 너머 계산대가 비어 있다. 오늘은 하은 씨가 없다.	Through the glass door, the counter is empty. No Ha-eun tonight.	1	22	story/commute.days[1].arrive
 마지막 밤. 불 켜진 창이 하나도 없다.	The final night. Not one window lit.	1	14	story/commute.days[2].caption
 문 앞에서 돌아본다. 아무도 없다.	At the door, I look back. No one there.	1	13	story/commute.days[2].arrive
@@ -2654,9 +2812,3 @@ CCTV로 보니까 음료 냉장고 쪽이 좀 이상한데. 순찰하면서 봐 
 발소리가 내 발소리에 맞춰 걷는다. 아주 조금 늦게.	The footsteps keep time with mine. Just a little behind.	1	20	story/home.days[5].lines[1]
 어젯밤에 네 가게 앞을 지나갔어	I walked past your store last night	1	13	story/home.days[5].mom[0]
 불이 다 꺼져 있던데. 너 거기서 일하는 거 맞니?	All the lights were off. Are you sure you work there?	1	18	story/home.days[5].mom[1]
-왼쪽 끝 통로	the far-left aisle	1	6	World/StoreWorld.Patrol.cs
-오른쪽 끝 통로	the far-right aisle	1	7	World/StoreWorld.Patrol.cs
-왼쪽 안쪽 곤돌라	left inner island	1	7	World/StoreWorld.Patrol.cs
-왼쪽 바깥 곤돌라	left outer island	1	7	World/StoreWorld.Patrol.cs
-오른쪽 안쪽 곤돌라	right inner island	1	8	World/StoreWorld.Patrol.cs
-오른쪽 바깥 곤돌라	right outer island	1	8	World/StoreWorld.Patrol.cs
