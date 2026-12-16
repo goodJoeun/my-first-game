@@ -191,7 +191,7 @@ public partial class StoreWorld
     {
         if (jumpLamps.Count == 0)
         {
-            var head = Glow(new Color(1f, 0.96f, 0.85f), 7f);
+            var head = Glow(new Color(1f, 0.96f, 0.85f), 3.6f);   // 7 이면 번짐(bloom)이 차 앞을 덮었다 (12-16)
             var tail = Glow(new Color(0.9f, 0.05f, 0.03f), 2.4f);
             jumpMats.Add(head);
             jumpMats.Add(tail);
@@ -203,9 +203,11 @@ public partial class StoreWorld
         CarFlares(on, 1f);
     }
 
+    const float CarStartBeamScale = 0.5f;
     static Texture2D flareTex;
-    static readonly Vector2[] FlareSize = { new Vector2(0.5f, 0.42f), new Vector2(1.5f, 1.2f), new Vector2(4.4f, 3.1f) };
-    static readonly float[] FlareAlpha = { 1f, 0.75f, 0.45f };
+    // 12-16 평가: 가장 큰 겹(4.4m, 0.45)이 차 앞쪽을 하얗게 덮어 차 모양이 안 보였다. 번짐을 줄여 차체가 남게
+    static readonly Vector2[] FlareSize = { new Vector2(0.42f, 0.36f), new Vector2(1.05f, 0.85f), new Vector2(2.1f, 1.45f) };
+    static readonly float[] FlareAlpha = { 0.95f, 0.5f, 0.18f };
 
     static Texture2D FlareTex()
     {
@@ -270,8 +272,9 @@ public partial class StoreWorld
         dir.y = 0f;
         dir = dir.sqrMagnitude > 0.04f ? dir.normalized : Vector3.right;
         if (dir.x < 0.45f) dir = new Vector3(0.75f, 0f, dir.z >= 0f ? 0.66f : -0.66f);
-        carBeam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(dir + Vector3.up * 0.05f));
-        carBeam.intensity = power;
+        // 눈높이로 곧장 쏘면 화면이 하얗게 날아간다 (12-16): 내 발치 앞 바닥을 비추고, 세기도 반쯤
+        carBeam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(dir + Vector3.down * 0.2f));
+        carBeam.intensity = power * CarStartBeamScale;
     }
 
     IEnumerator CarStartRun(Transform car, Bounds b, int level)

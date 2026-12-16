@@ -52,6 +52,33 @@ public partial class StoreWorld
         head.position = AlleyCamAt;
         alleyCam = head;
         AimAlleyCam(AlleyCamRestLook);
+        // 녹화 불빛 (12-16 평가: 어두운 골목 3m 위의 카메라는 도는 순간에도 거의 안 보였다).
+        // 평소엔 2초에 한 번 깜빡, 나를 따라 도는 동안엔 빠르게 깜빡여 돌아가는 머리가 어둠 속에서 읽힌다. 빛(Light)은 더하지 않는다.
+        var lensDir = (AlleyCamRestLook - AlleyCamAt).normalized;
+        var led = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        Destroy(led.GetComponent<Collider>());
+        led.name = "AlleyCctv_Led";
+        led.transform.position = AlleyCamAt + lensDir * 0.13f + Vector3.up * 0.055f;
+        led.transform.localScale = Vector3.one * 0.028f;
+        led.transform.SetParent(head, true);
+        var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+        var lm = new Material(unlit != null ? unlit : Shader.Find("Unlit/Color")) { name = "AlleyCctvLed" };
+        var red = new Color(3f, 0.16f, 0.1f);
+        lm.color = red;
+        if (lm.HasProperty("_BaseColor")) lm.SetColor("_BaseColor", red);
+        var lr = led.GetComponent<Renderer>();
+        lr.sharedMaterial = lm;
+        lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        alleyCamLed = lr;
+    }
+
+    Renderer alleyCamLed;
+
+    // UpdateOutside 에서: 녹화 불빛 깜빡임
+    void BlinkAlleyCamLed()
+    {
+        if (alleyCamLed == null) return;
+        alleyCamLed.enabled = alleyCamBusy ? Mathf.Repeat(Time.time * 2.4f, 1f) < 0.55f : Mathf.Repeat(Time.time * 0.5f, 1f) < 0.08f;
     }
 
     void AimAlleyCam(Vector3 at) { if (alleyCam != null) alleyCam.rotation = AlleyCamLook(at); }

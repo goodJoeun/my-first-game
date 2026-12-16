@@ -102,6 +102,7 @@ public partial class StoreWorld
 
         // 창밖에 서서 지켜보던 손님(거절당한 괴물)은 바깥 순찰 동안 숨긴다 — 바깥엔 원래 아무도 없다 (R11)
         foreach (var o in dayObjects) if (o != null) o.SetActive(false);
+        torchFocus = 0f;   // 지난 순찰에서 모아 둔 손전등을 펼친다 (TorchFocus)
         SetFlashlight(true);
         if (ambience != null && windClip != null) { ambience.clip = windClip; ambience.Play(); }
         nextAlleyFlicker = Time.time + Random.Range(2f, 6f);
@@ -151,6 +152,7 @@ public partial class StoreWorld
         }
 
         UpdateFears();   // 다가가면 움직이는 바깥 이상현상 (StoreWorld.OutsideFear.cs)
+        BlinkAlleyCamLed();   // 골목 방범 카메라 녹화 불빛 (StoreWorld.SetPieceOutside.cs)
     }
 
     bool flashlightOn;
@@ -179,7 +181,31 @@ public partial class StoreWorld
             want = Mathf.Clamp(d * d * 1.15f, 0.14f, 1f);
         }
         flashlightNear = Mathf.MoveTowards(flashlightNear, want, Time.deltaTime * (want < flashlightNear ? 3.5f : 1.6f));
-        flashlight.intensity = FlashlightOn * flashlightNear * jumpTorchCap;
+        float k = TorchFocus(t);
+        flashlight.intensity = FlashlightOn * flashlightNear * jumpTorchCap * (1f + TorchFocusBoost * k);
+    }
+
+    // 바깥 연출을 보게 고개를 돌리는 동안(Gaze) 손전등을 그쪽으로 모은다 (12-16 평가: 쓰레기 더미·방범 카메라·차가
+    // 그 순간 화면에 거의 안 보였다). 빛을 새로 만들지 않고(URP 조명 목록) 손전등의 폭·거리·세기만 바꾼다:
+    // 폭 55°→40°(30° 는 둘레가 너무 묻혔다), 닿는 거리 20→34m, 가운데 세기 ×(1+TorchFocusBoost). 놓아 주면 천천히 원래대로.
+    const float TorchFocusBoost = 1.8f, TorchFocusAngle = 40f, TorchFocusRange = 34f;
+    float torchFocus;
+    float TorchFocus(Transform t)
+    {
+        bool on = outsideMode && GazeLocked;
+        torchFocus = Mathf.MoveTowards(torchFocus, on ? 1f : 0f, Time.deltaTime * (on ? 2.2f : 0.9f));
+        float k = torchFocus * torchFocus * (3f - 2f * torchFocus);
+        flashlight.spotAngle = Mathf.Lerp(55f, TorchFocusAngle, k);
+        flashlight.innerSpotAngle = Mathf.Lerp(22f, 13f, k);
+        flashlight.range = Mathf.Lerp(20f, TorchFocusRange, k);
+        // 빛을 보는 곳 한가운데로 (손전등은 눈보다 오른쪽 아래에 있어서 멀리 있는 것은 비껴 비춘다)
+        if (k > 0.001f && gazeAt != null && t.parent != null)
+        {
+            var to = gazeAt() - t.position;
+            if (to.sqrMagnitude > 0.01f) t.rotation = Quaternion.Slerp(t.parent.rotation, Quaternion.LookRotation(to), k);
+        }
+        else t.localRotation = Quaternion.identity;
+        return k;
     }
 
     // 바깥 이상현상. kind 가 바깥 종류가 아니면 false.
