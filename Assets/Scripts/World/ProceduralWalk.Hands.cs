@@ -28,6 +28,7 @@ public partial class ProceduralWalk
     public float elbowDrop = 1f;               // 팔꿈치가 처지는 정도 (계산대 위에서 일할 때는 윗판에 안 닿게 덜 처진다)
     public ProceduralWalk follow;             // 두 손을 이 몸과 똑같이 움직인다 (CCTV 속 나 ← 화면 앞의 내 팔, StoreWorld.CounterHands.cs)
     public float handTempo = 1f;              // 손놀림의 빠르기 (사람마다 다르다)
+    public bool armOnly;                      // 팔만 뻗는다: 손이 닿지 않아도 허리를 굽히거나 가슴을 돌리지 않는다 (가리키는 손님, StoreWorld.Unease.cs)
     float crouchNow;
     Transform bothItem;                       // 두 손으로 든 물건
     float bothH, bothHalf;
@@ -387,7 +388,7 @@ public partial class ProceduralWalk
         return hipsBase + new Vector3(0, -0.40f * sq * k, (-0.13f + 0.20f) * sq * k) + spine.localPosition + chest.localPosition + h.limb.up.localPosition;
     }
 
-    float ArmReach { get { return armR.la + armR.lb + 0.050f * height; } }
+    public float ArmReach { get { return armR.la + armR.lb + 0.050f * height; } }
 
     // 손이 닿지 않으면 허리를 굽히고 그쪽 어깨를 내민다 (Step 이 몸통을 잡기 전에 부른다).
     void PrepareReach(float dt)
@@ -411,10 +412,12 @@ public partial class ProceduralWalk
                 // 몸 가운데를 넘어 반대쪽으로 뻗을수록 가슴을 그쪽으로 더 돌리고(뻗는 어깨가 앞으로 나온다) 팔꿈치를 앞·바깥으로 든다.
                 // 그러지 않으면 팔꿈치가 옆구리에 남고 아래팔이 가슴을 뚫고 지나갔다 (봉투에 담기, 안은 것 꺼내기)
                 cross = crossOut * Mathf.Clamp01((-h.limb.side * (at.x - hipsBase.x) + 0.06f * k) / (0.30f * k));
+                if (armOnly) cross = 0f;
                 twist += -h.limb.side * (Mathf.Clamp(6f + need * 40f, 4f, 16f) + cross * 18f);
             }
             h.cross = Mathf.Lerp(h.cross, cross, f);
         }
+        if (armOnly) lean = twist = 0f;
         reachLean = Mathf.Lerp(reachLean, lean, f);
         reachTwist = Mathf.Lerp(reachTwist, twist, f);
     }

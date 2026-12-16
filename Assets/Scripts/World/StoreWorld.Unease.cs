@@ -113,7 +113,10 @@ public partial class StoreWorld
         var target = level >= 2 ? new Vector3(0.1f, 1.45f, -1.8f) : StoreLayout.EndCaps[side] + new Vector3(0f, 0.95f, -0.2f);
         bool left = level < 2 || Random.value < 0.5f;   // 나를 보고 서면 손님의 왼쪽이 +x
         var shoulder = Bone(c, left ? "UpperArm_L" : "UpperArm_R");
-        float arm = body != null ? 0.68f * body.height / 1.7f : 0.68f;   // 팔이 곧게 펴지게 닿지 않는 곳을 준다
+        // 12-16 사용자: "손짓만 하는 괴물의 상체가 너무 어색하다. 팔만 움직이는 것으로" — 닿지 않는 곳을 주면 허리를 굽히고 가슴을 돌려
+        // 팔을 뻗었다. 이제 몸은 서 있는 그대로 두고, 팔이 닿는 길이(곧게 편 팔)만큼만 그쪽으로 든다
+        float arm = body != null ? body.ArmReach * 0.93f : 0.62f;
+        if (body != null) body.armOnly = true;
         float raised = Time.time;
         musicDipAt = Time.time;   // 배경 소리가 늘어지며 낮아진다
         System.Action aim = () =>
@@ -136,7 +139,7 @@ public partial class StoreWorld
             for (float t = 0f; t <= wait; t += Time.deltaTime) { if (c != null) aim(); yield return null; }
         }
         for (float t = 0f; t < 2.2f && c != null; t += Time.deltaTime) { aim(); yield return null; }
-        if (c != null && body != null) body.SetPose(left, ProceduralWalk.Pose.Free, 0.3f);
+        if (c != null && body != null) { body.SetPose(left, ProceduralWalk.Pose.Free, 0.3f); body.armOnly = false; }
         yield return new WaitForSeconds(1.8f);   // 손을 내리고 잠깐 나를 본다
 
         if (c != null)
