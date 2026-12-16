@@ -604,13 +604,12 @@ public partial class GameController
 
         // 대화창: 이 손님이 한 말을 모두 남기고 스크롤한다. 새 줄이 오면 맨 아래로 내린다.
         // 손님 이름(박 대리 등)이 미리 드러나지 않게, 손님이 계산대 앞에 선 뒤에 뜬다.
-        // 너비 (12-08): 정면을 볼 때는 판단 단추 앞까지 넓게 (판단 뒤 반응 창과 같은 너비, 줄이 덜 꺾인다).
-        // 계산대 보기(Q)로 고개를 숙이면 계산대 위 물건을 가리지 않게 왼쪽 칸 너비로 줄인다.
+        // 너비 (12-16): 손님 앞에서는 늘 왼쪽 칸 너비. 가운데 세로 띠(손님 몸·계산대 위 물건)를 비워 둔다.
+        // (12-08 에는 정면일 때 판단 단추 앞까지 넓혔는데, 손님 몸과 계산대를 가려 Q 를 눌러야 물건이 보였다.)
+        // 손님이 아닌 일(전화·배달 안내 같은 글)은 넓게.
         GUI.color = new Color(1f, 1f, 1f, baseColor.a * show);
         float slide = (1f - show) * 14f;
-        var ccam = world != null ? CounterCam : null;
-        bool lookingDown = ccam != null && ccam.LookingDown;
-        float dw = lookingDown ? SideW(W) : Mathf.Max(SideW(W), WideDialogW(W));
+        float dw = customer && world != null ? SideW(W) : Mathf.Max(SideW(W), WideDialogW(W));
         dialogWide = dw > SideW(W) + 1f;
         var dbox = new Rect(40, DialogY + slide, dw, DialogH);
         dialogRect = new Rect(dbox.x, DialogY - 20f, dbox.width, DialogH + 20f);

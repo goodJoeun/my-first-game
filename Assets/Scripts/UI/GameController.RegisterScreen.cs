@@ -30,8 +30,18 @@ public partial class GameController
     {
         var cam = CounterCam;
         if (cam == null) return;
-        if (cam.LookingDown) cam.LookAt(0f, 0f);
+        if (cam.LookingDown) cam.LookAt(0f, HasGoods || Delivering ? CounterCamera.ServePitch : 0f);
         else cam.LookAt(0f, CounterCamera.CounterPitch);
+    }
+
+    // 물건을 든 손님이 계산대 앞에 서면 응대 시점으로 (얼굴과 계산대 위 물건이 같이 보인다, 12-16).
+    // 플레이어가 다른 쪽을 보고 있거나 CCTV 를 당겨 보고 있으면 건드리지 않는다.
+    void ServeView()
+    {
+        var cam = world != null ? CounterCam : null;
+        if (cam == null || cam.locked || cam.Zoomed || !cam.enabled) return;
+        if (!(HasGoods || Delivering) || !cam.NearFront) return;
+        cam.LookAt(0f, CounterCamera.ServePitch);
     }
 
     // CCTV 보기 (C, 12-08): 계산대 왼쪽 모니터를 당겨 본다. 다시 누르면 정면으로

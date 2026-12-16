@@ -824,6 +824,7 @@ public partial class GameController : MonoBehaviour
             if (current.dialogue != null && !string.IsNullOrEmpty(current.dialogue.enter)) log.Add(current.dialogue.enter);
             if (cigRequest != null) log.Add(cigRequest);
             SayRequest();
+            ServeView();   // 얼굴과 계산대 위 물건이 같이 보이게 고개를 조금 숙인다 (UI/GameController.RegisterScreen.cs)
             QueueOnArrive();
             if (Policing) PoliceArrive();   // 경찰의 말과 물음 (GameController.Police.cs)
         }

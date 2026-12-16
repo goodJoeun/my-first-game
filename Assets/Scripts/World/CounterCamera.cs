@@ -19,6 +19,10 @@ public class CounterCamera : MonoBehaviour
     public static bool EdgeBlocked;   // 수칙 노트·신분증·전화기처럼 화면을 덮는 창이 열려 있다 (GameController 가 정한다)
 
     public const float CounterPitch = 15f;
+    // 손님 응대 시점 (12-16): 손님이 물건을 들고 계산대 앞에 서면 고개를 이만큼 숙인다.
+    // 정면(0°)에서는 계산대 위 물건이 화면 맨 아래(대화창 줄)에 걸려 Q 를 눌러야 보였다.
+    // 7° 면 키 큰 손님의 정수리·출입문 위 벽시계가 화면 안에 남고, 계산대 매트가 가운데 아래 빈 자리에 온다.
+    public const float ServePitch = 7f;
     public const float LockedPitchMax = 60f;   // 계산대 위 물건이 대화창 위로 보이게 내려다보는 각도
 
     Quaternion baseRot;
@@ -27,6 +31,8 @@ public class CounterCamera : MonoBehaviour
     float easeYaw, easePitch;
 
     public bool LookingDown { get { return !Zoomed && (easing ? easePitch : pitch) > CounterPitch * 0.6f; } }
+    // 거의 정면을 보고 있다 (옆으로 돌아보거나 위·아래로 많이 꺾지 않았다)
+    public bool NearFront { get { float y = easing ? easeYaw : yaw, p = easing ? easePitch : pitch; return Mathf.Abs(y) < 12f && p > -8f && p <= ServePitch + 0.5f; } }
 
     // CCTV 보기 (C, 12-08): 계산대 왼쪽 모니터를 시야를 좁혀 당겨 본다.
     // 모니터가 화면 가운데보다 조금 위(위쪽 포스기·관찰 패널 사이, 아래 대화창 위)에 온다.
