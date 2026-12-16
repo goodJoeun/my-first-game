@@ -1,5 +1,6 @@
 # 밤의 배경 소리 여섯 (12-11, PLAN_RELEASE 6-1): 합성 드론 대신 CC0 음원을 쓴다.
 # 사용: D:/sdgen/.venv/Scripts/python.exe music_build_1211.py          → Assets/Resources/Sounds/bgm_<분위기>.ogg
+#       ... music_build_1211.py fridge                                 → 냉장고 소리에 가운데 음역 (12-16)
 #       ... music_build_1211.py --dry                                   → 재기만 (게임 폴더는 그대로)
 #       ... music_build_1211.py tense                                   → 그 분위기만
 #
@@ -51,6 +52,19 @@ def save_ogg(path, x, r=R, q=0.5):
     with soundfile.SoundFile(path,'w',samplerate=r,channels=x.shape[1],format='OGG',subtype='VORBIS',compression_level=1-q) as f:
         for i in range(0,len(x),r*4): f.write(x[i:i+r*4])
 
+def bp(x, lo, hi, r=R): return sosfiltfilt(butter(2,[lo,hi],'bp',fs=r,output='sos'),x,axis=0)
+def mid(x, amount, cut=70):
+    """저음뿐인 소리에 가운데 음역을 더한다 (12-16 재평가: 6일차 blackout 은 98%, 냉장고 소리도 98% 가 120Hz 밑이라
+    노트북·작은 스피커에서 거의 안 들렸다). 40~220Hz 를 세게 눌러(tanh)·접어(abs) 배음을 만들고 150~1600Hz 만 남겨 섞는다.
+    같은 음의 배음이라 음정·분위기는 그대로이고, 70Hz 밑의 울림은 덜어 낸다. amount: 섞은 뒤 가운데 음역이 차지할 몫(0~1, 대략)"""
+    low = bp(x, 40, 220)
+    k = 1.0 / (np.sqrt(np.mean(low ** 2)) * 3 + 1e-9)
+    h = np.tanh(low * k * 2.5) + 0.6 * (np.abs(low * k) - np.mean(np.abs(low * k)))
+    h = bp(h, 150, 1600)
+    base = hp(hp(x, cut), cut)   # 4차: 12-16 녹음에서 6일차만 바탕이 8dB 컸다 (거의 다 120Hz 밑)
+    eb, eh = np.mean(base ** 2), np.mean(h ** 2)
+    return base + h * np.sqrt(amount / (1 - amount) * eb / (eh + 1e-20))
+
 SRC = "D:/sdgen/sounds/music1211/"
 OUT = "D:/game/Assets/Resources/Sounds/"
 SYNTH_RMS, SYNTH_A, A_ROOM = -11.0, -32.0, 6.0
@@ -67,8 +81,8 @@ RECIPES = {
     # 크기가 1초에 0.9번씩 출렁였다(변조 깊이 0.59, 다른 곡들은 0.1~0.2Hz 의 느린 숨뿐). 박동 없는 긴 곡으로 바꾸고 90Hz 밑의 둔한 울림도 뺀다.
     "tense":        ("x/horror_music__horror_loop.mp3", 0, None, 4, "hp90",
                      "OpenGameArt 'Horror Loop', TinyWorlds (mp3)"),
-    "blackout":     ("fs/fs_512510.ogg", 30, 150, 5, "sat",
-                     "Freesound #512510 Horror Drone Ambience, shelbyshark (미리 듣기 hq.ogg): 30~150초"),
+    "blackout":     ("fs/fs_512510.ogg", 30, 150, 5, "sat", "mid",
+                     "Freesound #512510 Horror Drone Ambience, shelbyshark (미리 듣기 hq.ogg): 30~150초, 가운데 음역 배음을 더함(12-16)"),
     "last_night":   ("x/ambient_horror_track_01_0__ambient_horror_track01.wav", 0, None, 3,
                      "OpenGameArt 'Ambient Horror Track 01', CleytonKauffman (wav): 앞의 빈 구간을 빼고 이음"),
 }
@@ -84,6 +98,7 @@ def build(name):
     x = x[loud[0]: loud[-1] + 1]
     x = hp(x, 90 if "hp90" in r else 30)
     if xf: x = loop_xfade(x, xf)
+    if "mid" in r: x = mid(x, 0.4, 90)
     for _ in range(4 if sat else 1):
         g = min(SYNTH_RMS - rms_db(x), SYNTH_A + A_ROOM - a_db(x))
         x = x * 10 ** (g / 20)
@@ -94,8 +109,22 @@ def build(name):
     return x, note
 
 
+def fridge(dry):
+    """냉장고 소리(fridge_hum.wav, 녹음본)에도 같은 배음을. 원본은 D:/sdgen/sounds/orig1216/ 에 둔다 (게임 쪽 파일을 덮어쓰므로).
+    평균 크기(rms)는 원본과 같게 맞춘다: 귀에는 커지지만(A 가중) 바탕 소리라 이 정도에서 멈춘다"""
+    x, r = soundfile.read("D:/sdgen/sounds/orig1216/fridge_hum.wav", dtype='float64', always_2d=True)
+    y = mid(x, 0.2, 50) if r == R else x
+    y = loop_xfade(y, 0.03, r)
+    y = y * 10 ** ((rms_db(x) - rms_db(y)) / 20)
+    path = (SRC + "out/" if dry else OUT) + "fridge_hum.wav"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    soundfile.write(path, np.clip(y, -1, 1), r, subtype='PCM_16')
+    print("fridge_hum   rate %d  rms %.1f→%.1f  A %.1f→%.1f" % (r, rms_db(x), rms_db(y), a_db(x, r), a_db(y, r)))
+
+
 if __name__ == "__main__":
     dry = "--dry" in sys.argv
+    if "fridge" in sys.argv: fridge(dry); sys.exit()
     print("%-13s %6s %6s %6s %5s %6s" % ("분위기", "초", "rms", "A", "peak", "MB"))
     only = [a for a in sys.argv[1:] if a in RECIPES]
     for name in only or RECIPES:

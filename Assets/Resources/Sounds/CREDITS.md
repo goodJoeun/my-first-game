@@ -78,7 +78,7 @@ Unity 가져오기 설정의 Normalize 는 끈다(`.meta` 의 `normalize: 0`). �
 | bgm_missing_news.ogg | 2일차 | OpenGameArt "The World Fell Silent" (되풀이판), Tsorthan Grove — 같은 페이지 | 앞 102초(뒤쪽의 부딪는 소리는 뺐다), 끝 5초를 처음에 겹침 |
 | bgm_uneasy.ogg | 3일차 | OpenGameArt "Ambience Pack 1 -- Sci Fi Horror" 의 The Surreal Truth, Joth — opengameart.org/content/ambience-pack-1-sci-fi-horror | 끝의 빈 4초를 빼고 3초 겹침 |
 | bgm_tense.ogg | 4·5일차 | OpenGameArt "Horror Loop", TinyWorlds — opengameart.org/content/horror-loop | 전체 183초, 90Hz 밑을 빼고 끝 4초를 처음에 겹침 (12-12 에 바꿈: 예전 Freesound #457046 은 1초마다 쿵쿵거려 거슬렸다) |
-| bgm_blackout.ogg | 6일차 | Freesound #512510 Horror Drone Ambience, shelbyshark — freesound.org/people/shelbyshark/sounds/512510 | 30~150초, 5초 겹침, 부드럽게 눌러 배음을 더함 |
+| bgm_blackout.ogg | 6일차 | Freesound #512510 Horror Drone Ambience, shelbyshark — freesound.org/people/shelbyshark/sounds/512510 | 30~150초, 5초 겹침, 부드럽게 눌러 배음을 더함, 12-16 에 150~1600Hz 배음을 더 섞고 70Hz 밑을 덜어 냄(작은 스피커에서 안 들렸다) |
 | bgm_last_night.ogg | 7일차 | OpenGameArt "Ambient Horror Track 01", CleytonKauffman — opengameart.org/content/ambient-horror-track-01 | 앞의 빈 구간을 빼고 3초 겹침 |
 
 크기: 평균은 합성 드론(-11dB)을 넘지 않고, A 가중으로는 합성 드론(-32dB)보다 6dB 까지만 크게 맞췄다(가운데 음역이 많은 곡이 단서 소리를 가리지 않게). `.meta` 는 `normalize: 0`, 압축한 채 메모리에(`loadType: 1`). 밤마다의 볼륨은 `StoreWorld.Music.cs` 의 `MoodVolume` 그대로다.

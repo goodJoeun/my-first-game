@@ -15,10 +15,12 @@ public partial class StoreWorld
     const float MusicFade = 3f;
     static readonly Dictionary<string, AudioClip> moodClips = new Dictionary<string, AudioClip>();
 
+    // blackout(6일차)은 12-16 에 가운데 음역 배음을 더했다(music_build_1211.py mid). 귀에 들리는 크기(A 가중)는 다른 밤과 같고
+    // 남은 저음 때문에 평균 크기가 몇 dB 커서 조금 낮춘다 (0.22 → 0.2).
     static readonly Dictionary<string, float> MoodVolume = new Dictionary<string, float>
     {
         { "empty_store", 0.16f }, { "missing_news", 0.18f }, { "uneasy", 0.2f }, { "tense", 0.22f },
-        { "blackout", 0.22f }, { "last_night", 0.24f }, { "morning_birds", 0.3f },
+        { "blackout", 0.2f }, { "last_night", 0.24f }, { "morning_birds", 0.3f },
     };
 
     public string Mood { get { return mood; } }
