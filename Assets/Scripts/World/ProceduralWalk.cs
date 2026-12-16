@@ -15,6 +15,10 @@ public partial class ProceduralWalk : MonoBehaviour
     public float stoop;              // 앞으로 굽은 정도 (도)
     public float armScale = 1f;
     public float breath = 1f;        // 숨의 크기: 뛰어온 사람은 크고, 서 있으면 천천히 1 로 돌아온다
+    // 서 있는 버릇 (손님마다 다르게, StoreWorld.Gait. 12-16 평가: "손님이 모두 같은 꼿꼿한 자세로 선다")
+    public float stance;             // 무게를 싣는 다리: + 오른 다리(+x), − 왼 다리, 0 두 다리에 고르게 (크기 0~1)
+    public float restFoot;           // 쉬는 발을 앞으로 내놓는 거리 (m, 키 1.7m 기준)
+    public float headTilt;           // 서 있을 때 고개를 늘 조금 기울인 각도 (도)
     public float headRoll;           // 고개를 옆으로 꺾은 각도 (도, + 는 손님의 왼쪽 어깨 쪽). 비상벨에 정체를 드러내는 괴물 (StoreWorld.AlarmReveal.cs)
 
     // 발이 바닥에 닿는 순간 (왼발이면 true). 발소리를 여기에 맞춘다.
@@ -112,6 +116,8 @@ public partial class ProceduralWalk : MonoBehaviour
         Foot(0f, step, duty, r, shuffle, k, out zs, out ys, out ps);
         strike = zs;
         zL *= a; zR *= a; pL *= a; pR *= a;
+        float rest = restFoot * k * idle;   // 무게를 싣지 않은 발은 조금 앞에 둔다
+        if (stance > 0.01f) zL += rest; else if (stance < -0.01f) zR += rest;
         yL = Mathf.Lerp(ankleH, yL, a); yR = Mathf.Lerp(ankleH, yR, a);
 
         PrepareReach(dt);
@@ -131,6 +137,7 @@ public partial class ProceduralWalk : MonoBehaviour
 
         float sway = Mathf.Sin(t * 0.41f);
         sway = sway * (1.5f - 0.5f * sway * sway) * 1.9f;   // 무게를 한 다리에 싣고 머물다가 옮긴다
+        if (Mathf.Abs(stance) > 0.01f) sway = sway * 0.35f + stance * 3.2f;   // 버릇이 있는 사람은 늘 같은 다리에 싣고, 조금만 흔들린다
         float hipYaw = (4.5f + 2.5f * r) * lead * a * Mathf.Min(strideScale, 1f);     // 왼발이 앞이면 골반의 왼쪽이 앞으로
         float hipRoll = (2.6f + 1.2f * r) * over * a;                                  // 든 발 쪽 골반이 내려간다
         float hipTilt = Mathf.Lerp(0f, 4f, r) * a;
@@ -168,7 +175,7 @@ public partial class ProceduralWalk : MonoBehaviour
         // 숙일 때는 목이 더 많이 굽는다 (목 밑동에서 굽어야 머리가 앞으로 나가고, 머리만 꺾으면 턱이 목에 파묻힌다)
         float neckShare = lookPitch > 0f ? 0.55f : 0.4f;
         Rot(neck, -lean * level + inhale * 0.18f + lookPitch * neckShare, back * 0.5f + Mathf.Sin(t * 0.23f) * 4f * wander + lookYaw * 0.4f - reachTwist * 0.5f, -hipRoll * 0.5f + headRoll * 0.4f);
-        Rot(head, -lean * level + nod + Mathf.Sin(t * 0.31f) * 1.2f * idle + lookPitch * (1f - neckShare), back * 0.5f + Mathf.Sin(t * 0.17f + 1f) * 3.5f * wander + lookYaw * 0.6f - reachTwist * 0.5f, -hipRoll * 0.3f + Mathf.Sin(t * 0.13f) * 1.2f * idle + headRoll * 0.6f);
+        Rot(head, -lean * level + nod + Mathf.Sin(t * 0.31f) * 1.2f * idle + lookPitch * (1f - neckShare), back * 0.5f + Mathf.Sin(t * 0.17f + 1f) * 3.5f * wander + lookYaw * 0.6f - reachTwist * 0.5f, -hipRoll * 0.3f + Mathf.Sin(t * 0.13f) * 1.2f * idle + headRoll * 0.6f + headTilt * idle);
         Hands(dt);
         Blink(time);
 

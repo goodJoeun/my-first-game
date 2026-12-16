@@ -793,11 +793,31 @@ public partial class StoreWorld : MonoBehaviour
         string steps = ap != null ? ap.steps : null;
         if (age >= 70) { w.strideScale = 0.68f; w.stoop = 11f; w.armScale = 0.5f; }
         else if (age >= 55) { w.strideScale = 0.86f; w.stoop = 4f; w.armScale = 0.8f; }
+        Stance(e, w, age);
         if (steps == "slippers") w.strideScale *= 0.82f;
         else if (steps == "heels") { w.strideScale *= 0.85f; w.armScale *= 0.8f; }
         else if (steps == "boots") w.strideScale *= 1.04f;
         footSynced.Add(t);
         w.FootDown += left => { PlayStep(t, left); strikes[t] = new Strike { count = (strikes.ContainsKey(t) ? strikes[t].count : 0) + 1, at = w.StrikePoint(left), left = left, height = w.height }; };
+    }
+
+    // 서 있는 버릇 (12-16 평가: 쉰 명이 넘는 손님이 모두 같은 꼿꼿한 자세). 얼굴 모델(없으면 NPC)로 정해
+    // 같은 사람은 늘 같게 선다: 위장한 단골도 진짜와 같은 버릇이라 판별 단서가 되지 않는다.
+    // 넷에 하나는 두 다리에 고르게, 나머지는 한 다리에 무게를 싣고 다른 발을 3~11cm 앞에. 젊은 사람은 어깨가 조금 굽기도 한다.
+    static void Stance(EventData e, ProceduralWalk w, int age)
+    {
+        var ap = e.appearance;
+        string key = ap != null && !string.IsNullOrEmpty(ap.face) ? ap.face : !string.IsNullOrEmpty(e.npc) ? e.npc : e.id;
+        uint h = 2166136261u;
+        foreach (char c in key ?? "") h = (h ^ c) * 16777619u;   // 실행마다 같은 값 (string.GetHashCode 를 믿지 않는다)
+        float U(int i) { uint x = h ^ (uint)(i * 0x9E3779B9u); x ^= x >> 15; x *= 0x2C1B3C6Du; x ^= x >> 12; return (x & 0xFFFF) / 65535f; }
+        if (U(1) > 0.25f)
+        {
+            w.stance = (U(2) < 0.5f ? -1f : 1f) * Mathf.Lerp(0.55f, 1f, U(3));
+            w.restFoot = Mathf.Lerp(0.03f, 0.11f, U(4));
+        }
+        w.headTilt = Mathf.Lerp(-3.5f, 3.5f, U(5));
+        if (age < 55) w.stoop += Mathf.Lerp(0f, 4.5f, U(6) * U(6));
     }
 
     void PlayStep(Transform t, bool left)
