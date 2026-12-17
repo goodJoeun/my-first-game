@@ -1513,6 +1513,7 @@ public partial class StoreWorld : MonoBehaviour
 
     void Update()
     {
+        UpdateCctvFeed();   // CCTV 카메라는 모니터가 보일 때만 초당 15번 (StoreWorld.CctvFeed.cs). 일시정지 중엔 끈다
         if (GameTime.Paused) return;   // 일시정지: 마우스로 고개를 돌리는 것까지 멈춘다 (UI/GameController.PauseScreen.cs)
         UpdateSoftLights();            // 번쩍임 줄이기 (아래 SetLights)
         UpdateClock();
