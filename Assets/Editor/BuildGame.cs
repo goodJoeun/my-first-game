@@ -47,7 +47,8 @@ public static class BuildGame
                 scenes = new[] { "Assets/Scenes/Main.unity" },
                 locationPathName = Path.Combine(outDir, Exe),
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.None,
+                // 12-17: 데이터를 LZ4HC 로 압축한다. 설치 크기 558MB → 394MB(−29%), 첫 장면까지 걸리는 시간은 같았다(약 4초, 세 번씩 잼)
+                options = BuildOptions.CompressWithLz4HC,
             });
         }
         finally { PlayerSettings.SetScriptingDefineSymbols(target, before); PlayerSettings.productName = product; }
