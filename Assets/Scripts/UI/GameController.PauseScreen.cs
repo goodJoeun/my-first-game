@@ -369,7 +369,17 @@ public partial class GameController
         float by = sy + 76;
         if (Ui.Button(new Rect(W / 2 - 170, by, 200, 46), Lang.T("확인"), Ui.Look.Primary, "Esc")) { DoneBrightness(); return; }
         if (Ui.Button(new Rect(W / 2 + 44, by, 126, 46), Lang.T("기본값"), Ui.Look.Secondary)) { GameSettings.Brightness = 0f; NightLook.SetBrightness(0f); GameSettings.Save(); }
-        Ui.Label(new Rect(W / 2 - 400, by + 66, 800, 22), Lang.T("설정 › 화면에서 언제든 바꿀 수 있습니다."), Ui.St(13, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
+
+        // 광과민 경고와 번쩍임 줄이기 (12-17, Steam 출시 전 점검): 처음 켤 때 여기서 바로 고를 수 있게
+        float fy = by + 70;
+        var warnSt = Ui.St(15, false, TextAnchor.MiddleCenter, false, false);
+        var warnR = new Rect(W / 2 - 400, fy, 800, 24);
+        string warn = Lang.T("깜빡이는 조명과 번쩍이는 화면이 나옵니다.");
+        Ui.Label(warnR, warn, Ui.Shrink(warnR, warn, warnSt, 11), Ui.Dim);
+        Ui.Label(new Rect(W / 2 - 300, fy + 32, 200, 40), Lang.T("번쩍임 줄이기"), Ui.St(16, true, TextAnchor.MiddleLeft, false, false), Ui.Text);
+        int rf = Segments(new Rect(W / 2 - 90, fy + 36, 200, 32), new[] { Lang.T("끔"), Lang.T("켬") }, GameSettings.ReduceFlash ? 1 : 0);
+        if ((rf == 1) != GameSettings.ReduceFlash) { GameSettings.ReduceFlash = rf == 1; GameSettings.Save(); }
+        Ui.Label(new Rect(W / 2 - 400, fy + 86, 800, 22), Lang.T("설정 › 화면에서 언제든 바꿀 수 있습니다."), Ui.St(13, false, TextAnchor.MiddleCenter, false, false), Ui.Mute);
     }
 
     bool VolumeRow(ref float y, float lx, float cx, float cw, float rowH, GUIStyle labelSt, string label, ref float v)

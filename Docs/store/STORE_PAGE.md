@@ -117,6 +117,11 @@ Steamworks 상점 페이지에 그대로 옮겨 적을 글과 그림 목록입�
 - 한국어: 공포 게임입니다. 갑자기 놀라게 하는 장면, 실종 사건, 글로 묘사한 핏자국이 나옵니다. 편의점에서 술·담배를 팔고 미성년자에게 팔지 않는 것이 게임의 규칙입니다.
 - English: This is a horror game with jump scares, a missing-person storyline and blood described in text. As a convenience-store clerk you sell alcohol and cigarettes, and refusing to sell them to minors is one of the rules.
 
+**광과민 경고** (12-17, 출시 전 최적화 점검에서 빠져 있던 것): 형광등 깜빡임(초당 7번 안팎)·정전·비상벨 연출에서 화면이 번쩍입니다. 게임 안에서는 제목 화면 오른쪽 아래와 처음 켤 때 밝기 맞추기 화면에 경고와 '번쩍임 줄이기' 단추가 있습니다. 상점의 '이 게임에 대하여' 끝이나 일반 성인 내용 설명 끝에 같은 글을 붙입니다:
+
+- 한국어: 광과민성 경고: 깜빡이는 조명과 번쩍이는 화면이 나옵니다. 설정 › 화면 › 번쩍임 줄이기로 부드럽게 바꿀 수 있습니다.
+- English: Photosensitivity warning: this game contains flickering lights and flashing images. You can soften them in Settings › Display › Reduce Flashing.
+
 ---
 
 ## 6. AI 사용 고지 (초안, 사용자가 확인)

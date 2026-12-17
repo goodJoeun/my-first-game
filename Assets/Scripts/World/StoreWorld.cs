@@ -75,6 +75,7 @@ public partial class StoreWorld : MonoBehaviour
     Quaternion counterLightRot;
     float counterDim = 1f;   // 계산대 등만 따로 낮추는 배율: 깜빡임(SetLights)이 매 프레임 세기를 다시 써도 유지된다
     bool flicker, sway, phoneRinging, blackout;
+    bool flickerDark; float flickerNext;   // 깜빡임의 지금 상태와 다음에 바뀔 때 (Update)
     AudioSource audioSource;
     AudioClip chime, ring, alarm, beep, fridgeDoor;
     readonly Dictionary<string, AudioClip[]> stepClips = new Dictionary<string, AudioClip[]>();
@@ -1576,7 +1577,14 @@ public partial class StoreWorld : MonoBehaviour
         if (blackout) return;
         UpdateRiskAmbience();   // 위험도: 창밖에 선 사람, 냉장고 소리 (StoreWorld.Watchers.cs), 유리의 김 등 (StoreWorld.RiskSigns.cs)
 
-        if (flicker) SetLights(Random.value < 0.2f ? 0.15f : 1f);
+        // 형광등 깜빡임: 예전에는 프레임마다 20% 로 어두워져 프레임률이 높을수록 빨리 깜빡였다(144Hz 면 초당 20번 넘게, 그때마다 라이트맵을
+        // 바꿔 끼웠다). 12-17: 시간으로 잡는다. 어두운 순간 20~50ms, 밝은 사이 40~160ms (60fps 에서 예전과 비슷한 초당 7번쯤)
+        if (flicker && Time.time >= flickerNext)
+        {
+            flickerDark = !flickerDark;
+            flickerNext = Time.time + (flickerDark ? Random.Range(0.02f, 0.05f) : Random.Range(0.04f, 0.16f));
+            SetLights(flickerDark ? 0.15f : 1f);
+        }
 
         counterLight.transform.localRotation = sway
             ? counterLightRot * Quaternion.Euler(Mathf.Sin(Time.time * 2.1f) * 9f, 0, Mathf.Sin(Time.time * 1.3f) * 6f)

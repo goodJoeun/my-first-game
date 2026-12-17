@@ -321,6 +321,11 @@ public partial class GameController
         string ver = Debug.isDebugBuild ? Lang.F("v{0}  ·  개발 중 빌드", Application.version) : "v" + Application.version;   // 출시 빌드(BuildGame)는 버전만
         Ui.Label(new Rect(40, H - 38, 400, 20), ver,Ui.St(13, false, TextAnchor.UpperLeft, false, false), Ui.Mute);
         Ui.Label(new Rect(W - 440, H - 38, 400, 20), Lang.T("헤드폰을 쓰고 플레이하길 권합니다"), Ui.St(13, false, TextAnchor.UpperRight, false, false), Ui.Mute);
+        // 광과민 경고 (12-17, Steam 출시 전 점검): 형광등 깜빡임·정전·번쩍이는 연출이 있다. 끄는 곳도 같이
+        var warnSt = Ui.St(13, false, TextAnchor.UpperRight, false, false);
+        var warnR = new Rect(W - 840, H - 60, 800, 20);
+        string warn = Lang.T("깜빡이는 빛·번쩍이는 화면이 나옵니다 (설정 › 화면 › 번쩍임 줄이기)");
+        Ui.LabelShadow(warnR, warn, Ui.Shrink(warnR, warn, warnSt, 10), Ui.Dim);   // 밝은 계산대 위에 놓여도 읽히게
     }
 
     static void Quit()
