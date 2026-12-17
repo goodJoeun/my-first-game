@@ -396,14 +396,56 @@ public partial class StoreWorld : MonoBehaviour
     // ------------------------------------------------------------ 실제 사람 모델
 
     // 하루를 시작할 때 오늘 올 사람들의 모델을 미리 만들어 둔다 (12-12, 사용자: "다음 손님이 올 때 화면이 잠깐 멈춘다").
-    // 처음 보는 얼굴은 들어오는 순간 만드느라 그 프레임이 늘어졌다. 출근 단추를 누른 뒤 한 번에 (얼굴 하나 20ms 안팎).
+    // 처음 보는 얼굴은 들어오는 순간 만드느라 그 프레임이 늘어졌다 (얼굴 하나 20ms 안팎).
+    // 12-17: 한꺼번에 만들면 하루 시작마다 화면이 100~180ms(첫날 28명 560ms) 멈췄다. 이제 줄을 세워 프레임마다 하나씩 만든다
+    // (출근 메모 화면·출근길 첫 장면 동안, UpdatePreload). 출근을 누르면(GameController.StartWork) 남은 것을 마저 만든다.
+    // 순찰 연출의 사람(FigureFaces)도 같이 세운다: 무서운 순간에 처음 만드느라 멈칫했다. 한 번 만든 모델은 회차 내내 남는다.
+    readonly List<EventData> preloadQueue = new List<EventData>();
+    readonly List<string> preloadFaces = new List<string>();
+    int preloadBuilt;
+    float preloadMs;
+
     public void PreloadModels(IEnumerable<EventData> list)
     {
+        preloadQueue.Clear(); preloadFaces.Clear();
+        preloadBuilt = 0; preloadMs = 0f;
+        foreach (var e in list) if (e != null) preloadQueue.Add(e);
+        preloadFaces.AddRange(FigureFaces);
+    }
+
+    // 이번 프레임에 하나 (이미 만든 것은 건너뛰어 2ms 안에서 다음 것을 본다)
+    void UpdatePreload()
+    {
+        if (preloadQueue.Count == 0 && preloadFaces.Count == 0) return;
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        int n = 0;
-        foreach (var e in list)
-            if (e != null && ModelFor(e) != null) n++;
-        Debug.Log("모델 미리 만듦: " + n + "명, " + sw.ElapsedMilliseconds + "ms");
+        while ((preloadQueue.Count > 0 || preloadFaces.Count > 0) && sw.Elapsed.TotalMilliseconds < 2.0) PreloadOne();
+        preloadMs += (float)sw.Elapsed.TotalMilliseconds;
+        if (preloadQueue.Count == 0 && preloadFaces.Count == 0) Debug.Log("모델 미리 만듦: " + preloadBuilt + "명, " + preloadMs.ToString("F0") + "ms (프레임마다 하나씩)");
+    }
+
+    void PreloadOne()
+    {
+        if (preloadQueue.Count > 0)
+        {
+            var e = preloadQueue[0]; preloadQueue.RemoveAt(0);
+            if (ModelFor(e) != null) preloadBuilt++;
+        }
+        else if (preloadFaces.Count > 0)
+        {
+            var f = preloadFaces[0]; preloadFaces.RemoveAt(0);
+            if (CharacterModels.Template(f, customerMaterial) != null) preloadBuilt++;
+        }
+    }
+
+    // 출근을 누를 때: 손님이 오기 전에 남은 것을 마저 (메모를 바로 넘긴 경우)
+    public void FlushPreload()
+    {
+        if (preloadQueue.Count == 0 && preloadFaces.Count == 0) return;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        int left = preloadQueue.Count + preloadFaces.Count;
+        while (preloadQueue.Count > 0 || preloadFaces.Count > 0) PreloadOne();
+        preloadMs += (float)sw.Elapsed.TotalMilliseconds;
+        Debug.Log("모델 미리 만듦: " + preloadBuilt + "명, " + preloadMs.ToString("F0") + "ms (출근 때 남은 " + left + "개를 한꺼번에 " + sw.ElapsedMilliseconds + "ms)");
     }
 
     GameObject ModelFor(EventData e)
@@ -1515,6 +1557,7 @@ public partial class StoreWorld : MonoBehaviour
     {
         UpdateCctvFeed();   // CCTV 카메라는 모니터가 보일 때만 초당 15번 (StoreWorld.CctvFeed.cs). 일시정지 중엔 끈다
         if (GameTime.Paused) return;   // 일시정지: 마우스로 고개를 돌리는 것까지 멈춘다 (UI/GameController.PauseScreen.cs)
+        UpdatePreload();               // 오늘 올 사람들의 모델을 프레임마다 하나씩 (위 PreloadModels)
         UpdateSoftLights();            // 번쩍임 줄이기 (아래 SetLights)
         UpdateClock();
         UpdatePosScreen();   // StoreWorld.Pos.cs

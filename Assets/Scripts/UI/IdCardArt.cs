@@ -12,6 +12,58 @@ public static class IdCardArt
     static readonly Texture2D[] bases = new Texture2D[2];
     static Texture2D holoRings, holoPetals, gloss, wear, mottle;
 
+    // 미리 만들기 (12-17, Steam 출시 전 최적화): 처음 신분증을 볼 때 이 그림들을 OnGUI 안에서 픽셀마다 계산해 화면이 멈췄다
+    // (바탕 1024x646 두 장 + 홀로그램·광택·손때·인주). 게임을 켤 때(GameController.Awake) 픽셀 계산을 작업 스레드에 맡기고
+    // (Unity API 를 쓰지 않는 계산이다), 끝난 것을 Update 에서 한 프레임에 하나씩 텍스처로 만든다(PrewarmStep).
+    // 미리 만들기 전에 카드를 열면 예전처럼 그 자리에서 만든다(작업이 돌고 있으면 그 결과를 기다린다).
+    static System.Threading.Tasks.Task<Color[]> jBase0, jBase1, jRings, jPetals, jGloss, jWear, jMottle;
+    static bool prewarming;
+
+    public static void Prewarm()
+    {
+        if (prewarming || bases[0] != null) return;
+        prewarming = true;
+        jBase0 = System.Threading.Tasks.Task.Run(() => BasePixels(false));
+        jBase1 = System.Threading.Tasks.Task.Run(() => BasePixels(true));
+        jRings = System.Threading.Tasks.Task.Run(() => HoloPixels(false));
+        jPetals = System.Threading.Tasks.Task.Run(() => HoloPixels(true));
+        jGloss = System.Threading.Tasks.Task.Run(() => GlossPixels());
+        jWear = System.Threading.Tasks.Task.Run(() => WearPixels());
+        jMottle = System.Threading.Tasks.Task.Run(() => MottlePixels());
+    }
+
+    // Update 에서: 픽셀 계산이 끝난 것 하나를 텍스처로 (OnGUI 밖)
+    public static void PrewarmStep()
+    {
+        if (!prewarming) return;
+        if (bases[0] == null) { if (Done(jBase0)) Base(false); return; }
+        if (bases[1] == null) { if (Done(jBase1)) Base(true); return; }
+        if (holoRings == null) { if (Done(jRings)) holoRings = Holo(false); return; }
+        if (holoPetals == null) { if (Done(jPetals)) holoPetals = Holo(true); return; }
+        if (gloss == null) { if (Done(jGloss)) gloss = Gloss(); return; }
+        if (wear == null) { if (Done(jWear)) wear = Wear(); return; }
+        if (mottle == null) { if (Done(jMottle)) mottle = Mottle(); return; }
+        prewarming = false;
+    }
+
+    static bool Done(System.Threading.Tasks.Task t) { return t == null || t.IsCompleted; }
+
+    // 작업 스레드의 결과 (없거나 실패했으면 null: 그 자리에서 계산한다)
+    static Color[] Take(ref System.Threading.Tasks.Task<Color[]> job)
+    {
+        var j = job; job = null;
+        if (j == null) return null;
+        try { return j.Result; } catch { return null; }
+    }
+
+    static Texture2D MakeTex(Color[] px, int w, int h, bool mips, FilterMode filter, int aniso)
+    {
+        var t = new Texture2D(w, h, TextureFormat.RGBA32, mips) { filterMode = filter, wrapMode = TextureWrapMode.Clamp, anisoLevel = aniso };
+        t.SetPixels(px);
+        if (mips) t.Apply(true, true); else t.Apply();
+        return t;
+    }
+
     static float Frac(float v) { return v - Mathf.Floor(v); }
     static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
     static float Hash(int x, int y) { unchecked { uint h = (uint)(x * 374761393 + y * 668265263); h = (h ^ (h >> 13)) * 1274126177u; return (h & 0xffffff) / (float)0xffffff; } }
@@ -27,6 +79,13 @@ public static class IdCardArt
     {
         int k = student ? 1 : 0;
         if (bases[k] != null) return bases[k];
+        var px = (student ? Take(ref jBase1) : Take(ref jBase0)) ?? BasePixels(student);
+        bases[k] = MakeTex(px, CW, CH, true, FilterMode.Trilinear, 4);
+        return bases[k];
+    }
+
+    static Color[] BasePixels(bool student)
+    {
         var top = student ? new Color(0.82f, 0.91f, 0.86f) : new Color(0.80f, 0.87f, 0.94f);
         var bottom = student ? new Color(0.95f, 0.97f, 0.95f) : new Color(0.95f, 0.96f, 0.975f);
         var inkA = student ? new Color(0.30f, 0.58f, 0.45f) : new Color(0.36f, 0.52f, 0.74f);
@@ -66,11 +125,7 @@ public static class IdCardArt
                 px[(CH - 1 - y) * CW + x] = c;   // 텍스처는 아래가 0
             }
         }
-        var t = new Texture2D(CW, CH, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, anisoLevel = 4 };
-        t.SetPixels(px);
-        t.Apply(true, true);
-        bases[k] = t;
-        return t;
+        return px;
     }
 
     // 카드에 인쇄된 사진처럼: 텍스처를 그 자리에서 바꾼다 (읽을 수 없는 텍스처는 그대로)
@@ -112,9 +167,17 @@ public static class IdCardArt
     }
 
     // 홀로그램: 고리(rings)와 꽃잎(petals)을 따로 만들어 다른 빛깔로 겹친다
+    const int HoloN = 256;
+
     static Texture2D Holo(bool petals)
     {
-        const int N = 256;
+        var px = (petals ? Take(ref jPetals) : Take(ref jRings)) ?? HoloPixels(petals);
+        return MakeTex(px, HoloN, HoloN, true, FilterMode.Trilinear, 1);
+    }
+
+    static Color[] HoloPixels(bool petals)
+    {
+        const int N = HoloN;
         var px = new Color[N * N];
         for (int y = 0; y < N; y++)
             for (int x = 0; x < N; x++)
@@ -125,16 +188,20 @@ public static class IdCardArt
                 else a = (Line(r / 6f, 0.12f) * 0.7f + Line(th / (Mathf.PI * 2f) * 72f, 0.08f) * 0.35f) * Smooth(8f, 20f, r) * (1f - Smooth(104f, 126f, r));
                 px[y * N + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(a));
             }
-        var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
-        t.SetPixels(px);
-        t.Apply(true, true);
-        return t;
+        return px;
     }
 
     // 코팅 광택: 비스듬한 넓은 띠 (가로로 밀어서 움직인다)
+    const int GlossW = 256, GlossH = 128;
+
     static Texture2D Gloss()
     {
-        const int GW = 256, GH = 128;
+        return MakeTex(Take(ref jGloss) ?? GlossPixels(), GlossW, GlossH, false, FilterMode.Bilinear, 1);
+    }
+
+    static Color[] GlossPixels()
+    {
+        const int GW = GlossW, GH = GlossH;
         var px = new Color[GW * GH];
         for (int y = 0; y < GH; y++)
             for (int x = 0; x < GW; x++)
@@ -143,16 +210,20 @@ public static class IdCardArt
                 float a = Mathf.Exp(-d * d / (2f * 26f * 26f)) * 0.9f + Mathf.Exp(-(d - 46f) * (d - 46f) / (2f * 6f * 6f)) * 0.35f;
                 px[y * GW + x] = new Color(1f, 1f, 1f, a);
             }
-        var t = new Texture2D(GW, GH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-        t.SetPixels(px);
-        t.Apply();
-        return t;
+        return px;
     }
 
     // 손때: 가는 긁힘(빛을 받아 밝다)과 작은 얼룩
+    const int WearW = 512, WearH = 323;
+
     static Texture2D Wear()
     {
-        const int WW = 512, WH = 323;
+        return MakeTex(Take(ref jWear) ?? WearPixels(), WearW, WearH, false, FilterMode.Bilinear, 1);
+    }
+
+    static Color[] WearPixels()
+    {
+        const int WW = WearW, WH = WearH;
         var px = new Color[WW * WH];
         var rng = new System.Random(7);
         for (int i = 0; i < px.Length; i++) px[i] = new Color(1f, 1f, 1f, 0f);
@@ -183,16 +254,20 @@ public static class IdCardArt
                     if (a > px[y * WW + x].a) px[y * WW + x] = new Color(0.2f, 0.2f, 0.25f, a);
                 }
         }
-        var t = new Texture2D(WW, WH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-        t.SetPixels(px);
-        t.Apply();
-        return t;
+        return px;
     }
 
     // 직인의 인주 얼룩: 바탕색 점으로 붉은 글씨에 빈 곳을 낸다
+    const int MottleN = 96;
+
     static Texture2D Mottle()
     {
-        const int N = 96;
+        return MakeTex(Take(ref jMottle) ?? MottlePixels(), MottleN, MottleN, false, FilterMode.Bilinear, 1);
+    }
+
+    static Color[] MottlePixels()
+    {
+        const int N = MottleN;
         var px = new Color[N * N];
         for (int y = 0; y < N; y++)
             for (int x = 0; x < N; x++)
@@ -200,10 +275,7 @@ public static class IdCardArt
                 float n = Hash(x, y) * 0.5f + Hash(x >> 2, y >> 2) * 0.35f + Hash(x >> 4, y >> 4) * 0.15f;
                 px[y * N + x] = new Color(1f, 1f, 1f, Smooth(0.62f, 0.86f, n) * 0.85f);
             }
-        var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-        t.SetPixels(px);
-        t.Apply();
-        return t;
+        return px;
     }
 
     // ------------------------------------------------------------ 그리기 (가상 좌표)
@@ -241,7 +313,10 @@ public static class IdCardArt
     public static void Finish(Rect r, Vector2 holo, float holoR)
     {
         if (Event.current.type != EventType.Repaint) return;
-        if (holoRings == null) { holoRings = Holo(false); holoPetals = Holo(true); gloss = Gloss(); wear = Wear(); }
+        if (holoRings == null) holoRings = Holo(false);
+        if (holoPetals == null) holoPetals = Holo(true);
+        if (gloss == null) gloss = Gloss();
+        if (wear == null) wear = Wear();
         // 기울기는 고정 (12-08: 예전엔 마우스를 따라 광택 띠가 미끄러졌다. 눌러서 하는 것이 없는 카드라 마우스에 반응하지 않고,
         // 광택이 사진·생년월일 위로 지나가지 않게 오른쪽 위 모서리 쪽에 둔다). 홀로그램 빛깔만 천천히 돈다
         const float tiltX = -0.75f, tiltY = -0.4f;

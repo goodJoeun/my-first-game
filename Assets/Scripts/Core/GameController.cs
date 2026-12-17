@@ -126,6 +126,8 @@ public partial class GameController : MonoBehaviour
     {
         repo = new DataRepository();
         repo.Load();
+        IdCardArt.Prewarm();   // 신분증 바탕·홀로그램 그림을 작업 스레드에서 미리 (처음 카드를 볼 때 멈추지 않게, 12-17)
+        SoundWarm.Begin();     // 효과음 목록 (처음 울릴 때 압축을 푸느라 멈추지 않게 Update 에서 조금씩 푼다, 12-17)
     }
 
     // ---------------------------------------------------------------- 흐름
@@ -213,13 +215,13 @@ public partial class GameController : MonoBehaviour
             PoliceDayWorld();   // 6·7일차: 출입문 옆 실종 전단 (GameController.Police.cs)
         }
         PrepareAftermath();
-        if (world != null) world.PreloadModels(TodayVisitors());   // 처음 보는 얼굴을 들어오는 순간 만들면 화면이 멈춘다
+        if (world != null) world.PreloadModels(PreloadList());   // 처음 보는 얼굴을 들어오는 순간 만들면 화면이 멈춘다 (프레임마다 하나씩, 12-17)
         phase = Phase.Briefing;
         TryStartCommute();   // 1·4·7일차는 출근길부터 (GameController.Commute.cs)
         if (phase == Phase.Briefing) SeniorStart();   // 1~3일차 하은의 인수인계. 출근길이 있는 날은 출근길이 끝날 때 (GameController.Senior.cs)
     }
 
-    void StartWork() { SeniorFinish(); MessengerOn("start"); AdvanceSlot(); }
+    void StartWork() { if (world != null) world.FlushPreload(); SeniorFinish(); MessengerOn("start"); AdvanceSlot(); }   // 남은 모델은 손님이 오기 전에 (12-17)
 
     void AdvanceSlot()
     {
@@ -270,6 +272,22 @@ public partial class GameController : MonoBehaviour
             BeginEvent(ev, slot.time);
             return;
         }
+    }
+
+    // 미리 만들 모델 (12-17): 출근길이 있는 날은 그 길의 사람(점장·지나가는 사람·하은)을 먼저, 그다음 오늘 올 사람들.
+    // 7일차 마지막 손님(점장)은 출근길 점장과 같은 얼굴이라 함께 만들어진다 (PickFinale)
+    IEnumerable<EventData> PreloadList()
+    {
+        if (world != null && repo.Commute != null && repo.Commute.days != null && commuteSeenDay != state.day)
+            foreach (var c in repo.Commute.days)
+                if (c != null && c.day == state.day)
+                {
+                    yield return ManagerLook();
+                    var s = StrangerLook(); if (s != null) yield return s;
+                    yield return SeniorLook();
+                    break;
+                }
+        foreach (var e in TodayVisitors()) yield return e;
     }
 
     // 오늘 올 수 있는 사람들 (회차 배치·고정·골라 쓰는 후보·물류·경찰·어제 돌려보낸 것)
@@ -757,6 +775,8 @@ public partial class GameController : MonoBehaviour
     void Update()
     {
         UpdateCursor();
+        IdCardArt.PrewarmStep();   // 다 계산된 신분증 그림을 한 프레임에 하나씩 텍스처로 (12-17)
+        SoundWarm.Step();          // 효과음을 프레임마다 3ms 안에서 미리 푼다 (World/SoundWarm.cs)
         if (GameTime.Paused) return;   // 일시정지 (UI/GameController.PauseScreen.cs): 입력도 시간도 멈춘다
         UpdateMessenger();   // 점장 메신저 (모든 단계)
         UpdateComplaints();  // 고객센터 민원 알림 (GameController.Complaint.cs)
