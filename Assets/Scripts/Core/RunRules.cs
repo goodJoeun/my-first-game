@@ -728,11 +728,12 @@ public static class RunTracker
     {
         if (string.IsNullOrEmpty(label)) return "";
         label = Lang.Ko(label);   // 한국어 원문으로 가린다
-        if (label.Contains("캔커피")) return Lang.T("따뜻한 캔커피");   // lang:ko
-        if (label.Contains("핫팩")) return Lang.T("핫팩");   // lang:ko
-        if (label.Contains("두유")) return Lang.T("따뜻한 두유");   // lang:ko
+        // 12-18: 한국어 원문으로 남긴다(보여 줄 때 Lang.T). 예전에는 그때 언어로 바꿔 남겨, 한국어로 한 저장을 영어로 이어 하면 경찰 메모가 'gave me 핫팩' 이 됐다
+        if (label.Contains("캔커피")) return Lang.K("따뜻한 캔커피");   // lang:ko
+        if (label.Contains("핫팩")) return Lang.K("핫팩");   // lang:ko
+        if (label.Contains("두유")) return Lang.K("따뜻한 두유");   // lang:ko
         foreach (var cut in new[] { " 건네기", " 얹어 주기", " 하나 더", " 하나", " 한 개" }) label = label.Replace(cut, "");   // lang:ko 원문에서 덜어 낸다
-        return Lang.T(label.Trim());
+        return label.Trim();
     }
 
     public static string ItemText(Item[] items)

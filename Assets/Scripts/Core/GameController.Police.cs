@@ -361,7 +361,7 @@ public partial class GameController
         if (!string.IsNullOrEmpty(state.yoon_gift))
             PoliceLines(Lang.T("(경찰이 휴대폰을 꺼내 사진 한 장을 보여 준다. 메모장 화면이다.)"),
                 Lang.T("그분 휴대폰 메모장에 마지막으로 적힌 거예요."),
-                Lang.F("'편의점 알바생이 {0} 줬다. 내일 또 가야지.'", state.yoon_gift),
+                Lang.F("'편의점 알바생이 {0} 줬다. 내일 또 가야지.'", Lang.T(Lang.Ko(state.yoon_gift))),   // 남긴 것은 한국어 원문(예전 저장은 그때 언어)
                 Lang.T("(경찰이 나를 본다.) …친하셨나 봐요."));
         if (policeFakeTold) { PoliceClosing(); return; }
         PoliceLines(Lang.T("그 뒤로… 그분, 다시 온 적 있어요?"));
