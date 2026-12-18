@@ -253,6 +253,7 @@ public static class RunRules
         var plan = new string[8];
         var rng = new System.Random(seed ^ 0x2C0A71E);
         var level = new Dictionary<string, int>();
+        var shown = new HashSet<string>();   // '아직 안 나온 것부터'의 나온 것. 1일차 것은 넣지 않는다 (아래)
         string yesterday = null;
         for (int d = 1; d < plan.Length; d++)
         {
@@ -261,13 +262,17 @@ public static class RunRules
             var all = new List<string>();
             foreach (var k in ScareKinds(CounterPieces, d)) if (k != yesterday) all.Add(k);
             if (all.Count == 0) continue;
-            var fresh = all.FindAll(k => !level.ContainsKey(k));
+            var fresh = all.FindAll(k => !shown.Contains(k));
             var pool = fresh.Count > 0 ? fresh : all;
             string pick = pool[rng.Next(pool.Count)];
             int prev;
             level.TryGetValue(pick, out prev);
             int lv = CounterPieceLevel(prev, d);
             level[pick] = lv;
+            // 1일차는 언제나 젖은 발자국 단계 1(그날 나올 수 있는 것이 그것뿐)이라 나온 것으로 치지 않는다: 3일차부터 다른 것들과 같이 처음 것처럼 뽑혀
+            // 다시 나오면 단계 2(CCTV 속 그 자리에 선 사람). 12-19: 계산대 연출이 여덟이 되자(12-16) 3~7일차 다섯 날을 늘 처음 것이 채워
+            // 젖은 발자국 단계 2가 어느 회차에도 안 나왔다 (DataCheck). 순찰을 건너뛴 벌(GameController.PatrolSkip)로만 나왔다.
+            if (d > 1) shown.Add(pick);
             plan[d] = pick + ":" + lv;
             yesterday = pick;
         }
