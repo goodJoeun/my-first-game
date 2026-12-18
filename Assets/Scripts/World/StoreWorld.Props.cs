@@ -284,12 +284,37 @@ public partial class StoreWorld
 
     static Material newsMaterial;
 
-    // 신문: 글씨 없는 흰 종이로 보이지 않게 앞뒤에 1면 그림 (Tools/story/review_art.py)
+    // 잡지대 맨 위 단의 신문 표지(장면에 구운 재질 Pic_News_k, SceneBuilder) 가운데 이야기에 닿는 머리기사 둘을 영어판으로 (12-19).
+    // 0: 심야 실종 신고 잇따라 (손님이 사 가는 신문과 같은 1면) / 4: 병원 야간 근무자 또 연락 두절. 나머지(경제·스포츠·동네)는 간판처럼 한국어로 둔다.
+    // 언어를 바꾸면 다시 시작해야 바뀌는 것은 다른 글과 같다 (Lang.cs).
+    void NewsEnglish()
+    {
+        if (Lang.Korean) return;
+        var swap = new Dictionary<string, Material>();
+        foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+        {
+            if (r.name != "Magazine_Cover" || r.sharedMaterial == null) continue;
+            string mat = r.sharedMaterial.name, res = mat == "Pic_News_0" ? "Goods/newspaper_face_en" : mat == "Pic_News_4" ? "Goods/news_rack_4_en" : null;
+            if (res == null) continue;
+            Material m;
+            if (!swap.TryGetValue(mat, out m))
+            {
+                var tex = Resources.Load<Texture2D>(res);
+                if (tex == null) continue;
+                m = new Material(r.sharedMaterial) { name = mat + "_en" };
+                m.SetTexture("_BaseMap", tex);
+                swap[mat] = m;
+            }
+            r.sharedMaterial = m;
+        }
+    }
+
+    // 신문: 글씨 없는 흰 종이로 보이지 않게 앞뒤에 1면 그림 (Tools/story/news_art.py)
     void NewsDress(Transform item, Vector3 size)
     {
         if (newsMaterial == null)
         {
-            var tex = Resources.Load<Texture2D>("Goods/newspaper_face");
+            var tex = Resources.Load<Texture2D>(Lang.Res("Goods/newspaper_face"));   // 영어면 _en (12-19, Tools/story/news_art.py)
             if (tex == null) return;
             newsMaterial = new Material(itemMaterial) { name = "Newspaper" };
             newsMaterial.SetTexture("_BaseMap", tex);

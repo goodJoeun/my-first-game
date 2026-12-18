@@ -1,7 +1,6 @@
 # 글씨 없는 판에 입힐 그림 (PLAN_REVIEW O2·O3·O6·C9, 2026-12-10).
-#   Assets/Art/Textures/Outside/  Sign_Staff, Sign_Exit, Screen_Atm, Screen_Coffee, News_0~4, Mag_0~4, Steamer_Back, Dispenser_Front, Pole_Band
+#   Assets/Art/Textures/Outside/  Sign_Staff, Sign_Exit, Screen_Atm, Screen_Coffee, Mag_0~4 (신문 News_0~4 는 news_art.py), Steamer_Back, Dispenser_Front, Pole_Band
 #   Assets/Resources/Posters/flyer_back.png  유리에 붙인 전단을 안에서 본 뒷면 (StoreWorld.Police.cs)
-#   Assets/Resources/Goods/newspaper_face.png  손님이 사 가는 신문의 겉면 (StoreWorld.Shopping.cs)
 # 장면에 입히는 것은 StoreExtras.Labels (RenderSetup 이 다시 짓는다).   python review_art.py
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import random
@@ -61,36 +60,7 @@ for k, (s, p) in enumerate([("아메리카노", "1,200"), ("카페라떼", "1,80
 im.save(O + "Screen_Coffee.png")
 
 
-# 신문 1면: 제호, 머리기사, 단, 사진 자리
-def news(k, name, tint, head, sub):
-    random.seed(40 + k); W, H = 608, 940; im = Image.new("RGB", (W, H), tint); d = ImageDraw.Draw(im); ink = (28, 28, 30)
-    d.text((24, 14 if len(name) < 5 else 30), name, font=S(92 if len(name) < 5 else 68), fill=ink if k != 2 else (150, 24, 22)); d.text((W - 190, 30), "2026년 12월", font=R(22), fill=ink); d.text((W - 190, 62), "제 %d 호" % (18000 + k * 733), font=R(22), fill=ink)
-    d.line((20, 126, W - 20, 126), fill=ink, width=5); d.line((20, 136, W - 20, 136), fill=ink, width=1)
-    hs = 58
-    while d.textlength(head, font=B(hs)) > W - 48: hs -= 2
-    d.text((24, 150), head, font=B(hs), fill=ink); d.text((26, 224), sub, font=R(28), fill=(60, 60, 64))
-    px0, py0, px1, py1 = (24, 280, 360, 520) if k % 2 == 0 else (250, 280, W - 24, 520)
-    d.rectangle((px0, py0, px1, py1), fill=(120 + k * 9, 124, 128))
-    for _ in range(9): x = random.randint(px0, px1 - 60); d.rectangle((x, random.randint(py0 + 60, py1 - 30), x + random.randint(30, 90), py1), fill=tuple(random.randint(60, 170) for _ in range(3)))
-    d.rectangle((px0, py0, px1, py1), outline=ink, width=2)
-    cols = 4; cw = (W - 48) / cols
-    for c in range(cols):
-        x = 24 + c * cw; y = 280
-        while y < H - 30:
-            in_pic = x + cw - 12 > px0 and x < px1 and y < py1 + 8
-            if not in_pic:
-                if random.random() < .04: d.rectangle((x, y, x + cw - 14, y + 9), fill=ink); y += 8
-                else: d.line((x, y, x + (cw - 14) * (1 if random.random() > .12 else random.uniform(.3, .8)), y), fill=(70, 70, 74), width=3)
-            y += 11
-    d.line((20, H - 22, W - 20, H - 22), fill=ink, width=2)
-    return grain(im, 30, k)
-
-
-NEWS = [("새벽일보", (226, 222, 210), "심야 실종 신고 잇따라", "경찰 \"새벽 외출 자제 당부\""), ("한빛경제", (236, 220, 196), "편의점 야간 매출 3년 새 최저", "골목 상권 불 꺼진다"),
-        ("스포츠투데이", (228, 228, 224), "9회말 역전 끝내기!", "가을 야구 마지막 승부"), ("동네소식", (222, 226, 214), "버스 막차 시간 앞당겨져", "새벽 3시 이후 운행 없어"),
-        ("새벽일보", (226, 222, 210), "병원 야간 근무자 또 연락 두절", "가족 \"퇴근했다는 말뿐\"")]
-for k, a in enumerate(NEWS): news(k, *a).save(O + "News_%d.png" % k)
-news(0, *NEWS[0]).save("D:/game/Assets/Resources/Goods/newspaper_face.png")
+# 신문 1면(News_0~4, Goods/newspaper_face 와 영어판)은 12-19 에 Tools/story/news_art.py 로 옮겼다.
 
 
 # 잡지 표지: 큰 제호, 사진 자리, 기사 제목

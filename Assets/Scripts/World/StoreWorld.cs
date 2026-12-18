@@ -127,6 +127,7 @@ public partial class StoreWorld : MonoBehaviour
         SetupWalkable();   // 순찰 (StoreWorld.Patrol.cs)
         SetupOutside();    // 바깥 순찰 (StoreWorld.Outside.cs)
         SetupMusic();      // 밤의 배경 소리 (StoreWorld.Music.cs)
+        NewsEnglish();     // 영어면 잡지대 신문 표지 둘을 영어판으로 (StoreWorld.Props.cs)
 
         if (windowGlass != null)
         {
