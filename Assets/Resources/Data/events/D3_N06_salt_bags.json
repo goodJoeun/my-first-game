@@ -32,7 +32,7 @@
   "choices": ["sell", "refuse", "alarm"],
   "outcomes": {
     "sell": { "risk": 3, "flags": ["D{day}_monster_served"] },
-    "refuse": { "risk": 1, "flags": ["D{day}_monster_refused"] },
+    "refuse": { "risk": 1, "flags": ["D{day}_monster_refused", "D{day}_salt_door"] },
     "alarm": { "risk": -1, "correct": true, "flags": ["D{day}_monster_alarmed"] }
   },
   "replay": { "text": "소금만 12봉지. 수칙에 적힌 그대로였습니다." },

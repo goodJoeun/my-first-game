@@ -668,6 +668,32 @@ public partial class GameController : MonoBehaviour
         phase = Phase.Settlement;
     }
 
+    // 정산 글의 변형 (12-19 스토리 점검): 플래그가 섰고, 단골(served)이 그날 진짜로 와서 계산까지 했을 때.
+    // 예전에는 단골 근황이 날마다 한 문장이라 그날 안 온 단골(또는 위장을 내보낸 날의 진짜)의 말을 전했다.
+    bool VariantOk(TextVariant v)
+    {
+        if (v == null) return false;
+        if (!string.IsNullOrEmpty(v.flag) && !state.Has(v.flag)) return false;
+        return string.IsNullOrEmpty(v.served) || ServedToday(v.served);
+    }
+
+    bool ServedToday(string npc)
+    {
+        foreach (var r in records)
+            if (r.ev != null && r.ev.npc == npc && r.ev.truth == "human" && r.choice == "sell") return true;
+        return false;
+    }
+
+    string PickVariant(TextVariant[] list, string fallback)
+    {
+        if (list != null)
+            foreach (var v in list)
+                if (VariantOk(v)) return v.text;
+        return fallback;
+    }
+
+    string SettleNarration() { return settle == null ? null : PickVariant(settle.narration_texts, settle.narration); }
+
     string BuildSettlement()
     {
         var sb = new StringBuilder();
@@ -692,14 +718,15 @@ public partial class GameController : MonoBehaviour
         {
             foreach (var v in settle.manager_texts)
             {
-                if (string.IsNullOrEmpty(v.flag) || state.Has(v.flag))
+                if (VariantOk(v))
                 {
                     sb.AppendLine(Lang.T("<b>점장 문자</b>")).AppendLine("\"" + v.text + "\"").AppendLine();
                     break;
                 }
             }
-            if (!string.IsNullOrEmpty(settle.regular_news))
-                sb.AppendLine(Lang.T("<b>단골 근황</b>")).AppendLine(settle.regular_news).AppendLine();
+            string news = PickVariant(settle.regular_texts, settle.regular_news);
+            if (!string.IsNullOrEmpty(news))
+                sb.AppendLine(Lang.T("<b>단골 근황</b>")).AppendLine(news).AppendLine();
         }
 
         if (patrolDone)

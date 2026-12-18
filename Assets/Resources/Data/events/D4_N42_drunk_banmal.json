@@ -30,7 +30,7 @@
     "idle_10s": "빨리 해, 마누라 기다려.",
     "on_sell": "고마워! 젊은이 최고야!",
     "on_refuse": "뭐야, 술 좀 먹었다고 안 팔아?",
-    "on_alarm": "(경찰에게 꾸벅 인사한다) 아이고 순경 양반, 나 그냥 술 사러 왔어!"
+    "on_alarm": "(벨 소리에 꾸벅 인사한다) 아이고, 경찰 부르지 마. 갈게, 가."
   },
   "clues": [
     { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },

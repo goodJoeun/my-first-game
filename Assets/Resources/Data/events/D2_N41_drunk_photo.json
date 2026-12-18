@@ -31,7 +31,7 @@
     "idle_10s": "빨리 해~ 노래 끊긴다~",
     "on_sell": "최고야! 또 올게~",
     "on_refuse": "나 단골이야, 단골! 몰라?",
-    "on_alarm": "(경찰에게 끌려가며) 나 그냥 술 사러 온 거라고오—!"
+    "on_alarm": "(경찰 온다는 말에 비틀거리며 나간다) 나 그냥 술 사러 온 거라고오—!"
   },
   "clues": [
     { "kind": "appearance", "target": "floor_shadow", "rule": "R01", "visibility": 3, "text": "발밑: 형광등 아래 그림자가 또렷하다." },

@@ -303,6 +303,7 @@ public class Direction
 public class TextVariant
 {
     public string flag;       // 비어 있으면 기본 문구
+    public string served;     // 이 단골(npc)이 그날 진짜로 와서 계산까지 했을 때만 (위장은 안 친다, 12-19 스토리 점검)
     public string text;
 }
 
@@ -354,6 +355,9 @@ public class EventData
     // settle
     public TextVariant[] manager_texts;
     public string regular_news;
+    // 12-19: 그날 온 단골에 따라 고르는 단골 근황·정산 나레이션 (앞에서부터 맞는 첫 것). 없으면 regular_news·narration 그대로
+    public TextVariant[] regular_texts;
+    public TextVariant[] narration_texts;
 }
 
 [Serializable]

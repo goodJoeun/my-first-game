@@ -1269,7 +1269,7 @@ public partial class GameController
 
     void DrawSettlement(float W, float H)
     {
-        float top = Narration(86, settle != null ? settle.narration : null, W);
+        float top = Narration(86, SettleNarration(), W);
         const float rw = 520f, bw = 280f;
         float rx = Mathf.Max(40f, Mathf.Min((W - rw) / 2f, W - 40 - bw - 28 - rw));
         Receipt(new Rect(rx, top + 4, rw, H - 40 - top));

@@ -66,7 +66,13 @@ public static class DataCheck
         foreach (var a in repo.Anomalies.Values) if (!kinds.ContainsKey(a.kind) || kinds[a.kind] > a.day) kinds[a.kind] = a.day;
         var settleFlags = new HashSet<string>();
         foreach (var e in repo.Events.Values)
-            if (e.manager_texts != null) foreach (var v in e.manager_texts) if (!string.IsNullOrEmpty(v.flag)) settleFlags.Add(v.flag);
+            foreach (var list in new[] { e.manager_texts, e.regular_texts, e.narration_texts })
+                if (list != null) foreach (var v in list)
+                {
+                    if (!string.IsNullOrEmpty(v.flag)) settleFlags.Add(v.flag);
+                    // 12-19: 단골 근황 변형의 served 는 있는 NPC 여야 한다 (GameController.VariantOk)
+                    if (!string.IsNullOrEmpty(v.served) && !repo.Npcs.ContainsKey(v.served)) bad += Fail(e.id + ": served '" + v.served + "' 인 NPC 가 없음");
+                }
         var seenDays = new HashSet<int>();
         var ids = new HashSet<string>();
         var valid = new[] { "start", "patrol", "outside", "patrol_end", "outside_end", "queue", "delivery", "police",

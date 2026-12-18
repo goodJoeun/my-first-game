@@ -8,6 +8,11 @@
     { "flag": "D1_monster_alarmed", "text": "첫날인데 벨을 눌렀다며요. 잘했어요. 그걸 모르는 사람이 더 많거든요." },
     { "flag": "", "text": "…CCTV 봤어요. 내일은 수칙 노트 다시 읽고 출근해요." }
   ],
-  "regular_news": "박 대리가 내일 승진 발표를 앞두고 있다.",
+  "regular_texts": [
+    { "served": "park", "text": "박 대리가 내일 승진 발표를 앞두고 있다." },
+    { "served": "yoon", "text": "윤 간호사네 응급실에 요즘 실종 신고가 부쩍 많다고 한다." },
+    { "served": "choi", "text": "최 기사님은 요즘 밤길에 사람이 없다고 했다." }
+  ],
+  "regular_news": "첫날이라 단골 얼굴은 아직 잘 모른다.",
   "direction": { "bgm": "morning_birds", "idle_10s_fx": "" }
 }
