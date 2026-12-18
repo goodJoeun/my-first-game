@@ -325,4 +325,4 @@
 - **빌드 압축**: `BuildGame` 을 LZ4HC 로. 설치 558 → 394MB, 시작 시간 같음(약 4초).
 - **출시 빌드 때 할 것 (사용자)**: `Build/Release` 는 12-08 옛 빌드라 다시 만든다. Steam 에 올릴 때 `*_BackUpThisFolder_ButDontShipItWithYourGame` 폴더는 뺀다(디버그 기호, 게임에 필요 없음).
 - 하지 않은 것(시간 나면): 낮음 품질에서 SSAO·CCTV 해상도 낮추기, GPU 스키닝, IMGUI 글 나누기의 가비지, 날이 바뀔 때 안 쓰는 모델 내려놓기.
-- 검사: DataCheck 1(계산대 연출 door_steps 단계 2 가 어느 회차에도 안 나옴), PatrolCheck 1(바깥 out_road_footprints 신고 안 됨)은 이번에 손대지 않은 곳에서 전부터 난다. LangCheck missing 0, 봇 예외 0(ui 영어의 `ClerkPack` NRE 는 12-16 u16_ui 에도 있던 것).
+- 검사: DataCheck 1(계산대 연출 door_steps 단계 2 가 어느 회차에도 안 나옴), PatrolCheck 1(바깥 out_road_footprints 신고 안 됨)은 이번에 손대지 않은 곳에서 전부터 난다. → 12-19 고침: door_steps 는 1일차 것을 '나온 것'으로 치지 않아 3일차~에 단계 2로 다시 뽑힌다(시드 2,000개 중 63%), 도로 맨발 자국은 자판기 캔 줄(out_vend_cans)과 겹치던 것(겨누면 캔이 잡힘)을 x -5.8~2.2 밖으로. DataCheck problems 0, PatrolCheck failed 0. LangCheck missing 0, 봇 예외 0(ui 영어의 `ClerkPack` NRE 는 12-16 u16_ui 에도 있던 것).

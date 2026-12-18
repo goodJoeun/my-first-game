@@ -300,7 +300,9 @@ public partial class StoreWorld
             {
                 bool back = Returning(kind);   // 어제 놓쳤으면 도로를 다 건너 매장 앞 연석까지 온다
                 float x = back ? Random.Range(2.6f, 3.4f) : Random.Range(-7f, 13f);
-                if (Mathf.Abs(x) < 2.2f) x += 4.5f;   // 횡단보도 줄무늬와 겹치지 않게
+                // 횡단보도 줄무늬(|x| < 2.2)와 길 건너 자판기의 캔 줄(out_vend_cans, x -3.2 ~ -0.8)을 피한다. 자국은 x 에서 ±1.5m 까지 퍼진다.
+                // 12-19: 예전엔 횡단보도만 피해(x += 4.5) 캔 줄과 같은 자리에 깔린 회차가 있었다. 겨누면 캔이 잡혀 자국을 신고할 수 없었다 (PatrolCheck)
+                if (x > -5.8f && x < 2.2f) x += 8f;
                 var from = new Vector3(x + Random.Range(-1f, 1f), 0, OutsideLayout.FarFacade - 0.6f);
                 var to = back ? new Vector3(x + Random.Range(-0.4f, 0.4f), 0, OutsideLayout.SidewalkFar + 0.35f)
                               : new Vector3(x + Random.Range(-1.5f, 1.5f), 0, Random.Range(15.2f, 18.2f));
