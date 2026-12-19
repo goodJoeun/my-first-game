@@ -28,6 +28,7 @@
 chime(문 종) ring·payphone_ring(전화벨) alarm(비상벨) beep(바코드) fridge_hum·fridge_door(냉장고) neon_buzz(형광등) vent(환풍기) outside_ambience(밤거리)
 
 payphone_ring 은 12-12 에 다시 만들었다 (`Tools/portraits/payphone_ring.py`, 합성): 쇠 상자 속 기계식 벨 — 망치가 두 쇠 종을 1초에 20번 번갈아 때리는 소리. 예전 것은 전자식 집 전화 벨(440+480Hz 떨림)이었다.
+12-19 에 실제 녹음으로 바꿨다 (아래 "소리 평가 고침").
 
 ## 공포 소리 녹음본 (PLAN_STEAM 3-4, 2026-12-07)
 
@@ -65,6 +66,19 @@ Unity 가져오기 설정의 Normalize 는 끈다(`.meta` 의 `normalize: 0`). �
 | desk_bell.wav | #2530 Counter bell #2 | 땡, 2.2초에서 잦아들게 |
 
 합성음 그대로 둔 것: `cctv_static`(녹음한 백색 잡음과 다르지 않다), `tag_slide`·`parcel_knock`·`paper_slap`(맞는 CC0 녹음을 못 찾았다), 3차 일상 소리.
+
+## 소리 평가 고침 (2026-12-19)
+
+사용자가 소리 들어 보기 페이지(`Tools/soundboard`)에서 '바꿈'으로 고른 소리다. 손질은 `Tools/portraits/sound_build_1219.py`(구간 자르기, 40Hz 밑 빼기, 크기를 예전 소리에 맞추기), 원본은 `D:\sdgen\sounds\dl1219`(저장소에 없다). Freesound 는 누구나 받을 수 있는 미리 듣기(hq.mp3)를 썼다. 모두 각 페이지에 CC0 로 적혀 있다(12-19 확인).
+
+| 파일 | 원본 (CC0) | 쓴 부분·손질 |
+|---|---|---|
+| parcel_knock.wav | Freesound #364932 hit-tap-strike-cardboard-box-13-times, newagesoup | 1.08~1.40초: 골판지 상자를 한 번 톡 (예전 합성음은 너무 전자음 같았다) |
+| box_thud.wav | Freesound #491094 Cardboard Box Table, FlirtFM | 6.55~7.08초: 상자를 내려놓는 툭 (예전 합성음은 너무 전자음 같았다) |
+| can_roll.wav | Freesound #461692 Rolling Can, leonelmail | 13.0~15.6초, 끝 0.25초를 앞에 겹쳐 되풀이 |
+| payphone_ring.wav | BigSoundBank #3364 Telephone booth ringtone #1 | 실제 공중전화(프랑스 Murbach)의 기계식 벨 한 번 + 쉼, 5초 고리로 되풀이 |
+
+뺀 소리: `jump_hit`(놀라는 순간의 쿵, "TV 예능 효과음 같다"), `giggle`(비상벨 괴물 등의 웃음 숨, "사람 웃음 같지 않다"). 놀라는 순간엔 배경 소리를 잠깐 죽이는 정적만 남겼다.
 
 ## 밤의 배경 소리 (PLAN_RELEASE 6-1, 2026-12-11)
 

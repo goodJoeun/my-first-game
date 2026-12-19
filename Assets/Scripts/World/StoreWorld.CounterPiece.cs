@@ -440,7 +440,7 @@ public partial class StoreWorld
             foreach (var c in real.GetComponentsInChildren<Collider>()) Destroy(c);
             scareProps.Add(real.gameObject);
             LastScareNote = "counter_cctv_turn_real@" + level;
-            audioSource.PlayOneShot(JumpHitClip(), 0.6f);
+            Hush(2.5f);
             yield return new WaitForSeconds(0.3f);
             if (real != null) Destroy(real.gameObject);
         }

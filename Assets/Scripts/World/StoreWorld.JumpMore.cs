@@ -141,8 +141,6 @@ public partial class StoreWorld
         LastScareNote = "neck_turn_face@" + level;
         // 나를 보고 천천히 씨익 웃는다
         yield return new WaitForSeconds(0.45f);
-        var giggle = ScareSound(headAt(), GiggleClip(), 0.45f, 1.2f, 14f);
-        giggle.pitch = 0.78f;
         for (float t = 0f; t < 1.3f && grin != null; t += Time.deltaTime)
         {
             SetGrin(grin, rig.scale * 1.2f, Mathf.SmoothStep(0f, 1f, t / 1.3f));   // 조금 크게: 몇 걸음 떨어져서도 보이게

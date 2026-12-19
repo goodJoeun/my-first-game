@@ -190,7 +190,6 @@ public partial class StoreWorld
         if (saw)
         {
             LastScareNote = "glass_lag_seen@" + level;
-            ScareSound(glassMid, GiggleClip(), 0.4f, 1f, 10f).pitch = 0.8f;
             if (level >= 2)
             {
                 yield return new WaitForSeconds(0.7f);

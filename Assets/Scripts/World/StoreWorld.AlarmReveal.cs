@@ -376,8 +376,7 @@ public partial class StoreWorld
         }
         if (r.fig == null) yield break;
         grin(1f);
-        // 소리 없이 웃는다 (1.4초): 숨이 끊어져 새어 나오며 어깨가 대여섯 번 들썩인다
-        ScareSound(r.head.position, GiggleClip(), 0.55f, 0.6f, 6f).pitch = Random.Range(0.94f, 1.04f);
+        // 소리 없이 웃는다 (1.4초): 어깨가 대여섯 번 들썩인다. 웃음 숨소리는 12-19 뺐다 (사람 웃음 같지 않다는 평가)
         float[] at = { 0.02f, 0.25f, 0.47f, 0.73f, 0.99f }, amp = { 1f, 0.92f, 0.8f, 0.62f, 0.45f };
         for (float t = 0f; t < 1.4f && r.fig != null; t += Time.deltaTime)
         {

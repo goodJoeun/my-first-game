@@ -295,7 +295,6 @@ public partial class StoreWorld
         creeperEyes.Clear();
         StalkerDimClear();
         if (creeperHiss != null) Destroy(creeperHiss.gameObject);
-        audioSource.PlayOneShot(JumpHitClip(), 0.75f);   // 1·0.55 면 찢어졌다 (12-16 재평가)
         audioSource.PlayOneShot(LungeShriekClip(), 0.45f);
         Hush(3f);
         BeginCatchScene(fig, behind, CreeperStyle(Day));   // 날마다 다른 모습 (StoreWorld.Catch.cs)

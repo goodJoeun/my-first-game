@@ -66,8 +66,9 @@ public partial class StoreWorld
         jumpNote = null;
     }
 
-    // 심장이 내려앉는 소리: 방향 없이 크게 (놀라는 순간에만)
-    void JumpHit(float volume) { audioSource.PlayOneShot(JumpHitClip(), volume); Hush(2.5f); }
+    // 놀라는 순간: 배경 소리를 잠깐 죽인다. 예전엔 jump_hit(쿵 + 어긋난 높은 음)도 냈으나 12-19 뺐다
+    // (TV 예능 효과음 같다는 평가). 놀람은 그 장면 자체의 소리(유리 두드림·쾅 등)와 정적으로 낸다. volume 은 이제 안 쓴다.
+    void JumpHit(float volume) { Hush(2.5f); }
 
     // ------------------------------------------------------------ 쓰레기봉투가 튄다
 

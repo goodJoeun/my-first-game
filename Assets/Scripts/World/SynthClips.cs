@@ -23,7 +23,7 @@ public static class SynthClips
         new[] { "breath", "lunge_shriek", "glass_slam", "glass_knock", "door_knock", "door_knock1", "stalker_catch" },
         new[] { "cctv_static", "ballast_buzz", "tube_tink", "nail_scratch", "nail_scrape", "glass_squeak", "bone_crack", "shutter_rattle",
                 "ceiling_drag", "ceiling_thud", "tag_slide", "tag_door_thud", "parcel_knock", "phone_buzz", "desk_bell", "paper_slap",
-                "jump_hit", "car_start", "metal_bang", "body_fall" },
+                "car_start", "metal_bang", "body_fall" },
         new[] { "can_hit", "can_roll", "car_hum", "lid_thump", "goods_thud", "breaker_clunk", "freezer_slide", "keypad", "bus_engine", "bus_door",
                 "box_thud", "box_knock", "box_tick", "queue_cough", "stay_slurp", "stay_pour", "stay_clink", "microwave_hum", "put_down",
                 "bag_rustle_0", "bag_rustle_1", "bag_rustle_2", "bag_rustle_3" },
@@ -396,37 +396,6 @@ public static class SynthClips
         return d;
     });
 
-    // 소리 없이 웃는 숨 (비상벨 grin, 12-12): 다문 이 사이로 숨이 다섯 번 끊어져 새어 나온다 (흐, 흐, 흐…). 점점 약해진다.
-    // 숨(대역 잡음)에 콧소리처럼 낮게 울리는 성대 울림을 조금 섞는다. 웃음소리가 크게 나면 우스꽝스러워 낮고 짧게.
-    internal static AudioClip GiggleClip() => Synth("giggle", () =>
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 1.35f)];
-        var rng = new System.Random(71);
-        float[] at = { 0.02f, 0.25f, 0.47f, 0.73f, 0.99f }, amp = { 1f, 0.9f, 0.78f, 0.6f, 0.42f };
-        float lp1 = 0f, lp2 = 0f, hp = 0f, prev = 0f, ph = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate;
-            float env = 0f, f0 = 0f;
-            for (int k = 0; k < at.Length; k++)
-            {
-                float u = t - at[k];
-                if (u < 0f || u > 0.2f) continue;
-                float e = Mathf.Clamp01(u / 0.012f) * Mathf.Exp(-u / 0.055f) * amp[k];
-                if (e > env) { env = e; f0 = Mathf.Lerp(205f, 170f, u / 0.2f) * (1f - 0.04f * k); }
-            }
-            float w = (float)rng.NextDouble() * 2f - 1f;
-            lp1 = lp1 * 0.72f + w * 0.28f;          // 숨: 높은 쪽을 깎고
-            hp = lp1 - prev; prev = lp1;            // 낮은 쪽도 깎아 '흐' 소리 대역만
-            lp2 = lp2 * 0.6f + hp * 0.4f;
-            ph += 2f * Mathf.PI * f0 / rate;
-            float voice = (Mathf.Sin(ph) + 0.45f * Mathf.Sin(2f * ph) + 0.2f * Mathf.Sin(3f * ph)) * 0.16f;   // 코로 새는 낮은 울림
-            d[i] = (lp2 * 2.6f + voice) * env;
-        }
-        return d;
-    });
-
     // 지나가는 승용차 (되풀이): 낮은 엔진 울림 + 젖은 도로의 타이어 소리
     internal static AudioClip CarHumClip() => Synth("car_hum", () =>
     {
@@ -752,31 +721,6 @@ public static class SynthClips
         }
         return data;
     }, normalize: false);
-
-    // 깜짝 놀라는 순간 (12-15): 낮은 쿵 위에 어긋난 높은 음들이 한꺼번에 긋고 빠르게 사라진다. 짧다
-    internal static AudioClip JumpHitClip() => Synth("jump_hit", () =>
-    {
-        const int rate = 44100;
-        var d = new float[(int)(rate * 1.1f)];
-        var rng = new System.Random(23);
-        float[] f = { 587f, 622f, 932f, 988f, 1397f, 1480f };
-        float lp = 0f;
-        for (int i = 0; i < d.Length; i++)
-        {
-            float t = i / (float)rate, s = 0f;
-            float bend = 1f - 0.05f * Mathf.Clamp01(t / 0.5f);
-            for (int j = 0; j < f.Length; j++)
-            {
-                float ph = f[j] * bend * t * (1f + 0.004f * Mathf.Sin(t * (31f + j * 3f)));
-                s += (2f * (ph - Mathf.Floor(ph)) - 1f) / (j * 0.35f + 1.4f);
-            }
-            lp += (((float)rng.NextDouble() * 2f - 1f) - lp) * 0.35f;
-            float strings = s * 0.42f * Mathf.Clamp01(t / 0.006f) * Mathf.Exp(-t * 5.5f);
-            float thump = Mathf.Sin(2 * Mathf.PI * (52f + 60f * Mathf.Exp(-t * 26f)) * t) * Mathf.Exp(-t * 7f) * 1.1f;
-            d[i] = (float)System.Math.Tanh((strings + thump + lp * Mathf.Exp(-t * 38f) * 1.4f) * 1.5f);
-        }
-        return d;
-    });
 
     // 낡은 차 시동: 모터가 세 번 갸르륵 (0.5초) → 걸리며 부르릉, 거칠게 돈다
     internal static AudioClip CarStartClip() => Synth("car_start", () =>
