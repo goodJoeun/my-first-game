@@ -9,7 +9,7 @@ using System.Collections.Generic;
 //   out_car_start  뒷마당에 세워 둔 차에 시동이 걸리며 전조등과 경적이 나를 덮친다. 뚝 꺼진다 (2: 깜깜한 뒤 전조등이 한 번 더, 차와 나 사이에 누가 서 있다)
 //   out_door_bang  뒷문 앞을 지나는데 안에서 철문을 부술 듯이 친다 (2: 조용해진 뒤 문이 스르르 열렸다가 쾅 닫힌다)
 //  매장 (Inside, 2일차~)
-//   creeper        잡무를 하나 마치고 고개를 들면 먼 통로에 팔이 긴 것이 서 있다. 보는 동안엔 가만히, 눈을 떼면(일하는 동안도) 가까워진다.
+//   creeper        (12-19 뺐다: CreeperDays = 0) 잡무를 하나 마치고 고개를 들면 먼 통로에 팔이 긴 것이 서 있다. 보는 동안엔 가만히, 눈을 떼면(일하는 동안도) 가까워진다.
 //                  한참 마주 보면 물러갔다가 다시 온다. 신고서를 쓰느라 눈을 떼도 가까워진다. 등 뒤까지 오면 얼굴을 들이댄다 (순찰 시간을 잃는다)
 //   cooler_burst   냉장고 앞에 서면 문이 안에서 걷어찬 듯 열리며 캔이 쏟아져 나온다 (2: 매장 불까지 한순간 나간다)
 //  매장 덧 (InsideExtra, 12-16 사용자 6가지 가운데 셋 + 비슷한 것 셋. 2일차~ 하루 하나, 위의 매장 것과 따로. StoreWorld.JumpMore.cs·JumpMore2.cs)
@@ -29,7 +29,9 @@ public static class JumpRules
     public const float ExtraFirstSec = 30f;        // 덧 놀람은 순찰 시작 뒤 이만큼 지나서부터
     public static bool IsExtra(string s) { string k = UneaseRules.Kind(s); foreach (var e in InsideExtra) if (UneaseRules.Kind(e) == k) return true; return false; }
     public const int Level2FromDay = 5;
-    public const int CreeperDays = 3;              // 한 회차에 다가오는 것이 나오는 날 (넣을 수 있는 날이 모자라면 적다)
+    // 한 회차에 다가오는 것이 나오는 날 (넣을 수 있는 날이 모자라면 적다).
+    // 0: 뺐다 (12-19 사용자: 붙잡을 때 얼굴·손 그림이 "너무 이미지를 갖다 붙인 느낌"). 코드는 jumpForce·봇으로만 부른다.
+    public const int CreeperDays = 0;
     public const float CreeperLoseSec = 20f;       // 붙잡히면 흘러가 버리는 순찰 시간
     public const float PatrolFirstSec = 12f;
 

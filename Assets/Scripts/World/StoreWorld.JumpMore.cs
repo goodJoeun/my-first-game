@@ -400,7 +400,7 @@ public partial class StoreWorld
         foreach (var e in eyes) if (e != null) Destroy(e.gameObject);
         jumpMore.Remove(fig.gameObject);
         audioSource.PlayOneShot(LungeShriekClip(), 0.4f);
-        BeginCatchScene(fig, false, CreeperStyle(Day));
+        BeginCatchScene(fig, false);   // 얼굴 그림 없이 새카만 머리와 흰 눈 (12-19: 다가오는 것의 얼굴·손 그림은 갖다 붙인 느낌이라 뺐다)
         while (CatchScenePlaying) yield return null;
         EndCatchScene();
         if (heart != null) Destroy(heart.gameObject);
