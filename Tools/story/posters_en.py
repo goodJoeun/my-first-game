@@ -21,7 +21,7 @@ PEOPLE = [
     ("missing_1", 101, "Lee Su-jin", "F, 27", "Oct 6, around 1 AM", "Near the bus stop at the Dawn Market entrance", "163 cm, beige trench coat"),
     ("missing_2", 102, "Oh Jeong-ho", "M, 52", "Oct 13, around 4 AM", "Dawn Market alley", "168 cm, brown quilted vest, gray trousers"),
     ("missing_3", 103, "Kim Yu-na", "F, 19", "Oct 19, around 3 AM", "Crosswalk outside NU24", "158 cm, light-blue hoodie, white sneakers"),
-    ("missing_4", 104, "Han Dong-uk", "M, 41", "Oct 25, around 2 AM", "Near NU24", "172 cm, gray work jacket"),
+    ("missing_4", 104, "Han Dong-uk", "M, 41", "Oct 25, around 2 AM", "NU24 (during the night shift)", "172 cm, green store vest, white shirt, gray trousers"),
     ("missing_senior", 200, "Seo Ha-eun", "F, 23", "Oct 29, around midnight", "NU24 (never made it home after her shift)", "160 cm, green vest, white shirt, black trousers"),
 ]
 PEOPLE += [("missing_yoon_%d" % d, 300 + d, "Yoon Seo-yeon", "F, 29", "Early hours of Oct %d" % (26 + d), "NU24 (never made it home after stopping by)", "162 cm, light-blue hospital jacket, hospital ID badge") for d in (3, 4)]

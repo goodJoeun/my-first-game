@@ -424,9 +424,9 @@ name|{0}{1}	{0} {1}	1	0	Core/IdCards.cs:63
 최 기사님(진짜) {0} < {1}	Mr. Choi (real) {0} < {1}	1	6	Core/RunPlanner.cs:977
 CCTV 에 비치지 않는 괴물 {0} < {1}	Monsters not on CCTV {0} < {1}	1	8	Core/RunPlanner.cs:978
 위장 단골 {0} (2~3 이어야 함)	Disguised regulars {0} (should be 2-3)	1	8	Core/RunPlanner.cs:979
-따뜻한 캔커피	a warm canned coffee	1	6	Core/RunRules.cs:732
-핫팩	a hand warmer	1	2	Core/RunRules.cs:733
-따뜻한 두유	warm soy milk	6	5	Core/RunRules.cs:734 events/D1_03_yoon.items[0].name events/D2_N28_yoon_shift.items[0].name events/D2_N29_yoon_missing.items[0].name events/D2_N30_yoon_soup.items[0].name events/D2_N31_yoon_blood.items[0].name
+따뜻한 캔커피	a warm canned coffee	1	6	Core/RunRules.cs:737
+핫팩	a hand warmer	1	2	Core/RunRules.cs:738
+따뜻한 두유	warm soy milk	6	5	Core/RunRules.cs:739 events/D1_03_yoon.items[0].name events/D2_N28_yoon_shift.items[0].name events/D2_N29_yoon_missing.items[0].name events/D2_N30_yoon_soup.items[0].name events/D2_N31_yoon_blood.items[0].name
 오늘 할 일	Today's Tasks	1	4	UI/GameController.ChoreScreen.cs:24
 F  일하기	F  Work	1	3	UI/GameController.ChoreScreen.cs:25
 폐기 삼각김밥	Expired Triangle Kimbap	1	6	UI/GameController.ChoreScreen.cs:99
@@ -741,7 +741,7 @@ E 를 눌러 창고에서 꺼내기	Press E to take it from the stockroom	1	10	U
 아이스크림 냉동고 유리 뚜껑 안쪽	the inside of the ice cream freezer's glass lid	1	14	World/StoreWorld.Chores.cs:386
 택배 상자	Parcel box	1	4	World/StoreWorld.Chores.cs:405
 {0} 통로 한가운데	the middle of {0}	1	6	World/StoreWorld.Chores.cs:406
-바닥	Floor	5	2	World/StoreWorld.Chores.cs:422 World/StoreWorld.Outside.cs:418 World/StoreWorld.Patrol.cs:388 World/StoreWorld.Patrol.cs:604 World/StoreWorld.UnseenSteps.cs:38
+바닥	Floor	5	2	World/StoreWorld.Chores.cs:422 World/StoreWorld.Outside.cs:420 World/StoreWorld.Patrol.cs:388 World/StoreWorld.Patrol.cs:604 World/StoreWorld.UnseenSteps.cs:38
 출입문 앞 닦은 바닥	the freshly mopped floor in front of the door	1	8	World/StoreWorld.Chores.cs:424
 (손을 흔든다) 알바님? 이쪽이에요.	(waves) Over here! You're the new hire, right?	1	13	World/StoreWorld.CommuteWander.cs:61
 (더 크게 손을 흔든다) 여기요! 편의점 앞이요.	(waves harder) Here! In front of the store.	1	17	World/StoreWorld.CommuteWander.cs:62
@@ -807,53 +807,53 @@ E 를 눌러 창고에서 꺼내기	Press E to take it from the stockroom	1	10	U
 길 건너편 건물 앞	in front of the building across the street	1	7	World/StoreWorld.Outside.cs:224
 뒷마당에 세워 둔 차 옆	next to the car parked in the back lot	1	9	World/StoreWorld.Outside.cs:225
 매장 왼쪽 인도 끝	the far end of the sidewalk left of the store	1	7	World/StoreWorld.Outside.cs:226
-공중전화	Payphone	2	4	World/StoreWorld.Outside.cs:252 World/StoreWorld.Outside.cs:397
+공중전화	Payphone	2	4	World/StoreWorld.Outside.cs:252 World/StoreWorld.Outside.cs:399
 매장 왼쪽 인도 공중전화 (벨이 울렸다)	the payphone on the sidewalk left of the store (it was ringing)	1	15	World/StoreWorld.Outside.cs:253
-가로등	Streetlight	2	3	World/StoreWorld.Outside.cs:275 World/StoreWorld.Outside.cs:389
+가로등	Streetlight	2	3	World/StoreWorld.Outside.cs:275 World/StoreWorld.Outside.cs:391
 {0} 가로등	the streetlight on {0}	1	3	World/StoreWorld.Outside.cs:276
-맨홀	Manhole	2	2	World/StoreWorld.Outside.cs:294 World/StoreWorld.Outside.cs:399
-도로	Road	2	2	World/StoreWorld.Outside.cs:316 World/StoreWorld.Outside.cs:416
-도로 위 (길 건너편에서 이어지다 끊긴 맨발 자국)	the road (bare footprints from across the street that stop halfway)	1	19	World/StoreWorld.Outside.cs:318
-{0} (반쯤 열려 있었다)	{0} (it was half open)	1	7	World/StoreWorld.Outside.cs:326
-{0} 옆	next to {0}	1	1	World/StoreWorld.Outside.cs:336
-{0} 창문	a window on {0}	1	2	World/StoreWorld.Outside.cs:347
-길 건너 자판기에서 매장 앞 연석까지 (한 줄로 선 캔)	from the vending machine across the street to the curb in front of the store (cans in a line)	1	20	World/StoreWorld.Outside.cs:355
-길 건너 자판기 앞에서 도로 한가운데까지 (한 줄로 선 캔)	from the vending machine across the street to the middle of the road (cans in a line)	1	22	World/StoreWorld.Outside.cs:355
-매장 오른쪽 골목 안쪽 어둠	the dark deep in the alley right of the store	1	11	World/StoreWorld.Outside.cs:364
-뒷마당 왼쪽 구석 바닥	the ground in the left corner of the back lot	1	9	World/StoreWorld.Outside.cs:365
-뒷마당에 세워 둔 차 밑	under the car parked in the back lot	1	9	World/StoreWorld.Outside.cs:366
-골목 입구 전기함 옆	next to the utility box at the mouth of the alley	1	8	World/StoreWorld.Outside.cs:367
-매장 위 건물 2층	the 2nd floor above the store	1	6	World/StoreWorld.Outside.cs:380
-매장 위 건물 3층	the 3rd floor above the store	1	6	World/StoreWorld.Outside.cs:380
-오른쪽 옆 건물 2층	the 2nd floor of the building to the right	1	7	World/StoreWorld.Outside.cs:381
-골목 쪽 옆 건물 2층	the 2nd floor of the building across the alley	1	7	World/StoreWorld.Outside.cs:382
-길 건너편 건물 3층	the 3rd floor of the building across the street	1	7	World/StoreWorld.Outside.cs:383
-길 건너편 건물 2층	the 2nd floor of the building across the street	1	7	World/StoreWorld.Outside.cs:383
-자판기	Vending machine	1	3	World/StoreWorld.Outside.cs:390
-옆 가게 간판	Shop sign next door	1	5	World/StoreWorld.Outside.cs:391
-실외기	AC unit	1	3	World/StoreWorld.Outside.cs:392
-가스 배관	Gas pipe	1	4	World/StoreWorld.Outside.cs:393
-주차 금지 고깔	Traffic cone	1	6	World/StoreWorld.Outside.cs:394
-전봇대	Utility pole	1	3	World/StoreWorld.Outside.cs:395
-보안등	Security light	1	3	World/StoreWorld.Outside.cs:396
-셔터	Shutter	2	2	World/StoreWorld.Outside.cs:398 World/StoreWorld.OutsideFear.cs:265
-쓰레기봉투	Trash bags	1	5	World/StoreWorld.Outside.cs:400
-폐타이어	Old tire	1	4	World/StoreWorld.Outside.cs:401
-세워 둔 차	Parked car	1	4	World/StoreWorld.Outside.cs:402
-전기함	Utility box	1	3	World/StoreWorld.Outside.cs:403
-우유 상자	Milk crate	1	4	World/StoreWorld.Outside.cs:404
-골판지 상자	Cardboard box	1	5	World/StoreWorld.Outside.cs:405
-의자	Chair	1	2	World/StoreWorld.Outside.cs:406
-파라솔 탁자	Parasol table	1	5	World/StoreWorld.Outside.cs:407
-버스 정류장	Bus stop	1	5	World/StoreWorld.Outside.cs:408
-소화기	Fire extinguisher	1	3	World/StoreWorld.Outside.cs:409
-미끄럼 주의 표지판	Wet floor sign	1	8	World/StoreWorld.Outside.cs:410
-CCTV 카메라	CCTV camera	2	3	World/StoreWorld.Outside.cs:411 World/StoreWorld.Patrol.cs:393
-창문	Window	2	2	World/StoreWorld.Outside.cs:412 World/StoreWorld.OutsideFear.cs:180
-간판	Sign	1	2	World/StoreWorld.Outside.cs:413
-뒷문	Back door	1	2	World/StoreWorld.Outside.cs:414
-건물 벽	Building wall	1	3	World/StoreWorld.Outside.cs:415
-인도	Sidewalk	1	2	World/StoreWorld.Outside.cs:417
+맨홀	Manhole	2	2	World/StoreWorld.Outside.cs:294 World/StoreWorld.Outside.cs:401
+도로	Road	2	2	World/StoreWorld.Outside.cs:318 World/StoreWorld.Outside.cs:418
+도로 위 (길 건너편에서 이어지다 끊긴 맨발 자국)	the road (bare footprints from across the street that stop halfway)	1	19	World/StoreWorld.Outside.cs:320
+{0} (반쯤 열려 있었다)	{0} (it was half open)	1	7	World/StoreWorld.Outside.cs:328
+{0} 옆	next to {0}	1	1	World/StoreWorld.Outside.cs:338
+{0} 창문	a window on {0}	1	2	World/StoreWorld.Outside.cs:349
+길 건너 자판기에서 매장 앞 연석까지 (한 줄로 선 캔)	from the vending machine across the street to the curb in front of the store (cans in a line)	1	20	World/StoreWorld.Outside.cs:357
+길 건너 자판기 앞에서 도로 한가운데까지 (한 줄로 선 캔)	from the vending machine across the street to the middle of the road (cans in a line)	1	22	World/StoreWorld.Outside.cs:357
+매장 오른쪽 골목 안쪽 어둠	the dark deep in the alley right of the store	1	11	World/StoreWorld.Outside.cs:366
+뒷마당 왼쪽 구석 바닥	the ground in the left corner of the back lot	1	9	World/StoreWorld.Outside.cs:367
+뒷마당에 세워 둔 차 밑	under the car parked in the back lot	1	9	World/StoreWorld.Outside.cs:368
+골목 입구 전기함 옆	next to the utility box at the mouth of the alley	1	8	World/StoreWorld.Outside.cs:369
+매장 위 건물 2층	the 2nd floor above the store	1	6	World/StoreWorld.Outside.cs:382
+매장 위 건물 3층	the 3rd floor above the store	1	6	World/StoreWorld.Outside.cs:382
+오른쪽 옆 건물 2층	the 2nd floor of the building to the right	1	7	World/StoreWorld.Outside.cs:383
+골목 쪽 옆 건물 2층	the 2nd floor of the building across the alley	1	7	World/StoreWorld.Outside.cs:384
+길 건너편 건물 3층	the 3rd floor of the building across the street	1	7	World/StoreWorld.Outside.cs:385
+길 건너편 건물 2층	the 2nd floor of the building across the street	1	7	World/StoreWorld.Outside.cs:385
+자판기	Vending machine	1	3	World/StoreWorld.Outside.cs:392
+옆 가게 간판	Shop sign next door	1	5	World/StoreWorld.Outside.cs:393
+실외기	AC unit	1	3	World/StoreWorld.Outside.cs:394
+가스 배관	Gas pipe	1	4	World/StoreWorld.Outside.cs:395
+주차 금지 고깔	Traffic cone	1	6	World/StoreWorld.Outside.cs:396
+전봇대	Utility pole	1	3	World/StoreWorld.Outside.cs:397
+보안등	Security light	1	3	World/StoreWorld.Outside.cs:398
+셔터	Shutter	2	2	World/StoreWorld.Outside.cs:400 World/StoreWorld.OutsideFear.cs:265
+쓰레기봉투	Trash bags	1	5	World/StoreWorld.Outside.cs:402
+폐타이어	Old tire	1	4	World/StoreWorld.Outside.cs:403
+세워 둔 차	Parked car	1	4	World/StoreWorld.Outside.cs:404
+전기함	Utility box	1	3	World/StoreWorld.Outside.cs:405
+우유 상자	Milk crate	1	4	World/StoreWorld.Outside.cs:406
+골판지 상자	Cardboard box	1	5	World/StoreWorld.Outside.cs:407
+의자	Chair	1	2	World/StoreWorld.Outside.cs:408
+파라솔 탁자	Parasol table	1	5	World/StoreWorld.Outside.cs:409
+버스 정류장	Bus stop	1	5	World/StoreWorld.Outside.cs:410
+소화기	Fire extinguisher	1	3	World/StoreWorld.Outside.cs:411
+미끄럼 주의 표지판	Wet floor sign	1	8	World/StoreWorld.Outside.cs:412
+CCTV 카메라	CCTV camera	2	3	World/StoreWorld.Outside.cs:413 World/StoreWorld.Patrol.cs:393
+창문	Window	2	2	World/StoreWorld.Outside.cs:414 World/StoreWorld.OutsideFear.cs:180
+간판	Sign	1	2	World/StoreWorld.Outside.cs:415
+뒷문	Back door	1	2	World/StoreWorld.Outside.cs:416
+건물 벽	Building wall	1	3	World/StoreWorld.Outside.cs:417
+인도	Sidewalk	1	2	World/StoreWorld.Outside.cs:419
 사람	Person	6	2	World/StoreWorld.OutsideFear.cs:143 World/StoreWorld.OutsideFear.cs:302 World/StoreWorld.Patrol.cs:569 World/StoreWorld.Stalker.cs:96 World/StoreWorld.Storage.cs:344 World/StoreWorld.WalkIn.cs:118
 어둠 속	Darkness	1	3	World/StoreWorld.OutsideFear.cs:288
 형광등	Fluorescent light	3	3	World/StoreWorld.Patrol.cs:365 World/StoreWorld.Patrol.cs:476 World/StoreWorld.StalkerDim.cs:76
@@ -1453,7 +1453,7 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:637
 신분증: 사진과 얼굴이 같고 날짜도 멀쩡하다. 1975년생.	ID: Face matches the photo. The date checks out too. Born 1975.	1	20	events/D2_N61_smoker_number.clues[1].text
 야간 작업을 마친 평범한 어른 손님이었습니다. 신분증도 그림자도 멀쩡했습니다.	An ordinary adult customer coming off the night shift. ID and shadow both checked out.	1	33	events/D2_N61_smoker_number.replay.text
 3일차 출근	Day 3: Start of Shift	1	4	events/D3_00_briefing.label
-편의점 앞 전봇대에 실종자 전단이 붙어 있다. 어딘가 낯익은 얼굴이다.	A missing-person flyer is taped to the utility pole outside the store. Something about the face is familiar.	1	28	events/D3_00_briefing.narration
+편의점 앞 전봇대의 실종 전단. 전단 속 남자가 내 것과 같은 조끼를 입고 있다.	A missing-person flyer on the utility pole outside the store. The man in the photo is wearing the same vest as mine.	1	30	events/D3_00_briefing.narration
 단골들 얼굴만 보지 말고 하는 말을 들어요. 지난번 일을 기억하는지. 이상하면 벨 말고 조용히 돌려보내요. 그건 그 사람 자리에 서 있어서, 벨을 누르면 진짜도 못 돌아와요. 계산할 때 돈도 잘 보고요. 새벽엔 손전등 들고 바깥도 한 바퀴 돌아요. —점장	Don't just look at the regulars' faces. Listen to what they say. See if they remember last time. If something's off, skip the panic button and quietly send them away. That thing is standing in their place. Ring the bell, and the real one can't come back either. Check the money when you ring people up, too. In the small hours, take the flashlight and walk a lap outside. —Manager	1	96	events/D3_00_briefing.memo
 …옛날 지폐와 일련번호가 똑같은 지폐가 시중에서 발견되고 있어 주의가… 지지직…	…old banknotes, and bills with identical serial numbers, have been found in circulation. The public is urged to… kssht…	1	32	events/D3_00_briefing.radio
 3일차 정산	Day 3: Settlement	1	4	events/D3_99_settle.label
@@ -2810,6 +2810,7 @@ CCTV로 보니까 음료 냉장고 쪽이 좀 이상한데. 순찰하면서 봐 
 마지막 밤인데 다 보내네요. 나한텐 팔 거죠?	Last night, and you're turning them all away. You'll sell to me, right?	1	17	chores/messenger.days[6].messages[6].text
 (계산대 너머에서 선배가 수칙 노트를 가리킨다) 신입이지? 저 노트부터 읽어.	(From across the counter, Ha-eun points at the rule notebook.) You're the newbie, right? Read that notebook first.	1	30	chores/handover.days[0].lines[0]
 인수인계는 메모에 적어 놨어. 별거 없어.	The handover's on the memo. Nothing much.	1	16	chores/handover.days[0].lines[1]
+(문 쪽을 잠깐 본다) 전에 밤 서던 동욱 씨는 그거 안 읽었어.	(She glances at the door.) Dong-uk, who had nights before you, never read it.	1	22	chores/handover.days[0].lines[2]
 담배 진열장 아래 칸 비었음.\n폐기는 다음 순찰 때.	Cig rack bottom row empty.\nExpired stock next patrol.	1	19	chores/handover.days[0].memo
 — 하은	— Ha-eun	6	2	chores/handover.days[0].sign chores/handover.days[1].sign chores/handover.days[2].sign chores/handover.days[3].sign chores/handover.days[4].sign chores/handover.days[5].sign
 (선배가 하품을 하며 계산대에 기댄다) 어제 별일 없었지?	(Ha-eun yawns and leans on the counter.) All quiet last night?	1	22	chores/handover.days[1].lines[0]

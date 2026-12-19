@@ -674,7 +674,10 @@ public partial class StoreWorld
         var rng = new System.Random(d.day * 131);
         for (int i = 0; i < n; i++)
         {
-            string name = d.posterSenior && i < 2 ? "missing_senior" : "missing_" + (i % RunRules.MissingPosters);
+            // 0번(편의점 앞 전봇대)은 전 야간 알바 한동욱(missing_4, 1일차 전날 밤 실종, 3일차 브리핑 '내 것과 같은 조끼'). 4번 자리와 바꾼다 (12-19)
+            int k = i % RunRules.MissingPosters;
+            if (k == 0) k = 4; else if (k == 4) k = 0;
+            string name = d.posterSenior && i < 2 ? "missing_senior" : "missing_" + k;
             if ((i == 2 || i == 6) && d.day > RunRules.PoliceDay && !string.IsNullOrEmpty(YoonPoster)) name = YoonPoster;   // 7일차: 윤 간호사 (StoreWorld.Police.cs)
             var mat = PosterMaterial(name);
             if (mat == null) continue;

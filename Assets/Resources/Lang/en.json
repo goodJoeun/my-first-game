@@ -4921,8 +4921,8 @@
    "en": "Day 3: Start of Shift"
   },
   {
-   "ko": "편의점 앞 전봇대에 실종자 전단이 붙어 있다. 어딘가 낯익은 얼굴이다.",
-   "en": "A missing-person flyer is taped to the utility pole outside the store. Something about the face is familiar."
+   "ko": "편의점 앞 전봇대의 실종 전단. 전단 속 남자가 내 것과 같은 조끼를 입고 있다.",
+   "en": "A missing-person flyer on the utility pole outside the store. The man in the photo is wearing the same vest as mine."
   },
   {
    "ko": "…옛날 지폐와 일련번호가 똑같은 지폐가 시중에서 발견되고 있어 주의가… 지지직…",
@@ -10491,6 +10491,10 @@
   {
    "ko": "인수인계는 메모에 적어 놨어. 별거 없어.",
    "en": "The handover's on the memo. Nothing much."
+  },
+  {
+   "ko": "(문 쪽을 잠깐 본다) 전에 밤 서던 동욱 씨는 그거 안 읽었어.",
+   "en": "(She glances at the door.) Dong-uk, who had nights before you, never read it."
   },
   {
    "ko": "담배 진열장 아래 칸 비었음.\n폐기는 다음 순찰 때.",
