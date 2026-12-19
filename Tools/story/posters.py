@@ -24,7 +24,7 @@ STORE = brand.NAME                  # 전단에 쓰는 매장 이름: 동네 사
 # 사람마다: (사진 얼굴ID, 이름, 성별·나이, 실종 일시, 장소, 인상착의)
 PEOPLE = [
     ("p_1", "정민수", "남, 34세", "9월 28일 새벽 2시경", "새벽시장 입구 정류장 부근", "키 175cm, 남색 정장, 검은 서류가방"),
-    ("p_2", "이수진", "여, 27세", "10월 6일 새벽 1시경", "새벽시장 입구 정류장 부근", "키 163cm, 베이지색 트렌치코트"),
+    ("p_2", "이수진", "여, 27세", "10월 6일 새벽 1시경", "새벽시장 입구 정류장 부근", "키 163cm, 긴 웨이브 머리, 검은 숄더백"),   # 12-19: 트렌치코트는 괴물 손님(D2_N04)만 입어 판별 단서가 샜다
     ("p_3", "오정호", "남, 52세", "10월 13일 새벽 4시경", "새벽시장 골목", "키 168cm, 갈색 누빔 조끼, 회색 바지"),
     ("p_4", "김유나", "여, 19세", "10월 19일 새벽 3시경", f"{STORE} 앞 횡단보도", "키 158cm, 하늘색 후드티, 흰 운동화"),
     ("p_5", "한동욱", "남, 41세", "10월 25일 새벽 2시경", f"{STORE} (야간 근무 중)", "키 172cm, 초록 편의점 조끼, 흰 셔츠, 회색 바지"),   # 12-19: 전 야간 알바 (1일차 바로 전날 밤)
@@ -129,7 +129,8 @@ def make(person, seed, fname):
     if not REUSE:
         poster(person, photo(person[0]), seed).save(path)
         return 1
-    if STORE not in person[4]:
+    only = [x for x in os.environ.get("POSTERS", "").split(",") if x]   # 예: POSTERS=missing_1.png 이면 그 전단만 다시 그린다
+    if (fname not in only) if only else (STORE not in person[4]):
         return 0
     old = Image.open(path).convert("RGB")
     im = poster(person, None, seed)

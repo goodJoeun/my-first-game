@@ -18,7 +18,7 @@ PX, PY, PW, PH = (W - 236) // 2, 116, 236, 282          # posters.py 의 사진 
 # posters.py 의 PEOPLE·SENIOR·YOON·ME 를 옮긴 것: (파일, 씨앗, 이름, 성별·나이, 실종 일시, 장소, 인상착의)
 PEOPLE = [
     ("missing_0", 100, "Jung Min-su", "M, 34", "Sep 28, around 2 AM", "Near the bus stop at the Dawn Market entrance", "175 cm, navy suit, black briefcase"),
-    ("missing_1", 101, "Lee Su-jin", "F, 27", "Oct 6, around 1 AM", "Near the bus stop at the Dawn Market entrance", "163 cm, beige trench coat"),
+    ("missing_1", 101, "Lee Su-jin", "F, 27", "Oct 6, around 1 AM", "Near the bus stop at the Dawn Market entrance", "163 cm, long wavy hair, black shoulder bag"),
     ("missing_2", 102, "Oh Jeong-ho", "M, 52", "Oct 13, around 4 AM", "Dawn Market alley", "168 cm, brown quilted vest, gray trousers"),
     ("missing_3", 103, "Kim Yu-na", "F, 19", "Oct 19, around 3 AM", "Crosswalk outside NU24", "158 cm, light-blue hoodie, white sneakers"),
     ("missing_4", 104, "Han Dong-uk", "M, 41", "Oct 25, around 2 AM", "NU24 (during the night shift)", "172 cm, green store vest, white shirt, gray trousers"),
