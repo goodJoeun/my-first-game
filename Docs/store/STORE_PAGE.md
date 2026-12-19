@@ -217,7 +217,7 @@ Steam 규격: 1920×1080, 30 또는 60fps, 5,000 Kbps 넘게, mp4(H.264 + AAC). 
 
 ### 10-1. 봇으로 만든 영상 (12-09, 12-19 현재 버전으로 다시)
 
-`trailer/trailer_ko.mp4`, `trailer/trailer_en.mp4` — 1920×1080, 30fps, H.264 High 12Mbps + AAC 48kHz 스테레오, 약 51초. 게임 소리를 그대로 녹음했고(AudioRenderer), 밑에 낮은 드론과 검은 화면·끝 화면의 '쿵'을 얹었습니다. ffmpeg 없이 Unity 에 들어 있는 인코더(UnityEditor.Media.MediaEncoder)로 만듭니다. **저장소에 넣지 않았습니다**(파일이 큼). 상점에는 Steamworks '트레일러'에 언어마다 올립니다. 12-09 판은 `D:/sdgen/trailer/old1209/` 에 남겨 두었습니다.
+`trailer/trailer_ko.mp4`, `trailer/trailer_en.mp4` — 1920×1080, 30fps, H.264 High 12Mbps + AAC 48kHz 스테레오, 약 45초(12-19 다가오는 것을 게임에서 빼며 그 장면도 뺌, 그 전 판은 `D:/sdgen/trailer/old1219_creeper/`). 게임 소리를 그대로 녹음했고(AudioRenderer), 밑에 낮은 드론과 검은 화면·끝 화면의 '쿵'을 얹었습니다. ffmpeg 없이 Unity 에 들어 있는 인코더(UnityEditor.Media.MediaEncoder)로 만듭니다. **저장소에 넣지 않았습니다**(파일이 큼). 상점에는 Steamworks '트레일러'에 언어마다 올립니다. 12-09 판은 `D:/sdgen/trailer/old1209/` 에 남겨 두었습니다.
 
 | 때 | 장면 | 자막 (한 / 영) |
 | --- | --- | --- |
@@ -227,18 +227,17 @@ Steam 규격: 1920×1080, 30 또는 60fps, 5,000 Kbps 넘게, mp4(H.264 + AAC). 
 | 14~18초 | 비상벨 → 정체 드러내기: 고개가 꺾이고, 암전 속 흰 눈, 계산대에 걸친 얼굴 → 검은 화면 | |
 | 18~20초 | 수칙 노트(멈춘 그림, 천천히 당김) | 수칙을 지켜라. / Follow the rules. |
 | 20~23초 | 순찰: 통로 끝에 선 사람 → 바깥, 손전등에 비친 쓰러진 사람 | 매장을 돌며, 달라진 것을 찾아라. / Patrol the store. Find what's wrong. |
-| 23~29초 | 다가오는 것: 돌아보면 먼 통로의 검은 사람 → 잡무(내 손) → 돌아보니 바로 앞 얼굴과 손 → 검은 화면 | 눈을 떼면, 그것이 다가온다. / Look away, and it comes closer. |
-| 29~37초 | 계산대의 나(깜빡이는 한순간) → 유리를 덮은 내 얼굴 전단 → 김 서린 유리에 '들어와'가 써지고 안에서 쾅, 쾅 | 그리고 무언가가, 나를 흉내 낸다. / And something is learning to be you. |
-| 37~41초 | 굳은 몸: 몸이 저절로 돌아가고, 다시 앞을 보면 흰 눈의 검은 사람 → 얼굴이 바로 앞 | |
-| 41~46초 | 길 건너 사람이 달려와 바로 앞에서 → 검은 화면 | |
-| 46~51초 | 로고, '일곱 번의 밤. 살아서 퇴근하라.' / 'Seven nights. Clock out alive.', 'Steam 에서 찜하기' / 'Wishlist on Steam' | |
+| 23~31초 | 계산대의 나(깜빡이는 한순간) → 유리를 덮은 내 얼굴 전단 → 김 서린 유리에 '들어와'가 써지고 안에서 쾅, 쾅 | 그리고 무언가가, 나를 흉내 낸다. / And something is learning to be you. |
+| 31~34.5초 | 굳은 몸: 몸이 저절로 돌아가고, 다시 앞을 보면 흰 눈의 검은 사람 → 고개를 꺾으며 바로 앞 | |
+| 34.5~40초 | 길 건너 사람이 달려와 바로 앞에서 → 검은 화면 | |
+| 40~45초 | 로고, '일곱 번의 밤. 살아서 퇴근하라.' / 'Seven nights. Clock out alive.', 'Steam 에서 찜하기' / 'Wishlist on Steam' | |
 
 **다시 만들기** (봇 복사본 `D:/sdgen/playproj` 전용 `PlayRec.cs`·`-botmode reccounter`·`-botmode jump`(uneaseproj 의 PlayBot.Jump.cs 를 옮김), 출시형 봇 빌드 `D:/sdgen/recbuild`):
 
 1. 녹화: `bash D:/sdgen/rec1219.sh` 가 아래를 차례로 돌립니다(약 40분). 하나씩은 `bash D:/sdgen/rec.sh <폴더> <봇 인자>` — `-botrec clean|ui|both`(카메라만 / 화면 그대로 / 둘 다)를 주면 게임 시간을 30fps 로 고정하고, 봇이 찍을 때마다 그 앞 6초·뒤 4초의 프레임과 소리를 `D:/sdgen/shots/<폴더>/rec/` 에 남깁니다. `-botrecgate cut` 은 처음 카메라를 옮길 때부터 녹화. 언어는 `-lang ko|en`, 폴더 이름 끝 `_ko`/`_en`.
    - `r19_fear`: `-botmode fear -botrec clean -botrecgate cut` (글 없음, 두 언어가 같이 씀)
    - `r19_counter_<언어>`: `-botmode reccounter -botrec both` (1일차 첫 손님을 그림자 없는 여자로 바꿔 세우고 비상벨 → 회차 첫 정체 드러내기는 crack. 다른 모양은 `-botrecreveal eyes|slide`)
-   - `r19_jump_<언어>`: `-botmode jump -botjump "creeper:2@2,creeper:2@6,freeze:2" -botrec clean -botrecgate cut`
+   - `r19_jump_<언어>`: `-botmode jump -botjump "freeze:2" -botrec clean -botrecgate cut` (12-19: playproj 를 다른 세션이 쓰고 있어 uneaseproj 출시형 빌드 `D:/sdgen/recbuild2` 로 `rec2.sh` 로 찍음)
    - `r19_sp_<언어>`: `-botmode setpiece -botsetpiece "4=counter_me@clean;4=out_glass_writing#2;5=out_glass_writing#1" -botrec clean -botrecgate cut`
    - `r19_walkin_<언어>`: `-botmode chore -botdirect 1 -botchores "6=walkin:posters" -botrec clean -botrecgate cut`
    - `r19_ui_<언어>`: `-botmode ui -botdays 1 -botrec ui`

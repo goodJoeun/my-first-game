@@ -34,7 +34,6 @@ CAPTIONS = {
     "judge":  {"ko": "단서를 보고, 판단하라.", "en": "Read the signs. Make the call."},
     "rules":  {"ko": "수칙을 지켜라.", "en": "Follow the rules."},
     "patrol": {"ko": "매장을 돌며, 달라진 것을 찾아라.", "en": "Patrol the store. Find what's wrong."},
-    "creep":  {"ko": "눈을 떼면, 그것이 다가온다.", "en": "Look away, and it comes closer."},
     "mimic":  {"ko": "그리고 무언가가, 나를 흉내 낸다.", "en": "And something is learning to be you."},
 }
 END = {
@@ -62,11 +61,6 @@ EDL = [
     # 순찰: 통로 끝에 선 사람 → 바깥, 손전등에 비친 쓰러진 사람 (12-19 녹화는 쏟아지는 물건이 화면 밖이라 뺐다)
     dict(src="r19_fear", kind="c", a=("fear_flicker_before", -0.45), b=("fear_flicker_before", 0.1), zoom=(1.0, 1.04, 0.5, 0.5), cap=("patrol", 0.2, 2.5)),
     dict(src="r19_fear", kind="c", a=("fear_lying_far", 0.07), b=("fear_lying_rise", 0.07), zoom=(1.0, 1.12, 0.45, 0.5)),
-    # 다가오는 것 (12-15): 돌아보면 먼 통로에 검은 사람 → 잡무(내 손) → 돌아보니 바로 앞 얼굴과 손 → 검은 화면
-    #   봇 표시 이름에 거리(d056)·차례(catch02)가 붙어 녹화마다 다를 수 있어 앞부분(*)으로 찾는다
-    dict(src="r19_jump_{lang}", kind="c", a=("creeper_d2_look00*", -1.63), b=("creeper_d2_look00*", 0.0), zoom=(1.0, 1.15, 0.56, 0.5), cap=("creep", 0.4, 3.6)),
-    dict(src="r19_jump_{lang}", kind="c", a=("creeper_d2_look00*", 0.9), b=("creeper_d2_look00*", 3.0)),
-    dict(src="r19_jump_{lang}", kind="c", a=("creeper_d2_catch*", -0.03), b=("creeper_d2_catch*$", 0.03), black_after=0.4),
     # 나를 흉내 내는 것: 계산대의 나 → 유리를 덮은 내 얼굴 전단 → 유리에 손가락 글씨
     #   계산대의 나: 출입문 쪽에서 본 계산대. 불이 꺼졌다 켜지는 한순간 초록 조끼의 내가 서 있다 (멀어서 크게 당긴다)
     dict(src="r19_sp_{lang}", kind="c", a=("D4_counter_me_flicker", -0.35), b=("D4_counter_me_flicker$", -1.2), zoom=(1.7, 1.85, 0.5, 0.45), cap=("mimic", 0.3, 7.8)),
@@ -76,9 +70,9 @@ EDL = [
     dict(src="r19_sp_{lang}", kind="c", a=("D4_out_glass_writing_L2_live#5", -0.2), b=("D4_out_glass_writing_L2_live#14", 0.25), zoom=(1.9, 2.1, 0.47, 0.45)),
     # 끝으로 갈수록 빠르게: 굳은 몸(12-16) — 몸이 저절로 돌아가고, 다시 앞을 보면 흰 눈의 검은 사람 → 고개가 떨어졌다 얼굴이 바로 앞
     #   시간은 freeze_behind 를 건 때(t0000)부터. 몸이 돌아가는 시간이 녹화마다 달라(돌 각도) 언어마다 따로:
-    #   로그의 freeze_return 초 + 0.6 ~ + 4.4 (ko 12.5초, en 11.2초)
-    dict(src="r19_jump_{lang}", kind="c", a={"ko": ("freeze_behind_2_t0000", 13.1), "en": ("freeze_behind_2_t0000", 11.8)},
-         b={"ko": ("freeze_behind_2_t0000", 16.9), "en": ("freeze_behind_2_t0000", 15.6)}),
+    #   로그의 freeze_return 초 + 0.6 ~ + 4.4 (12-19 다시 녹화: ko 11.2초, en 12.4초. 마지막 얼굴은 그림 없이 흰 눈)
+    dict(src="r19_jump_{lang}", kind="c", a={"ko": ("freeze_behind_2_t0000", 11.8), "en": ("freeze_behind_2_t0000", 13.0)},
+         b={"ko": ("freeze_behind_2_t0000", 15.6), "en": ("freeze_behind_2_t0000", 16.8)}),
     # 가장 큰 놀람: 길 건너 사람이 달려와 바로 앞에서 → 검은 화면
     dict(src="r19_fear", kind="c", a=("fear_runner_run", -0.6), b=("runner_catch_black", -0.05), gain=1.0, black_after=0.7),
 ]
