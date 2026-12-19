@@ -377,11 +377,21 @@ public partial class StoreWorld
         float dish = rear ? 0.05f : 0.105f;
         RoundMesh.Lathe(b, 1, Vector3.zero, Quaternion.identity, RoundMesh_Prof(
             0.325f, 0.12f, 0.31f, 0.10f, 0.27f, dish + 0.01f, 0.13f, dish, 0.095f, dish + 0.02f, 0.07f, dish + 0.06f, 0.04f, dish + 0.075f, 0.0f, dish + 0.078f), 36);
+        // 휠의 손구멍 여덟 (검은 타원 자리): 밋밋한 접시 같았다 (12-19)
+        for (int k = 0; k < 8; k++)
+        {
+            float a0 = (k + 0.5f) * Mathf.PI / 4f, da = 0.2f;
+            System.Func<float, float, Vector3> hole = (rr, an) => new Vector3(Mathf.Cos(an) * rr, dish + 0.01f * (rr - 0.13f) / 0.14f + 0.002f, Mathf.Sin(an) * rr);
+            int p0 = b.Add(hole(0.185f, a0 - da * 0.8f), Vector3.up, Vector2.zero, 0f), p1 = b.Add(hole(0.25f, a0 - da), Vector3.up, Vector2.zero, 0f);
+            int p2 = b.Add(hole(0.25f, a0 + da), Vector3.up, Vector2.zero, 0f), p3 = b.Add(hole(0.185f, a0 + da * 0.8f), Vector3.up, Vector2.zero, 0f);
+            b.Tri(2, p0, p1, p2);
+            b.Tri(2, p0, p2, p3);
+        }
         var go = new GameObject("Bus_WheelMesh");
         go.transform.SetParent(wheel, false);
         go.AddComponent<MeshFilter>().sharedMesh = Own(b.ToMesh("Bus_Wheel"));
         var r = go.AddComponent<MeshRenderer>();
-        r.sharedMaterials = new[] { tire, steel };
+        r.sharedMaterials = new[] { tire, steel, BusLit(new Color(0.02f, 0.02f, 0.022f), 0.1f) };
         // 너트 열 개 (휠과 같이 돈다)
         var nut = BusLit(new Color(0.5f, 0.5f, 0.48f), 0.5f, 0.8f);
         for (int k = 0; k < 10; k++)

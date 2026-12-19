@@ -315,6 +315,13 @@ def door(w=420, h=930):
             c = int(70 - 40 * t)
             d.line([(x0 + 10, y), (x1 - 10, y)], fill=(c + 8, c + 4, c - 8))
         d.rounded_rectangle([x0, 14, x1, h - 14], 18, outline=(12, 12, 12), width=12)
+        # 유리 너머: 건너편 좌석 등받이 둘, 천장 등 한 줄, 바닥 (12-19: 누런 판 한 장이라 속이 비어 보였다)
+        d.rectangle([x0 + 12, 30, x1 - 12, 46], fill=(150, 140, 105))
+        for k in range(2):
+            sx = x0 + 22 + k * ((x1 - x0 - 44) // 2 + 4)
+            d.rounded_rectangle([sx, int(h * 0.60), sx + (x1 - x0 - 52) // 2, int(h * 0.86)], 12, fill=(22, 28, 46))
+            d.line([(sx + 6, int(h * 0.60) + 3), (sx + (x1 - x0 - 52) // 2 - 6, int(h * 0.60) + 3)], fill=(120, 100, 40), width=4)
+        d.rectangle([x0 + 12, int(h * 0.86), x1 - 12, h - 26], fill=(26, 25, 22))
         # 가운데 가로 틀 (유리 두 장)
         d.rectangle([x0 + 6, int(h * 0.55), x1 - 6, int(h * 0.55) + 12], fill=(14, 14, 14))
         # 손잡이 봉 (노랑)
@@ -330,28 +337,88 @@ def door(w=420, h=930):
 # ------------------------------------------------------------ 앞유리 (계기판·운전석 그림자·와이퍼 자국)
 
 def windshield(w=1024, h=760):
-    img = Image.new("RGB", (w, h), (0, 0, 0))
-    px = img.load()
-    a = np.zeros((h, w, 3), np.float32)
-    ys = np.linspace(1, 0, h)[:, None]
-    a[..., 0] = 0.09 + 0.10 * ys
-    a[..., 1] = 0.09 + 0.09 * ys
-    a[..., 2] = 0.08 + 0.06 * ys
-    # 천장 등 줄
-    a[int(h * 0.05):int(h * 0.08), int(w * 0.2):int(w * 0.8)] = (0.55, 0.5, 0.38)
-    # 계기판·운전석 (아래쪽 검은 덩어리)
-    a[int(h * 0.78):, :] *= 0.25
-    a[int(h * 0.58):int(h * 0.80), int(w * 0.58):int(w * 0.86)] *= 0.35   # 운전석 등받이 (오른쪽이 운전석: 앞에서 보면 왼쪽... 그림 좌표상 오른쪽)
-    # 와이퍼가 닦은 부채꼴 두 개 밖은 먼지로 뿌옇다
+    # 12-19: 검은 판에 등 한 줄뿐이라 속이 빈 상자 같았다 → 유리 너머로 보이는 안: 천장 등 두 줄, 손잡이 봉, 좌석 줄, 뒷창,
+    # 계기판·운전대·운전석과 기사(그림자), 요금함, 햇빛 가리개. 앞에서 보아 오른쪽이 운전석 (버스 왼쪽).
+    S = 2
+    W, H = w * S, h * S
+    img = Image.new("RGB", (W, H), (0, 0, 0))
+    a = np.zeros((H, W, 3), np.float32)
+    ys = np.linspace(1, 0, H)[:, None]
+    a[..., 0] = 0.10 + 0.10 * ys
+    a[..., 1] = 0.10 + 0.09 * ys
+    a[..., 2] = 0.09 + 0.06 * ys
+    img = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    vx, vy = W * 0.47, H * 0.40
+
+    def col(r, g, b, k=1.0):
+        return (int(255 * r * k), int(255 * g * k), int(255 * b * k))
+
+    def at(sx, sy, depth):
+        s = 1.0 / (1.0 + depth * 0.55)
+        return (vx + sx * W * s, vy + sy * H * s)
+
+    # 바닥(통로)과 천장
+    d.polygon([at(-0.5, 0.62, 0), at(0.5, 0.62, 0), at(0.5, 0.62, 9), at(-0.5, 0.62, 9)], fill=col(0.07, 0.07, 0.065))
+    d.polygon([at(-0.5, -0.42, 0), at(0.5, -0.42, 0), at(0.5, -0.42, 9), at(-0.5, -0.42, 9)], fill=col(0.20, 0.19, 0.16))
+    # 옆 창 (밤이라 검푸르다)
+    for sx in (-1, 1):
+        d.polygon([at(sx * 0.5, -0.30, 0.6), at(sx * 0.5, 0.10, 0.6), at(sx * 0.5, 0.10, 9), at(sx * 0.5, -0.30, 9)], fill=col(0.03, 0.04, 0.06))
+    # 뒷창
+    p0, p1 = at(-0.36, -0.26, 9), at(0.36, 0.02, 9)
+    d.rectangle([p0[0], p0[1], p1[0], p1[1]], fill=col(0.02, 0.025, 0.04))
+    # 천장 등 두 줄 (멀수록 가늘다)
+    for sx in (-0.2, 0.2):
+        for k in range(8):
+            q0, q1 = at(sx - 0.035, -0.415, k + 0.15), at(sx + 0.035, -0.415, k + 0.85)
+            f = 1.0 / (1.0 + k * 0.12)
+            d.polygon([at(sx - 0.035, -0.415, k + 0.15), at(sx + 0.035, -0.415, k + 0.15), at(sx + 0.035, -0.415, k + 0.85), at(sx - 0.035, -0.415, k + 0.85)],
+                      fill=col(0.85, 0.80, 0.62, f))
+    # 좌석 줄 (등받이: 짙은 남색, 위 모서리에 손잡이)
+    for k in range(7, 0, -1):
+        f = 1.0 / (1.0 + k * 0.22)
+        for sx in (-1, 1):
+            x0, y0 = at(sx * 0.46, 0.05, k)
+            x1, y1 = at(sx * 0.19, 0.50, k)
+            d.rounded_rectangle([min(x0, x1), y0, max(x0, x1), y1], int(10 * S * f) + 2, fill=col(0.05, 0.075, 0.15, 0.55 + 0.6 * f))
+            d.line([(min(x0, x1) + 4, y0 + 2), (max(x0, x1) - 4, y0 + 2)], fill=col(0.5, 0.42, 0.14, f), width=max(2, int(5 * f * S)))
+            # 손잡이 봉 (노랑, 좌석 모서리에서 천장까지)
+            xp = at(sx * 0.19, 0, k)[0]
+            d.line([(xp, at(0, -0.41, k)[1]), (xp, y0)], fill=col(0.62, 0.50, 0.14, 0.5 + 0.5 * f), width=max(2, int(7 * f * S)))
+    # 햇빛 가리개, 실내 거울
+    d.rectangle([0, 0, W, H * 0.045], fill=col(0.03, 0.03, 0.03))
+    d.rounded_rectangle([W * 0.60, H * 0.045, W * 0.92, H * 0.15], 8 * S, fill=col(0.035, 0.035, 0.04))
+    d.rounded_rectangle([W * 0.40, H * 0.055, W * 0.52, H * 0.105], 5 * S, fill=col(0.05, 0.055, 0.06), outline=col(0.02, 0.02, 0.02), width=3 * S)
+    # 운전석 칸막이와 등받이, 기사 (그림자: 어깨·머리·모자챙)
+    d.rounded_rectangle([W * 0.615, H * 0.40, W * 0.835, H * 0.86], 16 * S, fill=col(0.03, 0.032, 0.04))
+    d.polygon([(W * 0.60, H * 0.82), (W * 0.635, H * 0.545), (W * 0.675, H * 0.50), (W * 0.775, H * 0.50), (W * 0.815, H * 0.545), (W * 0.85, H * 0.82)], fill=col(0.085, 0.09, 0.11))
+    d.ellipse([W * 0.685, H * 0.365, W * 0.765, H * 0.505], fill=col(0.15, 0.13, 0.11))
+    d.chord([W * 0.678, H * 0.345, W * 0.772, H * 0.455], 180, 360, fill=col(0.03, 0.03, 0.035))
+    d.rectangle([W * 0.672, H * 0.395, W * 0.778, H * 0.408], fill=col(0.025, 0.025, 0.03))
+    # 요금함·카드 단말기 (문 쪽), 작은 초록 불
+    d.rounded_rectangle([W * 0.27, H * 0.56, W * 0.345, H * 0.86], 6 * S, fill=col(0.05, 0.05, 0.052))
+    d.rounded_rectangle([W * 0.275, H * 0.50, W * 0.34, H * 0.57], 5 * S, fill=col(0.07, 0.07, 0.075))
+    d.ellipse([W * 0.30, H * 0.525, W * 0.312, H * 0.541], fill=col(0.2, 0.75, 0.3))
+    # 계기판 (아래 검은 덩어리, 윗선이 살짝 굽었다), 운전대
+    d.polygon([(0, H), (0, H * 0.80), (W * 0.3, H * 0.785), (W * 0.58, H * 0.77), (W * 0.9, H * 0.765), (W, H * 0.775), (W, H)], fill=col(0.022, 0.022, 0.024))
+    d.line([(0, H * 0.80), (W * 0.3, H * 0.785), (W * 0.58, H * 0.77), (W * 0.9, H * 0.765), (W, H * 0.775)], fill=col(0.07, 0.07, 0.07), width=3 * S)
+    d.ellipse([W * 0.635, H * 0.665, W * 0.815, H * 0.835], outline=col(0.075, 0.075, 0.08), width=9 * S)
+    d.line([(W * 0.725, H * 0.75), (W * 0.725, H * 0.90)], fill=col(0.06, 0.06, 0.065), width=12 * S)
+    d.line([(W * 0.645, H * 0.75), (W * 0.805, H * 0.75)], fill=col(0.065, 0.065, 0.07), width=7 * S)
+    for k, c in enumerate([(0.25, 0.6, 0.3), (0.7, 0.45, 0.1), (0.6, 0.12, 0.08)]):   # 계기판 작은 불
+        d.ellipse([W * (0.60 + k * 0.014), H * 0.80, W * (0.606 + k * 0.014), H * 0.809], fill=col(*c))
+    a = np.asarray(img.resize((w, h), Image.LANCZOS)).astype(np.float32) / 255.0
+    # 와이퍼가 닦은 부채꼴 두 개 밖은 먼지로 뿌옇다. 유리에 비친 길 불빛 한 줄
     yy, xx = np.mgrid[0:h, 0:w]
     clean = np.zeros((h, w), bool)
     for cx in (w * 0.28, w * 0.72):
         rr = np.hypot(xx - cx, yy - h * 1.02)
         clean |= rr < h * 0.78
     dust = noise(w, h, 80, 4, seed=71)
-    a = np.where(clean[..., None], a, a * 0.8 + 0.06 * dust[..., None])
-    img = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))
-    return img
+    a = np.where(clean[..., None], a, a * 0.75 + 0.07 * dust[..., None])
+    streak = np.exp(-((xx * 0.55 + yy - h * 0.62) / 26.0) ** 2) * 0.035
+    a += streak[..., None]
+    return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0))
 
 
 # ------------------------------------------------------------ 번호판 (영업용: 노란 바탕, 검은 글자)

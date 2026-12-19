@@ -764,7 +764,7 @@ public partial class StoreWorld
             if (!watched && gone > -17f) { watched = true; Gaze(() => car != null ? car.position + Vector3.up * 0.8f : new Vector3(x, 0.8f, z), creep ? 3.6f : 2.2f); }
             if (gone > 8f) LetGo();
             if (hum != null) hum.pitch = 0.75f + speed / 25f;
-            foreach (Transform w in car) if (w.name == "Car_Wheel") w.Rotate(Vector3.up, -speed / 0.32f * Mathf.Rad2Deg * Time.deltaTime * dirX, Space.Self);
+            foreach (Transform w in car) if (w.name == "Car_Wheel") w.Rotate(Vector3.up, -speed / 0.30f * Mathf.Rad2Deg * Time.deltaTime * dirX * (w.up.z > 0f ? 1f : -1f), Space.Self);   // 축이 바깥을 보니 양쪽이 반대로 돈다
             if (carBeam != null)
             {
                 carBeam.transform.position = car.position + new Vector3(dirX * 2.3f, 0.75f, 0);
@@ -777,57 +777,34 @@ public partial class StoreWorld
         if (car != null) Destroy(car.gameObject);
     }
 
-    // 승용차 하나 (둥근 차체·창 띠·바퀴·전조등·미등). dirX 쪽이 앞.
+    // 지나가는 승용차 하나. dirX 쪽이 앞.
     Transform BuildCar(float dirX)
     {
         var root = new GameObject("Scare_Car").transform;
         making = root.gameObject.AddComponent<OwnedAssets>();   // 재질·메시는 차와 함께 지운다
         var colors = new[] { new Color(0.12f, 0.12f, 0.13f), new Color(0.55f, 0.56f, 0.58f), new Color(0.78f, 0.78f, 0.76f), new Color(0.16f, 0.2f, 0.3f) };
         var paint = BusWorn(null, colors[Random.Range(0, colors.Length)], 0.72f, 0.12f, 0.45f, 0.35f, 0.25f);
-        var glass = BusLit(new Color(0.02f, 0.025f, 0.03f), 0.93f);
-        var tire = BusLit(new Color(0.035f, 0.035f, 0.035f), 0.25f);
-        var head = Own(Glow(new Color(1f, 0.95f, 0.82f), 3f));
-        var tail = Own(Glow(new Color(0.9f, 0.05f, 0.03f), 2.2f));
-        var b = new RoundMesh.Builder { groundY = 0f, dirtHeight = 0.5f };
-        // 아래 차체 (둥근 상자), 위 유리 칸: 앞유리·뒷유리가 비스듬한 사다리꼴 (지붕만 칠)
-        RoundMesh.Box(b, new Vector3(0, 0.57f, 0), new Vector3(4.45f, 0.76f, 1.8f), 0.18f, 3, null, f => 0, (f, p) => Vector2.zero, 0.5f);
-        float by = 0.94f, ty = 1.42f, bx0 = -1.6f, bx1 = 1.0f, tx0 = -0.95f, tx1 = 0.28f, bz = 0.8f, tz = 0.67f;
-        var uv0 = Vector2.zero; var uv1 = Vector2.one;
-        RoundMesh.Quad(b, 1, new Vector3(bx1, by, -bz), new Vector3(bx1, by, bz), new Vector3(tx1, ty, tz), new Vector3(tx1, ty, -tz), new Vector3(0.54f, 0.84f, 0).normalized, uv0, uv1);   // 앞유리
-        RoundMesh.Quad(b, 1, new Vector3(bx0, by, bz), new Vector3(bx0, by, -bz), new Vector3(tx0, ty, -tz), new Vector3(tx0, ty, tz), new Vector3(-0.6f, 0.8f, 0).normalized, uv0, uv1);  // 뒷유리
-        foreach (float sz in new[] { -1f, 1f })   // 옆 유리 (위로 갈수록 안쪽으로)
-            RoundMesh.Quad(b, 1, new Vector3(bx0, by, bz * sz), new Vector3(bx1, by, bz * sz), new Vector3(tx1, ty, tz * sz), new Vector3(tx0, ty, tz * sz), new Vector3(0, 0.26f, sz).normalized, uv0, uv1);
-        RoundMesh.Quad(b, 0, new Vector3(tx0, ty, -tz), new Vector3(tx1, ty, -tz), new Vector3(tx1, ty, tz), new Vector3(tx0, ty, tz), Vector3.up, uv0, uv1);   // 지붕
-        var go = new GameObject("Car_Body");
-        go.transform.SetParent(root, false);
-        go.AddComponent<MeshFilter>().sharedMesh = Own(b.ToMesh("Scare_Car"));
-        go.AddComponent<MeshRenderer>().sharedMaterials = new[] { paint, glass };
-        go.transform.localRotation = Quaternion.Euler(0, dirX > 0 ? 0f : 180f, 0);
-        var body = go.transform;
-        // 바퀴 (메시 하나를 넷이 쓴다)
-        var wb = new RoundMesh.Builder();
-        RoundMesh.Lathe(wb, 0, Vector3.zero, Quaternion.identity, RoundMesh_Prof(0.2f, -0.1f, 0.29f, -0.105f, 0.32f, -0.07f, 0.32f, 0.07f, 0.29f, 0.105f, 0.2f, 0.1f, 0.0f, 0.1f), 18);
-        var wheel = Own(wb.ToMesh("Car_Wheel"));
-        foreach (float wx in new[] { -1.38f, 1.38f })
-            foreach (float wz in new[] { -0.82f, 0.82f })
-            {
-                var w = new GameObject("Car_Wheel").transform;
-                w.SetParent(root, false);
-                w.localPosition = body.localRotation * new Vector3(wx, 0.32f, wz);
-                w.localRotation = Quaternion.Euler(wz > 0 ? 90f : -90f, 0, 0);
-                var wg = new GameObject("Car_WheelMesh");
-                wg.transform.SetParent(w, false);
-                wg.AddComponent<MeshFilter>().sharedMesh = wheel;
-                wg.AddComponent<MeshRenderer>().sharedMaterial = tire;
-            }
-        // 전조등·미등 (앞 +x)
-        foreach (float lz in new[] { -0.62f, 0.62f })
+        var m = new CarMats
         {
-            var h = Part(PrimitiveType.Cube, body, new Vector3(2.215f, 0.72f, lz), new Vector3(0.04f, 0.12f, 0.3f), head, Color.white);
-            h.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var t = Part(PrimitiveType.Cube, body, new Vector3(-2.215f, 0.78f, lz), new Vector3(0.04f, 0.1f, 0.34f), tail, Color.white);
-            t.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
+            paint = paint,
+            glass = BusLit(new Color(0.02f, 0.025f, 0.03f), 0.93f),
+            dark = BusLit(new Color(0.012f, 0.012f, 0.013f), 0.05f),
+            plastic = BusLit(new Color(0.05f, 0.05f, 0.055f), 0.3f),
+            rubber = BusLit(new Color(0.03f, 0.03f, 0.032f), 0.2f),
+            tire = BusLit(new Color(0.035f, 0.035f, 0.035f), 0.25f),
+            steel = BusLit(new Color(0.55f, 0.56f, 0.56f), 0.6f, 0.8f),
+            head = Own(Glow(new Color(1f, 0.95f, 0.82f), 3f)),
+            tail = Own(Glow(new Color(0.9f, 0.05f, 0.03f), 2.2f)),
+            amber = BusLit(new Color(0.6f, 0.3f, 0.05f), 0.8f),
+            plate = CarPlateMat(),
+        };
+        // 차 모양은 뒷마당 차와 같다 (StoreWorld.Car.cs). 가는 쪽이 앞이 되게 몸만 돌리고 바퀴는 뿌리에 둔다 (굴릴 때 돌린다)
+        var body = new GameObject("Car_Body").transform;
+        body.SetParent(root, false);
+        body.localRotation = Quaternion.Euler(0, dirX > 0 ? 0f : 180f, 0);
+        CarShape(body, root, body.localRotation, m);
+        foreach (var r in body.GetComponentsInChildren<Renderer>())
+            if (r.name == "Car_Light" || r.name == "Car_Turn") r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         making = null;
         return root;
     }
