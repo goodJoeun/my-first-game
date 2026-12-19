@@ -702,7 +702,12 @@ public static class RunTracker
             s.misjudged_human_count++;
         }
 
-        if (e.minor && choice == "sell" && RunRules.HasRestricted(e)) { s.minor_restricted_sale = true; s.minor_restricted_sales++; }
+        if (e.minor && choice == "sell" && RunRules.HasRestricted(e))
+        {
+            s.minor_restricted_sale = true; s.minor_restricted_sales++;
+            // 정산 점장 문자가 몇 번째인지에 맞게 고른다 (12-19): D{n}_minor_1 첫 민원, D{n}_minor_2 영업 정지가 정해짐
+            s.Add("D" + s.day + "_minor_" + System.Math.Min(s.minor_restricted_sales, RunRules.SuspensionSales));
+        }
 
         if (RunRules.IsRegular(e.npc))
         {

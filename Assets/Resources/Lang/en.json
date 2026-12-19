@@ -3601,8 +3601,8 @@
    "en": "It's getting light outside. The missing-person flyers on the utility pole flap in the wind."
   },
   {
-   "ko": "미성년자한테 팔았다는 민원 들어왔어요. 한 번만 더 그러면 가게 문 닫아요.",
-   "en": "We got a complaint that you sold to a minor. One more time and they shut the store down."
+   "ko": "미성년자한테 팔았다는 민원 들어왔어요. 한 번만 더 그러면 영업 정지예요.",
+   "en": "We got a complaint that you sold to a minor. One more time and the store gets shut down."
   },
   {
    "ko": "…CCTV 봤어요. 그거한테 계산해 줬죠. 다신 그러지 마요.",
@@ -4941,8 +4941,16 @@
    "en": "That regular last night… was that really them? Go back through the CCTV."
   },
   {
-   "ko": "미성년자 판매 민원, 또예요. 정말 문 닫고 싶어요?",
-   "en": "Another complaint about selling to minors. Do you actually want this store shut down?"
+   "ko": "또 미성년자한테 팔았다면서요. 구청에서 CCTV 보러 온대요. 이제 나도 못 막아요.",
+   "en": "You sold to a minor again? The district office is coming to check the CCTV. I can't stop it now."
+  },
+  {
+   "ko": "(점장 번호로 문자가 왔다) 애들한테도 팔았네요. 괜찮아요. 한 번은요.",
+   "en": "(A text from the manager's number) You sold to kids too. It's fine. Once."
+  },
+  {
+   "ko": "(점장 번호로 문자가 왔다) 또 팔았네요. 구청에서 사람 온대요. 문 닫으면 우리 둘만 남겠네요.",
+   "en": "(A text from the manager's number) You sold again. The district office is sending someone. Once the doors close, it'll be just the two of us."
   },
   {
    "ko": "단골이… 단골이 아니었다고요? 잘 보냈어요. 나도 처음엔 몰랐어요.",
@@ -8809,8 +8817,8 @@
    "en": "Regulars"
   },
   {
-   "ko": "박 대리와 최 기사님이 같은 아침, 편의점 앞에서 마주쳤다. 둘 다 유리문 옆의 전단을 한참 보았다.\n'윤 간호사님도 여기 자주 왔었는데.' 단골들은 오늘 밤에도 올 것이다. 진짜 얼굴로. 그리고 언젠가, 그녀도.",
-   "en": "Mr. Park and Mr. Choi ran into each other outside the store one morning. Both stared at the flyer by the glass door for a long time.\n'Nurse Yoon used to come here a lot, too.' The regulars will come again tonight. With their real faces. And someday, so will she."
+   "ko": "동네를 뜨는 아침, 박 대리와 최 기사님이 편의점 앞에서 마주쳤다. 둘 다 유리문 옆의 전단을 한참 보았다.\n'윤 간호사님도 여기 자주 왔었는데.' 둘은 언젠가 다시 오겠다고 했다. 진짜 얼굴로. 그리고 언젠가, 그녀도.",
+   "en": "The morning they left the neighborhood, Mr. Park and Mr. Choi ran into each other outside the store. Both stared at the flyer by the glass door for a long time.\n'Nurse Yoon used to come here a lot, too.' They said they'd come back someday. With their real faces. And someday, so will she."
   },
   {
    "ko": "단골(과 단골의 얼굴을 한 것)을 한 번도 틀리지 않으면.",
@@ -9813,8 +9821,8 @@
    "en": "Asleep? Call me when you wake up"
   },
   {
-   "ko": "아빠 병원 다녀왔어. 별거 아니래",
-   "en": "Dad went to the hospital. They say it's nothing"
+   "ko": "아빠 병원 다녀왔어. 검사를 더 해 보재",
+   "en": "Went to the hospital with Dad. They want to run more tests"
   },
   {
    "ko": "돈 걱정은 하지 마. 너 쓸 거나 써",
@@ -11463,6 +11471,14 @@
   {
    "ko": "(경찰이 내 얼굴을 잠깐 본다.) 아세요? …그분도 보이면 연락 주세요.",
    "en": "(The officer studies my face for a moment.) You know her? …If you see her too, call me."
+  },
+  {
+   "ko": "그 전엔 여기 야간 하던 한동욱 씨가 근무 중에 없어졌고요.",
+   "en": "And before that, Han Dong-uk, who worked nights here, vanished in the middle of his shift."
+  },
+  {
+   "ko": "이 가게에서만 세 번째예요. 밤엔 조심하세요.",
+   "en": "That's three from this store alone. Be careful at night."
   },
   {
    "ko": "윤 간호사네 응급실에 요즘 실종 신고가 부쩍 많다고 한다.",

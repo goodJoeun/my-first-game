@@ -5,7 +5,7 @@
   "label": "박 대리",
   "npc": "park",
   "trap": true,
-  "condition": { "day": 2 },
+  "condition": { "day": 2, "day_max": 6 },
   "appearance": {
     "face": "f_02",
     "prop": "id_badge",

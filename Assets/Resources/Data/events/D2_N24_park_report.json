@@ -4,7 +4,7 @@
   "truth": "human",
   "label": "박 대리",
   "npc": "park",
-  "condition": { "day": 2 },
+  "condition": { "day": 2, "day_max": 6 },
   "appearance": {
     "face": "f_02",
     "prop": "id_badge",

@@ -4,7 +4,7 @@
   "truth": "human",
   "label": "박 대리",
   "npc": "park",
-  "condition": { "day": 1 },
+  "condition": { "day": 1, "day_max": 6 },
   "appearance": { "face": "f_02", "prop": "id_badge", "steps": "shoes", "sex": "m", "age": 33, "marks": ["mole_left_brow"], "fx": [] },
   "look": ["넥타이를 맨 와이셔츠 차림의 회사원.", "피곤해 보이지만 매일 오는 얼굴이다."],
   "items": [ { "id": "kimbap", "name": "삼각김밥", "qty": 2 }, { "id": "energy", "name": "에너지드링크", "qty": 1 } ],

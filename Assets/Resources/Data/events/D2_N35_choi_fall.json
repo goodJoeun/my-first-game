@@ -5,7 +5,7 @@
   "label": "최 기사님",
   "npc": "choi",
   "trap": true,
-  "condition": { "day": 2 },
+  "condition": { "day": 2, "day_max": 6 },
   "appearance": {
     "face": "f_09",
     "prop": "folding_helmet",
