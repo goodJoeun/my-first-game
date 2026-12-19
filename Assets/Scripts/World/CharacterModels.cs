@@ -367,6 +367,52 @@ public static class CharacterModels
 
     const int Shells = 9;
     const float ShellLength = 0.0085f;
+    const float HairFringe = 0.016f;
+
+    // 정점마다 헤어라인까지의 거리 (m, 면을 따라 잰다): 머리카락 안쪽은 +, 바깥 살은 -. -0.03 ~ 0.03 으로 자른다.
+    // 머리카락 영역이 헤어라인에서 칼같이 끊겨 옆·뒤에서 가발처럼 보였다 (12-19): 이 거리로 층을 짧게·성기게 한다 (NightHair.shader)
+    static float[] HairEdge(byte[] hairy, Vector3[] pos, Vector3[] nrm, int[] tris)
+    {
+        int nv = pos.Length;
+        // 같은 자리의 정점(UV 이음매)은 하나로 본다
+        var weld = new int[nv];
+        var at = new Dictionary<Vector3Int, int>();
+        for (int i = 0; i < nv; i++)
+        {
+            var key = Vector3Int.RoundToInt(pos[i] * 10000f);
+            int j;
+            if (!at.TryGetValue(key, out j)) { j = i; at[key] = i; }
+            weld[i] = j;
+        }
+        var hair = new bool[nv];
+        for (int i = 0; i < nv; i++) if (hairy[i] > 0) hair[weld[i]] = true;
+        const float far = 0.03f;
+        var din = new float[nv]; var dout = new float[nv];   // 살까지, 머리카락까지
+        for (int i = 0; i < nv; i++) { din[i] = hair[i] ? far : 0f; dout[i] = hair[i] ? 0f : far; }
+        for (int pass = 0; pass < 16; pass++)
+        {
+            bool moved = false;
+            for (int i = 0; i < tris.Length; i += 3)
+                for (int k = 0; k < 3; k++)
+                {
+                    int a = weld[tris[i + k]], b = weld[tris[i + (k + 1) % 3]];
+                    float d = Vector3.Distance(pos[a], pos[b]);
+                    if (din[a] + d < din[b]) { din[b] = din[a] + d; moved = true; }
+                    if (din[b] + d < din[a]) { din[a] = din[b] + d; moved = true; }
+                    if (dout[a] + d < dout[b]) { dout[b] = dout[a] + d; moved = true; }
+                    if (dout[b] + d < dout[a]) { dout[a] = dout[b] + d; moved = true; }
+                }
+            if (!moved) break;
+        }
+        var e = new float[nv];
+        for (int i = 0; i < nv; i++)
+        {
+            int j = weld[i];
+            // 바깥 잔머리는 뒤를 보는 면(목덜미)에만: 이마와 귀에서는 떠 있는 검은 조각으로 보였다
+            e[i] = hair[j] ? din[j] : -dout[j] * Mathf.Lerp(1f, 8f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.45f, -0.1f, nrm[j].z)));
+        }
+        return e;
+    }
 
     // 머리 면을 조금씩 부풀린 잔머리 층과 긴 머리의 가닥 카드 (NightHair.shader). 매끈한 덩어리처럼 보이지 않게 한다.
     static void AddHair(GameObject root, SkinnedMeshRenderer body, string face, Texture2D tex, Color color, byte[] hairy, HairCards cards,
@@ -376,13 +422,14 @@ public static class CharacterModels
         if (hairy == null || shader == null || !shader.isSupported) return;
         var v = new List<Vector3>(); var n = new List<Vector3>(); var u = new List<Vector2>(); var layer = new List<Vector2>(); var rest = new List<Vector3>(); var w = new List<BoneWeight>(); var t = new List<int>();
 
-        // 머리카락 삼각형만 모은다
+        // 머리카락 삼각형과, 헤어라인 바깥으로 1cm 남짓의 살 (잔머리가 성기게 덮는다)
+        var edge = HairEdge(hairy, pos, nrm, tris);
         var map = new Dictionary<int, int>();
         var used = new List<int>();
         var hairTris = new List<int>();
         for (int i = 0; i < tris.Length; i += 3)
         {
-            if (Mathf.Min(hairy[tris[i]], Mathf.Min(hairy[tris[i + 1]], hairy[tris[i + 2]])) == 0) continue;
+            if (Mathf.Min(edge[tris[i]], Mathf.Min(edge[tris[i + 1]], edge[tris[i + 2]])) <= -HairFringe) continue;
             for (int k = 0; k < 3; k++)
             {
                 int id;
@@ -398,9 +445,11 @@ public static class CharacterModels
             {
                 // 아래로 빗은 방향: 위쪽은 면을 따라 눕고 끝이 처진다
                 var down = Vector3.down + nrm[i] * nrm[i].y;
-                float len = ShellLength * (0.35f + 0.65f * hairy[i] / 255f);
+                // 헤어라인으로 갈수록 짧다: 끝까지 같은 두께면 모자 챙처럼 턱이 진다
+                float hv = hairy[i] > 0 ? hairy[i] / 255f : 0.8f;
+                float len = ShellLength * (0.35f + 0.65f * hv) * Mathf.Lerp(0.3f, 1f, Mathf.InverseLerp(-HairFringe, 0.015f, edge[i]));
                 v.Add(pos[i] + (nrm[i] * h * 0.75f + down * (h * h * 0.8f)) * len);
-                n.Add(nrm[i]); u.Add(uv[i]); layer.Add(new Vector2(h + (1f - hairy[i] / 255f) * 0.5f, 0f)); rest.Add(pos[i]); w.Add(weights[i]);
+                n.Add(nrm[i]); u.Add(uv[i]); layer.Add(new Vector2(h + (1f - hv) * 0.5f, 0.25f + edge[i] * 8f)); rest.Add(pos[i]); w.Add(weights[i]);
             }
             foreach (int i in hairTris) t.Add(b + i);
         }

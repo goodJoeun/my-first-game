@@ -75,6 +75,10 @@ Shader "Night/Hair"
             // 긴 머리: 가닥이 시작되는 높이 아래로는 위쪽 잔머리 층을 솎아 가닥이 겉으로 나오게 한다 (층이 가닥을 덮어 단발 밑단처럼 턱이 졌다, 12-19).
             // 맨 아래 층은 남긴다: 다 솎으면 가닥 사이로 뒷목 살이 보인다
             if (_LockY.y > 0) k -= (1 - smoothstep(_LockY.x - 0.05, _LockY.y + 0.01, i.rest.y + (c - 0.5) * 0.03)) * smoothstep(0.12, 0.5, h) * 1.8;
+            // 헤어라인 (layer.y = 0.25 + 거리 8배, CharacterModels.HairEdge): 안쪽 4mm 부터 바깥 1.6cm 까지 차츰 성기게, 위층일수록 먼저 빠진다.
+            // 경계는 타래 잡음으로 들쭉날쭉하게
+            float e = (i.layer.y - 0.25) / 8 + (c - 0.5) * 0.010 + (b - 0.5) * 0.006;
+            k -= (1 - smoothstep(-0.016, 0.004, e)) * (0.10 + 1.1 * h);
             return k;
         }
         float Keep(Varyings i, out float strand)
@@ -147,7 +151,8 @@ Shader "Night/Hair"
                 {
                     half3 cs = LinearToSRGB(tex), hs = LinearToSRGB(_HairColor.rgb);
                     half d = dot(abs(cs / (dot(cs, 1) + 0.03) - hs / (dot(hs, 1) + 0.03)), 1), l = Luminance(cs), hl = Luminance(hs);
-                    clip(min(0.16 - d, hl * 1.9 + 0.20 - l));
+                    // 헤어라인 바깥의 살 위로는 머리 색 잔머리가 성기게 덮는다 (사진의 머리 경계가 칼같아서)
+                    if (min(0.16 - d, hl * 1.9 + 0.20 - l) < 0) { clip(0.249 - i.layer.y); tex = _HairColor.rgb * 1.05 + 0.004; }
                 }
                 half3 albedo = card ? _HairColor.rgb * 1.05 + 0.004 : tex;
                 // 머리 타래 (너비 6mm, 길이 6cm 남짓): 가는 결은 1m 밖에서 뭉개져 검은 머리가 옆·뒤에서 결 없는 헬멧으로 보였다 (12-19).
