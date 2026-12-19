@@ -29,7 +29,7 @@ public partial class StoreWorld
     static readonly Vector3 TruckGrip = new Vector3(0.15f, 1.12f, 0.02f);   // 수레 공간: 오른손이 쥐는 손잡이 자리 (왼손은 x 를 뒤집는다)
     static readonly Vector3 TruckPark = new Vector3(-0.78f, 0, 2.62f); // 기사가 수레를 세우는 자리 (수레는 계산대 왼쪽 앞에 선다). 12-14: 왼쪽 안쪽 곤돌라 끝 행사 매대(x -1.08 까지, z 2.7~) 에서 비켰다
     static readonly Vector3 TruckParkLook = new Vector3(-0.29f, 0, -0.96f);
-    // 모니터 받침 발(x -0.58~-0.40, z -0.02~0.17) 앞과 카드 단말기(x 0.19~) 사이. 12-11: 왼쪽 칸(-0.60)이 받침 기둥을 꿰뚫어 오른쪽으로 당겼다
+    // 모니터 받침 발(12-19 네모 받침: x -0.61~-0.38, z -0.04~0.18) 앞과 카드 단말기(x 0.19~) 사이. 12-11: 왼쪽 칸(-0.60)이 받침 기둥을 꿰뚫어 오른쪽으로 당겼다
     // (사용자: "택배 박스 계산대에 놓을 때 CCTV 랑 겹쳐진다"). 오른쪽 칸 끝(0.17)은 카드 단말기(0.185~) 앞에서 멈춘다.
     // 2단은 오른쪽 칸부터 쌓는다 (CounterSlot): 왼쪽 칸 2단은 계산대 시점에서 모니터 아랫단 뒤로 숨어 겹쳐 보였다 (12-11 봇 deliv, 상자 4·5개).
     // 상자가 6개일 때만 왼쪽 2단을 쓴다.
@@ -217,27 +217,17 @@ public partial class StoreWorld
 
     static Vector3 DeckSlot(int i) { return new Vector3(0, BoxH * (i + 0.5f), 0); }
 
-    // 골판지 상자 하나: 몸통, 윗면 테이프, 옆면 운송장 (송장에 없는 상자는 운송장이 없고 테이프가 검다)
+    // 골판지 상자 하나: 송장에 없는 상자는 운송장이 없고 테이프가 검다
     GameObject BuildBox(bool extra, System.Random rng)
     {
         var go = new GameObject(extra ? "DeliveryBox_Extra" : "DeliveryBox");
+        // 12-19: 면마다 그림 (골판지 결·테이프·운송장·취급 표시, StoreWorld.Cardboard.cs). 테이프는 z 로 달려 계산대 쪽·손님 쪽 면으로 내려온다.
         float shade = 0.9f + (float)rng.NextDouble() * 0.15f;
-        var cardboard = new Color(0.66f, 0.49f, 0.31f) * shade;
-        cardboard.a = 1f;
-        Part(PrimitiveType.Cube, go.transform, Vector3.zero, new Vector3(BoxW, BoxH, BoxD), boxMaterial, cardboard);
-        var tape = extra ? new Color(0.09f, 0.09f, 0.10f) : new Color(0.80f, 0.68f, 0.45f);
-        Part(PrimitiveType.Cube, go.transform, new Vector3(0, BoxH / 2f + 0.001f, 0), new Vector3(0.05f, 0.003f, BoxD + 0.004f), boxMaterial, tape);
-        Part(PrimitiveType.Cube, go.transform, new Vector3(0, 0, BoxD / 2f + 0.001f), new Vector3(0.05f, BoxH * 0.6f, 0.003f), boxMaterial, tape);
-        Part(PrimitiveType.Cube, go.transform, new Vector3(0, 0, -BoxD / 2f - 0.001f), new Vector3(0.05f, BoxH * 0.6f, 0.003f), boxMaterial, tape);
-        if (!extra)
-        {
-            // 운송장: 계산대 쪽(-z)과 반대쪽 옆면에
-            foreach (int s in new[] { -1, 1 })
-            {
-                Part(PrimitiveType.Cube, go.transform, new Vector3(0.07f, -0.01f, s * (BoxD / 2f + 0.002f)), new Vector3(0.085f, 0.07f, 0.002f), boxMaterial, new Color(0.93f, 0.93f, 0.90f));
-                Part(PrimitiveType.Cube, go.transform, new Vector3(0.07f, 0.008f, s * (BoxD / 2f + 0.0032f)), new Vector3(0.06f, 0.012f, 0.001f), boxMaterial, new Color(0.15f, 0.15f, 0.16f));
-            }
-        }
+        var tint = new Color(shade, shade * (0.985f + (float)rng.NextDouble() * 0.03f), shade * (0.97f + (float)rng.NextDouble() * 0.06f), 1f);
+        bool flip = rng.Next(2) == 0;
+        CardBox(go.transform, Vector3.zero, new Vector3(BoxW, BoxH, BoxD), 2,
+                extra ? new[] { CardTapeBlack, CardTapeBlack, CardPlain, CardCreased, CardTopBlack, CardPlain }
+                      : new[] { flip ? CardTapeBill2 : CardTapeBill, flip ? CardTapeBill : CardTapeBill2, flip ? CardMarks2 : CardMarks, flip ? CardMarks : CardMarks2, CardTop, CardPlain }, tint);
         return go;
     }
 
@@ -567,7 +557,8 @@ public partial class StoreWorld
             foreach (Transform part in b.t)
                 if (part.localPosition.y > BoxH / 2f - 0.002f) part.gameObject.SetActive(false);
             var inside = new Color(0.10f, 0.08f, 0.06f);
-            Part(PrimitiveType.Cube, b.t, new Vector3(0, BoxH / 2f - 0.004f, 0), new Vector3(BoxW - 0.012f, 0.004f, BoxD - 0.012f), boxMaterial, inside);
+            // 윗면 그림(테이프) 바로 위를 덮는다: 예전 자리(윗면 4mm 아래)는 몸통 속이라 보이지 않았다
+            Part(PrimitiveType.Cube, b.t, new Vector3(0, BoxH / 2f + 0.0008f, 0), new Vector3(BoxW - 0.012f, 0.0012f, BoxD - 0.012f), boxMaterial, inside);
             var flap = new Color(0.62f, 0.46f, 0.29f);
             for (int s = -1; s <= 1; s += 2)
             {

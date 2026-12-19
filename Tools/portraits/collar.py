@@ -5,7 +5,8 @@
 # 자리는 정면에서 본 mm: sx 는 화면 오른쪽이 + (손님의 왼쪽), d 는 턱 밑으로 내려간 깊이.
 # suit 는 여러 번 돌려도 같다. heal 은 메운 자리를 다시 메울 뿐이라 여러 번 돌려도 된다.
 #   shoes <id ...>  정장에 신은 흰 신을 가죽 구두 색으로.
-#   python collar.py <Characters 폴더> suit|heal|shoes [id ...]
+#   sneakers <id ...>  신에 살색으로 남은 곳을 흰 신 색으로 (f_40 짝짝이 신).
+#   python collar.py <Characters 폴더> suit|heal|shoes|sneakers [id ...]
 import sys, os, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import npr, neck
@@ -166,7 +167,29 @@ def shoes(D, fid):
     write(L, col + (np.clip(new, 0, 1) - col) * w[:, None], w); print("%-7s shoes: %d px" % (fid, (w > .5).sum()), flush=True)
 
 
+def sneakers(D, fid):
+    """짝짝이 신 (f_40: 왼발 앞쪽이 살색): 신에서 살색으로 남은 곳을 그 사람의 흰 신 색으로. 밝기의 결은 남긴다. 다시 돌려도 같다"""
+    M = Model(f"{D}/{fid}.bytes"); c = M.c; k = c.P[:, 1].max() / 1.74
+    path = f"{D}/{fid}_tex.jpg"; tex = np.asarray(Image.open(path).convert("RGB")).astype(np.float32) / 255; H, W = tex.shape[:2]
+    o = npr.raster(np.stack([c.UV[:, 0] * W, (1 - c.UV[:, 1]) * H], 1), np.zeros(len(c.P)), c.F, c.P, W, H); ok = ~np.isnan(o[..., 0]); y = o[ok][:, 1] / k; col = tex[ok]; lum = col @ LUM
+    L = dict(H=H, W=W, ok=ok, tex=tex, path=path); leg = np.median(col[(y > .16) & (y < .25)], 0); low = y < .135
+    away = sm(np.linalg.norm(col - leg, axis=1), .07, .16)
+    shoe = np.maximum(away * (1 - sm(y, .110, .130)), 1 - sm(y, .018, .030)) * low
+    sat = (col.max(1) - col.min(1)) / (col.max(1) + 1e-3); warm = col[:, 0] - col[:, 2]
+    white = (shoe > .6) & (sat < .10) & (lum > .45)
+    if white.sum() < 200: print("%-7s sneakers: 흰 신을 못 찾음" % fid); return
+    ref = np.median(col[white], 0); skin = shoe * sm(sat, .13, .24) * sm(warm, .05, .12)
+    w = np.clip(gaussian_filter(img(L, skin), 1.5)[ok] / (gaussian_filter(ok.astype(np.float32), 1.5)[ok] + 1e-3) * 1.6, 0, 1) * low * sm(shoe, .2, .5)
+    hit = w > .5
+    if hit.sum() < 50: print("%-7s sneakers: 고칠 곳 없음" % fid); return
+    rel = np.clip(lum / (np.median(lum[hit]) + 1e-3), .72, 1.12)
+    write(L, col + (np.clip(ref[None] * rel[:, None], 0, 1) - col) * w[:, None], w); print("%-7s sneakers: %d px, 흰 신 %s" % (fid, hit.sum(), np.round(ref, 2)), flush=True)
+
+
 if __name__ == "__main__":
+    if sys.argv[2] == "sneakers":
+        for f in sys.argv[3:]: sneakers(sys.argv[1], f)
+        sys.exit()
     if sys.argv[2] == "shoes":
         for f in sys.argv[3:] or sorted(SHOES): shoes(sys.argv[1], f)
         sys.exit()

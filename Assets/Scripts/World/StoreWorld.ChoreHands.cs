@@ -106,6 +106,8 @@ public partial class StoreWorld
     }
 
     // 채울 때 손에 드는 물건 (Resources/Goods)
+    static readonly string[] WasteGoods = { "lb_bul", "tr_kim", "lb_bul", "tr_jeo" };   // 폐기로 빼는 것 (ChoreDone 의 바구니에 담기는 것과 같다)
+
     static string PlaceGoods(string key)
     {
         switch (key)
@@ -394,13 +396,21 @@ public partial class StoreWorld
             }
             case ChoreMove.Pull:
             {
-                // 두 손으로 칸 안의 것을 잡아 앞으로 뺀다 (한 번에 1.3초)
-                float cyc = 1.3f, ph = (t % cyc) / cyc;
-                float back = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 0.8f, ph));
-                var c = Vector3.Lerp(at, Reachable(chest + fwd * 0.12f), back * 0.55f);
+                // 칸 안의 것을 집어 눈앞까지 빼서 발치의 바구니 쪽으로 내린다 (한 번에 1.6초)
+                // 12-19 (점검: "손이 아무것도 쥐지 않은 채 허공에서 오므려 있다"): 오른손에 도시락·삼각김밥을 실제로 쥔다. 도시락은 왼손이 옆을 받친다
+                float cyc = 1.6f, ph = (t % cyc) / cyc;
+                string item = WasteGoods[Mathf.FloorToInt(t / cyc) % WasteGoods.Length];
+                bool big = item == "lb_bul";
+                float back = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.30f, 0.68f, ph));
+                float drop = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.74f, 0.95f, ph));
+                var c = Vector3.Lerp(at, Reachable(chest + fwd * 0.16f + Vector3.up * 0.06f), back * 0.85f) - Vector3.up * (0.20f * drop) + right * (0.05f * drop);
+                bool holding = ph > 0.22f && ph < 0.93f && !ending;
+                if (holding && w.ItemIn(false) == null) GripGoodsItem(w, item);
+                if (!holding && w.ItemIn(false) != null) { var it = w.Release(false); if (it != null) Destroy(it.gameObject); fpItem = null; }
                 Hand(false, c + right * 0.09f, S);
-                Hand(true, c - right * 0.09f, S);
-                w.Clench(false, back > 0.05f ? 45f : 10f); w.Clench(true, back > 0.05f ? 45f : 10f);
+                Hand(true, big ? c - right * 0.10f : Reachable(at - right * 0.20f - fwd * 0.03f - Vector3.up * 0.04f), big ? S : 0.14f);
+                if (w.ItemIn(false) == null) w.Clench(false, 10f);
+                w.Clench(true, big && holding ? 26f : 10f);
                 break;
             }
             case ChoreMove.Tie:

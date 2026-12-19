@@ -558,16 +558,18 @@ public partial class StoreWorld
         return new Color(0.56f + 0.08f * t, 0.43f + 0.05f * t, 0.29f + 0.03f * t);
     }
 
-    // 택배 상자 하나: 골판지, 테이프, 송장, (확인하면 켜지는) 노란 딱지. 원점은 바닥 가운데.
+    // 택배 상자 하나: 골판지(테이프·운송장은 그림), (확인하면 켜지는) 노란 딱지. 원점은 바닥 가운데.
     Transform ParcelBox(Transform parent, Vector3 local, Vector3 size, float yaw, int k)
     {
         var t = new GameObject("Parcel").transform;
         t.SetParent(parent, false);
         t.localPosition = local;
         t.localRotation = Quaternion.Euler(0, yaw, 0);
-        RoundPart(t, new Vector3(0, size.y / 2f, 0), size, 0.012f, Quaternion.identity, Cardboard(k));
-        RoundPart(t, new Vector3(0, size.y + 0.001f, 0), new Vector3(size.x + 0.004f, 0.003f, 0.05f), 0.001f, Quaternion.identity, new Color(0.72f, 0.6f, 0.42f));   // 테이프
-        RoundPart(t, new Vector3(-size.x * 0.2f, size.y + 0.003f, size.z * 0.22f), new Vector3(0.14f, 0.002f, 0.09f), 0.001f, Quaternion.Euler(0, 4f, 0), new Color(0.9f, 0.9f, 0.88f));   // 송장
+        // 12-19: 면마다 그림 (StoreWorld.Cardboard.cs). 테이프는 긴 쪽(x)으로 달리고 운송장은 윗면에 붙었다
+        var cb = Cardboard(k);
+        var tint = new Color(cb.r / 0.66f, cb.g / 0.50f, cb.b / 0.33f, 1f);
+        CardBox(t, new Vector3(0, size.y / 2f, 0), size, 0,
+                new[] { CardTape, CardTape, k % 3 == 0 ? CardMarks : k % 3 == 1 ? CardPlain : CardMarks2, k % 2 == 0 ? CardCreased : CardMarks2, k % 2 == 0 ? CardTopBill : CardTopBill2, CardPlain }, tint);
         var check = RoundPart(t, new Vector3(size.x * 0.25f, size.y + 0.004f, -size.z * 0.2f), new Vector3(0.06f, 0.003f, 0.05f), 0.001f, Quaternion.identity, new Color(0.95f, 0.78f, 0.12f));
         check.name = "Check";
         check.SetActive(false);

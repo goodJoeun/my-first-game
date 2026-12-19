@@ -280,21 +280,31 @@ public static class StoreDevices
         Put(root, "Monitor_Bracket", Slab1(0.12f, 0.10f, -0.02f, 0.03f, 0.01f, 0.004f), dark, new Vector3(0f, 0f, 0.062f), Quaternion.Euler(90f, 0, 0));
         var mount = root.TransformPoint(new Vector3(0f, 0f, 0.088f));
         var pole = mount + flat * 0.035f; pole.y = top;
-        Put(counter, "Monitor_Arm", Cable(new[] { mount, Vector3.Lerp(mount, new Vector3(pole.x, mount.y, pole.z), 0.5f), new Vector3(pole.x, mount.y, pole.z) + flat * 0.012f }, 0.011f, 6), dark, Vector3.zero);
-        Put(counter, "Monitor_Pole", Cable(new[] { pole + Vector3.up * 0.01f, pole + Vector3.up * 0.3f, new Vector3(pole.x, mount.y + 0.05f, pole.z) }, 0.0145f, 8), dark, Vector3.zero);
-        var cap = new Geo();
-        Lathe(cap, Prof(0, 0, 0.017f, 0, 0.017f, 0.006f, 0.010f, 0.010f, 0, 0.011f), 16);
-        Put(counter, "Monitor_PoleCap", cap, dark, new Vector3(pole.x, mount.y + 0.05f, pole.z));
-        var collar = new Geo();
-        Lathe(collar, Prof(0, 0, 0.022f, 0, 0.023f, 0.004f, 0.023f, 0.030f, 0.022f, 0.034f, 0, 0.034f), 20);
-        Put(counter, "Monitor_Collar", collar, dark, new Vector3(pole.x, mount.y - 0.017f, pole.z));
-        var foot = new Geo();
-        Lathe(foot, Prof(0, 0, 0.088f, 0, 0.091f, 0.004f, 0.088f, 0.010f, 0.05f, 0.016f, 0.022f, 0.019f, 0, 0.020f), 40);
-        Put(counter, "Monitor_Foot", foot, body, pole);
-        // 선: 뒤판에서 기둥을 따라 내려와 발 왼쪽을 지나 점원 쪽 모서리 너머로 떨어진다 (손님 쪽 계산대 위는 비워 둔다)
-        var down = pole - side * 0.024f;
+        // 12-19 (점검: "가늘게 휜 철사 한 줄이라 모니터가 떠 있는 듯"): 지름 3cm 둥근 기둥과 늘어진 선 대신
+        // 모니터 스탠드답게 넓적한 목(8×2.6cm)과 네모난 무거운 받침으로. 선은 목 뒤 홈을 따라 곧게 내려온다.
+        // 받침은 예전 둥근 발 자리(기둥에서 반지름 9cm) 안: 입고 상자·낯선 물건 자리를 그대로 지킨다.
+        var stand = new GameObject("Monitor_Stand").transform;
+        stand.SetParent(counter, false);
+        stand.position = pole;
+        stand.rotation = Quaternion.LookRotation(flat);   // +z 가 손님 쪽(모니터 뒤)
+        float neckTop = mount.y - top + 0.060f;
+        Put(stand, "Monitor_Foot", Slab1(0.180f, 0.176f, 0f, 0.013f, 0.034f, 0.005f), body, new Vector3(0, 0, -0.004f));
+        Put(stand, "Monitor_FootBoss", Slab1(0.104f, 0.052f, 0.012f, 0.030f, 0.014f, 0.006f), body, Vector3.zero);
+        Put(stand, "Monitor_Pole", Slab1(0.080f, 0.026f, 0.026f, neckTop, 0.009f, 0.004f), body, Vector3.zero);
+        Put(stand, "Monitor_PoleGroove", Slab1(0.022f, 0.004f, 0.045f, neckTop - 0.10f, 0.0015f, 0.001f), black, new Vector3(0, 0, 0.0125f));
+        // 높이 조절 슬라이더와 머리(틸트 경첩): 뒤판 걸쇠까지 잇는다
+        Put(stand, "Monitor_Collar", Slab1(0.092f, 0.036f, mount.y - top - 0.075f, mount.y - top + 0.045f, 0.010f, 0.004f), dark, new Vector3(0, 0, -0.002f));
+        Put(stand, "Monitor_Arm", Slab1(0.058f, 0.040f, mount.y - top - 0.030f, mount.y - top + 0.030f, 0.008f, 0.004f), dark, new Vector3(0, 0, -0.026f));
+        var knob = new Geo();
+        Lathe(knob, Prof(0, 0, 0.011f, 0, 0.012f, 0.003f, 0.012f, 0.008f, 0.009f, 0.011f, 0, 0.011f), 14);
+        foreach (float sx in new[] { -1f, 1f })
+            Put(stand, "Monitor_Knob", knob, black, new Vector3(sx * 0.046f, mount.y - top, -0.002f), Quaternion.Euler(0, 0, -sx * 90f));
+        // 선: 뒤판에서 목 뒤 홈으로 들어가 곧게 내려와, 받침 뒤를 돌아 점원 쪽 모서리 너머로 떨어진다 (손님 쪽 계산대 위는 비워 둔다)
+        var back = pole + flat * 0.017f;
         const float clerkEdge = -0.245f;   // 계산대 윗판 점원 쪽 끝 (Counter_Top z 0.15 ± 0.39)
-        Put(counter, "Monitor_Cable", Cable(new[] { root.TransformPoint(new Vector3(-0.06f, -0.04f, 0.075f)), new Vector3(down.x, mount.y - 0.08f, down.z), new Vector3(down.x, top + 0.12f, down.z), new Vector3(down.x, top + 0.004f, down.z) - flat * 0.10f, new Vector3(pole.x - 0.06f, top + 0.0045f, clerkEdge + 0.03f), new Vector3(pole.x - 0.06f, 0.955f, clerkEdge - 0.005f), new Vector3(pole.x - 0.06f, 0.78f, clerkEdge - 0.006f) }, 0.0040f), black, Vector3.zero);
+        Put(counter, "Monitor_Cable", Cable(new[] { root.TransformPoint(new Vector3(-0.06f, -0.04f, 0.075f)), new Vector3(back.x, mount.y - 0.085f, back.z) + flat * 0.022f, new Vector3(back.x, mount.y - 0.14f, back.z), new Vector3(back.x, top + 0.07f, back.z), new Vector3(back.x, top + 0.020f, back.z) + flat * 0.012f, pole + flat * 0.094f - side * 0.02f + Vector3.up * 0.0045f, pole + flat * 0.07f - side * 0.115f + Vector3.up * 0.0045f, new Vector3(pole.x - 0.118f, top + 0.0045f, clerkEdge + 0.05f), new Vector3(pole.x - 0.118f, 0.955f, clerkEdge - 0.005f), new Vector3(pole.x - 0.118f, 0.78f, clerkEdge - 0.006f) }, 0.0040f), black, Vector3.zero);
+        foreach (float cy in new[] { 0.12f, 0.27f })
+            Put(stand, "Monitor_CableClip", Slab1(0.030f, 0.012f, cy, cy + 0.012f, 0.003f, 0.0015f), dark, new Vector3(0, 0, 0.016f));
         return root;
     }
 

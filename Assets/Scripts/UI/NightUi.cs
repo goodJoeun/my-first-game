@@ -396,7 +396,17 @@ public static class Ui
         Fit(r, text, st);
         var p = Px(st);
         p.normal.textColor = c;
-        GUI.Label(P(r), Wrap(text, st, r.width), p);
+        string lines = Wrap(text, st, r.width);
+        GUI.Label(Slack(P(r), lines, text), lines, p);
+    }
+
+    // 낱말에서 미리 나눈 줄(Wrap)이 칸 너비에 꼭 맞으면 IMGUI 가 그릴 때 한 번 더 접는다 ('…밤에 일하는 / 거': 12-19 퇴근길 엄마 문자가
+    // 풍선보다 한 줄 길어져 다음 풍선과 겹쳤다). 나눈 글은 칸을 2 만큼 넓혀 그리고(Height 도 같은 너비로 잰다) 나눈 줄 그대로 나오게 한다.
+    const float WrapSlack = 2f;
+    static Rect Slack(Rect px, string lines, string text)
+    {
+        if (!ReferenceEquals(lines, text)) px.width += WrapSlack * S;
+        return px;
     }
 
     // 한국어 줄바꿈 (12-08, PLAN_RELEASE 3-7). IMGUI 는 한글을 글자마다 끊어 '맞았는 / 지는'처럼 낱말 가운데서 줄이 바뀐다.
@@ -628,7 +638,9 @@ public static class Ui
         var p = Px(st);
         var pr = P(r);
         float o = Mathf.Max(1f, Mathf.Round(S));
+        string plain = text;
         text = Wrap(text, st, r.width);
+        pr = Slack(pr, text, plain);
         p.normal.textColor = new Color(0f, 0f, 0f, shadow * c.a);
         GUI.Label(new Rect(pr.x + o, pr.y + o, pr.width, pr.height), colorTag.Replace(text, ""), p);
         p.normal.textColor = c;
@@ -638,7 +650,8 @@ public static class Ui
     public static float Height(string text, GUIStyle st, float width)
     {
         if (string.IsNullOrEmpty(text)) return 0f;
-        return Px(st).CalcHeight(new GUIContent(Wrap(text, st, width)), width * S) / S;
+        string lines = Wrap(text, st, width);
+        return Px(st).CalcHeight(new GUIContent(lines), (ReferenceEquals(lines, text) ? width : width + WrapSlack) * S) / S;
     }
 
     public static float Width(string text, GUIStyle st)
