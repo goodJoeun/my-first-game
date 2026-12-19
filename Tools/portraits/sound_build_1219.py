@@ -1,5 +1,6 @@
 # 소리 평가 고침 (12-19): 사용자가 소리 들어 보기 페이지(Tools/soundboard)에서 '바꿈'으로 고른 넷을 CC0 녹음으로 바꾼다.
 #   parcel_knock(너무 전자음), box_thud(너무 전자음), can_roll, payphone_ring(합성 기계식 벨)
+#   + 메모로 '전자음 같음'이라 한 셋: box_knock, box_tick, stay_pour(그냥 물 흐르는 소리만)
 # 사용: python sound_build_1219.py   → Assets/Resources/Sounds/<이름>.wav
 #
 # 원본: D:/sdgen/sounds/dl1219/ (저장소에 없다)
@@ -28,6 +29,12 @@ RECIPES = {
                      "Freesound #461692 Rolling Can (leonelmail): 캔이 바닥을 구르는 2.35초, 끝 0.25초를 앞에 겹쳐 되풀이"),
     "payphone_ring": ("bsb_3364.ogg", 0.0, 6.0, dict(period=True),
                       "BigSoundBank #3364 Telephone booth ringtone #1: 실제 공중전화의 기계식 벨 한 번 + 쉼 (5초 고리)"),
+    "box_knock":    ("fs_465450.mp3", 6.45, 7.42, dict(lp=2800, fout=0.10),
+                     "Freesound #465450 foley_Cardboard Box Hit (ittou): 골판지를 손으로 툭 툭 툭 세 번, 상자 속에서 나는 듯 고음을 깎음"),
+    "box_tick":     ("fs_452621.mp3", 17.08, 17.38, dict(fout=0.06),
+                     "Freesound #452621 finger tap table counter wood various (kyles): 손끝으로 나무 계산대를 한 번 톡"),
+    "stay_pour":    ("fs_634133.mp3", 1.75, 4.35, dict(fin=0.08, fout=0.30, notrim=True),
+                     "Freesound #634133 Pouring Boiling Water into Cup (Erbsland-Music): 뜨거운 물이 컵에 졸졸 흐르는 2.6초"),
 }
 
 
@@ -64,7 +71,7 @@ def build(name, rec):
         if op.get("loop"):
             y = loop_join(y, op["loop"])
         else:
-            y = fade(trim(y), 0.004, op.get("fout", 0.03))
+            y = fade(y if op.get("notrim") else trim(y), op.get("fin", 0.004), op.get("fout", 0.03))
     want = rms_now(name)
     return match(y, want), want
 
@@ -72,6 +79,7 @@ def build(name, rec):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     for name, rec in RECIPES.items():
+        if len(sys.argv) > 1 and name not in sys.argv[1:]: continue
         x, want = build(name, rec)
         save(OUT + name + ".wav", x)
         print("%-14s %.2fs rms %.1f (목표 %.1f) peak %.2f  %s" % (name, len(x) / R, active_rms_db(x), want, np.abs(x).max(), rec[4]))

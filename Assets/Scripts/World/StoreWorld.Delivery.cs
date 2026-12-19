@@ -598,11 +598,15 @@ public partial class StoreWorld
     {
         if (b == null) yield break;
         var r0 = b.localRotation;
+        // box_knock 녹음(12-19)의 세 번 두드림 0.05·0.43·0.76초에 맞춰 흔든다
+        float[] gap = { 0.05f, 0.38f, 0.33f };
         for (int i = 0; i < 3 && b != null; i++)
         {
+            yield return new WaitForSeconds(gap[i]);
+            if (b == null) yield break;
             b.localRotation = r0 * Quaternion.Euler(Random.Range(-2.5f, 2.5f), Random.Range(-3f, 3f), Random.Range(-2.5f, 2.5f));
-            yield return new WaitForSeconds(0.17f);
         }
+        yield return new WaitForSeconds(0.15f);
         if (b != null) b.localRotation = r0;
     }
 

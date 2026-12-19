@@ -77,6 +77,9 @@ Unity 가져오기 설정의 Normalize 는 끈다(`.meta` 의 `normalize: 0`). �
 | box_thud.wav | Freesound #491094 Cardboard Box Table, FlirtFM | 6.55~7.08초: 상자를 내려놓는 툭 (예전 합성음은 너무 전자음 같았다) |
 | can_roll.wav | Freesound #461692 Rolling Can, leonelmail | 13.0~15.6초, 끝 0.25초를 앞에 겹쳐 되풀이 |
 | payphone_ring.wav | BigSoundBank #3364 Telephone booth ringtone #1 | 실제 공중전화(프랑스 Murbach)의 기계식 벨 한 번 + 쉼, 5초 고리로 되풀이 |
+| box_knock.wav | Freesound #465450 foley_Cardboard Box Hit, ittou | 6.45~7.42초: 골판지를 손으로 툭 툭 툭 세 번, 2.8kHz 위를 깎아 상자 속에서 나는 듯 (예전 합성음은 전자음 같았다) |
+| box_tick.wav | Freesound #452621 finger tap table counter wood various, kyles | 17.08~17.38초: 손끝으로 나무 계산대를 한 번 톡 (예전 합성음은 전자음 같았다) |
+| stay_pour.wav | Freesound #634133 Pouring Boiling Water into Cup, Erbsland-Music | 1.75~4.35초: 뜨거운 물이 컵에 흐르는 소리만 (예전 합성음은 전자음 섞인 졸졸이었다) |
 
 뺀 소리: `jump_hit`(놀라는 순간의 쿵, "TV 예능 효과음 같다"), `giggle`(비상벨 괴물 등의 웃음 숨, "사람 웃음 같지 않다"). 놀라는 순간엔 배경 소리를 잠깐 죽이는 정적만 남겼다.
 
