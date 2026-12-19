@@ -299,7 +299,7 @@ Shader "Night/Character"
                 s.albedo = albedo;
                 s.metallic = 0;
                 s.smoothness = lerp(0.12, cloth * 0.15 + hair * 0.14 + skin * 0.40, _HasMaps) * _Gloss;
-                s.smoothness = saturate(s.smoothness + _Wet * (hair * 0.55 + skin * 0.28) + wetCloth * 0.35);
+                s.smoothness = saturate(s.smoothness + _Wet * (hair * 0.15 + skin * 0.28) + wetCloth * 0.35);   // 머리는 조금만: 번들거리는 바탕이 잔머리 층 틈으로 흰 점처럼 비쳤다 (12-19). 젖은 윤기는 NightHair 가 낸다
                 s.smoothness = lerp(s.smoothness, lerp(0.3, 0.55, teethK), mouthIn);   // 젖은 이
                 s.normalTS = nts;
                 s.occlusion = ao;

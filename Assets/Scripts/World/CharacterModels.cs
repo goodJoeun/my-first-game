@@ -421,6 +421,14 @@ public static class CharacterModels
         var mat = new Material(shader) { name = "Hair_" + face };
         mat.SetTexture("_BaseMap", tex);
         mat.SetColor("_HairColor", color);
+        if (cards != null)
+        {
+            // 가닥 뿌리가 놓인 높이 (모델 좌표): 그 아래의 잔머리 층은 셰이더가 솎는다
+            float lo = float.MaxValue, hi = float.MinValue;
+            for (int i = 0; i < cards.pos.Length; i++)
+                if (cards.uv[i].y < 0.001f) { lo = Mathf.Min(lo, cards.pos[i].y); hi = Mathf.Max(hi, cards.pos[i].y); }
+            if (hi > lo) mat.SetVector("_LockY", new Vector4(lo, hi, 0f, 0f));
+        }
         var r = new GameObject("Hair").AddComponent<SkinnedMeshRenderer>();
         r.transform.SetParent(root.transform, false);
         r.sharedMesh = mesh;
