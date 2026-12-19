@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>3 AM Convenience Store — 소리 들어 보기</title>
+<style>
+  :root { --bg:#111317; --card:#1a1d23; --line:#2a2e36; --text:#e6e6e6; --dim:#9aa0aa; --acc:#6cb4ff; --good:#4caf7a; --mid:#d6a640; --bad:#e0605a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 "Segoe UI","Malgun Gothic",sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:#0c0e11ee; backdrop-filter:blur(6px); border-bottom:1px solid var(--line);
+           padding:10px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  header label { color:var(--dim); display:flex; gap:6px; align-items:center; }
+  #now { color:var(--acc); min-width:220px; }
+  #count { color:var(--dim); }
+  main { padding:8px 20px 60px; max-width:1200px; }
+  h2 { font-size:15px; margin:26px 0 4px; }
+  .note { color:var(--dim); margin:0 0 8px; font-size:13px; }
+  .row { display:grid; grid-template-columns: 112px 170px 1fr 56px 220px; gap:10px; align-items:center;
+         background:var(--card); border:1px solid var(--line); border-radius:6px; padding:6px 10px; margin:4px 0; }
+  .row.playing { border-color:var(--acc); }
+  .name { font-family:Consolas,monospace; font-size:13px; }
+  .badge { font-size:11px; padding:1px 6px; border-radius:8px; margin-left:4px; }
+  .b-rec { background:#24405f; color:#b9d8ff; } .b-syn { background:#4a3a20; color:#f0d39a; }
+  .txt { color:#cfd3da; } .used { color:#6d737d; font-size:11px; display:block; font-family:Consolas,monospace; }
+  .dur { color:var(--dim); font-variant-numeric:tabular-nums; text-align:right; }
+  button { background:#262a32; color:var(--text); border:1px solid #3a3f49; border-radius:5px; padding:4px 9px; cursor:pointer; font:inherit; font-size:13px; }
+  button:hover { border-color:var(--acc); }
+  button.on { background:var(--acc); color:#08111c; border-color:var(--acc); }
+  .play { width:40px; } .btns button { white-space:nowrap; } .btns { display:flex; gap:4px; }
+  .rate { display:flex; gap:4px; align-items:center; }
+  .rate button { padding:3px 7px; font-size:12px; }
+  .rate button.r-good.on { background:var(--good); border-color:var(--good); }
+  .rate button.r-mid.on { background:var(--mid); border-color:var(--mid); }
+  .rate button.r-bad.on { background:var(--bad); border-color:var(--bad); }
+  .memo { grid-column: 2 / -1; display:none; }
+  .memo.show { display:block; }
+  .memo input { width:100%; background:#0f1115; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px 6px; font:inherit; }
+  .steps { display:flex; gap:4px; flex-wrap:wrap; }
+  .steps button { padding:3px 8px; }
+  #out { width:100%; height:180px; background:#0f1115; color:var(--text); border:1px solid var(--line); border-radius:6px; font:12px Consolas,monospace; display:none; margin-top:8px; }
+  kbd { background:#2a2e36; border-radius:3px; padding:0 4px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>소리 들어 보기</h1>
+  <label>볼륨 <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+  <button id="stopAll">모두 멈춤 <kbd>Esc</kbd></button>
+  <button id="export">평가 모아 보기</button>
+  <span id="count"></span>
+  <span id="now"></span>
+</header>
+<main>
+  <p class="note">게임에서 실제로 나는 소리를 틉니다: 녹음본이 있으면 녹음본<span class="badge b-rec">녹음</span>, 없으면 코드가 만든 합성본<span class="badge b-syn">합성</span>.
+  녹음본이 있는 효과음은 <b>합성본</b> 단추로 원래 합성음과 비교할 수 있습니다. 게임 안에서는 부르는 곳마다 볼륨·높이를 따로 주므로 크기는 여기와 조금 다릅니다.
+  <b>좋음 / 애매 / 바꿈</b>과 메모는 이 브라우저에 저장되고, <b>평가 모아 보기</b>로 한꺼번에 복사할 수 있습니다.</p>
+  <textarea id="out" readonly></textarea>
+  <div id="list"></div>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const KEY = "soundboard_ratings_v1";
+let ratings = JSON.parse(localStorage.getItem(KEY) || "{}");
+const save = () => { localStorage.setItem(KEY, JSON.stringify(ratings)); updateCount(); };
+const vol = document.getElementById("vol");
+const now = document.getElementById("now");
+let playing = [];   // {audio, row, btn}
+
+function stopAll() {
+  for (const p of playing) { p.audio.pause(); p.audio.currentTime = 0; p.row && p.row.classList.remove("playing"); p.btn && (p.btn.textContent = p.btn.dataset.label); }
+  playing = []; now.textContent = ""; clearTimeout(walkTimer);
+}
+function play(src, loop, row, btn, label) {
+  const already = btn && playing.find(p => p.btn === btn);
+  stopAll();
+  if (already) return;
+  const a = new Audio(src); a.volume = +vol.value; a.loop = loop;
+  a.onended = () => { row && row.classList.remove("playing"); if (btn) btn.textContent = btn.dataset.label; playing = playing.filter(p => p.audio !== a); if (!playing.length) now.textContent = ""; };
+  a.play().catch(e => { now.textContent = "재생 실패: " + src; });
+  if (row) row.classList.add("playing");
+  if (btn) btn.textContent = "■";
+  playing.push({audio:a, row, btn});
+  now.textContent = "▶ " + label + (loop ? " (되풀이)" : "");
+}
+vol.oninput = () => playing.forEach(p => p.audio.volume = +vol.value);
+document.getElementById("stopAll").onclick = stopAll;
+document.addEventListener("keydown", e => { if (e.key === "Escape") stopAll(); });
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function fmt(s) { return isFinite(s) ? (s < 10 ? s.toFixed(2) : s.toFixed(1)) + "s" : ""; }
+
+function rateBox(id, row) {
+  const box = el("div", "rate");
+  const memoRow = el("div", "memo"); const inp = el("input"); inp.placeholder = "메모 (어떻게 바꿀지 등)"; memoRow.appendChild(inp);
+  const r = ratings[id] || {};
+  inp.value = r.memo || ""; if (r.memo) memoRow.classList.add("show");
+  const set = v => { const cur = ratings[id] || {}; cur.rate = cur.rate === v ? undefined : v; ratings[id] = cur; paint(); save(); };
+  const btns = [["good","좋음"],["mid","애매"],["bad","바꿈"]].map(([k,t]) => { const b = el("button", "r-" + k, t); b.onclick = () => set(k); box.appendChild(b); return [k,b]; });
+  const mb = el("button", null, "✎"); mb.title = "메모"; mb.onclick = () => { memoRow.classList.toggle("show"); inp.focus(); }; box.appendChild(mb);
+  inp.oninput = () => { const cur = ratings[id] || {}; cur.memo = inp.value; ratings[id] = cur; save(); };
+  function paint() { const v = (ratings[id] || {}).rate; btns.forEach(([k,b]) => b.classList.toggle("on", v === k)); }
+  paint();
+  return [box, memoRow];
+}
+
+function addRow(parent, it) {
+  const row = el("div", "row");
+  const btns = el("div", "btns");
+  const pb = el("button", "play", "▶"); pb.dataset.label = "▶"; pb.title = "재생 / 멈춤";
+  pb.onclick = () => play(it.src, it.loop, row, pb, it.id);
+  btns.appendChild(pb);
+  if (it.alt) { const ab = el("button", null, "합성본"); ab.dataset.label = "합성본"; ab.title = "원래 합성음과 비교"; ab.onclick = () => play(it.alt, it.loop, row, ab, it.id + " (합성본)"); btns.appendChild(ab); }
+  row.appendChild(btns);
+  const nm = el("div"); nm.appendChild(el("span", "name", it.id));
+  nm.appendChild(el("span", "badge " + (it.kind === "합성" ? "b-syn" : "b-rec"), it.kind));
+  row.appendChild(nm);
+  const tx = el("div", "txt", it.text || ""); if (it.used) { const u = it.used.split(" ").map(x => x.replace("StoreWorld.", "")); tx.appendChild(el("span", "used", "쓰는 곳: " + u.slice(0, 3).join(", ") + (u.length > 3 ? " 외 " + (u.length - 3) + "곳" : ""))); } row.appendChild(tx);
+  const du = el("div", "dur"); row.appendChild(du);
+  const meta = new Audio(); meta.preload = "metadata"; meta.src = it.src; meta.onloadedmetadata = () => du.textContent = fmt(meta.duration);
+  const [rb, memo] = rateBox(it.id, row); row.appendChild(rb); row.appendChild(memo);
+  parent.appendChild(row);
+}
+
+let walkTimer = null;
+function walk(srcs, row, btn, label) {
+  const already = playing.find(p => p.btn === btn);
+  stopAll(); if (already) return;
+  let i = 0; btn.textContent = "■"; row.classList.add("playing");
+  const marker = {audio:new Audio(), row, btn}; playing.push(marker);
+  now.textContent = "▶ " + label + " 걷기";
+  const step = () => {
+    const a = new Audio(srcs[i % srcs.length]); a.volume = +vol.value; a.play();
+    i++; if (i < 12) walkTimer = setTimeout(step, 520); else walkTimer = setTimeout(stopAll, 600);
+  };
+  step();
+}
+
+const list = document.getElementById("list");
+for (const s of DATA.sections) {
+  if (!s.items.length) continue;
+  list.appendChild(el("h2", null, s.title + "  (" + s.items.length + ")"));
+  if (s.note) list.appendChild(el("p", "note", s.note));
+  s.items.forEach(it => addRow(list, it));
+}
+list.appendChild(el("h2", null, "발소리  (" + DATA.steps.length + "종류 × 녹음 6개, 지팡이 3개)"));
+list.appendChild(el("p", "note", "걷기: 6개를 번갈아 0.52초 간격으로 12걸음. 숫자 단추는 한 발씩."));
+for (const st of DATA.steps) {
+  const row = el("div", "row");
+  const btns = el("div", "btns");
+  const wb = el("button", null, "걷기"); wb.dataset.label = "걷기"; wb.onclick = () => walk(st.srcs, row, wb, st.id);
+  btns.appendChild(wb); row.appendChild(btns);
+  const nm = el("div"); nm.appendChild(el("span", "name", st.id)); nm.appendChild(el("span", "badge b-rec", "녹음")); row.appendChild(nm);
+  const one = el("div", "steps");
+  st.srcs.forEach((src, k) => { const b = el("button", null, String(k + 1)); b.dataset.label = String(k + 1); b.onclick = () => play(src, false, row, b, st.id + " " + (k + 1)); one.appendChild(b); });
+  const tx = el("div", "txt"); tx.appendChild(el("span", null, st.text + "  ")); tx.appendChild(one); row.appendChild(tx);
+  row.appendChild(el("div", "dur"));
+  const [rb, memo] = rateBox(st.id, row); row.appendChild(rb); row.appendChild(memo);
+  list.appendChild(row);
+}
+if (DATA.others.length) {
+  list.appendChild(el("h2", null, "기타 녹음본  (" + DATA.others.length + ")"));
+  DATA.others.forEach(it => addRow(list, it));
+}
+
+const allIds = [...DATA.sections.flatMap(s => s.items.map(i => i.id)), ...DATA.steps.map(s => s.id), ...DATA.others.map(i => i.id)];
+function updateCount() {
+  const n = allIds.filter(id => ratings[id] && ratings[id].rate).length;
+  document.getElementById("count").textContent = "평가 " + n + " / " + allIds.length;
+}
+updateCount();
+document.getElementById("export").onclick = () => {
+  const out = document.getElementById("out");
+  const name = {good:"좋음", mid:"애매", bad:"바꿈"};
+  const lines = [];
+  for (const k of ["bad", "mid", "good"]) {
+    const ids = allIds.filter(id => (ratings[id] || {}).rate === k);
+    if (!ids.length) continue;
+    lines.push("[" + name[k] + "]");
+    ids.forEach(id => lines.push("- " + id + (ratings[id].memo ? ": " + ratings[id].memo : "")));
+    lines.push("");
+  }
+  const memoOnly = allIds.filter(id => ratings[id] && !ratings[id].rate && ratings[id].memo);
+  if (memoOnly.length) { lines.push("[메모만]"); memoOnly.forEach(id => lines.push("- " + id + ": " + ratings[id].memo)); }
+  out.value = lines.join("\n") || "아직 평가한 소리가 없습니다.";
+  out.style.display = "block"; out.select();
+  navigator.clipboard && navigator.clipboard.writeText(out.value).catch(() => {});
+};
+</script>
+</body>
+</html>

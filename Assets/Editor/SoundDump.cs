@@ -85,6 +85,18 @@ public static class SoundDump
                   .Append('\t').Append(string.Join(" ", where[n].Distinct().Take(10))).Append('\n');
             }
         var extra = clips.Keys.Where(n => !SynthClips.KnownSoundName(n) && !n.StartsWith("step_")).ToList();
+        // 목록 밖 합성음(녹음본으로 못 바꾸는 것: 심장 소리 등)도 들어 볼 수 있게 꺼낸다. 차례는 x.
+        foreach (var n in extra)
+        {
+            var c = clips[n];
+            var d = new float[c.samples * c.channels];
+            c.GetData(d, 0);
+            WriteWav(Path.Combine(dir, n + ".wav"), d, c.frequency, c.channels);
+            float peak = d.Length == 0 ? 0f : d.Max(x => Mathf.Abs(x));
+            sb.Append(n).Append("\tx\t").Append((c.samples / (float)c.frequency).ToString("0.00"))
+              .Append('\t').Append(ActiveRmsDb(d).ToString("0.0")).Append('\t').Append(peak.ToString("0.00"))
+              .Append('\t').Append(string.Join(" ", where[n].Distinct().Take(10))).Append('\n');
+        }
         File.WriteAllText(Path.Combine(dir, "index.tsv"), sb.ToString(), new UTF8Encoding(false));
         Debug.Log("SOUND dump " + clips.Count + " clips → " + dir + "  missing=" + missing + "  unlisted=" + string.Join(",", extra));
     }
