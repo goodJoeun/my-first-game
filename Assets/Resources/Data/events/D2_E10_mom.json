@@ -6,11 +6,11 @@
   "tags": ["phone"],
   "condition": { "day": 2 },
   "appearance": { "fx": ["phone_ring"] },
-  "narration": "계산대 옆 전화가 울린다. 발신: 엄마",
+  "narration": "계산대 옆 전화가 울린다. 발신: 010-3318-**** (엄마 번호다)",
   "dialogue": {
-    "enter": "(따르르릉— 화면에 '엄마'가 뜬다.)",
-    "on_answer": "(엄마) 밥은 먹었니? 밤에 일하는 거 걱정돼서… 아침에 꼭 전화해.",
-    "on_ignore": "(부재중 전화: 엄마)"
+    "enter": "(따르르릉— 엄마 번호다.)",
+    "on_answer": "(엄마) 휴대폰을 안 받길래 가게 번호 찾아서 걸었어. 밥은 먹었니? 아침에 꼭 전화해.",
+    "on_ignore": "(부재중 전화: 엄마 번호)"
   },
   "choices": ["answer", "ignore"],
   "outcomes": {

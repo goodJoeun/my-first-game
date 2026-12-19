@@ -3625,20 +3625,20 @@
    "en": "I hear families of the missing keep showing up at Nurse Yoon's ER."
   },
   {
-   "ko": "(따르르릉— 화면에 '엄마'가 뜬다.)",
-   "en": "(Brrring— \"Mom\" flashes on the screen.)"
+   "ko": "(따르르릉— 엄마 번호다.)",
+   "en": "(Brrring— It's Mom's number.)"
   },
   {
-   "ko": "(엄마) 밥은 먹었니? 밤에 일하는 거 걱정돼서… 아침에 꼭 전화해.",
-   "en": "(Mom) Have you eaten? I worry about you working nights… Call me in the morning, okay?"
+   "ko": "(엄마) 휴대폰을 안 받길래 가게 번호 찾아서 걸었어. 밥은 먹었니? 아침에 꼭 전화해.",
+   "en": "(Mom) You weren't picking up your phone, so I looked up the store's number. Have you eaten? Call me in the morning."
   },
   {
-   "ko": "(부재중 전화: 엄마)",
-   "en": "(Missed call: Mom)"
+   "ko": "(부재중 전화: 엄마 번호)",
+   "en": "(Missed call: Mom's number)"
   },
   {
-   "ko": "계산대 옆 전화가 울린다. 발신: 엄마",
-   "en": "The phone by the counter rings. Caller: Mom"
+   "ko": "계산대 옆 전화가 울린다. 발신: 010-3318-**** (엄마 번호다)",
+   "en": "The phone by the counter rings. Caller: 010-3318-**** (Mom's number)"
   },
   {
    "ko": "(숨소리. 그리고 아주 가까이서, 누가 당신 이름을 부른다.)",
@@ -4921,8 +4921,8 @@
    "en": "Day 3: Start of Shift"
   },
   {
-   "ko": "편의점 앞 전봇대의 실종 전단. 전단 속 남자가 내 것과 같은 조끼를 입고 있다.",
-   "en": "A missing-person flyer on the utility pole outside the store. The man in the photo is wearing the same vest as mine."
+   "ko": "편의점 앞 전봇대에 새 실종 전단. 전단 속 남자가 내 것과 같은 조끼를 입고 있다.",
+   "en": "A new missing-person flyer on the utility pole outside the store. The man in the photo is wearing the same vest as mine."
   },
   {
    "ko": "…옛날 지폐와 일련번호가 똑같은 지폐가 시중에서 발견되고 있어 주의가… 지지직…",
@@ -9781,8 +9781,8 @@
    "en": "The final night. Not one window lit."
   },
   {
-   "ko": "문 앞에서 돌아본다. 아무도 없다.",
-   "en": "At the door, I look back. No one there."
+   "ko": "편의점 앞 전봇대의 전단이 하은 씨 얼굴로 바뀌어 있다. 돌아보면 아무도 없다.",
+   "en": "The flyers on the pole outside the store now show Ha-eun's face. I look back. No one there."
   },
   {
    "ko": "첫 근무가 끝났다. 버스 정류장까지는 길 하나.",
@@ -9873,8 +9873,8 @@
    "en": "Ha-eun came in today as a customer. Wearing the same vest she wears at shift change."
   },
   {
-   "ko": "이제는 돈 때문만이 아니다. 하은 씨가 어디로 갔는지 알아야 한다.",
-   "en": "It isn't just about the money anymore. I need to know where Ha-eun went."
+   "ko": "이제는 돈 때문만이 아니다. 하은 씨가 서던 자리를 나까지 비울 수는 없다.",
+   "en": "It isn't just about the money anymore. I can't leave Ha-eun's post empty too."
   },
   {
    "ko": "발소리가 내 발소리에 맞춰 걷는다. 아주 조금 늦게.",

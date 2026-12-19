@@ -5,7 +5,8 @@
   "label": "윤 간호사",
   "npc": "yoon",
   "condition": {
-    "day": 3
+    "day": 3,
+    "day_max": 4
   },
   "appearance": {
     "face": "f_05",

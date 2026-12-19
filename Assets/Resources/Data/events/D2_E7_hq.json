@@ -4,7 +4,7 @@
   "truth": "none",
   "label": "전화",
   "tags": ["phone"],
-  "condition": { "day": 2 },
+  "condition": { "day": 2, "day_max": 4 },
   "appearance": { "fx": ["phone_ring"] },
   "narration": "계산대 옆 전화가 울린다. 발신: 본사 야간관리 (1588-0000)",
   "dialogue": {

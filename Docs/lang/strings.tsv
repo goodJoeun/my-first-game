@@ -777,31 +777,31 @@ E 를 눌러 창고에서 꺼내기	Press E to take it from the stockroom	1	10	U
 …CCTV 속 등을 돌린 것이 천천히 돌아서서 계산대까지 걸어왔다. 눈앞엔 아무도 없다.	…On the CCTV, the thing with its back to me slowly turned and walked up to the counter. No one is in front of me.	1	31	World/StoreWorld.CounterPiece.cs:452
 …CCTV가 한참 지직거렸다. 계산대 앞까지 발 끄는 소리가 다가왔다.	…The CCTV crackled for a long time. Shuffling footsteps came right up to the counter.	1	24	World/StoreWorld.CounterPiece.cs:453
 통로에 서 있던 것이 없어졌다.	Whatever was standing in the aisle is gone.	1	12	World/StoreWorld.Creeper.cs:223
-한참 마주 보자 불이 깜빡이고, 통로엔 아무도 없었다.	I held its stare until the lights blinked. The aisle was empty.	1	21	World/StoreWorld.Creeper.cs:315
+한참 마주 보자 불이 깜빡이고, 통로엔 아무도 없었다.	I held its stare until the lights blinked. The aisle was empty.	1	21	World/StoreWorld.Creeper.cs:314
 영업 정지	Business Suspended	1	4	World/StoreWorld.Endings.cs:241
 구청 처분에 따라 당분간 영업을 정지합니다.	By order of the district office, this store is closed until further notice.	1	18	World/StoreWorld.Endings.cs:241
 야간 수칙	Night Rules	1	4	World/StoreWorld.Endings.cs:376
-쓰레기봉투가 발치까지 두 번 튀어 왔다. 묶은 매듭은 그대로다.	The trash bag lunged twice, right up to my feet. It's still tied shut.	1	25	World/StoreWorld.Jump.cs:158
-쓰레기봉투가 나를 향해 튀었다. 쥐였을 거다. …쥐치고는 컸다.	A trash bag lunged at me. Must have been a rat. ...A big one.	1	24	World/StoreWorld.Jump.cs:159
-전조등이 꺼지기 직전, 차와 나 사이에 누가 서 있었다.	Just before the headlights died, someone was standing between me and the car.	1	21	World/StoreWorld.Jump.cs:351
-뒷마당 차에 혼자 시동이 걸렸다 꺼졌다. 운전석은 비어 있다.	The car out back started by itself, then died. The driver's seat is empty.	1	24	World/StoreWorld.Jump.cs:352
-뒷문이 혼자 열렸다 닫혔다. 늘 잠가 두는 문이다.	The back door opened and slammed by itself. We always keep it locked.	1	19	World/StoreWorld.Jump.cs:442
-잠긴 뒷문을 안에서 누가 쳤다. 매장엔 나뿐인데.	Someone pounded on the locked back door from inside. I'm the only one working.	1	19	World/StoreWorld.Jump.cs:443
-냉장고 문이 안에서 걷어찬 듯 열렸다. 유리 뒤는 음료 줄뿐이다.	The cooler door flew open as if kicked from inside. There's nothing behind it but drinks.	1	25	World/StoreWorld.Jump.cs:504
-위층 창에서 사람이 떨어졌다. …바닥엔 아무것도 없다.	Someone fell from the window upstairs. ...There's nothing on the ground.	1	21	World/StoreWorld.Jump.cs:593
-…계산대 밑에서 무언가 벌떡 일어섰다. 불이 들어오자 아무도 없다.	...Something shot up from under the counter. When the lights came back, no one was there.	1	26	World/StoreWorld.Jump.cs:692
-등을 돌린 채 목만 돌려 웃었다. 불이 깜빡이자 코앞에 그대로 서 있었다.	Its back stayed turned; only its head came around, grinning. The lights blinked, and it stood right in front of me.	1	28	World/StoreWorld.JumpMore.cs:188
-등을 돌린 사람이 목만 뒤로 돌려 나를 보고 웃었다. 불이 깜빡이자 없었다.	Someone with their back to me turned only their head all the way round and grinned. The lights blinked. Gone.	1	29	World/StoreWorld.JumpMore.cs:189
-젖은 맨발 자국이 달려와 코앞에서 멈췄다가, 내 둘레를 돌아 등 뒤에서 멈췄다.	Wet bare footprints ran up and stopped in front of me, then circled me and stopped at my back.	1	31	World/StoreWorld.JumpMore.cs:304
-젖은 맨발 자국이 엄청 빠르게 달려와 바로 코앞에서 멈췄다. 아무도 없었다.	Wet bare footprints came racing at me and stopped right at my toes. No one was there.	1	30	World/StoreWorld.JumpMore.cs:305
-몸이 굳어 겨우 돌아봤다. 아무도 없었다. 앞으로 돌아서는 동안, 그것이 보였다.	I froze, and barely managed to look back. Nothing. As I turned to the front again, I saw it.	1	31	World/StoreWorld.JumpMore.cs:410
-몸이 굳어 겨우 뒤를 돌아봤다. 아무도 없었다. 다시 앞을 보자, 바로 앞에 있었다.	I froze, and barely managed to look behind me. Nothing. I faced front again, and it was right there.	1	31	World/StoreWorld.JumpMore.cs:411
-냉장고 유리 속 내가 늦게 따라오더니, 유리 바로 앞까지 와서 웃으며 두드렸다.	My reflection in the fridge glass lagged behind me, then came right up to the glass, grinning, and knocked.	1	31	World/StoreWorld.JumpMore2.cs:221
-냉장고 유리 속 내가 반 박자 늦게 움직였다. 내 등 뒤를 보더니, 나를 보고 웃었다.	My reflection in the fridge glass moved half a beat late. It looked behind me, then grinned at me.	1	31	World/StoreWorld.JumpMore2.cs:222
-모르는 번호가 보낸 내 얼굴 사진. 두 번째는 코에 닿을 만큼 가까웠다.	A photo of my face from an unknown number. The second was close enough to touch my nose.	1	27	World/StoreWorld.JumpMore2.cs:270
-모르는 번호가 보낸 사진. 지금 내 얼굴이었다. 바로 앞에서 찍었다.	A photo from an unknown number. My face, right now. Taken from right in front of me.	1	26	World/StoreWorld.JumpMore2.cs:271
-창고 문 손잡이가 소리 없이 두 번 내려가더니, 쾅 하고 놓였다.	The storeroom handle went down twice without a sound, then slammed back up.	1	24	World/StoreWorld.JumpMore2.cs:401
-창고 문 손잡이가 끝까지 천천히 내려갔다가 놓였다. 아무 소리도 없었다.	The storeroom handle slowly went all the way down, then let go. Not a sound.	1	29	World/StoreWorld.JumpMore2.cs:402
+쓰레기봉투가 발치까지 두 번 튀어 왔다. 묶은 매듭은 그대로다.	The trash bag lunged twice, right up to my feet. It's still tied shut.	1	25	World/StoreWorld.Jump.cs:159
+쓰레기봉투가 나를 향해 튀었다. 쥐였을 거다. …쥐치고는 컸다.	A trash bag lunged at me. Must have been a rat. ...A big one.	1	24	World/StoreWorld.Jump.cs:160
+전조등이 꺼지기 직전, 차와 나 사이에 누가 서 있었다.	Just before the headlights died, someone was standing between me and the car.	1	21	World/StoreWorld.Jump.cs:352
+뒷마당 차에 혼자 시동이 걸렸다 꺼졌다. 운전석은 비어 있다.	The car out back started by itself, then died. The driver's seat is empty.	1	24	World/StoreWorld.Jump.cs:353
+뒷문이 혼자 열렸다 닫혔다. 늘 잠가 두는 문이다.	The back door opened and slammed by itself. We always keep it locked.	1	19	World/StoreWorld.Jump.cs:443
+잠긴 뒷문을 안에서 누가 쳤다. 매장엔 나뿐인데.	Someone pounded on the locked back door from inside. I'm the only one working.	1	19	World/StoreWorld.Jump.cs:444
+냉장고 문이 안에서 걷어찬 듯 열렸다. 유리 뒤는 음료 줄뿐이다.	The cooler door flew open as if kicked from inside. There's nothing behind it but drinks.	1	25	World/StoreWorld.Jump.cs:505
+위층 창에서 사람이 떨어졌다. …바닥엔 아무것도 없다.	Someone fell from the window upstairs. ...There's nothing on the ground.	1	21	World/StoreWorld.Jump.cs:594
+…계산대 밑에서 무언가 벌떡 일어섰다. 불이 들어오자 아무도 없다.	...Something shot up from under the counter. When the lights came back, no one was there.	1	26	World/StoreWorld.Jump.cs:693
+등을 돌린 채 목만 돌려 웃었다. 불이 깜빡이자 코앞에 그대로 서 있었다.	Its back stayed turned; only its head came around, grinning. The lights blinked, and it stood right in front of me.	1	28	World/StoreWorld.JumpMore.cs:186
+등을 돌린 사람이 목만 뒤로 돌려 나를 보고 웃었다. 불이 깜빡이자 없었다.	Someone with their back to me turned only their head all the way round and grinned. The lights blinked. Gone.	1	29	World/StoreWorld.JumpMore.cs:187
+젖은 맨발 자국이 달려와 코앞에서 멈췄다가, 내 둘레를 돌아 등 뒤에서 멈췄다.	Wet bare footprints ran up and stopped in front of me, then circled me and stopped at my back.	1	31	World/StoreWorld.JumpMore.cs:302
+젖은 맨발 자국이 엄청 빠르게 달려와 바로 코앞에서 멈췄다. 아무도 없었다.	Wet bare footprints came racing at me and stopped right at my toes. No one was there.	1	30	World/StoreWorld.JumpMore.cs:303
+몸이 굳어 겨우 돌아봤다. 아무도 없었다. 앞으로 돌아서는 동안, 그것이 보였다.	I froze, and barely managed to look back. Nothing. As I turned to the front again, I saw it.	1	31	World/StoreWorld.JumpMore.cs:408
+몸이 굳어 겨우 뒤를 돌아봤다. 아무도 없었다. 다시 앞을 보자, 바로 앞에 있었다.	I froze, and barely managed to look behind me. Nothing. I faced front again, and it was right there.	1	31	World/StoreWorld.JumpMore.cs:409
+냉장고 유리 속 내가 늦게 따라오더니, 유리 바로 앞까지 와서 웃으며 두드렸다.	My reflection in the fridge glass lagged behind me, then came right up to the glass, grinning, and knocked.	1	31	World/StoreWorld.JumpMore2.cs:220
+냉장고 유리 속 내가 반 박자 늦게 움직였다. 내 등 뒤를 보더니, 나를 보고 웃었다.	My reflection in the fridge glass moved half a beat late. It looked behind me, then grinned at me.	1	31	World/StoreWorld.JumpMore2.cs:221
+모르는 번호가 보낸 내 얼굴 사진. 두 번째는 코에 닿을 만큼 가까웠다.	A photo of my face from an unknown number. The second was close enough to touch my nose.	1	27	World/StoreWorld.JumpMore2.cs:269
+모르는 번호가 보낸 사진. 지금 내 얼굴이었다. 바로 앞에서 찍었다.	A photo from an unknown number. My face, right now. Taken from right in front of me.	1	26	World/StoreWorld.JumpMore2.cs:270
+창고 문 손잡이가 소리 없이 두 번 내려가더니, 쾅 하고 놓였다.	The storeroom handle went down twice without a sound, then slammed back up.	1	24	World/StoreWorld.JumpMore2.cs:400
+창고 문 손잡이가 끝까지 천천히 내려갔다가 놓였다. 아무 소리도 없었다.	The storeroom handle slowly went all the way down, then let go. Not a sound.	1	29	World/StoreWorld.JumpMore2.cs:401
 유리창	Window	3	3	World/StoreWorld.MyPosters.cs:85 World/StoreWorld.Patrol.cs:383 World/StoreWorld.Patrol.cs:652
 출입문 양옆 유리창 ({0}장)	the windows on both sides of the door ({0} posters)	1	9	World/StoreWorld.MyPosters.cs:86
 매장 오른쪽 골목 안쪽	deep in the alley right of the store	1	9	World/StoreWorld.Outside.cs:222
@@ -1064,9 +1064,10 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:637
 형광등 아래, 발밑을 보세요. 그림자가 없었습니다.	Under the fluorescent lights, look at the feet. There was no shadow.	2	20	events/D1_06_shadow.replay.text events/D2_N01_shadow_wet.replay.text
 첫 정산	First Settlement	1	3	events/D1_99_settle.label
 창밖이 밝아지며 새소리가 들린다. 휴대폰에 점장 문자가 와 있다.	It's getting light outside, and birds are singing. There's a text from the manager on my phone.	1	26	events/D1_99_settle.narration
-미성년자한테 팔았다는 민원 들어왔어요. 한 번만 더 그러면 영업 정지예요.	We got a complaint that you sold to a minor. One more time and the store gets shut down.	3	30	events/D1_99_settle.manager_texts[0].text events/D2_99_settle.manager_texts[1].text events/D3_99_settle.manager_texts[1].text
-첫날인데 벨을 눌렀다며요. 잘했어요. 그걸 모르는 사람이 더 많거든요.	Heard you pressed the panic button on your first night. Good job. Most people don't know to.	1	28	events/D1_99_settle.manager_texts[1].text
-…CCTV 봤어요. 내일은 수칙 노트 다시 읽고 출근해요.	…I watched the CCTV. Read the rulebook again before you come in tomorrow.	1	18	events/D1_99_settle.manager_texts[2].text
+또 미성년자한테 팔았다면서요. 구청에서 CCTV 보러 온대요. 이제 나도 못 막아요.	You sold to a minor again? The district office is coming to check the CCTV. I can't stop it now.	3	30	events/D1_99_settle.manager_texts[0].text events/D2_99_settle.manager_texts[0].text events/D3_99_settle.manager_texts[0].text
+미성년자한테 팔았다는 민원 들어왔어요. 한 번만 더 그러면 영업 정지예요.	We got a complaint that you sold to a minor. One more time and the store gets shut down.	3	30	events/D1_99_settle.manager_texts[1].text events/D2_99_settle.manager_texts[1].text events/D3_99_settle.manager_texts[1].text
+첫날인데 벨을 눌렀다며요. 잘했어요. 그걸 모르는 사람이 더 많거든요.	Heard you pressed the panic button on your first night. Good job. Most people don't know to.	1	28	events/D1_99_settle.manager_texts[2].text
+…CCTV 봤어요. 내일은 수칙 노트 다시 읽고 출근해요.	…I watched the CCTV. Read the rulebook again before you come in tomorrow.	1	18	events/D1_99_settle.manager_texts[3].text
 첫날이라 단골 얼굴은 아직 잘 모른다.	It was my first night. I don't know the regulars' faces yet.	1	15	events/D1_99_settle.regular_news
 박 대리가 내일 승진 발표를 앞두고 있다.	Mr. Park's promotion announcement is tomorrow.	1	16	events/D1_99_settle.regular_texts[0].text
 윤 간호사네 응급실에 요즘 실종 신고가 부쩍 많다고 한다.	I hear Nurse Yoon's ER has been getting a lot more missing-person reports lately.	1	23	events/D1_99_settle.regular_texts[1].text
@@ -1120,7 +1121,6 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:637
 …○○동 일대에서 실종 신고가 잇따르고 있습니다. 모두 새벽 시간대에… 지지직…	…a string of missing-person reports from the ○○-dong area. All in the small hours of the morning… kzzzt…	1	29	events/D2_00_briefing.radio
 2일차 정산	Day 2: Settlement	1	4	events/D2_99_settle.label
 창밖이 밝아진다. 전봇대의 실종 전단이 바람에 펄럭인다.	It's getting light outside. The missing-person flyers on the utility pole flap in the wind.	1	23	events/D2_99_settle.narration
-또 미성년자한테 팔았다면서요. 구청에서 CCTV 보러 온대요. 이제 나도 못 막아요.	You sold to a minor again? The district office is coming to check the CCTV. I can't stop it now.	2	30	events/D2_99_settle.manager_texts[0].text events/D3_99_settle.manager_texts[0].text
 …CCTV 봤어요. 그거한테 계산해 줬죠. 다신 그러지 마요.	…I saw the CCTV. You rang that thing up. Don't ever do that again.	1	19	events/D2_99_settle.manager_texts[2].text
 번호 없는 전화, 받았어요? 받지 말라니까요.	The call with no number—did you answer it? I told you not to.	1	17	events/D2_99_settle.manager_texts[3].text
 벨 눌렀다면서요. 잘했어요. 신분증도 계속 꼼꼼히 봐요.	I heard you pressed the panic button. Good. Keep checking IDs carefully, too.	1	22	events/D2_99_settle.manager_texts[4].text
@@ -1129,10 +1129,10 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:637
 윤 간호사네 응급실에 실종자 가족이 계속 찾아온다고 한다.	I hear families of the missing keep showing up at Nurse Yoon's ER.	1	24	events/D2_99_settle.regular_texts[0].text
 최 기사님 말로는 사거리에서 대리기사 하나가 안 돌아왔다고 한다.	Mr. Choi says one of the designated drivers from the intersection never came back.	1	27	events/D2_99_settle.regular_texts[1].text
 박 대리는 승진 발표가 미뤄졌다고 했다. 팀장님은 '곧'이라고만 한단다.	Mr. Park says the promotion announcement got pushed back. His team lead just keeps saying 'soon.'	1	28	events/D2_99_settle.regular_texts[2].text
-(따르르릉— 화면에 '엄마'가 뜬다.)	(Brrring— "Mom" flashes on the screen.)	1	12	events/D2_E10_mom.dialogue.enter
-(엄마) 밥은 먹었니? 밤에 일하는 거 걱정돼서… 아침에 꼭 전화해.	(Mom) Have you eaten? I worry about you working nights… Call me in the morning, okay?	1	24	events/D2_E10_mom.dialogue.on_answer
-(부재중 전화: 엄마)	(Missed call: Mom)	1	7	events/D2_E10_mom.dialogue.on_ignore
-계산대 옆 전화가 울린다. 발신: 엄마	The phone by the counter rings. Caller: Mom	1	14	events/D2_E10_mom.narration
+(따르르릉— 엄마 번호다.)	(Brrring— It's Mom's number.)	1	9	events/D2_E10_mom.dialogue.enter
+(엄마) 휴대폰을 안 받길래 가게 번호 찾아서 걸었어. 밥은 먹었니? 아침에 꼭 전화해.	(Mom) You weren't picking up your phone, so I looked up the store's number. Have you eaten? Call me in the morning.	1	32	events/D2_E10_mom.dialogue.on_answer
+(부재중 전화: 엄마 번호)	(Missed call: Mom's number)	1	9	events/D2_E10_mom.dialogue.on_ignore
+계산대 옆 전화가 울린다. 발신: 010-3318-**** (엄마 번호다)	The phone by the counter rings. Caller: 010-3318-**** (Mom's number)	1	17	events/D2_E10_mom.narration
 (숨소리. 그리고 아주 가까이서, 누가 당신 이름을 부른다.)	(Breathing. Then, very close, someone says your name.)	1	22	events/D2_E2_breath.dialogue.on_answer
 (벨이 멈춘다. 잠시 뒤 매장 스피커에서 지직 소리가 난다.)	(The ringing stops. A moment later, the store speakers crackle.)	1	22	events/D2_E2_breath.dialogue.on_ignore
 계산대 옆 전화가 울린다. 발신번호: 표시되지 않음.	The phone by the counter rings. Caller ID: none.	4	20	events/D2_E2_breath.narration events/D2_E3_fake_manager.narration events/D3_E4_yoon_voice.narration events/D5_E5_own_voice.narration
@@ -1456,7 +1456,7 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:637
 신분증: 사진과 얼굴이 같고 날짜도 멀쩡하다. 1975년생.	ID: Face matches the photo. The date checks out too. Born 1975.	1	20	events/D2_N61_smoker_number.clues[1].text
 야간 작업을 마친 평범한 어른 손님이었습니다. 신분증도 그림자도 멀쩡했습니다.	An ordinary adult customer coming off the night shift. ID and shadow both checked out.	1	33	events/D2_N61_smoker_number.replay.text
 3일차 출근	Day 3: Start of Shift	1	4	events/D3_00_briefing.label
-편의점 앞 전봇대의 실종 전단. 전단 속 남자가 내 것과 같은 조끼를 입고 있다.	A missing-person flyer on the utility pole outside the store. The man in the photo is wearing the same vest as mine.	1	30	events/D3_00_briefing.narration
+편의점 앞 전봇대에 새 실종 전단. 전단 속 남자가 내 것과 같은 조끼를 입고 있다.	A new missing-person flyer on the utility pole outside the store. The man in the photo is wearing the same vest as mine.	1	31	events/D3_00_briefing.narration
 단골들 얼굴만 보지 말고 하는 말을 들어요. 지난번 일을 기억하는지. 이상하면 벨 말고 조용히 돌려보내요. 그건 그 사람 자리에 서 있어서, 벨을 누르면 진짜도 못 돌아와요. 계산할 때 돈도 잘 보고요. 새벽엔 손전등 들고 바깥도 한 바퀴 돌아요. —점장	Don't just look at the regulars' faces. Listen to what they say. See if they remember last time. If something's off, skip the panic button and quietly send them away. That thing is standing in their place. Ring the bell, and the real one can't come back either. Check the money when you ring people up, too. In the small hours, take the flashlight and walk a lap outside. —Manager	1	96	events/D3_00_briefing.memo
 …옛날 지폐와 일련번호가 똑같은 지폐가 시중에서 발견되고 있어 주의가… 지지직…	…old banknotes, and bills with identical serial numbers, have been found in circulation. The public is urged to… kssht…	1	32	events/D3_00_briefing.radio
 3일차 정산	Day 3: Settlement	1	4	events/D3_99_settle.label
@@ -2843,7 +2843,7 @@ CCTV로 보니까 음료 냉장고 쪽이 좀 이상한데. 순찰하면서 봐 
 전단이 늘었다. 새로 붙은 둘은 저 편의점 앞에서 사라졌다.	More flyers now. The two new ones vanished right outside that store.	1	23	story/commute.days[1].intro
 유리문 너머 계산대가 비어 있다. 오늘은 하은 씨가 없다.	Through the glass door, the counter is empty. No Ha-eun tonight.	1	22	story/commute.days[1].arrive
 마지막 밤. 불 켜진 창이 하나도 없다.	The final night. Not one window lit.	1	14	story/commute.days[2].caption
-문 앞에서 돌아본다. 아무도 없다.	At the door, I look back. No one there.	1	13	story/commute.days[2].arrive
+편의점 앞 전봇대의 전단이 하은 씨 얼굴로 바뀌어 있다. 돌아보면 아무도 없다.	The flyers on the pole outside the store now show Ha-eun's face. I look back. No one there.	1	31	story/commute.days[2].arrive
 첫 근무가 끝났다. 버스 정류장까지는 길 하나.	First shift done. Just one street to the bus stop.	1	18	story/home.days[0].lines[0]
 해가 뜨기 전인데 하늘이 생각보다 밝다. 손님은 정말 별로 없었다.	The sun isn't up yet, but the sky is brighter than I expected. There really weren't many customers.	1	26	story/home.days[0].lines[1]
 첫 출근 잘했어?	How was your first day?	1	6	story/home.days[0].mom[0]
@@ -2870,7 +2870,7 @@ CCTV로 보니까 음료 냉장고 쪽이 좀 이상한데. 순찰하면서 봐 
 답장이라도 해 줘	At least text me back	1	7	story/home.days[4].mom[1]
 미안 자느라 못 봤어	Sorry was asleep, didn't see	1	8	story/home.days[4].reply
 오늘 하은 씨가 손님으로 왔다. 교대 때와 같은 조끼를 입고.	Ha-eun came in today as a customer. Wearing the same vest she wears at shift change.	1	23	story/home.days[5].lines[0]
-이제는 돈 때문만이 아니다. 하은 씨가 어디로 갔는지 알아야 한다.	It isn't just about the money anymore. I need to know where Ha-eun went.	1	26	story/home.days[5].lines[1]
+이제는 돈 때문만이 아니다. 하은 씨가 서던 자리를 나까지 비울 수는 없다.	It isn't just about the money anymore. I can't leave Ha-eun's post empty too.	1	29	story/home.days[5].lines[1]
 발소리가 내 발소리에 맞춰 걷는다. 아주 조금 늦게.	The footsteps keep time with mine. Just a little behind.	1	20	story/home.days[5].lines[2]
 어젯밤에 아빠 응급실 갔다 오는 길에 네 가게 앞을 지나갔어	Last night, on the way back from taking Dad to the ER, I walked past your store	1	24	story/home.days[5].mom[0]
 불이 다 꺼져 있던데. 너 거기서 일하는 거 맞니?	All the lights were off. Are you sure you work there?	1	18	story/home.days[5].mom[1]
