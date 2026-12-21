@@ -365,8 +365,17 @@ public static class CharacterModels
         zi += extra; zo += extra;
     }
 
-    const int Shells = 9;
+    const int Shells = 12;
     const float ShellLength = 0.0085f;
+
+    // 타래마다 다른 머리 길이 (0.5 ~ 2.7배, 가장 긴 곳 2cm 남짓): 층 길이가 어디나 같으면 윤곽이 매끈한 반구가 되어 옆·뒤에서 헬멧처럼 보였다 (12-21).
+    // 타래는 너비 2.5cm 남짓에 아래로 길다. 헤어라인 가까이는 그대로 (턱이 지지 않게)
+    static float Tuft(Vector3 p)
+    {
+        float a = Mathf.PerlinNoise(p.x * 38f + 11.3f, p.y * 15f + p.z * 9f + 4.1f), b = Mathf.PerlinNoise(p.z * 38f + 27.7f, p.y * 15f - p.x * 9f + 8.6f);
+        float c = Mathf.PerlinNoise(p.x * 95f + p.z * 61f + 3.3f, p.y * 34f + 17.9f);
+        return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.36f, 0.70f, a * 0.42f + b * 0.42f + c * 0.16f));
+    }
     const float HairFringe = 0.016f;
 
     // 정점마다 헤어라인까지의 거리 (m, 면을 따라 잰다): 머리카락 안쪽은 +, 바깥 살은 -. -0.03 ~ 0.03 으로 자른다.
@@ -437,6 +446,8 @@ public static class CharacterModels
                 hairTris.Add(id);
             }
         }
+        var tuft = new float[pos.Length];
+        foreach (int i in used) tuft[i] = Mathf.Lerp(1f, Mathf.Lerp(0.5f, 2.7f, Tuft(pos[i])), Mathf.InverseLerp(0.004f, 0.028f, edge[i]));
         for (int s = 1; s <= Shells; s++)
         {
             float h = s / (float)Shells;
@@ -447,7 +458,7 @@ public static class CharacterModels
                 var down = Vector3.down + nrm[i] * nrm[i].y;
                 // 헤어라인으로 갈수록 짧다: 끝까지 같은 두께면 모자 챙처럼 턱이 진다
                 float hv = hairy[i] > 0 ? hairy[i] / 255f : 0.8f;
-                float len = ShellLength * (0.35f + 0.65f * hv) * Mathf.Lerp(0.3f, 1f, Mathf.InverseLerp(-HairFringe, 0.015f, edge[i]));
+                float len = ShellLength * (0.35f + 0.65f * hv) * Mathf.Lerp(0.3f, 1f, Mathf.InverseLerp(-HairFringe, 0.015f, edge[i])) * tuft[i];
                 v.Add(pos[i] + (nrm[i] * h * 0.75f + down * (h * h * 0.8f)) * len);
                 n.Add(nrm[i]); u.Add(uv[i]); layer.Add(new Vector2(h + (1f - hv) * 0.5f, 0.25f + edge[i] * 8f)); rest.Add(pos[i]); w.Add(weights[i]);
             }
