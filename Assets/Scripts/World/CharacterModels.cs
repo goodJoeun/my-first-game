@@ -365,7 +365,7 @@ public static class CharacterModels
         zi += extra; zo += extra;
     }
 
-    const int Shells = 12;
+    const int Shells = 10;
     const float ShellLength = 0.0085f;
 
     // 타래마다 다른 머리 길이 (0.5 ~ 2.7배, 가장 긴 곳 2cm 남짓): 층 길이가 어디나 같으면 윤곽이 매끈한 반구가 되어 옆·뒤에서 헬멧처럼 보였다 (12-21).
