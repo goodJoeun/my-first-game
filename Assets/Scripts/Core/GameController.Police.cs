@@ -243,7 +243,7 @@ public partial class GameController
     // 0단계: 아는 사람이냐
     void PoliceKnows(bool yes)
     {
-        if (yes) PoliceLines(Lang.T("(경찰이 고개를 끄덕인다.) 퇴근길에 꼭 여기 들렀다더라고요. 이 시간에요."));
+        if (yes) PoliceLines(Lang.T("(경찰이 고개를 끄덕인다.) 야간 근무 쉬는 시간마다 꼭 여기 들렀다더라고요. 이 시간에요."));
         else PoliceLines(Lang.T("(경찰이 잠깐 나를 본다.)"), Lang.T("…병원 사람들 말로는 거의 매일 여기 들렀다던데요. 꼭 이 시간에요."));
         PoliceLines(Lang.F("{0}부터 연락이 안 됩니다. 병원에서 실종 신고가 들어왔어요.", Rel(policeLast)));
         policeStage = 1;
@@ -276,14 +276,14 @@ public partial class GameController
         else if (c == L)
         {
             if (policeSold) PoliceLines(Lang.F("(경찰이 수첩을 넘긴다.) 맞아요. 카드 내역도 {0}, 여기서 끝나요.", Rel(L)));
-            else PoliceLines(Lang.T("(경찰이 수첩을 넘긴다.) 맞아요. 결제는 없지만요."), Lang.T("그날 동료한테 '편의점 들렀다 갈게'라고 문자를 보냈어요."));
+            else PoliceLines(Lang.T("(경찰이 수첩을 넘긴다.) 맞아요. 결제는 없지만요."), Lang.T("그날 동료한테 '편의점 잠깐 다녀올게'라고 문자를 보냈어요."));
         }
         else if (c > L && fake)
         {
             policeFakeTold = true;
             PoliceLines(Lang.T("(경찰의 펜이 멈춘다.)"),
                 Lang.F("{0} …그럴 리가 없어요.", Rel(c) + Josa(Rel(c), Lang.T("이요?"), Lang.T("요?"))),
-                Lang.F("윤서연 씨 휴대폰은 {0}부터 꺼져 있어요. 집에도 안 들어왔고요.", Rel(L)),
+                Lang.F("윤서연 씨 휴대폰은 {0}부터 꺼져 있어요. 병원에도 집에도 안 돌아왔고요.", Rel(L)),
                 Lang.T("(경찰이 나를 똑바로 본다.)"),
                 Lang.T("…그날 여기 온 사람이, 윤서연 씨였어요?"),
                 Lang.T("(경찰이 수첩으로 눈을 내린다.) …그건 다시 여쭐게요."));

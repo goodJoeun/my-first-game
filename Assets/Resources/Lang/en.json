@@ -205,8 +205,8 @@
    "en": "…I'm not sure."
   },
   {
-   "ko": "(경찰이 고개를 끄덕인다.) 퇴근길에 꼭 여기 들렀다더라고요. 이 시간에요.",
-   "en": "(The officer nods.) They say she always stopped here on her way home. Around this time."
+   "ko": "(경찰이 고개를 끄덕인다.) 야간 근무 쉬는 시간마다 꼭 여기 들렀다더라고요. 이 시간에요.",
+   "en": "(The officer nods.) They say she came here on every night-shift break. Around this time."
   },
   {
    "ko": "(경찰이 잠깐 나를 본다.)",
@@ -273,8 +273,8 @@
    "en": "(The officer flips a page in his notebook.) Right. No payment, though."
   },
   {
-   "ko": "그날 동료한테 '편의점 들렀다 갈게'라고 문자를 보냈어요.",
-   "en": "That night she texted a coworker: 'Stopping by the convenience store.'"
+   "ko": "그날 동료한테 '편의점 잠깐 다녀올게'라고 문자를 보냈어요.",
+   "en": "That night she texted a coworker: 'Popping out to the convenience store. Back soon.'"
   },
   {
    "ko": "(경찰의 펜이 멈춘다.)",
@@ -293,8 +293,8 @@
    "en": "?"
   },
   {
-   "ko": "윤서연 씨 휴대폰은 {0}부터 꺼져 있어요. 집에도 안 들어왔고요.",
-   "en": "Yoon Seo-yeon's phone has been off since {0}. She hasn't been home, either."
+   "ko": "윤서연 씨 휴대폰은 {0}부터 꺼져 있어요. 병원에도 집에도 안 돌아왔고요.",
+   "en": "Yoon Seo-yeon's phone has been off since {0}. She never went back to the hospital, or home."
   },
   {
    "ko": "(경찰이 나를 똑바로 본다.)",
@@ -3181,8 +3181,8 @@
    "en": "A sky-blue hospital work jacket. An exhausted face."
   },
   {
-   "ko": "목에 청진기를 건 채다. 퇴근길인 모양이다.",
-   "en": "A stethoscope still hangs around her neck. She must be on her way home."
+   "ko": "목에 청진기를 건 채다. 근무 중에 잠깐 나온 모양이다.",
+   "en": "A stethoscope still hangs around her neck. Looks like she slipped out mid-shift."
   },
   {
    "ko": "진통제",
@@ -5957,12 +5957,12 @@
    "en": "(Brrring— It's the police box number.)"
   },
   {
-   "ko": "(부재중 전화: ○○지구대)",
-   "en": "(Missed call: local police box)"
+   "ko": "(부재중 전화: 새벽시장 지구대)",
+   "en": "(Missed call: Dawn Market Police Box)"
   },
   {
-   "ko": "계산대 옆 전화가 울린다. 발신: ○○지구대 (02-***-0112)",
-   "en": "The phone by the counter rings. Caller: local police box (02-***-0112)"
+   "ko": "계산대 옆 전화가 울린다. 발신: 새벽시장 지구대 (02-***-0112)",
+   "en": "The phone by the counter rings. Caller: Dawn Market Police Box (02-***-0112)"
   },
   {
    "ko": "물류요. 네 상자… 아니, 다섯인가.",
@@ -6493,8 +6493,8 @@
    "en": "(Manager's number) …Are you still there?"
   },
   {
-   "ko": "길 건너 병원 앞에 경찰차가 서 있었다. 응급실 사람들이 돌아가며 버스 정류장에 전단을 붙였다. 사진 속 윤 간호사는 웃고 있었다.",
-   "en": "A police car was parked outside the hospital across the street. People from the ER took turns putting up flyers at the bus stop. Nurse Yoon was smiling in the photo."
+   "ko": "경찰이 두고 간 명함이 계산대에 남아 있다. 문 옆 유리의 전단 속에서 윤 간호사가 웃고 있다.",
+   "en": "The officer's card is still on the counter. In the flyer on the glass by the door, Nurse Yoon is smiling."
   },
   {
    "ko": "(수화기 너머에서 당신 목소리가 들린다) 교대할 시간이야.",
@@ -11539,6 +11539,22 @@
   {
    "ko": "단골들이 한 명씩 동네를 떠날 채비를 한다는 말이 돈다.",
    "en": "Word is the regulars are getting ready to leave the neighborhood, one by one."
+  },
+  {
+   "ko": "계산대 옆 전화가 울린다. 발신: 010-7734-**** (경위 명함의 번호다)",
+   "en": "The phone by the counter rings. Caller: 010-7734-**** (the number on the inspector's card)"
+  },
+  {
+   "ko": "(따르르릉— 명함에 적힌 번호다.)",
+   "en": "(Brrring— It's the number from the card.)"
+  },
+  {
+   "ko": "(강태준 경위) 지구대 강태준이에요. 그분, 아직 안 왔죠? 보이면 문 열지 말고 바로 전화 주세요.",
+   "en": "(Inspector Kang) Kang Tae-jun, from the police box. She hasn't come by, has she? If you see her, don't open the door. Call me right away."
+  },
+  {
+   "ko": "(부재중 전화: 강태준 경위)",
+   "en": "(Missed call: Inspector Kang)"
   }
  ]
 }

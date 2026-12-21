@@ -5,7 +5,7 @@
   "label": "손님",
   "npc": "halloween",
   "trap": true,
-  "condition": { "day": 2 },
+  "condition": { "day": 5, "day_max": 6 },
   "appearance": {
     "face": "f_17",
     "prop": "fake_fangs",

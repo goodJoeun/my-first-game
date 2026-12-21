@@ -108,7 +108,7 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
 …잘 모르겠는데요.	…I'm not sure.	1	7	Core/GameController.Police.cs:180
 (나는 대답하지 않았다.)	(I didn't answer.)	1	9	Core/GameController.Police.cs:233
 (수첩에 무언가 적는다.)	(He writes something in his notebook.)	6	9	Core/GameController.Police.cs:238 Core/GameController.Police.cs:273 Core/GameController.Police.cs:295 Core/GameController.Police.cs:300 Core/GameController.Police.cs:338 Core/GameController.Police.cs:344
-(경찰이 고개를 끄덕인다.) 퇴근길에 꼭 여기 들렀다더라고요. 이 시간에요.	(The officer nods.) They say she always stopped here on her way home. Around this time.	1	29	Core/GameController.Police.cs:246
+(경찰이 고개를 끄덕인다.) 야간 근무 쉬는 시간마다 꼭 여기 들렀다더라고요. 이 시간에요.	(The officer nods.) They say she came here on every night-shift break. Around this time.	1	35	Core/GameController.Police.cs:246
 (경찰이 잠깐 나를 본다.)	(The officer looks at me for a moment.)	1	9	Core/GameController.Police.cs:247
 …병원 사람들 말로는 거의 매일 여기 들렀다던데요. 꼭 이 시간에요.	…People at the hospital say she stopped here almost every day. Always around this time.	1	26	Core/GameController.Police.cs:247
 {0}부터 연락이 안 됩니다. 병원에서 실종 신고가 들어왔어요.	No one's reached her since {0}. The hospital reported her missing.	1	23	Core/GameController.Police.cs:248
@@ -124,12 +124,12 @@ date|{0}. {1}. {2}.	{1}/{2}/{0}	1	0	Core/EndingBook.cs:64
  동료한테 보낸 문자가 마지막이고요.	 The last we have is a text she sent a coworker.	1	15	Core/GameController.Police.cs:274
 (경찰이 수첩을 넘긴다.) 맞아요. 카드 내역도 {0}, 여기서 끝나요.	(The officer flips a page in his notebook.) Right. Her card history ends {0} too—right here.	1	23	Core/GameController.Police.cs:278
 (경찰이 수첩을 넘긴다.) 맞아요. 결제는 없지만요.	(The officer flips a page in his notebook.) Right. No payment, though.	1	19	Core/GameController.Police.cs:279
-그날 동료한테 '편의점 들렀다 갈게'라고 문자를 보냈어요.	That night she texted a coworker: 'Stopping by the convenience store.'	1	23	Core/GameController.Police.cs:279
+그날 동료한테 '편의점 잠깐 다녀올게'라고 문자를 보냈어요.	That night she texted a coworker: 'Popping out to the convenience store. Back soon.'	1	24	Core/GameController.Police.cs:279
 (경찰의 펜이 멈춘다.)	(The officer's pen stops.)	2	8	Core/GameController.Police.cs:284 Core/GameController.Police.cs:293
 {0} …그럴 리가 없어요.	You saw her {0} …That can't be.	1	7	Core/GameController.Police.cs:285
 이요?	?	2	2	Core/GameController.Police.cs:285 Core/GameController.Police.cs:293
 요?	?	2	1	Core/GameController.Police.cs:285 Core/GameController.Police.cs:293
-윤서연 씨 휴대폰은 {0}부터 꺼져 있어요. 집에도 안 들어왔고요.	Yoon Seo-yeon's phone has been off since {0}. She hasn't been home, either.	1	24	Core/GameController.Police.cs:286
+윤서연 씨 휴대폰은 {0}부터 꺼져 있어요. 병원에도 집에도 안 돌아왔고요.	Yoon Seo-yeon's phone has been off since {0}. She never went back to the hospital, or home.	1	28	Core/GameController.Police.cs:286
 (경찰이 나를 똑바로 본다.)	(The officer looks straight at me.)	1	10	Core/GameController.Police.cs:287
 …그날 여기 온 사람이, 윤서연 씨였어요?	…The person who came in here that night—was that Yoon Seo-yeon?	1	15	Core/GameController.Police.cs:288
 (경찰이 수첩으로 눈을 내린다.) …그건 다시 여쭐게요.	(He drops his eyes to his notebook.) …I'll come back to that.	1	20	Core/GameController.Police.cs:289
@@ -1010,7 +1010,7 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:637
 따뜻한 캔커피 건네기	Give her a warm coffee	1	9	events/D1_03_yoon.kindness.label
 (잠시 멍하니 보다가 받는다) …오늘 처음으로 누가 저한테 뭘 주네요. 고마워요.	(Stares at it blankly for a moment, then takes it) …First time all day anyone's given me anything. Thank you.	1	30	events/D1_03_yoon.kindness.text
 하늘색 병원 근무복 점퍼, 지친 얼굴.	A sky-blue hospital work jacket. An exhausted face.	6	14	events/D1_03_yoon.look[0] events/D2_N28_yoon_shift.look[0] events/D2_N29_yoon_missing.look[0] events/D2_N30_yoon_soup.look[0] events/D2_N31_yoon_blood.look[0] events/D3_N20_yoon_fake_dayshift.look[0]
-목에 청진기를 건 채다. 퇴근길인 모양이다.	A stethoscope still hangs around her neck. She must be on her way home.	6	17	events/D1_03_yoon.look[1] events/D2_N28_yoon_shift.look[1] events/D2_N29_yoon_missing.look[1] events/D2_N30_yoon_soup.look[1] events/D2_N31_yoon_blood.look[1] events/D3_N20_yoon_fake_dayshift.look[1]
+목에 청진기를 건 채다. 근무 중에 잠깐 나온 모양이다.	A stethoscope still hangs around her neck. Looks like she slipped out mid-shift.	6	21	events/D1_03_yoon.look[1] events/D2_N28_yoon_shift.look[1] events/D2_N29_yoon_missing.look[1] events/D2_N30_yoon_soup.look[1] events/D2_N31_yoon_blood.look[1] events/D3_N20_yoon_fake_dayshift.look[1]
 진통제	painkillers	4	3	events/D1_03_yoon.items[1].name events/D2_N29_yoon_missing.items[1].name events/D3_N20_yoon_fake_dayshift.items[1].name events/D3_N21_yoon_fake_ward.items[1].name
 …안녕하세요. 오늘 응급실이 난리였어요.	…Hi. The ER was chaos tonight.	1	16	events/D1_03_yoon.dialogue.enter
 요즘 이상하게 실종 신고가 많아서… 아니에요, 아무것도.	So many missing-person reports lately, it's strange… Never mind. It's nothing.	1	22	events/D1_03_yoon.dialogue.pay
@@ -1726,8 +1726,8 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:637
 라디오가 처음으로 '닮은 것'이라는 말을 썼다. 최 기사님은 웃기는 소리라면서 문을 두 번 보고 나갔다.	The radio used the word 'lookalike' for the first time. Mr. Choi called it nonsense, then checked the door twice on his way out.	1	40	events/D4_99_settle.regular_texts[2].text
 (따르르릉— 지구대 번호다.)	(Brrring— It's the police box number.)	1	10	events/D4_E9_police.dialogue.enter
 (경찰) 순찰 중입니다. 요즘 실종 신고가 많아서요. 혼자 밖에 나가지 마세요.	(Police) Just on patrol. Lots of missing-person reports lately. Don't go outside alone.	1	29	events/D4_E9_police.dialogue.on_answer
-(부재중 전화: ○○지구대)	(Missed call: local police box)	1	8	events/D4_E9_police.dialogue.on_ignore
-계산대 옆 전화가 울린다. 발신: ○○지구대 (02-***-0112)	The phone by the counter rings. Caller: local police box (02-***-0112)	1	15	events/D4_E9_police.narration
+(부재중 전화: 새벽시장 지구대)	(Missed call: Dawn Market Police Box)	1	12	events/D4_E9_police.dialogue.on_ignore
+계산대 옆 전화가 울린다. 발신: 새벽시장 지구대 (02-***-0112)	The phone by the counter rings. Caller: Dawn Market Police Box (02-***-0112)	1	19	events/D4_E9_police.narration
 물류요. 네 상자… 아니, 다섯인가.	Delivery. Four boxes… no, five?	1	12	events/D4_L03_extra.dialogue.enter
 (송장을 내민다) 상차할 때 하나 더 실려 있더라고요. 그냥 같이 받아 주세요.	(Hands over the invoice) There was an extra one on the truck when I loaded up. Just take it with the rest.	1	29	events/D4_L03_extra.dialogue.pay
 신분증이요? 사원증은 차에 있어요.	ID? My employee badge is in the truck.	1	14	events/D4_L03_extra.dialogue.ask_id
@@ -1861,7 +1861,7 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:637
 (점장 번호) 벨 소리 들었어요. 아직 거기 있는 거죠?	(Manager's number) I heard the alarm. You're still there, aren't you?	1	19	events/D5_99_settle.manager_texts[3].text
 (점장 번호) 창고 문 열어 둬서 고마워요. 다 들어갔어요.	(Manager's number) Thanks for leaving the stockroom door open. They all got in.	1	21	events/D5_99_settle.manager_texts[4].text
 (점장 번호) …아직 거기 있어요?	(Manager's number) …Are you still there?	1	11	events/D5_99_settle.manager_texts[5].text
-길 건너 병원 앞에 경찰차가 서 있었다. 응급실 사람들이 돌아가며 버스 정류장에 전단을 붙였다. 사진 속 윤 간호사는 웃고 있었다.	A police car was parked outside the hospital across the street. People from the ER took turns putting up flyers at the bus stop. Nurse Yoon was smiling in the photo.	1	51	events/D5_99_settle.regular_news
+경찰이 두고 간 명함이 계산대에 남아 있다. 문 옆 유리의 전단 속에서 윤 간호사가 웃고 있다.	The officer's card is still on the counter. In the flyer on the glass by the door, Nurse Yoon is smiling.	1	36	events/D5_99_settle.regular_news
 (수화기 너머에서 당신 목소리가 들린다) 교대할 시간이야.	(My own voice comes through the receiver) Time for the shift change.	1	23	events/D5_E5_own_voice.dialogue.on_answer
 (벨이 열세 번 울리고 멈춘다. 매장이 아주 조용하다.)	(It rings thirteen times, then stops. The store is very quiet.)	1	20	events/D5_E5_own_voice.dialogue.on_ignore
 물류요. 세 상자요.	Delivery. Three boxes.	1	7	events/D5_L05_cctv.dialogue.enter
@@ -2014,6 +2014,10 @@ CCTV 화면에는 상자만 있었고 택배 기사는 비치지 않았습니다
 단골들이 한 명씩 동네를 떠날 채비를 한다는 말이 돈다.	Word is the regulars are getting ready to leave the neighborhood, one by one.	1	22	events/D6_99_settle.regular_news
 최 기사님은 딸을 데리고 당분간 처가에 가 있겠다고 했다. 단골들이 한 명씩 동네를 떠날 채비를 한다.	Mr. Choi said he's taking his daughter to stay with his in-laws for a while. One by one, the regulars are getting ready to leave the neighborhood.	1	40	events/D6_99_settle.regular_texts[0].text
 박 대리는 회사 근처에 방을 구했다고 했다. 이 동네엔 이제 안 올 거라고.	Mr. Park says he found a room near his office. He won't be coming around here anymore.	1	28	events/D6_99_settle.regular_texts[1].text
+(따르르릉— 명함에 적힌 번호다.)	(Brrring— It's the number from the card.)	1	12	events/D6_E12_police_kang.dialogue.enter
+(강태준 경위) 지구대 강태준이에요. 그분, 아직 안 왔죠? 보이면 문 열지 말고 바로 전화 주세요.	(Inspector Kang) Kang Tae-jun, from the police box. She hasn't come by, has she? If you see her, don't open the door. Call me right away.	1	36	events/D6_E12_police_kang.dialogue.on_answer
+(부재중 전화: 강태준 경위)	(Missed call: Inspector Kang)	1	10	events/D6_E12_police_kang.dialogue.on_ignore
+계산대 옆 전화가 울린다. 발신: 010-7734-**** (경위 명함의 번호다)	The phone by the counter rings. Caller: 010-7734-**** (the number on the inspector's card)	1	20	events/D6_E12_police_kang.narration
 며칠 못 나온다던 전 타임 알바 하은이다.	It's Ha-eun, from the shift before mine. The one who said she'd be out for a few days.	1	16	events/D6_F1_haeun.look[0]
 교대 때 보던 초록 조끼에 흰 셔츠 차림. 빈손이다.	Green vest over a white shirt, same as at every shift change. Empty-handed.	1	19	events/D6_F1_haeun.look[1]
 서하은	Seo Ha-eun	1	3	events/D6_F1_haeun.card.name

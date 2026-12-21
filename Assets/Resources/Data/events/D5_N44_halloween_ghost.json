@@ -6,7 +6,8 @@
   "npc": "halloween",
   "trap": true,
   "condition": {
-    "day": 5
+    "day": 5,
+    "day_max": 6
   },
   "appearance": {
     "face": "f_17",

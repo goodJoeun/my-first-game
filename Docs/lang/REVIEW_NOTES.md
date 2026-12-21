@@ -53,7 +53,7 @@
 - 존댓말/반말 → polite speech / casual speech (R06 과 맞출 것). 섞는 닮은 것(D4_N09): sir·please 옆에 'Ring this up.'·'Quit staring.'·'Thanks, pal.' 리플레이는 첫 말 'Good evening, sir. Ring this up.' 사람(취객·할머니는 늘 반말, 고시생은 늘 존댓말)은 한 말투.
 - 단서 머리말: 발밑 Feet:, 대화 Speech:, 결제 Payment:, 신분증 ID:, CCTV:.
 - 와인: 담배 종류(cigarettes[19])와 같은 열쇠라 'Wine' (대문자). 상품 와인도 Wine 으로 보인다.
-- '○○지구대' → local police box (일부러 가린 이름).
+- '○○지구대' → 12-20 부터 '새벽시장 지구대' → Dawn Market Police Box (경찰 강태준이 밝힌 이름과 맞춤).
 - 되풀이 닮은 것(D4_N10): 'Must be rough, working this late at night.' 를 모든 칸에 똑같이.
 - D5_E5 '당신 목소리' → 'My own voice comes through the receiver' (1인칭). 2인칭이 맞으면 되돌린다.
 - 핫바 말장난 → '…A fish cake bar's supposed to be hot.'
