@@ -15,11 +15,13 @@ from hairline import dist, spread
 from blotch import hair_dist, ring, mblur
 
 LUM = np.array([.299, .587, .114])
-SKIP = {"f_36", "f_44"}   # 두건: 얼굴 둘레가 온통 천이라 목둘레 선이 따로 없다
-OPT = {}
+SKIP = {"f_36", "f_44",    # 두건: 얼굴 둘레가 온통 천이라 목둘레 선이 따로 없다
+        "f_30",            # 재질 지도로 가르면 셔츠 깃·양복 깃이 섞인 회색 띠가 목에 생긴다 (그대로가 낫다)
+        "f_39"}            # 머리카락이 목둘레를 다 덮어 칠할 자리가 없다
+OPT = {}   # 예: {"f_39": dict(top=.03)} — 턱 점이 높게 찍혀 입술이 목둘레로 잡힐 때 위 끝을 내린다
 
 
-def fix(D, fid, dry=False, K=10, reach=.30, shade=.16, grain=1., fringe=.10, bymask=False):
+def fix(D, fid, dry=False, K=10, reach=.30, shade=.16, grain=1., fringe=.10, bymask=False, top=0.):
     M = Model(f"{D}/{fid}.bytes"); c = M.c; P = M.P; sp = c.spots; k = P[:, 1].max() / 1.74
     path = f"{D}/{fid}_tex.jpg"; tex = np.asarray(Image.open(path).convert("RGB")).astype(np.float32) / 255; H, W = tex.shape[:2]
     mpath = f"{D}/{fid}_msk.jpg"; msk = np.asarray(Image.open(mpath).convert("RGB")).astype(np.float32) / 255
@@ -36,20 +38,23 @@ def fix(D, fid, dry=False, K=10, reach=.30, shade=.16, grain=1., fringe=.10, bym
     face = (head[M.inv] > .5) & (ang[M.inv] < 35) & (y[M.inv] > .0) & (y[M.inv] < .16) & (M.hair[M.inv] < .2); l0 = lum[py, px]; face &= l0 > np.percentile(l0[face], 25)
     sk = np.median(tex[py, px][face], 0); skl = sk @ LUM
     dc = np.abs(chroma(tex) - chroma(sk)).sum(-1); skinpx = (sm(lum / skl, .18, .30) * (1 - sm(dc, .14, .22)) * sm(tex[..., 0] - tex[..., 2], .02, .05)).astype(np.float32)
-    # 옷이 살빛(갈색·베이지)이면 빛깔로는 못 가른다 (f_20·f_24·f_27·f_28·f_30·f_39·f_43·f_46: "살·옷을 못 찾음"으로 건너뛴다).
-    # bymask 로 재질 지도(살 1, 옷 0)를 함께 볼 수 있지만 지도가 거칠어 나아지지 않았다 (f_28 은 털옷 위에 살빛 띠가 생김) → 기본은 끔
-    if bymask:
-        mR = np.asarray(Image.fromarray((msk[..., 0] * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)).astype(np.float32) / 255; skinpx = skinpx * sm(mR, .55, .8)
+    # 옷이 살빛(갈색·베이지·붉은빛)이거나 어두우면 빛깔로는 못 가른다 (옷이 살로, 또는 통째로 머리카락으로 잡힌다: f_20·f_24·f_27·f_28·f_30·f_39·f_43·f_46).
+    # 그때는 bymask: 재질 지도(살 1, 머리 .5, 옷 0)로 가르고, 칠할 조각은 "살빛과 옷 빛깔 가운데 어느 쪽에 가까운가" 로 고른다
+    mR = np.asarray(Image.fromarray((msk[..., 0] * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)).astype(np.float32) / 255
+    if bymask: skinpx = (sm(mR, .62, .85) * sm(lum / skl, .18, .30)).astype(np.float32)
     vs = vert(gaussian_filter(skinpx, 1.2)); vc = vert(mblur(tex, skinpx + 1e-3, 3.)); raw = vert(gaussian_filter(tex, (1.5, 1.5, 0)))
     # 머리카락 (sideface.py 와 같은 방법): 덮개와 이어진 머리 빛깔 정점
     hsel = (M.hair > .6) & (head > .5); hc = np.median(vc[hsel], 0) if hsel.sum() > 20 else sk * .2; ax = hc - sk
-    t = np.clip(((raw - sk) @ ax) / (ax @ ax + 1e-6), 0, 1) * (np.abs(ax).sum() > .15); t = np.maximum(t, ring(M.F, t, 1) * .8)
+    t = np.clip(((raw - sk) @ ax) / (ax @ ax + 1e-6), 0, 1) * (np.abs(ax).sum() > .15)
+    if bymask: mv = vert(mR); t = t * (mv > .25) * (mv < .8)                                                       # 어두운 옷도, 그늘진 목 살도 머리카락이 아니다
+    t = np.maximum(t, ring(M.F, t, 1) * .8)
     hairv = hair_dist(M, k, (t > .42) | (M.hair > .08), M.hair > .3) < .9
     nohair = sm(dist(M, hairv) / k, .004, .012) * ~hairv
     # 목둘레: 턱 아래(옆·뒤는 귓불 높이까지), 팔은 뺀다
     r = np.hypot(x, z + .06)
     up = .06 * sm(ang, 50, 80) * sm(-z, .03, .06)                                                                   # 옆·뒤는 귓불 높이까지 (코·입 옆은 아니다)
-    area = sm(-y, -.012 - up, .004 - up) * (1 - sm(-y, .17, .20)) * (1 - sm(r, .15, .18))
+    if bymask: up = up * .3                                                                                        # 재질 지도는 볼 주름도 살이 아니라고 해서, 귀 밑 볼까지 올리면 얼굴에 칠한다 (f_30)
+    area = sm(-y - top, -.012 - up, .004 - up) * (1 - sm(-y, .17, .20)) * (1 - sm(r, .15, .18))
     arm = M.weight(lambda n: any(s in n for s in ("Arm", "Hand", "Elbow", "Wrist", "Finger"))); area *= 1 - sm(arm, .3, .6)
     # 1) 살/옷을 번지게 한 뒤 반에서 자른다 (머리카락은 빈칸)
     valid = (~hairv).astype(float); num = vs * valid; den = valid.copy()
@@ -58,6 +63,7 @@ def fix(D, fid, dry=False, K=10, reach=.30, shade=.16, grain=1., fringe=.10, bym
     # 살빛·옷 빛깔: 선에서 떨어진 제 쪽에서 퍼뜨린다
     seedS = (vs > .8) & (s > .8) & ~hairv & (area > .2) & ((vc @ LUM) / skl > .55)
     seedC = (vs < .15) & (s < .2) & ~hairv & (y < .0) & (y > -.26) & (arm < .3)
+    if (seedS.sum() < 30 or seedC.sum() < 30) and not bymask: return fix(D, fid, dry, max(K, 30), max(reach, .36), shade, grain, fringe, True, top)   # 재질 지도는 선이 날카로워 더 넓게 번지게
     if seedS.sum() < 30 or seedC.sum() < 30: print("%-7s neckline: 살·옷을 못 찾음 (살 %d, 옷 %d)" % (fid, seedS.sum(), seedC.sum())); return
     fS, _ = spread(M.F, vc, seedS, 60); fS = smooth(M.F, fS, 6, np.full(len(P), .6))
     fC, _ = spread(M.F, smooth(M.F, raw, 2, np.full(len(P), .5)), seedC, 40)
@@ -65,6 +71,7 @@ def fix(D, fid, dry=False, K=10, reach=.30, shade=.16, grain=1., fringe=.10, bym
     shadev = 1 - np.clip(cv / .003, -.5, 1.) * .30 - .14 * sm(-N[:, 1], .25, .8)
     gate = area * nohair * (1 - sm(np.abs(s - .5), reach, reach + .07))
     gate = smooth(M.F, gate, 1, np.full(len(P), .5))
+    if os.environ.get("NKDBG"): print("  dbg hairv %d/%d area>.5 %d nohair&area %d band %d gate>.3 %d seedS %d seedC %d" % (hairv.sum(), len(P), (area > .5).sum(), ((area > .5) & (nohair > .5)).sum(), ((area > .5) & (np.abs(s - .5) < reach)).sum(), (gate > .3).sum(), seedS.sum(), seedC.sum()))
     A = np.hstack([s[:, None], gate[:, None], fS * shadev[:, None], fC, ring(M.F, hairv.astype(float), 2)[:, None]])[M.inv]
     o = npr.raster(np.stack([c.UV[:, 0] * W, (1 - c.UV[:, 1]) * H], 1), np.zeros(len(c.P)), c.F, A, W, H); ok = ~np.isnan(o[..., 0]); o = np.nan_to_num(o)
     sp_, g, fs, fc, near = o[..., 0], o[..., 1] * ok, o[..., 2:5], o[..., 5:8], o[..., 8]
@@ -80,13 +87,19 @@ def fix(D, fid, dry=False, K=10, reach=.30, shade=.16, grain=1., fringe=.10, bym
     # 옷 쪽: 살빛 조각은 어디든, 옷보다 어두운 테두리는 선 가까이에서만 → 옷 빛깔
     off = sm(fc @ LUM - lum, fringe, fringe + .10) * (1 - sm(np.abs(sp_ - .5), .10, .20))          # 옷보다 어두운 테두리만 (줄무늬 깃·안에 입은 옷은 둔다)
     wc = g * (1 - side) * np.maximum(skinpx, off)
+    if bymask:
+        tb = gaussian_filter(tex, (1.2, 1.2, 0)); dS = np.abs(tb - fs).sum(-1); dC = np.abs(tb - fc).sum(-1)
+        ws = g * side * np.maximum(sm(dS - dC, .03, .12), dim * sm(dS - dC, -.05, .02))
+        wc = g * (1 - side) * np.maximum(sm(dC - dS, .03, .12), off)
+        band = (1 - sm(np.abs(sp_ - .5), .10, .30)) * .9                                                           # 빛깔로 못 고르니 선 가까운 띠는 통째로 제 쪽 빛깔
+        ws = np.maximum(ws, g * side * band); wc = np.maximum(wc, g * (1 - side) * band)
     newC = fc * (1 + tone * .6)[..., None] + np.clip(fine, -.04, .04) * .5
     out = tex + (newS - tex) * ws[..., None]; out = out + (newC - out) * wc[..., None]
     # 3) 옷깃 그늘: 선 바로 위 살
     out = out * (1 - shade * g * side * (1 - sm(sp_, .53, .80)))[..., None]
     w = np.maximum(ws, wc)
     dd, (iy, ix) = distance_transform_edt(~ok, return_indices=True); pad = (~ok) & (dd < 6); out[pad] = out[iy[pad], ix[pad]]
-    print("%-7s neckline: skin %6d px, cloth %6d px" % (fid, int((ws > .3).sum()), int((wc > .3).sum())), flush=True)
+    print("%-7s neckline%s: skin %6d px, cloth %6d px" % (fid, " (재질 지도)" if bymask else "", int((ws > .3).sum()), int((wc > .3).sum())), flush=True)
     if dry:
         os.makedirs("neckline_prev", exist_ok=True); cen = (ch[0], ch[1] - .07 * k, ey[2] - .08 * k); rows = []; ys = (0, 40, 90, 180, -90, -40)
         hl = np.clip(tex * .45 + np.array([1., 0., 0.]) * ws[..., None] + np.array([0., .5, 1.]) * wc[..., None], 0, 1)
