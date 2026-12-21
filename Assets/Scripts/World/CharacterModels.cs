@@ -377,6 +377,7 @@ public static class CharacterModels
         return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.36f, 0.70f, a * 0.42f + b * 0.42f + c * 0.16f));
     }
     const float HairFringe = 0.016f;
+    const float TuftBump = 1.2f;
 
     // 정점마다 헤어라인까지의 거리 (m, 면을 따라 잰다): 머리카락 안쪽은 +, 바깥 살은 -. -0.03 ~ 0.03 으로 자른다.
     // 머리카락 영역이 헤어라인에서 칼같이 끊겨 옆·뒤에서 가발처럼 보였다 (12-19): 이 거리로 층을 짧게·성기게 한다 (NightHair.shader)
@@ -429,7 +430,7 @@ public static class CharacterModels
     {
         var shader = Resources.Load<Shader>(Dir + "NightHair");
         if (hairy == null || shader == null || !shader.isSupported) return;
-        var v = new List<Vector3>(); var n = new List<Vector3>(); var u = new List<Vector2>(); var layer = new List<Vector2>(); var rest = new List<Vector3>(); var w = new List<BoneWeight>(); var t = new List<int>();
+        var v = new List<Vector3>(); var n = new List<Vector3>(); var u = new List<Vector2>(); var layer = new List<Vector3>(); var rest = new List<Vector3>(); var w = new List<BoneWeight>(); var t = new List<int>();
 
         // 머리카락 삼각형과, 헤어라인 바깥으로 1cm 남짓의 살 (잔머리가 성기게 덮는다)
         var edge = HairEdge(hairy, pos, nrm, tris);
@@ -446,8 +447,21 @@ public static class CharacterModels
                 hairTris.Add(id);
             }
         }
+        // 타래의 굴곡을 빛도 따르게 한다: 길이만 달라서는 윤곽만 울퉁불퉁하고 안쪽은 여전히 한 덩어리로 보였다 (12-22).
+        // 노멀을 타래 높이의 기울기만큼 눕히고 (bump), 타래 높이를 셰이더에 넘겨 골을 어둡게 한다 (layer.z, NightHair.shader)
         var tuft = new float[pos.Length];
-        foreach (int i in used) tuft[i] = Mathf.Lerp(1f, Mathf.Lerp(0.5f, 2.7f, Tuft(pos[i])), Mathf.InverseLerp(0.004f, 0.028f, edge[i]));
+        var bump = new Vector3[pos.Length];
+        foreach (int i in used)
+        {
+            float wgt = Mathf.InverseLerp(0.004f, 0.028f, edge[i]);
+            tuft[i] = Mathf.Lerp(1f, Mathf.Lerp(0.5f, 2.7f, Tuft(pos[i])), wgt);
+            var nn = nrm[i];
+            var t1 = Vector3.Cross(nn, Mathf.Abs(nn.y) < 0.95f ? Vector3.up : Vector3.right).normalized;
+            var t2 = Vector3.Cross(nn, t1);
+            const float d = 0.004f;
+            float g1 = (Tuft(pos[i] + t1 * d) - Tuft(pos[i] - t1 * d)) / (2f * d), g2 = (Tuft(pos[i] + t2 * d) - Tuft(pos[i] - t2 * d)) / (2f * d);
+            bump[i] = (nn - (t1 * g1 + t2 * g2) * (ShellLength * 0.75f * 2.2f * TuftBump * wgt)).normalized;
+        }
         for (int s = 1; s <= Shells; s++)
         {
             float h = s / (float)Shells;
@@ -460,14 +474,14 @@ public static class CharacterModels
                 float hv = hairy[i] > 0 ? hairy[i] / 255f : 0.8f;
                 float len = ShellLength * (0.35f + 0.65f * hv) * Mathf.Lerp(0.3f, 1f, Mathf.InverseLerp(-HairFringe, 0.015f, edge[i])) * tuft[i];
                 v.Add(pos[i] + (nrm[i] * h * 0.75f + down * (h * h * 0.8f)) * len);
-                n.Add(nrm[i]); u.Add(uv[i]); layer.Add(new Vector2(h + (1f - hv) * 0.5f, 0.25f + edge[i] * 8f)); rest.Add(pos[i]); w.Add(weights[i]);
+                n.Add(Vector3.Slerp(nrm[i], bump[i], h)); u.Add(uv[i]); layer.Add(new Vector3(h + (1f - hv) * 0.5f, 0.25f + edge[i] * 8f, tuft[i])); rest.Add(pos[i]); w.Add(weights[i]);
             }
             foreach (int i in hairTris) t.Add(b + i);
         }
         if (cards != null)
         {
             int b = v.Count;
-            for (int i = 0; i < cards.pos.Length; i++) { v.Add(cards.pos[i]); n.Add(cards.nrm[i]); u.Add(cards.uv[i]); layer.Add(new Vector2(0f, 1f)); rest.Add(cards.pos[i]); w.Add(cards.weights[i]); }
+            for (int i = 0; i < cards.pos.Length; i++) { v.Add(cards.pos[i]); n.Add(cards.nrm[i]); u.Add(cards.uv[i]); layer.Add(new Vector3(0f, 1f, 1f)); rest.Add(cards.pos[i]); w.Add(cards.weights[i]); }
             foreach (int i in cards.tris) t.Add(b + i);
         }
         if (t.Count == 0) return;

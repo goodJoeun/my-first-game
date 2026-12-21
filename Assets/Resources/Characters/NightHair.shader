@@ -31,7 +31,7 @@ Shader "Night/Hair"
         float _Fade;           // 서서히 사라진다 (화면 점 무늬로 솎아 낸다, NightCharacter.shader 와 같다): 신고한 사람 형체 (StoreWorld.FigureFade.cs)
         float FadeKeep(float2 px) { return frac(52.9829189 * frac(dot(px, float2(0.06711056, 0.00583715)))) - _Fade * 1.001; }
 
-        struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 layer : TEXCOORD1; float3 rest : TEXCOORD2; };
+        struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float3 layer : TEXCOORD1; float3 rest : TEXCOORD2; };
         struct Varyings
         {
             float4 positionCS : SV_POSITION;
@@ -39,7 +39,7 @@ Shader "Night/Hair"
             float3 positionWS : TEXCOORD1;
             float3 normalWS : TEXCOORD2;
             float3 rest : TEXCOORD3;
-            float2 layer : TEXCOORD4;
+            float3 layer : TEXCOORD4;   // x 층 높이, y 헤어라인 거리(가닥 카드는 1), z 타래 길이 배수 (CharacterModels.AddHair)
             float fog : TEXCOORD5;
         };
 
@@ -160,10 +160,15 @@ Shader "Night/Hair"
                 // 타래마다 밝기를 달리하고, 0 에 가까운 검은 머리 바탕색을 타래 따라 조금 든다 (lift). 센 빛 밑에서는 Shade 가 줄인다 (계산대에서 회색으로 뜨지 않게)
                 float lock = card ? Noise(float3(floor(i.uv.x) * 1.7 + frac(i.uv.x) * 2.5, i.uv.y * 2.4, 5)) : Noise(i.rest * float3(170, 16, 170) + 13);
                 albedo *= 0.5 + lock;
-                half3 lift = max(0, half3(0.020, 0.019, 0.019) * (0.5 + lock) - albedo);
+                // 둘레 타래보다 얼마나 솟았나 (0 골 ~ 1 등성이): 층 높이 × 타래 길이 배수
+                half top = card ? 1 : smoothstep(0.0, 1.0, saturate(i.layer.x * i.layer.z / 1.5));
+                half3 lift = max(0, half3(0.020, 0.019, 0.019) * (0.5 + lock) - albedo) * (0.25 + 1.5 * top);
                 albedo *= _BaseColor.rgb * (1 - 0.42 * _Wet);
                 albedo *= 0.62 + 0.66 * strand;
-                albedo *= card ? lerp(0.62, 1.05, saturate(i.uv.y * 3)) : lerp(0.74, 1.06, i.layer.x);      // 뿌리는 어둡다
+                // 뿌리는 어둡다. 잔머리 층은 둘레 타래보다 낮은 자리(짧은 타래, 긴 타래의 밑동)가 그늘진다:
+                // 어디나 같은 밝기면 타래가 있어도 안쪽이 한 덩어리로 보였다 (12-22)
+                half pit = lerp(0.36, 1.2, top);
+                albedo *= card ? lerp(0.62, 1.05, saturate(i.uv.y * 3)) : pit;
                 half3 n = normalize(i.normalWS);
                 half3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 if (_LockY.y > 0) n = normalize(half3(n.x, max(n.y, 0.30), n.z));   // 긴 머리: 단발 밑단처럼 아래를 보는 면이 검은 띠가 되지 않게
@@ -188,13 +193,14 @@ Shader "Night/Hair"
                 // 천장 빛이 결을 따라 맺히는 띠 (정수리 둘레): 타래마다 자리가 어긋난다
                 half3 hu = normalize(half3(0, 1, 0) + v);
                 half tu = dot(normalize(t + n * (lock * 0.30 - 0.12)), hu);
-half3 band = 1.5 * Luminance(SampleSH(half3(0, 1, 0))) * pow(saturate(sqrt(1 - tu * tu)), 22) * (0.25 + 1.5 * strand * lock) * (albedo * 2 + half3(0.050, 0.050, 0.054));
-                c += Shade(GetMainLight(inputData, inputData.shadowMask, ao), albedo, lift, n, t, v, strand, dimMin);
+half3 band = 1.5 * Luminance(SampleSH(half3(0, 1, 0))) * pow(saturate(sqrt(1 - tu * tu)), 22) * (0.25 + 1.5 * strand * lock) * (0.3 + 0.9 * top) * (albedo * 2 + half3(0.050, 0.050, 0.054));
+                half gloss = strand * (0.35 + 1.0 * top);   // 윤기도 타래 등성이에만: 골까지 고르게 빛나면 다시 한 덩어리로 보인다
+                c += Shade(GetMainLight(inputData, inputData.shadowMask, ao), albedo, lift, n, t, v, gloss, dimMin);
                 #if defined(_ADDITIONAL_LIGHTS)
                 uint count = GetAdditionalLightsCount();
                 LIGHT_LOOP_BEGIN(count)
                     Light light = GetAdditionalLight(lightIndex, inputData, inputData.shadowMask, ao);
-                    c += Shade(light, albedo, lift, n, t, v, strand, dimMin);
+                    c += Shade(light, albedo, lift, n, t, v, gloss, dimMin);
                 LIGHT_LOOP_END
                 #endif
                 c += band * (0.4 + 0.6 * dimMin) + SampleSH(n) * (albedo + lift * dimMin) * 0.9;   // 든 바탕색은 가장 센 빛만큼 줄인다 (계산대 스포트 밑에서 회색으로 뜨지 않게)
