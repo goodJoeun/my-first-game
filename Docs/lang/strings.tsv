@@ -1118,7 +1118,7 @@ CCTV 화면 속 {0}	on the CCTV screen: {0}	1	3	World/StoreWorld.Patrol.cs:637
 2일차 출근	Day 2: Start of Shift	1	4	events/D2_00_briefing.label
 카운터 위에 새 포스트잇. 수칙이 세 줄 늘었고, 새벽 순찰이 생겼다.	A new sticky note on the counter. Three more rules, and now a night patrol.	1	26	events/D2_00_briefing.narration
 어제 수고했어요. 오늘부터 신분증을 꼭 봐요. 사진 속 점 위치, 생일까지. 그리고 번호 안 뜨는 전화는 절대 받지 마요. —점장	Good work yesterday. Starting today, always check IDs. Where the mole is in the photo, and the birthday too. And never answer a call that doesn't show a number. —Manager	1	47	events/D2_00_briefing.memo
-…○○동 일대에서 실종 신고가 잇따르고 있습니다. 모두 새벽 시간대에… 지지직…	…a string of missing-person reports from the ○○-dong area. All in the small hours of the morning… kzzzt…	1	29	events/D2_00_briefing.radio
+…새벽시장 일대에서 실종 신고가 잇따르고 있습니다. 모두 새벽 시간대에… 지지직…	…a string of missing-person reports from the Dawn Market area. All in the small hours of the morning… kzzzt…	1	32	events/D2_00_briefing.radio
 2일차 정산	Day 2: Settlement	1	4	events/D2_99_settle.label
 창밖이 밝아진다. 전봇대의 실종 전단이 바람에 펄럭인다.	It's getting light outside. The missing-person flyers on the utility pole flap in the wind.	1	23	events/D2_99_settle.narration
 …CCTV 봤어요. 그거한테 계산해 줬죠. 다신 그러지 마요.	…I saw the CCTV. You rang that thing up. Don't ever do that again.	1	19	events/D2_99_settle.manager_texts[2].text
@@ -2013,7 +2013,7 @@ CCTV 화면에는 상자만 있었고 택배 기사는 비치지 않았습니다
 (점장 번호) 내일 마지막 밤에 내가 갈게요. 문 열어 줘요.	(Manager's number) I'll come by tomorrow, on the last night. Open the door for me.	1	21	events/D6_99_settle.manager_texts[4].text
 단골들이 한 명씩 동네를 떠날 채비를 한다는 말이 돈다.	Word is the regulars are getting ready to leave the neighborhood, one by one.	1	22	events/D6_99_settle.regular_news
 최 기사님은 딸을 데리고 당분간 처가에 가 있겠다고 했다. 단골들이 한 명씩 동네를 떠날 채비를 한다.	Mr. Choi said he's taking his daughter to stay with his in-laws for a while. One by one, the regulars are getting ready to leave the neighborhood.	1	40	events/D6_99_settle.regular_texts[0].text
-박 대리는 회사 근처에 방을 구했다고 했다. 이 동네엔 이제 안 올 거라고.	Mr. Park says he found a room near his office. He won't be coming around here anymore.	1	28	events/D6_99_settle.regular_texts[1].text
+박 대리는 주말에도 회사에 불려 나왔다고 했다. 회사 근처에 방을 구했다고, 이 동네엔 이제 안 올 거라고.	Mr. Park says he got called in even on the weekend. He found a room near his office, and he won't be coming around here anymore.	1	41	events/D6_99_settle.regular_texts[1].text
 (따르르릉— 명함에 적힌 번호다.)	(Brrring— It's the number from the card.)	1	12	events/D6_E12_police_kang.dialogue.enter
 (강태준 경위) 지구대 강태준이에요. 그분, 아직 안 왔죠? 보이면 문 열지 말고 바로 전화 주세요.	(Inspector Kang) Kang Tae-jun, from the police box. She hasn't come by, has she? If you see her, don't open the door. Call me right away.	1	36	events/D6_E12_police_kang.dialogue.on_answer
 (부재중 전화: 강태준 경위)	(Missed call: Inspector Kang)	1	10	events/D6_E12_police_kang.dialogue.on_ignore
@@ -2094,7 +2094,7 @@ CCTV: 화면 속 계산대 앞에는 맥주 두 캔만 놓여 있다.	CCTV: on s
 (벨이 울리자 이온음료가 계산대 위에서 넘어진다.)	(The alarm rings. The sports drink tips over on the counter.)	1	20	events/D6_N17_silent_sneakers.dialogue.on_alarm
 소리: 걸어 들어왔는데 발소리가 한 번도 나지 않았다.	Sound: walked in, but never made a single footstep.	1	21	events/D6_N17_silent_sneakers.clues[0].text
 운동화를 신고 걸어 들어왔는데 발소리도, 발자국도 없었습니다.	He walked in wearing sneakers, but there were no footsteps and no footprints.	1	26	events/D6_N17_silent_sneakers.replay.text
-찢어진 셔츠, 회색 분장의 좀비. 한쪽 발을 질질 끈다.	A zombie in a torn shirt and gray makeup. Dragging one foot.	1	20	events/D6_N45_halloween_zombie.look[0]
+흰 티셔츠에 회색 분장, 입가엔 가짜 피. 한쪽 발을 질질 끈다.	A white T-shirt, gray makeup, fake blood at the mouth. Dragging one foot.	1	23	events/D6_N45_halloween_zombie.look[0]
 손목에 클럽 입장 도장이 찍혀 있다.	There's a club entry stamp on his wrist.	1	14	events/D6_N45_halloween_zombie.look[1]
 (발을 끌며) 으어… 아, 안녕하세요. 좀비 분장이에요.	(Dragging his foot) Uhhhh… oh, hi. It's zombie makeup.	1	19	events/D6_N45_halloween_zombie.dialogue.enter
 (카드를 댄다) 발은 진짜로 삐었어요. 클럽에서 춤추다가요.	(Taps a card) The foot's sprained for real, though. Did it dancing at the club.	1	23	events/D6_N45_halloween_zombie.dialogue.pay
@@ -2463,7 +2463,7 @@ CCTV에 없는 손님	Customer Not on CCTV	1	5	npcs/cctv.label
 등산객 아저씨	Middle-Aged Hiker	1	6	npcs/hiker.label
 새벽 산 타러 가는 길이에요.	On my way to hike up the mountain before dawn.	1	11	npcs/hiker.ask[0].a
 안 와요. 정상에서 해 뜨는 거 보려고요.	No. I'm hoping to catch the sunrise from the summit.	1	15	npcs/hiker.ask[1].a
-주말엔 늘 이맘때요.	Always around now on weekends.	1	8	npcs/hiker.ask[2].a
+산에 가는 날은 늘 이맘때요.	Always around now on the days I go up the mountain.	1	11	npcs/hiker.ask[2].a
 신분증이 이상한 손님	Customer with an Odd ID	1	9	npcs/idcard.label
 볼일 좀 보고요.	Running some errands.	1	6	npcs/idcard.ask[0].a
 처음이에요.	It's my first time.	1	5	npcs/idcard.ask[2].a
